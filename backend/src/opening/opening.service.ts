@@ -64,7 +64,7 @@ export class Openings implements OnModuleInit {
       // One at a time for each business, so that nobody opens more than allowed by pressing often.
       await tx.query("select pg_advisory_xact_lock(hashtextextended($1, 0))", [`opening ${business}`])
       const all = await this.registry.storesOf(business, tx), had = all.find((s) => s.key === x.key)
-      if (had) return { store: had.id, place: had.own }
+      if (had) return { store: had.id, place: had.own, kind: had.kind }
       if (all.filter((s) => s.status !== "closed").length >= mostStores()) refuse("This business has as many stores as it may open by itself. Ask us for more.", 409)
       const store = await this.registry.makeStore({ business, key: x.key, name: x.name, kind: x.kind, by: x.by }, tx)
       await tx.query("insert into opening.openings (store, business, begun_by, country, city) values ($1, $2, $3, $4, $5)", [store.id, business, x.by, x.country ?? of.country, x.city || null])
@@ -72,7 +72,7 @@ export class Openings implements OnModuleInit {
       // Whoever opens it owns it. The platform's own people reach it anyway, and then the business names its owner later.
       if (PERSON.test(x.by) && !(await this.rights.isPlatform(x.by, tx))) await this.rights.give(x.by, { store: store.id }, { owner: true }, "opening", tx)
       await this.wantChannel(tx, store, null, null)
-      return { store: store.id, place: store.own }
+      return { store: store.id, place: store.own, kind: store.kind }
     })
   }
 

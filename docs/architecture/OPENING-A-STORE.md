@@ -36,7 +36,7 @@ Four addresses take no person, because the dashboard's server asks them for itse
 | Platform owner | Plans (`/admin/plans`) | Writes the plans and offers them. Sees the accounts and stores that wait for a look |
 | Platform owner | Brands | Approves a company: Active, "May open its own shops", and its country |
 | Platform owner | Open a new shop (`/admin/open`) | Makes a link for the person who opens the company's shops. It works once, for seven days |
-| That person | Open a new shop | Name, short name, plan. They own every shop they open |
+| That person | Open a new shop | Name, short name, [who sells in it](#a-marketplace), plan. They own every shop they open |
 | | [Set up and publish](SETTING-UP-A-SHOP.md) | The look, the texts, and "Address and money", which says what is missing |
 | The shop's owner | Money and plan (`/admin/money`) | Adds an account, sees the name on it, says yes. Changes the account or the plan |
 | The shop's owner | Deliveries (`/admin/delivery`) | Says how goods reach the customers, in which regions, what it costs, from when it is free, the hour to order by and the days without delivery. Switches a way off and on. The rules are in [Deliveries](DELIVERIES.md#the-ways-of-delivery-that-a-seller-offers) |
@@ -47,6 +47,14 @@ Four addresses take no person, because the dashboard's server asks them for itse
 - **Trying to publish changes nothing.** The back end hears of it only when the shop really becomes public.
 - **Customers order as guests.** A shop opened this way has no customer sign-in, and neither the steps nor the plans promise one. Leave its field for the door empty.
 - **Shops that the platform owner made** go on as before. These pages say so.
+
+## A marketplace
+
+The page asks "Who sells in it?" as soon as one offered plan is also for marketplaces ([plans](PLANS.md)). Without such a plan nobody sees the question, and every new store has one seller.
+
+- **"Other businesses too"** makes the store a marketplace in the registry, in Medusa's channel (`core.kind`) and in the shop's record (`marketplace`), all in one step. Then customers see whose each product is.
+- **It takes no sellers yet.** The platform owner opens it to them under [Sellers](SELLERS.md), Terms and settings. Each seller is checked before they sell.
+- **Later nobody of the store can change what it is.** The same short name again gives the store that is there, as it is.
 
 ## Switching it on
 
@@ -79,7 +87,7 @@ Everybody with an admin key or login at Medusa can change a sales channel, and s
 - **Medusa's payment code must read the channel.** It is built in [their pull request 113](https://github.com/WB-DevWorld/CETECH_Medusa/pull/113), not merged yet. Until it is on a server, the account, the return address and the name there have no effect.
 - **A way of delivery in a store opened this way** wasn't tried on a real Medusa from end to end: it waits for the store's first product there, and a new store has no place to add one yet. A shop can be published without a way of delivery; the set-up says that customers can't order then.
 - **Deliveries to other countries** than the company's own.
-- **Marketplaces.** A business opens single-brand stores only.
+- **A marketplace opened this way on a real Medusa,** from its opening to a payment divided between sellers. The parts were tried one by one.
 - **The plan's limit on products** holds nobody back yet. [People and web domains do](PLANS.md#what-a-plan-limits).
 - A real person at a real Paystack account.
 - Medusa reads its own settings for some shops when it starts. Whether a new store sells without a restart isn't tried with our Medusa.

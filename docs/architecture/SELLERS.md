@@ -30,7 +30,7 @@ Nobody signs in to Medusa for any of this, and nobody ever will.
 - **Another part of selling adds its page** (offers, orders, money) as one line in `TABS` in `dashboard/src/app/(selling)/selling/[id]/page.tsx`.
 - **The terms start with a draft** (`DRAFT` in `dashboard/src/components/seller-words.tsx`) that says about itself that no lawyer has checked it. The pages are in English only.
 
-**Switch on:** the back end runs with the registry, the store is a marketplace there, and `BACKEND_PARTS` on the dashboard names `sellers`. Then the platform owner opens the store under Sellers, Terms and settings. **Go back:** take the word out. The pages are gone, and what was written stays in the back end.
+**Switch on:** the back end runs with the registry, the store is a marketplace there ([how a business opens one](OPENING-A-STORE.md#a-marketplace)), and `BACKEND_PARTS` on the dashboard names `sellers`. Then the platform owner opens the store under Sellers, Terms and settings. **Go back:** take the word out. The pages are gone, and what was written stays in the back end.
 
 ## Who decides
 

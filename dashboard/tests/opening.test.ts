@@ -101,6 +101,23 @@ it("lets the owner say where the shop delivers and what it costs", async () => {
   const stranger = await invited("Yaw Other"); expect((await stranger.call("POST", path, way)).status).toBe(403); expect((await platform.call("POST", `/shops/${(await shopNamed("north")).id}/delivery`, way)).status).toBe(409); expect(kept()).toHaveLength(2); expect(errors).toEqual([])
 }, 90_000)
 
+it("opens a marketplace, on the plans that are for one", async () => {
+  const a = await as(ama, 390); await a.goto(`${ORIGIN}/admin/open`); await a.getByRole("group", { name: "Plan" }).waitFor(); expect(await a.getByText("Who sells in it?").count()).toBe(0)
+  await makePlan("Market", { price: 9000, marketplace: true }); await a.reload(); await a.getByLabel("The name customers see").fill("Clay Market")
+  const plans = a.getByRole("group", { name: "Plan" }), before = await plans.innerText(); await a.getByRole("radio", { name: /^Other businesses too/ }).check()
+  expect(before).toContain("Small"); expect(await plans.innerText()).not.toContain("Small"); expect(await plans.getByRole("radio").count()).toBe(1); await a.getByRole("radio", { name: /^Market/ }).waitFor(); await checked(a, "opening-market")
+  await a.getByRole("button", { name: "Make the shop" }).click(); await a.waitForURL(/admin\/setup\?shop=clay-market/)
+  const shop = await shopNamed("clay-market"); expect(shop.connection.marketplace).toBe(true)
+  await expect.poll(() => medusa.rows.sales_channels!.find((c) => c.metadata.core?.store && c.name === "Clay Market")?.metadata.core, { timeout: 20_000 }).toMatchObject({ kind: "marketplace" })
+  expect((await published()).body.drafts.find((s: { id: string }) => s.id === "clay-market")).toMatchObject({ marketplace: true })
+  // A plan for one seller only, or a word nobody knows, opens none. The same short name again gives the one that is there, as it is.
+  const start = (x: object) => ama.call("POST", "/opening/start", { brand, name: "Clay Market", key: "clay-two", plan, ...x })
+  expect(said(await start({ kind: "marketplace" }))).toContain("isn't for a marketplace"); expect((await start({ kind: "both" })).status).toBe(400); expect((await start({ key: "clay-market", kind: "single" })).body.id).toBe(shop.id)
+  expect((await shopNamed("clay-market")).connection.marketplace).toBe(true)
+  // Its own people can't say that it is something else.
+  await ama.call("PATCH", `/shops/${shop.id}?draft=true`, { connection: { marketplace: false } }); expect((await shopNamed("clay-market")).connection.marketplace).toBe(true); expect(errors).toEqual([])
+}, 60_000)
+
 it("lets in nobody whom the platform didn't approve", async () => {
   const id = (await shopNamed("ama-clay")).id, person = board.lobby.person("Kofi Manager"); await platform.call("POST", "/staff", { name: "Kofi Manager", person: person.id, shops: [{ shop: id, role: "administrator" }] })
   const manager = await board.signIn(person), start = { brand, name: "Mine", key: "mine", plan }

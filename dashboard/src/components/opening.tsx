@@ -22,7 +22,7 @@ const begins = (t: Plan["terms"]) => {
   const cheap = t.introMonths ? `${t.introMonths === 1 ? "the next month costs" : `the next ${t.introMonths} months cost`} ${minor(t.introPrice, t.currency)}${t.introMonths === 1 ? "" : " each"}` : ""
   return t.trialDays ? `The first ${t.trialDays} days cost nothing each month${cheap && `, and ${cheap}`}.` : cheap && `${cheap.replace("the next", "The first")}.`
 }
-const shown = (p: Plan) => ({ id: p.id, name: p.name, words: p.words, costs: costs(p.terms), trial: begins(p.terms), most: most(p.terms.limits), way: wayOf(p.terms) })
+const shown = (p: Plan) => ({ id: p.id, name: p.name, words: p.words, costs: costs(p.terms), trial: begins(p.terms), most: most(p.terms.limits), way: wayOf(p.terms), market: p.terms.marketplace })
 export const Trouble = ({ error }: { error: unknown }) => { if (!(error instanceof Error && "status" in error)) throw error; return <p role="alert" className="desk-bad">{error.message}</p> }
 
 export async function OpenPage(props: AdminViewServerProps) {

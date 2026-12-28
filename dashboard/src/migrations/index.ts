@@ -25,6 +25,7 @@ import * as migration_20261226_160703_name_for_staff from './20261226_160703_nam
 import * as migration_20261228_092718_sign_in_door from './20261228_092718_sign_in_door';
 import * as migration_20261228_093000_shop_changes from './20261228_093000_shop_changes';
 import * as migration_20261228_101122_opening_shops from './20261228_101122_opening_shops';
+import * as migration_20261228_181744_marketplace from './20261228_181744_marketplace';
 
 export const migrations = [
   {
@@ -160,6 +161,11 @@ export const migrations = [
   {
     up: migration_20261228_101122_opening_shops.up,
     down: migration_20261228_101122_opening_shops.down,
-    name: '20261228_101122_opening_shops'
+    name: '20261228_101122_opening_shops',
+  },
+  {
+    up: migration_20261228_181744_marketplace.up,
+    down: migration_20261228_181744_marketplace.down,
+    name: '20261228_181744_marketplace'
   },
 ];

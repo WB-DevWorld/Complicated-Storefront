@@ -114,8 +114,8 @@ describe("records from the dashboard", () => {
     expect(closed.list[0]!.tryCheckout).toBe(false); expect(kept.list[0]!.tryCheckout).toBe(true)
   })
   it("take what customers may do with a basket or an order from the dashboard only where the server agrees, and from the file when it says nothing", () => {
-    const more = { shareBasket: true, buyAgain: true, returnRequests: true }, ours = parseStorefronts([{ ...north, ...more }])
-    const held = merge(file, file, published({ ...north, ...more })); expect(held.list.find((s) => s.id === "north")).toMatchObject({ shareBasket: false, buyAgain: false, returnRequests: false }); expect(held.refused.north).toContain("shareBasket, buyAgain, returnRequests")
+    const more = { shareBasket: true, buyAgain: true, returnRequests: true, marketplace: true }, ours = parseStorefronts([{ ...north, ...more }])
+    const held = merge(file, file, published({ ...north, ...more })); expect(held.list.find((s) => s.id === "north")).toMatchObject({ shareBasket: false, buyAgain: false, returnRequests: false, marketplace: false }); expect(held.refused.north).toContain("shareBasket, buyAgain, returnRequests, Several businesses sell here")
     process.env.SETTINGS_MAY_SELL = "north"
     try {
       expect(merge(file, file, published({ ...north, ...more })).list.find((s) => s.id === "north")).toMatchObject(more)
@@ -147,8 +147,8 @@ describe("records from the dashboard", () => {
       for (const passwordEnv of ["SESSION_SECRET", "NORTH_CUSTOMER_KEY", "SOUTH_MAIL_PASSWORD"]) expect(mail({ passwordEnv }), passwordEnv).toContain(passwordEnv)
       expect(mail({ noticeKeyEnv: "SETTINGS_KEY" })).toContain("SETTINGS_KEY"); expect(mail({ host: "evil.test" }, ours)).toContain("only goes to the mail service")
       expect(merge(file, file, published({ ...north, content: privacy, visitors: { ...visitors, urlEnv: "SESSION_SECRET" } })).refused.north).toContain("SESSION_SECRET")
-      const only = { earlierShop: { account: "https://evil.test/a" }, tradeRequests: { urlEnv: "E", keyEnv: "SESSION_SECRET" }, tryCheckout: true, marketplace: true }
-      expect(merge(file, file, published({ ...north, ...only })).list.find((s) => s.id === "north")).toMatchObject({ earlierShop: undefined, tradeRequests: undefined, tryCheckout: false, marketplace: false })
+      const only = { earlierShop: { account: "https://evil.test/a" }, tradeRequests: { urlEnv: "E", keyEnv: "SESSION_SECRET" }, tryCheckout: true }
+      expect(merge(file, file, published({ ...north, ...only })).list.find((s) => s.id === "north")).toMatchObject({ earlierShop: undefined, tradeRequests: undefined, tryCheckout: false })
     } finally { for (const n of ["SETTINGS_MAY_SELL", "VISITS_URL", "NORTH_MAIL_PASSWORD"]) delete process.env[n] }
   })
   it("can close any shop, and open one that the file closed only where the server agrees", () => {
