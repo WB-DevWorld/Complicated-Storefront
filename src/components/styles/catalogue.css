@@ -266,7 +266,7 @@ span.pic:not(.wait)::before { content: ""; width: 38%; max-width: 9rem; aspect-r
 .filters .many { max-height: 15rem; overflow-y: auto; overscroll-behavior: contain; }
 .tick { display: flex; align-items: center; gap: 0.625rem; min-height: 44px; }
 .tick span { flex: 1; overflow-wrap: anywhere; }
-.tick .soft { flex: none; }
+.tick :is(.soft, .swatch) { flex: none; }
 .range { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
 .sheethead { display: flex; justify-content: space-between; align-items: center; }
 .sheethead h2 { margin: 0; }
