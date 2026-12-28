@@ -218,8 +218,8 @@ Some lessons stand in the file under another subject than here.
 1. **Context.** Opening a store, sellers, offers, the checkout, disputes and payouts were built side by side in a day, each with its own tests.
 2. **Challenge.** The first walk through all of them found five steps that a person could not do. A seller, for example, could not say where their money goes, and without that nobody can pay for their goods.
 3. **Root cause.** Each test prepared what the part before it should have made, straight in the back end or the database. So each part was right, and nobody saw that no page made it.
-4. **Action.** One test goes the whole way in a browser ([how](docs/engineering/TESTING.md#everything-switched-on-together)). Where it has to call the back end because a page is missing, it writes that down and says it at the end.
-5. **Outcome.** The amounts agreed to the last pesewa, and each missing page has an owner.
+4. **Action.** One test goes the whole way in a browser ([how](docs/engineering/TESTING.md#everything-switched-on-together)). Where it had to call the back end because a page was missing, it wrote that down and said it at the end.
+5. **Outcome.** The amounts agreed to the last pesewa. The five missing pages were built the same day, and the test uses them all.
 6. **What we learned.** What a test prepares by hand is a list of things that somebody has to be able to do.
 7. **Do.** When several parts are built at once, walk through all of them early, and let the test name every step that it did for a person.
 

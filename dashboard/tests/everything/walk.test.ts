@@ -9,24 +9,17 @@ import { LOBBY, ORIGIN, published, startDashboard } from "../start"
 import { pretendPaystack } from "./paystack"
 import { HOSTS, startShop } from "./shop"
 
-type Caller = Awaited<ReturnType<Awaited<ReturnType<typeof startDashboard>>["signIn"]>> & { person: { id: string; name: string } }
+type Caller = Awaited<ReturnType<Awaited<ReturnType<typeof startDashboard>>["signIn"]>> & { person: ReturnType<Awaited<ReturnType<typeof startDashboard>>["lobby"]["person"]> }
 const MEDUSA = process.env.MEDUSA_URL ?? "http://localhost:9000", QUOTES = process.env.CORE_QUOTE_KEY ?? "test-only-quotes-test-only-quotes-test-only", SECRET = "sk_test_ci_never_charges", VAULT = "test-only-vault-test-only-vault-1234"
 // Medusa knows the customers of a shop by this name: tests/real/medusa.sh gives it the public half of the key.
 const MARKET = "east", SINGLE = `clay-${Date.now().toString(36)}`, at = (key: string) => `https://${key}.shops.test`
 const run = Date.now().toString(36), PLACE = { street: "1 Test Street", city: "Accra", region: "Greater Accra" }
 let board: Awaited<ReturnType<typeof startDashboard>>, bank: Awaited<ReturnType<typeof pretendPaystack>>, medusa: Awaited<ReturnType<typeof admin>>, shop: Awaited<ReturnType<typeof startShop>> | undefined, browser: Browser
 let platform: Caller, esi: Caller, ama: Caller, kofi: Caller, kwame: Caller
-/** What a person can't do on a page yet, so that this file did it for them. Said at the end. */
-const byHand = new Set<string>(), errors: string[] = [], pages = new Map<string, Page>()
+const errors: string[] = [], pages = new Map<string, Page>()
 
 const sql = (line: string) => board.back!.sql(line)
 const signIn = async (name: string): Promise<Caller> => { const person = board.lobby.person(name, { email: `${name.split(" ")[0]!.toLowerCase()}-${run}@example.test` }); return Object.assign(await board.signIn(person), { person }) }
-/** The back end, in the name of a person, for what has no page yet. */
-const ask = async (who: Caller, what: string, body: object, why: string) => {
-  byHand.add(why)
-  const a = await fetch(`${board.back!.settings.BACKEND_URL}/${what}`, { method: "POST", headers: { "x-person": who.person.id, "x-person-proven-at": new Date().toISOString(), authorization: `Bearer ${board.back!.settings.BACKEND_KEY}`, "content-type": "application/json" }, body: JSON.stringify(body) }), text = await a.text()
-  expect(a.ok, `${what}: ${a.status} ${text}`).toBe(true); return text ? JSON.parse(text) : null
-}
 /** One browser for each person, which stays open. */
 const page = async (who: Caller | string, phone = false) => {
   const name = typeof who === "string" ? who : who.person.name, had = pages.get(name)
@@ -47,7 +40,7 @@ beforeAll(async () => {
   const { api_keys } = await medusa("/admin/api-keys?type=secret&limit=50")
   for (const k of api_keys) if (!k.revoked_at) await medusa(`/admin/api-keys/${k.id}/revoke`, "POST", {})
   const { api_key } = await medusa("/admin/api-keys", "POST", { title: `Everything ${run}`, type: "secret" })
-  board = await startDashboard({ BACKEND_PARTS: "registry sellers catalogue parts ledger delivery opening service orders search", PLATFORM_DOMAIN: "shops.test", VAULT_KEY: VAULT, OPENING_LIKE: "north", MEDUSA_URL: MEDUSA, MEDUSA_ADMIN_KEY: api_key.token, QUOTE_KEY: QUOTES,
+  board = await startDashboard({ BACKEND_PARTS: "registry sellers catalogue parts ledger receiving delivery opening service orders search", PLATFORM_DOMAIN: "shops.test", VAULT_KEY: VAULT, OPENING_LIKE: "north", MEDUSA_URL: MEDUSA, MEDUSA_ADMIN_KEY: api_key.token, QUOTE_KEY: QUOTES,
     RECEIVING_KEY: SECRET, RECEIVING_URL: bank.url, PAYSTACK_SECRET_KEY: SECRET, PAYSTACK_URL: bank.url, LEDGER_COMPARE: "yes", REGISTRY_SECONDS: "1", MEDUSA_SECONDS: "2", PARTS_SECONDS: "1", ENGINE_SECONDS: "1", STOCK_SECONDS: "2", SEARCH_SECONDS: "2" }, true)
   platform = Object.assign(await board.signIn(board.owner), { person: board.owner })
   browser = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: "chrome" }), args: ["--no-sandbox", "--no-proxy-server", HOSTS] })
@@ -56,7 +49,6 @@ afterAll(async () => {
   // Where each person stood when something failed.
   if (process.env.SEEN) for (const [name, p] of pages) console.log(`SEEN ${name} ${p.url()}\n${(await p.locator("body").innerText().catch(() => "")).slice(0, 2500)}`)
   if (process.env.SEEN && board?.back) console.log("WAITS", sql("select handler, attempts, problem, run_after - now() from platform.jobs where done_at is null").join("\n"))
-  console.log(`Done without a page of its own:\n${[...byHand].map((x) => `- ${x}`).join("\n")}`)
   await browser?.close(); await shop?.stop(); await board?.stop(); await bank?.stop()
 })
 
@@ -67,42 +59,46 @@ async function company(name: string, owner: string) {
   expect((await who.call("POST", "/invitation/accept", { token: body.link.split("#")[1] })).status).toBe(200)
   return { who, brand: made.body.doc.id as number }
 }
-const plan = async (name: string, marketplace: boolean) => {
-  const { id } = await ask(platform, "plans/make", { name, words: "Made up for this test.", terms: { currency: "GHS", price: 0, percent: marketplace ? 100 : 400, fixed: 0, trialDays: 0, introMonths: 0, introPrice: 0, marketplace, limits: { products: null, people: null, domains: null } } }, "A test may write a plan without its page")
-  await ask(platform, "plans/change", { plan: id, offered: true }, "A test may write a plan without its page"); return id as string
+const plan = async (name: string, share: string, market: boolean) => {
+  const p = await page(platform); await p.goto(`${ORIGIN}/admin/plans`); const form = p.locator("form").last(), row = p.getByRole("row", { name: new RegExp(`^${name}`) })
+  await form.getByLabel("Name", { exact: true }).fill(name); await form.getByLabel("Currency").fill("GHS"); await form.getByLabel("Price for each month").fill("0"); await form.getByLabel("Share of each sale").fill(share); if (market) await form.getByLabel(/marketplace/i).check()
+  await form.getByRole("button", { name: "Write the plan" }).click(); await row.getByRole("button", { name: "Offer it" }).click(); await row.getByRole("button", { name: "Stop offering" }).waitFor()
+}
+/** Says where money goes. Before that everybody types their password once more, as at a bank. */
+async function account(who: Caller, p: Page, wallet: string, name: string) {
+  const at = p.url(), to = await p.getByRole("link", { name: "Confirm that it is you" }).getAttribute("href"), asked = await p.context().request.get(`${ORIGIN}${to}`, { maxRedirects: 0 }); board.lobby.state.person = who.person; await p.goto(board.lobby.approve(asked.headers().location!)); await p.waitForURL(at)
+  await p.getByLabel("Network").selectOption("MTN"); await p.getByLabel("Phone number of the wallet").fill(wallet); await p.getByRole("button", { name: "Show the name on it" }).click(); await said(p, name); await p.getByRole("button", { name: "Yes, add this account" }).click()
 }
 /** From a shop that was just begun to one that customers can open. */
 async function opens(who: Caller, key: string, wallet: string, name: string) {
   bank.names.set(wallet, name); const p = await page(who)
   await p.goto(`${ORIGIN}/admin/setup?shop=${key}&step=address`); await p.locator(".setup-tasks li[data-done]", { hasText: "place for products and orders" }).waitFor({ timeout: 40_000 })
   await who.call("PATCH", `/shops/${(await shopNamed(key)).id}?draft=true`, { look: { primary: "#1246ab", accent: "#f2a516", header: "#ffffff" } })
-  await p.goto(`${ORIGIN}/admin/money?shop=${key}`); await p.getByLabel("Network").selectOption("MTN"); await p.getByLabel("Phone number of the wallet").fill(wallet); await p.getByRole("button", { name: "Show the name on it" }).click(); await said(p, name); await p.getByRole("button", { name: "Yes, add this account" }).click(); await said(p, "Everything is there.")
+  await p.goto(`${ORIGIN}/admin/money?shop=${key}`); await account(who, p, wallet, name); await said(p, "Everything is there.")
   await p.goto(`${ORIGIN}/admin/delivery?shop=${key}`); const form = p.locator("form").last(); await form.getByRole("radio", { name: /the next day/ }).check(); await form.getByLabel("Price in GHS").fill("20"); await form.getByRole("button", { name: "Add it" }).click(); await p.getByRole("heading", { name: "Add another way" }).waitFor()
   await p.goto(`${ORIGIN}/admin/setup?shop=${key}&step=publish`); await p.getByRole("button", { name: "Publish the shop" }).click(); await p.getByRole("heading", { name: "Customers see everything you made" }).waitFor(); await picture(p, `${key}-open`)
 }
 
 it("lets a business open a store of its own", async () => {
-  const { who } = await company("Kwame Clay Works", "Kwame Clay"); kwame = who; await plan("Small", false); const p = await page(kwame)
+  const { who } = await company("Kwame Clay Works", "Kwame Clay"); kwame = who; await plan("Small", "4", false); const p = await page(kwame)
   await p.goto(`${ORIGIN}/admin`); await p.getByRole("link", { name: "Open a shop" }).click(); await p.getByLabel("The name customers see").fill("Kwame's Clay"); await p.getByLabel("Its short name").fill(SINGLE)
   await said(p, "Nothing each month, and 4% of each sale"); await p.getByRole("button", { name: "Make the shop" }).click(); await p.waitForURL(/admin\/setup\?shop=/)
   await opens(kwame, SINGLE, "0244000001", "KWAME CLAY WORKS")
 }, 120_000)
 
 it("lets a business open a market where others sell too", async () => {
-  const { who, brand } = await company("Esi Market Ltd", "Esi Market"); esi = who; const large = await plan("Market", true)
-  const business = sql("select id from registry.businesses where name = 'Esi Market Ltd'")[0]!
-  await ask(esi, "opening/begin", { business, key: MARKET, name: "East Market", kind: "marketplace", plan: large }, "Opening a market: the page opens stores of one business only")
-  const begun = await esi.call("POST", "/opening/start", { brand, name: "East Market", key: MARKET, plan: large }); expect(begun.status, JSON.stringify(begun.body)).toBe(200)
-  expect(sql(`select kind from registry.stores where key = '${MARKET}'`)).toEqual(["marketplace"])
+  const { who } = await company("Esi Market Ltd", "Esi Market"); esi = who; await plan("Market", "1", true); const p = await page(esi)
+  await p.goto(`${ORIGIN}/admin`); await p.getByRole("link", { name: "Open a shop" }).click(); await p.getByLabel("The name customers see").fill("East Market"); await p.getByLabel("Its short name").fill(MARKET); await p.getByRole("radio", { name: /^Other businesses too/ }).check(); await p.getByRole("radio", { name: /^Market/ }).check(); await picture(p, "market-new")
+  await p.getByRole("button", { name: "Make the shop" }).click(); await p.waitForURL(/admin\/setup\?shop=/); expect(sql(`select kind from registry.stores where key = '${MARKET}'`)).toEqual(["marketplace"])
   // The platform gives this one a sign-in for its customers. Without it, nobody can open a dispute or rate a seller.
   const { id } = await shopNamed(MARKET); expect((await platform.call("POST", "/keys", { shop: id, kind: "customer", value: readFileSync(process.env.SHOP_KEY_FILE ?? "/tmp/shop-key.pem", "utf8"), ready: true })).status).toBe(201)
   await opens(esi, MARKET, "0244000002", "ESI MARKET LTD")
 
-  // The shop's server hears of both from the dashboard. That several businesses sell in one of them stands only in its own file.
-  byHand.add("Telling the shop's server that a store is a market: `marketplace` in its own file"); const { storefronts } = (await published()).body, record = storefronts.find((s: { id: string }) => s.id === MARKET)
-  // So does the sign-in here, because the dashboard takes only addresses with https, and the pretend AccessLobby has none. SETTINGS_MAY_SELL leaves this store to the file.
+  const { storefronts } = (await published()).body, record = storefronts.find((s: { id: string }) => s.id === MARKET); expect(record.marketplace).toBe(true)
+  // The shop's server hears of both from the dashboard. Only the sign-in here comes from its own file, because the dashboard takes only addresses with
+  // https, and the pretend AccessLobby has none. So SETTINGS_MAY_SELL leaves this store to the file, which holds what the dashboard says of it.
   const lobby = `http://127.0.0.1:${LOBBY}`, signIn = { issuer: `${lobby}/realms/one`, api: lobby, website: lobby, clientId: "east-shop", organizations: false }
-  shop = await startShop([{ ...record, marketplace: true, returnRequests: true, signIn }], { MEDUSA_URL: MEDUSA, VAULT_KEY: VAULT, SETTINGS_MAY_SELL: SINGLE })
+  shop = await startShop([{ ...record, returnRequests: true, signIn }], { MEDUSA_URL: MEDUSA, VAULT_KEY: VAULT, SETTINGS_MAY_SELL: SINGLE })
   const v = await page("Adwoa Buyer"); for (const key of [SINGLE, MARKET]) { const answer = await v.goto(`${at(key)}/gh/en`); expect(answer!.status(), key).toBe(200); await picture(v, `${key}-first`) }
 }, 120_000)
 
@@ -124,15 +120,16 @@ it("takes two sellers from the invitation to a place in the market", async () =>
   ama = await joins("Ama Pots", "Clay pots"); kofi = await joins("Kofi Cloth", "Woven cloth"); expect(sql("select name, status from registry.places where not own order by name")).toEqual(["Ama Pots|active", "Kofi Cloth|active"])
 }, 120_000)
 
+const photo = async (background: string) => ({ name: "a.png", mimeType: "image/png", buffer: await sharp({ create: { width: 900, height: 900, channels: 3, background } }).png().toBuffer() })
 const placeOf = (name: string) => sql(`select id from registry.places where name = '${name}' and not own`)[0]!
 it("gets each seller an account, a way to deliver and goods in the shop", async () => {
   for (const [who, goods, price, fee, wallet, colour] of [[ama, "Clay cooking pot", "49.99", "30", "0244000003", "#b5651d"], [kofi, "Woven table cloth", "12.50", "17", "0244000004", "#1d65b5"]] as const) {
-    const name = who.person.name, place = placeOf(name), account = { place, currency: "GHS", bank: "MTN", account: wallet }; bank.names.set(wallet, name.toUpperCase())
-    const added = await ask(who, "receiving/add", { ...account, nameThere: name.toUpperCase() }, "A seller in a market says where their money goes: no page"); expect(added.status, JSON.stringify(added)).toBe("usable"); await ask(who, "receiving/choose", { place, account: added.id }, "A seller in a market says where their money goes: no page")
-
-    const s = await page(who, true); await s.goto(`${ORIGIN}/selling`); await s.getByRole("link", { name: "Delivery" }).click(); await s.getByRole("heading", { name: "Add the first way" }).waitFor(); await s.waitForLoadState("networkidle"); await s.getByLabel("What customers read").fill(`Delivery by ${name}`); await s.getByLabel("Price in GHS").fill(fee); await s.getByRole("button", { name: "Add it" }).click(); await s.getByRole("heading", { name: "Add another way" }).waitFor(); await said(s, `Delivery by ${name}`); await picture(s, `${name.split(" ")[0]}-ways`)
+    const name = who.person.name, place = placeOf(name), at = `/business/${place}/account`; bank.names.set(wallet, name.toUpperCase())
+    const s = await page(who, true); await s.goto(`${ORIGIN}/selling`); await said(s, "Nobody can pay for your goods until you do."); await s.getByRole("link", { name: "Say where your money goes" }).click(); await s.waitForURL((u) => u.pathname === at)
+    await account(who, s, wallet, name.toUpperCase()); await expect.poll(() => sql(`select count(*) from receiving.choices where place = '${place}'`)[0]).toBe("1"); await picture(s, `${name.split(" ")[0]}-account`)
+    await s.goto(`${ORIGIN}/selling`); await s.getByRole("link", { name: "Delivery" }).click(); await s.getByRole("heading", { name: "Add the first way" }).waitFor(); await s.waitForLoadState("networkidle"); await s.getByLabel("What customers read").fill(`Delivery by ${name}`); await s.getByLabel("Price in GHS").fill(fee); await s.getByRole("button", { name: "Add it" }).click(); await s.getByRole("heading", { name: "Add another way" }).waitFor(); await said(s, `Delivery by ${name}`); await picture(s, `${name.split(" ")[0]}-ways`)
     await s.goto(`${ORIGIN}/selling`); await s.getByRole("link", { name: "Offers" }).click(); await s.getByRole("link", { name: "Make a new offer" }).click()
-    await s.getByLabel("Name of the product").fill(goods); await s.getByRole("button", { name: "Save" }).click(); await s.getByRole("heading", { name: goods }).waitFor(); await s.getByLabel("Description").fill(`${goods}, made by hand in Ghana.`); await s.getByLabel("Add pictures").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: await sharp({ create: { width: 900, height: 900, channels: 3, background: colour } }).png().toBuffer() }]); await expect.poll(() => s.locator(".offer-pictures img").count()).toBe(1)
+    await s.getByLabel("Name of the product").fill(goods); await s.getByRole("button", { name: "Save" }).click(); await s.getByRole("heading", { name: goods }).waitFor(); await s.getByLabel("Description").fill(`${goods}, made by hand in Ghana.`); await s.getByLabel("Add pictures").setInputFiles([await photo(colour)]); await expect.poll(() => s.locator(".offer-pictures img").count()).toBe(1)
     await s.getByLabel("Price in").fill(price); await s.getByLabel("Pieces").fill("20"); await picture(s, `${name.split(" ")[0]}-offer`); await s.getByRole("button", { name: "Save and ask" }).click(); await s.getByRole("heading", { name: "The store is looking" }).waitFor()
     const e = await page(esi); await e.goto(`${ORIGIN}/admin/offers?shop=${MARKET}`); await e.getByRole("link", { name: goods }).first().click(); await said(e, "made by hand in Ghana"); await picture(e, "offer-asked"); await e.getByRole("button", { name: "Show it in the shop" }).click(); await expect.poll(() => sql(`select count(*) from catalogue.offers where state = 'live' and place = '${place}'`)[0]).toBe("1")
   }
@@ -218,11 +215,9 @@ it("pays each seller what is theirs after the days to return, by the hands of tw
 }, 200_000)
 
 it("sells in the store of one business too", async () => {
-  const [place, store] = sql(`select p.id || ' ' || s.id from registry.places p join registry.stores s on s.id = p.store where s.key = '${SINGLE}'`)[0]!.split(" ") as [string, string], why = "A store of one business gets its products: the back end can keep them, and no page asks for them", person = { id: kwame.person.id, name: kwame.person.name }
-  // Any picture that the dashboard has.
-  const clay = sql("select value ->> 0 from catalogue.said where code = 'pictures' limit 1")[0]!
-  const { offer } = await ask(kwame, "catalogue/make", { place, person, currency: "GHS", language: "en", what: { name: "Clay bowl", description: "Holds soup for four.", pictures: [clay], versions: [{ price: "80", stock: "10" }] } }, why)
-  const revision = () => Number(sql(`select revision from catalogue.offers where id = '${offer}'`)[0]); await ask(kwame, "catalogue/move", { place, person, offer, revision: revision(), to: "ask" }, why); await ask(kwame, "catalogue/decide", { shop: SINGLE, person: { id: 1, name: person.name }, offer, revision: revision(), release: true, words: null }, why)
+  const [place, store] = sql(`select p.id || ' ' || s.id from registry.places p join registry.stores s on s.id = p.store where s.key = '${SINGLE}'`)[0]!.split(" ") as [string, string], k = await page(kwame)
+  await k.goto(`${ORIGIN}/business/${store}`); await k.getByRole("link", { name: "Products" }).click(); await k.getByRole("link", { name: "Add a product" }).click(); await k.getByLabel("Name of the product").fill("Clay bowl"); await k.getByRole("button", { name: "Save" }).click(); await k.getByRole("heading", { name: "Clay bowl" }).waitFor()
+  await k.getByLabel("Description").fill("Holds soup for four."); await k.getByLabel("Add pictures").setInputFiles([await photo("#7a4a2b")]); await expect.poll(() => k.locator(".offer-pictures img").count()).toBe(1); await k.getByLabel("Price in").fill("80"); await k.getByLabel("Pieces").fill("10"); await k.getByRole("button", { name: "Save and put on sale" }).click(); await k.getByText("On sale", { exact: true }).waitFor(); await picture(k, "one-product")
   await inMedusa(SINGLE, ["Clay bowl"]); await expect.poll(() => { hurry(); return sql(`select state from delivery.options where place = '${place}'`)[0] }, soon).toBe("there")
 
   const v = await page("Guest"); await toBasket(v, SINGLE, "bowl", "Clay bowl", 2); await toPay(v, SINGLE, "Yaw Guest", "yaw@example.test"); await picture(v, "one-delivery"); await v.getByRole("radio", { name: /Next-day/ }).check(); await v.getByRole("button", { name: "Continue" }).click(); await v.waitForURL(/checkout\/pay/); await said(v, "180.00")
@@ -231,6 +226,6 @@ it("sells in the store of one business too", async () => {
   expect(payment.split!.subaccounts.map((s) => s.share)).toEqual([17280])
   await expect.poll(() => sql(`select count(*) from parts.parts where store = '${store}' and state = 'ready'`)[0], soon).toBe("1")
 
-  const k = await page(kwame); await k.goto(`${ORIGIN}/business/${store}/orders`); await k.getByRole("link", { name: /^Order \d+/ }).first().click(); await said(k, "Pack these goods"); await k.getByLabel("Who takes it").fill("Rider Joe"); await k.getByRole("button", { name: "I have sent this" }).click(); await said(k, "Everything has gone out"); await k.getByRole("button", { name: "It arrived" }).click(); await said(k, "The customer has it"); await picture(k, "one-sent")
+  await k.goto(`${ORIGIN}/business/${store}/orders`); await k.getByRole("link", { name: /^Order \d+/ }).first().click(); await said(k, "Pack these goods"); await k.getByLabel("Who takes it").fill("Rider Joe"); await k.getByRole("button", { name: "I have sent this" }).click(); await said(k, "Everything has gone out"); await k.getByRole("button", { name: "It arrived" }).click(); await said(k, "The customer has it"); await picture(k, "one-sent")
   const before = bank.refunds.length; await k.locator("summary", { hasText: "Pay back part of the price" }).click(); await k.getByLabel(/Of the price/).fill("5.50"); await k.getByRole("button", { name: "Pay it back" }).click(); await expect.poll(() => bank.refunds.slice(before).map((r) => r.amount), soon).toEqual([550])
 }, 200_000)

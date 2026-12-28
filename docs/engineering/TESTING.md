@@ -42,11 +42,11 @@ The settings for `test:real` are in the job `real-medusa` of `.github/workflows/
 
 `dashboard/tests/everything/walk.test.ts` goes the whole way in a real browser, in about three minutes. It needs Linux, `psql`, `openssl`, ports 3390, 3391, 9000 and 9922, and room for many connections in Postgres (400 is enough).
 
-1. **Medusa** has to divide payments (request M15 in [requests to teams](../plan/REQUESTS-TO-TEAMS.md)). Until CETECH Medusa does, the walk stops at the payment and says so. Start it with `tests/real/medusa.sh <folder>`, the settings of `test:real`, and `CORE_URL=http://127.0.0.1:7291` and `CORE_QUOTE_KEY=test-only-quotes-test-only-quotes-test-only`.
+1. **Medusa** has to divide payments (request M15 in [requests to teams](../plan/REQUESTS-TO-TEAMS.md)). Until CETECH Medusa does, the walk stops at the payment and says so. Start it with `tests/real/medusa.sh <folder>`, the settings of `test:real`, and `CORE_URL=http://127.0.0.1:7291` and `CORE_QUOTE_KEY=test-only-quotes-test-only-quotes-test-only`. Their pull request 113 also wants [signed rules](../architecture/OPENING-A-STORE.md#who-gets-the-money-is-signed): `pnpm sign-key` in `backend/` makes a pair, `CORE_PUBLIC_KEYS` goes to Medusa and `CORE_SIGN_KEY` into the environment of the walk. Without the second one Medusa refuses every payment.
 2. **Build** the shop (as above), then `pnpm build` in `backend/` and in `dashboard/`.
 3. **Run** `TEST_DATABASE_URL=<a Postgres server> pnpm test:everything` in `dashboard/`. `CHROME` names another browser, `PICTURES=<folder>` keeps a picture of each page, and `SEEN=1` says at the end where each person stood.
 
-Give it only a Medusa that you throw away: it withdraws that Medusa's secret keys and leaves goods and customers in it. At the end it lists what it did by calling the back end, because people have no page for it yet. When such a page comes, let the walk use it. Before two o'clock UTC it leaves out the comparison with Paystack, and says so.
+Give it only a Medusa that you throw away: it withdraws that Medusa's secret keys and leaves goods and customers in it. Everything that a person does, it does on a page. Keep it so: a new step without a page is something that nobody can do. Only the days that have to pass are moved in the database. Before two o'clock UTC it leaves out the comparison with Paystack, and says so.
 
 ## Last full run
 
