@@ -3,7 +3,8 @@ import { type BusinessId, Database, Events, type StoreId, type Tx } from "../pla
 import { Registry, storeChanged } from "../registry/index.js"
 import { orderNoticed } from "./events.js"
 import { Medusa, type OrderFacts } from "./medusa.js"
-import { clock, keep } from "./store.js"
+import { keep } from "./store.js"
+import { Whole, WHOLE_FIELDS } from "./whole.js"
 
 /** An order as we keep it. `business` and `store`: whose it is, by its sales channel; null while nobody has said whose the channel is. */
 export type Order = OrderFacts & { business: BusinessId | null; store: StoreId | null }
@@ -16,14 +17,19 @@ const factsIn = (r: Row): Order => ({ id: r.id, business: r.business, store: r.s
 /** What was sold, for every other area. They ask here and never read our tables. */
 @Injectable()
 export class Sales implements OnModuleInit {
-  constructor(@Inject(Database) private readonly db: Database, @Inject(Events) private readonly events: Events, @Inject(Medusa) private readonly medusa: Medusa, @Inject(Registry) private readonly registry: Registry) {}
+  constructor(@Inject(Database) private readonly db: Database, @Inject(Events) private readonly events: Events, @Inject(Medusa) private readonly medusa: Medusa, @Inject(Registry) private readonly registry: Registry, @Inject(Whole) private readonly whole: Whole) {}
 
   onModuleInit() {
     // The notice is only a hint. What counts is what Medusa says now, so the order in which notices come doesn't matter,
     // and `keep` lets no answer asked for earlier replace a later one.
     this.events.onAsking(orderNoticed, "sales", "read-order", {
-      ask: async ({ order }) => ({ asked: await this.db.as("sales", clock), facts: await this.medusa.order(order) }),
-      keep: async (tx, _, { asked, facts }) => { if (facts) await keep(tx, this.events, [facts], asked) },
+      ask: async ({ order }) => {
+        // The moment before asking: the answer is at least as new. A new order is read whole, so that nobody asks for it again.
+        const [before] = await this.db.as("sales", (tx) => tx.query<{ now: Date; known: boolean }>("select clock_timestamp() now, exists (select 1 from sales.orders where id = $1) known", [order]))
+        const whole = !before!.known && this.whole.wanted()
+        return { asked: before!.now, whole, ...(await this.medusa.orderWith(order, whole ? WHOLE_FIELDS : "")) }
+      },
+      keep: async (tx, _, { asked, whole, facts, sent }) => { if (!facts) return; await keep(tx, this.events, [facts], asked); if (whole) await this.whole.keepCopy(tx, sent, asked) },
     }, "payment")
     // Orders may be here before anybody says whose their channel is. The database looks again whenever a row is touched.
     this.events.on(storeChanged, "sales", "whose-orders", async (tx, { store }) => {
@@ -33,11 +39,18 @@ export class Sales implements OnModuleInit {
   }
 
   /** Keeps a notice from Medusa. The same one again changes nothing. */
-  noticed(notice: { id: string; topic: string; order: { id: string } }) {
+  noticed(notice: { id: string; topic: string; order: { id: string; sales_channel_id?: string | null } }) {
     return this.db.as("sales", async (tx) => {
       const [fresh] = await tx.query("insert into sales.notices (id, topic, order_id) values ($1, $2, $3) on conflict do nothing returning id", [notice.id, notice.topic, notice.order.id])
-      if (fresh) await this.events.say(tx, orderNoticed, { order: notice.order.id })
+      if (fresh) await this.events.say(tx, orderNoticed, { order: notice.order.id }, await this.turnOf(tx, notice.order))
     })
+  }
+
+  /** Whose turn it is to have an order read: the business of its channel. A channel of nobody yet takes turns by itself, so that no store waits for another's orders. */
+  private async turnOf(tx: Tx, { id, sales_channel_id: channel }: { id: string; sales_channel_id?: string | null }) {
+    if (channel) return (await this.registry.known({ system: "medusa", kind: "sales_channel", theirs: channel }, tx))?.business ?? channel
+    const [known] = await tx.query<{ business: string | null; channel: string }>("select business, channel from sales.orders where id = $1", [id])
+    return known ? known.business ?? known.channel : null
   }
 
   order(id: string): Promise<Order | null> {

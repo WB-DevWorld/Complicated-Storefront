@@ -228,7 +228,7 @@ The dashboard's server asks for the person who is signed in (`askBackend` with `
 ## How an order arrives
 
 1. Every `MEDUSA_SECONDS` the worker asks Medusa which orders and which payments changed since its last look. Both, because taking a payment doesn't move the order's own time ([what we saw](../../LESSONS_LEARNED.md#an-orders-last-change-didnt-move-when-it-was-paid)). Orders of the last 90 days are read again until their money is settled. The first look reads every order there is, and one that fails goes on where it stopped.
-2. A signed notice from Medusa only makes it quicker. It is kept once, together with a job, and the worker reads that order as it is now, so notices may come late, twice or in the wrong order.
+2. A signed notice from Medusa only makes it quicker. It is kept once, together with a job, and the worker reads that order as it is now, so notices may come late, twice or in the wrong order. The notice's sales channel (`order.sales_channel_id`) says whose turn the reading is; without it we look at what we keep of the order, and an order that nobody knows yet shares one turn with others like it. A channel that no store has claimed takes turns by itself.
 3. When something we keep is new or different, it says `orderChanged`. Each listening area gets a job of its own.
 4. When something fails, the job waits and tries again, 16 times over about 38 hours. Then it waits for a person, and `/healthz` counts it.
 
@@ -238,7 +238,7 @@ The dashboard's server asks for the person who is signed in (`askBackend` with `
 
 - **Turns.** Each job belongs to a business, and the worker goes round the businesses, one job each. `events.say` finds the business itself: from the work it is said in, or from `business` in the event. A fourth argument names it.
 - **Lanes.** `payment` for what a payment waits for, `usual`, and `bulk` for what may take its time. Each has places of its own, so a full lane doesn't stop another. `events.on(…, "bulk")` puts a listener's jobs there.
-- **Places.** One process does `JOBS_AT_ONCE` jobs side by side, 8 when nothing is said: a quarter for `payment`, a quarter for `bulk`, the rest `usual`. One business never takes more than half of a lane.
+- **Places.** One process does `JOBS_AT_ONCE` jobs side by side, 16 when nothing is said: 6 for `payment`, 4 for `bulk`, 6 for `usual`. One business never takes more than half of a lane. So one store has at most three orders read at the same time by each process, and Medusa sees at most six of these questions at once from it.
 - **A job that asks another system** uses `events.onAsking`: `ask` runs with no transaction open, and `keep` writes the answer and finishes the job in one. If the process stops while it asks, another one takes the job up again after its time limit, so what it asks for must be safe to ask twice.
 
 | Measured | Before | Now |
@@ -246,6 +246,21 @@ The dashboard's server asks for the person who is signed in (`askBackend` with `
 | A quick job behind 100 jobs of 0.05 seconds of another business | 5.5 seconds | 4 milliseconds |
 | The same behind 100,000 waiting jobs of another business | Not measured | 42 milliseconds |
 | Empty jobs in a second: of 5,000 businesses, of one | About 4,100, one after the other | About 2,000, about 800 |
+
+**Orders.** 2,000 orders at once for a marketplace with 200 sellers, one worker, a pretend Medusa, measured on 28 December 2026 with `pnpm test:scale orders`:
+
+| | Turns, but none for reading an order | Now |
+|---|---|---|
+| Orders in a second, Medusa answers in 30 ms | 18.9 | 46.3 |
+| The same, Medusa answers in 150 ms | Not measured. 2.8 before there were turns | 16.3 |
+| The order of another store, told of last | Waited 84 seconds | Waited 1 to 2 seconds |
+| Questions to Medusa for one order | 2 | 1 |
+
+20,000 orders at once with two workers: all done in 579 seconds, 34.6 a second, every count exact, and the other store's order after 2 seconds. With one database for both workers, Postgres did most of the work.
+
+**Seen there, not repaired.** An order was asked 1.5 times on average, and the ledger stood almost still between 300 and 400 seconds. **LIKELY** the round of `parts` that looks for orders nobody told it of (`parts.earlier`, every `PARTS_SECONDS`, 300 there): it began while thousands still waited for their turn, and asked for those a second time. It costs time and changes nothing else.
+
+**One question for a new order.** `sales` reads an order that it doesn't know yet with its lines, when `parts` is on, and keeps that answer in `sales.copies` for a day at most, without anything about the customer. `parts` takes it for an order that it has never seen, if the order's facts haven't changed since. For everything that happens later it asks Medusa itself, so an older answer never undoes a newer one.
 
 Many empty jobs in a row are slower than before, because each choice looks whose turn it is. Real jobs take longer than that choice. `/healthz` gives the late jobs, how many businesses wait for one (`lateFor`), the oldest one's age and those given up.
 

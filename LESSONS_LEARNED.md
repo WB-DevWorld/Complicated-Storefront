@@ -1047,3 +1047,13 @@ Some lessons stand in the file under another subject than here.
 5. **Outcome.** 70 runs under load without a failure. On a server the old way only meant five seconds more, until the next round.
 6. **What we learned.** Printing the row and the clock at the moment of the failure showed in one run what guessing had not.
 7. **Do.** When a test must find something due, remember that a shorter column rounds. Repeat a rare failure under load before you call it chance.
+
+### Fair turns that made one store wait for itself
+
+1. **Context.** On 28 December 2026 a load test showed that the orders of all stores stood in one line. We gave the reading of an order the turn of its store.
+2. **Challenge.** The other store's order was now done after one second instead of 84. But with a Medusa that takes 150 ms for an answer, the busy store got only 5.6 orders a second, with an almost idle computer.
+3. **Root cause.** One business may take half of a lane's places. The lane for payments had two places, so half was one: its orders were read one after another. Before, that work belonged to nobody in particular, and the tests for turns used short jobs and many businesses, which hides this.
+4. **Action.** A worker does 16 jobs side by side instead of 8, six of them for payments, and a new order is asked from Medusa once instead of twice.
+5. **Outcome.** 16.3 orders a second with the slow Medusa and 46.3 with a quick one, and the other store still waits only a second or two.
+6. **What we learned.** A fair share of very little is very little. Fairness and speed have to be measured together, with one busy store, a quiet one and a slow partner.
+7. **Do.** After a change to lanes or places run `pnpm test:scale orders` twice, the second time with `MEDUSA_MS=150`.

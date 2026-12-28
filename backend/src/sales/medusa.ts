@@ -20,7 +20,7 @@ const answer = z.object({
   payment_collections: z.array(z.object({ captured_amount: amount.nullish(), refunded_amount: amount.nullish() })).nullish(),
 })
 // Nothing about the customer is asked for here, so nothing can be kept by mistake.
-const FIELDS = "id,display_id,sales_channel_id,created_at,status,currency_code,metadata,item_total,item_tax_total,shipping_total,shipping_tax_total,discount_total,total,payment_collections.captured_amount,payment_collections.refunded_amount"
+export const FIELDS = "id,display_id,sales_channel_id,created_at,status,currency_code,metadata,item_total,item_tax_total,shipping_total,shipping_tax_total,discount_total,total,payment_collections.captured_amount,payment_collections.refunded_amount"
 const text = (x: unknown) => (typeof x === "string" && x.trim() ? x.trim() : null)
 const time = (x: unknown) => { const t = text(x); return t && !Number.isNaN(Date.parse(t)) ? t : null }
 
@@ -68,9 +68,12 @@ export class Medusa {
   }
 
   /** Null when Medusa has no such order. Throws when it doesn't answer: the job is tried again. */
-  async order(id: string): Promise<OrderFacts | null> {
-    const answer = await this.ask(`orders/${encodeURIComponent(id)}`, { fields: FIELDS })
-    return answer && read(answer.order)
+  async order(id: string): Promise<OrderFacts | null> { return (await this.orderWith(id)).facts }
+
+  /** The same, and Medusa's whole answer when more was asked for with it. */
+  async orderWith(id: string, more = ""): Promise<{ facts: OrderFacts | null; sent: unknown }> {
+    const answer = await this.ask(`orders/${encodeURIComponent(id)}`, { fields: [...new Set([FIELDS, more].filter(Boolean).join(",").split(","))].join(",") })
+    return { facts: answer && read(answer.order), sent: answer?.order ?? null }
   }
 
   /** These orders, at most AT_ONCE. One that Medusa doesn't have is left out. */
