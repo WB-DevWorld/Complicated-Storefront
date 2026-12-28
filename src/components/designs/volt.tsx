@@ -11,6 +11,7 @@ import { pictureFor, picturesOf, type Shown } from "@/media/pictures"
 import { contentText } from "@/text/content"
 import { designText } from "@/text/designs"
 import { Brand, Icon, Pending } from ".."
+import { PayNames } from "@/components/catalogue/pay-marks"
 import { brief } from "../catalogue/brief"
 import { BasketCount } from "../basket-count"
 import { Products, type Selling, WaitingRail } from "../catalogue/product-card"
@@ -131,7 +132,7 @@ export function VoltDock({ w }: { w: Where }) {
 export function VoltFooter({ w, categories }: { w: Where; categories: Branch[] }) {
   const { shop, country, lang, t, path } = w
   const { phone, whatsapp, email, tagline } = shop.brand
-  const { foot } = navOf(w, categories), words = designText(lang), pays = [...new Set(shop.payments.flatMap((p) => p.label[lang] ?? []))]
+  const { foot } = navOf(w, categories), words = designText(lang)
   return <footer className="foot">
     <div className="wrap">
       <div className="about"><Brand shop={shop} href={path} />{tagline[lang] && <p>{tagline[lang]}</p>}
@@ -142,7 +143,7 @@ export function VoltFooter({ w, categories }: { w: Where; categories: Branch[] }
       {(whatsapp || phone || email) && <div className="askus"><h2>{words.help}</h2><p>{words.helpMore}</p>
         {whatsapp ? <a className="button" href={`https://wa.me/${whatsapp}`}>WhatsApp</a> : phone ? <a className="button" href={`tel:${phone}`}>{phone}</a> : <Email to={email!} className="button" />}</div>}
     </div>
-    <div className="last"><div className="wrap"><p>© {new Date().getFullYear()} {shop.name}</p>{pays.length > 0 && <ul>{pays.map((p) => <li key={p}>{p}</li>)}</ul>}</div></div>
+    <div className="last"><div className="wrap"><p>© {new Date().getFullYear()} {shop.name}</p><PayNames w={w} /></div></div>
   </footer>
 }
 

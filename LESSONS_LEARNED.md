@@ -24,6 +24,7 @@ Some lessons stand in the file under another subject than here.
 - [Medusa left out the amounts, and called an order delivered that wasn't](#medusa-left-out-the-amounts-and-called-an-order-delivered-that-wasnt)
 - [What a store's key can read in Medusa](#what-a-stores-key-can-read-in-medusa)
 - [Made-up products that were nearly all the same](#made-up-products-that-were-nearly-all-the-same)
+- [A random number that held the forbidden one](#a-random-number-that-held-the-forbidden-one)
 - [A name on the order that the customer could write](#a-name-on-the-order-that-the-customer-could-write)
 - [An order's last change didn't move when it was paid](#an-orders-last-change-didnt-move-when-it-was-paid)
 - [No orders and one cost looked like a loss](#no-orders-and-one-cost-looked-like-a-loss)
@@ -219,6 +220,16 @@ Some lessons stand in the file under another subject than here.
 5. **Outcome.** The true times were a little longer for the commonest word (336 instead of 219 ms) and still good enough. The decision stayed, now for a reason.
 6. **What we learned.** A speed says nothing until you know what it was measured on. The odd count of results showed the fault, not the times.
 7. **Do.** Count how many different things your made-up data has, and look at one result, before you believe a time.
+
+### A random number that held the forbidden one
+
+1. **Context.** On 28 December 2026 a change to the foot of the pages failed one test of the dashboard, about an email to a shop's mailbox.
+2. **Problem.** The email must not say how much a customer asks for, so the test looks for "500" in it. This time "500" was there.
+3. **Cause.** The test read the whole email, also the line `Message-ID`, which the mail program fills with random figures and letters. Now and then these hold "500".
+4. **Solution.** The test leaves that one line out and still reads all the rest.
+5. **Outcome.** Nothing was wrong with the email or with the change.
+6. **Do.** When a test looks for something that must not be there, choose words that random numbers can't make, or leave the random part out by name. Read what a test found before you run it again.
+7. **Evidence.** `dashboard/tests/support.test.ts`, "a request for a price stands in the same list".
 
 ### A name on the order that the customer could write
 

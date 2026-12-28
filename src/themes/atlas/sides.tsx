@@ -85,9 +85,7 @@ export function Confidence({ w, ask, policies }: { w: Where; ask?: string; polic
       : policies.length > 1 && <p><a className="more" href="#policies">{words.allPolicies}<Mark name="arrow" /></a></p>}
   </section>
 }
-export function Pays({ w }: { w: Where }) {
-  return w.shop.payments.length > 0 && <section className="atlas-side pays" aria-labelledby="pays"><h2 id="pays">{atlasText(w.lang).payments}</h2><PayMarks w={w} /></section>
-}
+export const Pays = ({ w }: { w: Where }) => <PayMarks w={w} title={atlasText(w.lang).payments} />
 
 /** For businesses: the form for trade prices, the form that asks for a price, or a talk with the shop while there is neither. */
 export function Wholesale({ w, variant }: { w: Where; variant?: string }) {
