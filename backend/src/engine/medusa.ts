@@ -13,14 +13,19 @@ const PATIENCE = 8000
  */
 @Injectable()
 export class MedusaAdmin {
+  private stop?: AbortSignal
+  /** The same door, which shuts at this signal. */
+  until(signal: AbortSignal) { const m = new MedusaAdmin(); m.stop = signal; return m }
+
   get(path: string, query: Query = {}) { return this.ask("GET", `${path}?${new URLSearchParams(query)}`) }
   post(path: string, body: object) { return this.ask("POST", path, body) }
   delete(path: string) { return this.ask("DELETE", path) }
 
   private async ask(method: "GET" | "POST" | "DELETE", path: string, body?: object): Promise<Record<string, unknown>> {
+    this.stop?.throwIfAborted()
     const { MEDUSA_URL: url, MEDUSA_ADMIN_KEY: key } = process.env
     if (!url || !key) throw new Error("MEDUSA_URL or MEDUSA_ADMIN_KEY is missing")
-    const answer = await fetch(`${url.replace(/\/+$/, "")}/admin/${path}`, { method, redirect: "error", signal: AbortSignal.timeout(PATIENCE),
+    const answer = await fetch(`${url.replace(/\/+$/, "")}/admin/${path}`, { method, redirect: "error", signal: AbortSignal.any([AbortSignal.timeout(PATIENCE), ...(this.stop ? [this.stop] : [])]),
       headers: { authorization: `Basic ${Buffer.from(`${key}:`).toString("base64")}`, ...(body ? { "content-type": "application/json" } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) })
     if (answer.ok) return (await answer.json()) as Record<string, unknown>
     // 401 and 403 are about our key, 409 and 429 about the moment. They pass, or somebody repairs them.

@@ -23,7 +23,6 @@ const ONLY_IN_THE_SHOP: Record<string, string> = {
   findOrders: "Needs the shop's key in Medusa's settings. Only the server's file may",
   "campaigns.days": "An order then says which campaign brought it, so the privacy page must say so first. Only the server's file may",
   tryCheckout: "Opens the checkout of a test shop. Only the server's file may",
-  marketplace: "Several businesses sell there. Only the server's file may, until a payment can be divided",
   "delivery.mixedBy": "A word agreed with Medusa's team. Only the server's file may",
   "delivery.days": "Staff can't promise other days than Medusa and the drivers keep. Only the server's file may",
   "delivery.fromMedusa": "A release switch: on once Medusa sends the words and somebody has read them. Only the server's file may",
