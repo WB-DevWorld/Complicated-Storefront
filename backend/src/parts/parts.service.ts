@@ -22,6 +22,8 @@ export type Full = Short & { paidAt: string | null; sentAt: string | null; deliv
   returns: { id: string; lines: Pieces[]; reason: string; state: ReturnRow["state"]; answer: string | null; at: string }[]
   refunds: { id: string; goods: number; delivery: number; lines: Pieces[]; why: RefundRow["why"]; state: RefundRow["state"]; problem: string | null; at: string }[]
   /** Only while goods may be on their way, there or back. Null too when Medusa doesn't answer. */ receiver: Receiver | null }
+/** What another area may know of a part. */
+export type Fact = Short & { business: BusinessId; /** The store's. */ host: BusinessId; paidAt: string | null; deliveredAt: string | null; closedAt: string | null }
 /** One line of an order for the reports. Whole minor units, without tax. */
 export type SoldLine = { order: string; placedAt: string; currency: string; product: string | null; variant: string | null; title: string; pieces: number; goods: number; place: PlaceId; state: "waiting" | "paid" | "lost"; piecesReturned: number; refunded: number; /** Some of `refunded` was for the whole part, and is spread over its lines. */ spread?: true }
 
@@ -203,7 +205,24 @@ export class Parts {
     })
   }
 
-  /** For another area, such as `sellers` while a dispute is open: the part's money waits. With the caller's own change, or not at all. */
+  // ---- For other areas, such as `sellers`. They have checked who asks. ----
+
+  async part(id: string, tx?: Tx): Promise<Fact | null> {
+    const read = async (t: Tx) => (await t.query<PartRow & Extra>(`select p.*, ${EXTRA} from parts.parts p where p.id = $1`, [id]))[0], p = await (tx ? this.db.inside(tx, "parts", read) : this.db.as("parts", read))
+    return p ? { ...shortOf(p), business: p.business, host: p.host, paidAt: iso(p.paid_at), deliveredAt: iso(p.delivered_at), closedAt: iso(p.closed_at) } : null
+  }
+  /** Whether a customer who is signed in with this email bought it. The order is asked, and nothing is kept. */
+  async boughtBy(id: string, email: string) { const p = await this.part(id); return p ? this.whole.boughtBy(p.order, email) : false }
+  /** What was decided in a dispute goes back to the customer: from the goods first, then from the delivery. With the caller's own change. */
+  settle(tx: Tx, id: string, amount: number, person: Person | null) {
+    return this.db.inside(tx, "parts", async (t) => {
+      const p = await this.locked(t, id) ?? refuse(NONE, 404), goods = Math.min(amount, Number(p.goods) - (await backOf(t, id)).goods)
+      const refund = await this.payBack(t, p, { goods, delivery: amount - goods, why: "dispute" }) ?? refuse("Say how much goes back")
+      await this.events.say(t, partChanged, { part: id }); await this.note(t, p, person, "Paid back after a dispute some of")
+      return { refund }
+    })
+  }
+  /** Its money waits while a dispute is open. Each reason counts apart. With the caller's own change, or not at all. */
   hold(tx: Tx, id: string, why: string, on: boolean) {
     return this.db.inside(tx, "parts", async (t) => this.look.hold(t, (await this.locked(t, id)) ?? refuse(NONE, 404), why, on))
   }

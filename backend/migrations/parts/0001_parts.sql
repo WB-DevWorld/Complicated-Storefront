@@ -122,7 +122,7 @@ create table parts.refunds (
   -- [{ line, pieces, amount }] when it is for certain pieces.
   lines jsonb not null default '[]',
   -- medusa: somebody paid it back there, not here.
-  why text not null check (why in ('return', 'not-sent', 'goodwill', 'medusa')),
+  why text not null check (why in ('return', 'not-sent', 'goodwill', 'dispute', 'medusa')),
   return_id text references parts.returns,
   -- asked: Medusa was told. done: Medusa says the money went back. refused: it did not, and problem says why.
   state text not null default 'asked' check (state in ('asked', 'done', 'refused')),

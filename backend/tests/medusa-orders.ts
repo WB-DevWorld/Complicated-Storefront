@@ -10,7 +10,7 @@ let n = 0
 /** An order of these lines. Amounts as people write them, tax inside. */
 export function orderWith(id: string, o: { channel: string; lines: { id: string; variant: string; pieces: number; total: number; tax?: number }[]; deliveries: { id: string; profile: string; total: number; tax?: number }[]; payment?: Row | null; metadata?: Row; status?: string; placed?: string }): Row {
   const total = [...o.lines, ...o.deliveries].reduce((all, x) => all + x.total, 0)
-  return { id, display_id: ++n, status: o.status ?? "pending", currency_code: "ghs", sales_channel_id: o.channel, created_at: o.placed ?? new Date().toISOString(), cart: { id: `cart_${id}` }, metadata: o.metadata ?? null,
+  return { id, display_id: ++n, email: "somebody@example.com", status: o.status ?? "pending", currency_code: "ghs", sales_channel_id: o.channel, created_at: o.placed ?? new Date().toISOString(), cart: { id: `cart_${id}` }, metadata: o.metadata ?? null,
     items: o.lines.map((l) => ({ id: l.id, product_id: `prod_${l.variant}`, variant_id: l.variant, product_title: `Goods ${l.variant}`, variant_title: "Default variant", quantity: l.pieces, total: l.total, tax_total: l.tax ?? 0, detail: { fulfilled_quantity: 0 }, variant: { inventory_items: [{ inventory_item_id: `iitem_${l.variant}`, required_quantity: 1 }] } })),
     shipping_methods: o.deliveries.map((d) => ({ id: d.id, name: `Delivery ${d.profile}`, shipping_option_id: `so_${d.profile}`, total: d.total, tax_total: d.tax ?? 0, shipping_option: { shipping_profile_id: d.profile } })),
     shipping_address: { first_name: "Ama", last_name: "Test", phone: "0200000000", address_1: "1 Road", city: "Accra", country_code: "gh" }, fulfillments: [],
@@ -29,7 +29,8 @@ export async function pretendOrders() {
       if (!pay.refunds.some((r: Row) => r.idempotency_key === body.idempotency_key)) { state.refunds.push(body.amount); pay.refunds.push({ id: `ref_${++n}`, amount: body.amount, idempotency_key: body.idempotency_key, status: "succeeded", created_at: new Date().toISOString() }) }
       return [200, { payment: pay }]
     }
-    const order = orders.get(id ?? "")
+    if (!id) return [200, { orders: url.searchParams.getAll("id[]").flatMap((x) => orders.get(x) ?? []) }]
+    const order = orders.get(id)
     if (!order) return [404, { message: "Not found" }]
     // The real one works out the amounts of lines and deliveries only when the order's own total is asked for.
     const bare = (rows: Row[]) => rows.map(({ total: _, tax_total: __, ...r }) => r)

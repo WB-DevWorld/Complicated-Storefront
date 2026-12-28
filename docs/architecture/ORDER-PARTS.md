@@ -54,7 +54,7 @@ The shares never go to the shopper's browser. A payment session's data does, so 
 
 For the dashboard's server, with `BACKEND_KEY`: `POST /parts/list`, `one`, `troubles`, `send`, `arrived`, `came-back`, `returns/ask`, `returns/decide`, `returns/received`, `refund`, `cancel`, `claim` and `return-days` (shapes in `backend/src/parts/parts.controller.ts`). `whom` says for which business, and if needed for which store or place. The dashboard has checked that the person may. A part of somebody else is answered 404.
 
-For other areas: `Parts` has the same functions, `hold` for a dispute, and `sold` and `completeUntil` for reports. The event `partChanged` names a part in which something is new.
+For other areas: `Parts` has the same functions, `part`, `boughtBy`, `hold` and `settle` for disputes, and `sold` and `completeUntil` for reports. The event `partChanged` names a part in which something is new.
 
 **Switched on** by `PARTS_SECONDS`, the seconds between two rounds, such as 300. Then it also takes the orders from before. `QUOTE_KEY` opens the door for Medusa's payment module and nothing else.
 

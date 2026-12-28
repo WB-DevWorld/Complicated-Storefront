@@ -11,7 +11,7 @@ export type PartRow = Of & { id: string; order_id: string; number: number | null
 export type LineRow = Of & { id: string; part: string; product: string | null; variant: string | null; title: string; pieces: number; total: string; tax: string }
 export type ParcelRow = Of & { id: string; part: string; lines: Pieces[]; carrier: string | null; tracking: string | null; medusa: string | null; asked_at: Date; sent_at: Date | null; delivered_at: Date | null; cancelled_at: Date | null; arrived_at: Date | null; back_at: Date | null; back_why: string | null; problem: string | null }
 export type ReturnRow = Of & { id: string; part: string; lines: Pieces[]; reason: string; state: "asked" | "agreed" | "refused" | "received" | "settled" | "withdrawn"; answer: string | null; asked_at: Date; decided_at: Date | null; received_at: Date | null; ended_at: Date | null }
-export type RefundRow = Of & { id: string; part: string; goods: string; delivery: string; tax: string | null; lines: (Pieces & { amount: number })[]; why: "return" | "not-sent" | "goodwill" | "medusa"; return_id: string | null; state: "asked" | "done" | "refused"; problem: string | null; asked_at: Date; done_at: Date | null }
+export type RefundRow = Of & { id: string; part: string; goods: string; delivery: string; tax: string | null; lines: (Pieces & { amount: number })[]; why: "return" | "not-sent" | "goodwill" | "dispute" | "medusa"; return_id: string | null; state: "asked" | "done" | "refused"; problem: string | null; asked_at: Date; done_at: Date | null }
 
 /** Two that work on the same order wait for each other, until the transaction ends. */
 export const lockOrder = (tx: Tx, order: string) => tx.query("select pg_advisory_xact_lock(hashtextextended($1, 0))", [`parts.order ${order}`])

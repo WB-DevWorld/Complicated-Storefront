@@ -195,6 +195,14 @@ it("closes a part only after the days to return, and not while something holds i
   expect((await partsOf(id)).kofi.state).toBe("closed"); expect(said("closed")).toMatchObject([{ part: k.id }]); expect((await parts.one(of(kofi), k.id)).receiver).toBeNull()
 })
 
+it("pays back what a dispute decided, with the decision or not at all", async () => {
+  const { id } = await order(), { kofi: k } = await partsOf(id), decide = (amount: number, fail = false) => db.within({ business: market.business }, "sales", async (tx) => { await parts.settle(tx, k.id, amount, person); if (fail) throw new Error("The decision wasn't kept") })
+  await expect(decide(4000, true)).rejects.toThrow("wasn't kept"); await work(); expect(medusa.refunds).toEqual([])
+  await decide(4000); await work(); expect(medusa.refunds).toEqual([40]); expect((await parts.one(of(kofi), k.id)).refunds).toMatchObject([{ goods: 3750, delivery: 250, why: "dispute", state: "done" }])
+  expect(await parts.part(k.id)).toMatchObject({ business: kofi.business, host: market.business, refunded: 4000, state: "ready" }); expect(await parts.part("prt_none")).toBeNull()
+  expect(await parts.boughtBy(k.id, "Somebody@example.com")).toBe(true); expect(await parts.boughtBy(k.id, "other@example.com")).toBe(false); expect(await parts.boughtBy(k.id, "")).toBe(false)
+})
+
 it("asks a person whose money it is when somebody pays back in Medusa itself", async () => {
   const { id, made } = await order(), { kofi: k } = await partsOf(id), byHand = { id: `ref_hand_${id}`, amount: 5, status: "succeeded", created_at: new Date().toISOString() }
   made.payment_collections[0].payments[0].refunds.push(byHand); await look(id)
