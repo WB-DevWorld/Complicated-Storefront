@@ -49,7 +49,7 @@ it("lets a seller say how the goods arrive and what that costs", async () => {
 })
 
 it("asks for the country where the store sells in several, each with its own money", async () => {
-  await countries(["gh", "us"]); await p.reload(); const form = p.locator("form").last(); await form.getByLabel("Country").selectOption("US"); await form.getByLabel("Price in USD").fill("12"); await form.getByRole("button", { name: "Add it" }).click(); await p.getByText("All of United States").waitFor(); await shot("ways-two")
+  await countries(["gh", "us"]); await p.reload(); const form = p.locator("form").last(); await form.getByLabel("Country").selectOption("US"); await form.getByLabel("Price in USD").fill("12"); await form.getByRole("button", { name: "Add it" }).click(); await p.getByText("All of United States: ").waitFor(); await shot("ways-two")
   expect(kept()).toContain(`plc_${uuid(2)}|Delivery|standard|US||1200|USD|true|`); const no = await ama.call("POST", path, { ...way, country: "FR" }); expect(no.status).toBe(400)
   expect((await ama.call("POST", path, way)).status).toBe(400); expect((await ama.call("POST", path, { ...way, country: "GH", freeFrom: "500" })).status).toBe(400)
   await countries([]); expect(await text(ama)).toContain("said yet in which countries it sells"); await countries(["gh"])

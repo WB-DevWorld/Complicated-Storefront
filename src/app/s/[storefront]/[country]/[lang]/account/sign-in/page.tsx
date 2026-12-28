@@ -6,7 +6,6 @@ import { EarlierOrders, Points, word } from "@/auth/parts"
 import { returnPath } from "@/auth/place"
 import { signInPath } from "@/auth/session"
 import { tradeForm } from "@/auth/trade-request"
-import { signInOf } from "@/lib/door"
 import { one, type Params, type Search, where } from "@/lib/page"
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
@@ -16,8 +15,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 export default async function SignIn({ params, searchParams }: { params: Params; searchParams: Search }) {
   const w = await where(params)
   const { shop, t, path } = w
-  const auth = signInOf(shop)
-  if (!auth) notFound()
+  if (!shop.signIn) notFound()
   const s = await searchParams
   const to = returnPath(shop, one(s.returnTo) ?? null)?.path ?? `${path}/account`
   const problem = word(t, "p", one(s.problem))
@@ -32,7 +30,7 @@ export default async function SignIn({ params, searchParams }: { params: Params;
         <p className="me-or"><span>{t.newHere}</span></p>
         <a className="button quiet" href={signInPath(w, to, true)}>{t.createAccount}</a>
         {shop.earlierShop && <p className="soft">{t.earlierNotice}</p>}
-        <p>{t.forgot} <a href={`${auth.website}/recovery`}>{t.forgotGo}</a></p>
+        <p>{t.forgot} <a href={`${shop.signIn.website}/recovery`}>{t.forgotGo}</a></p>
         {/* Asked for a password again, AccessLobby first shows the name it knows in this browser. */}
         {shop.access && !shop.access.sharedSignIn && <p className="soft">{t.otherPerson}</p>}
         <p><Link href={path}>{t.keepShopping}</Link></p>

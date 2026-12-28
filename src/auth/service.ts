@@ -1,10 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto"
 import { secret, publicBase, type Storefront } from "@/lib/config"
-import { usesDoor } from "@/lib/door"
 import { goTo } from "@/lib/page"
-import type { SignIn } from "@/settings/auth"
-import { bind, doorKit, doorUrl, halves, openPass, outOfDoor, unbind } from "./door"
-import { createAccessLobby, type AccessLobby, type Session, type SignInErrorKind } from "./kit/index.mjs"
+import { createAccessLobby, type AccessLobby, type SignInErrorKind } from "./kit/index.mjs"
 import { anyPlace, placeOf, returnPath } from "./place"
 import { signInFailed } from "@/lib/trouble"
 
@@ -13,6 +10,8 @@ import { signInFailed } from "@/lib/trouble"
  * host name with another website and with other shops, so here each cookie is renamed for the shop
  * and limited to the shop's path. The kit itself is unchanged.
  */
+export type SignIn = NonNullable<Storefront["signIn"]>
+
 const services = new Map<string, { settings: string; made: AccessLobby }>()
 
 function kit(shop: Storefront, auth: SignIn) {
@@ -98,23 +97,6 @@ function beganAt(shop: Storefront, cookie = "") {
   return same(sign, mark(shop, `${at}.${asked}`, "began")) ? { at: Number(at), asked: asked === "1" } : null
 }
 
-/** A shop that keeps to itself doesn't take somebody's word from another shop: whoever is new in this browser proves who they are. Making an account is proof enough. */
-const mustProve = (shop: Storefront, request: Request, query: URLSearchParams) => Boolean(shop.access) && query.get("create") !== "1"
-  && (query.get("fresh") === "1" || (!shop.access!.sharedSignIn && !knownBrowser(shop, (name) => cookiesOf(request).has(name))))
-
-const flowCookie = (shop: Storefront) => `${prefix(shop)}signin-flow`
-/** The same for a shop whose customers sign in at the platform's door (door.ts). */
-function askDoor(shop: Storefront, request: Request, path: string, there: { country: string; lang: string }, query: URLSearchParams) {
-  const { kept, shown } = halves(), place = `${there.country}.${there.lang}`, prove = mustProve(shop, request, query)
-  const cookies = [setCookie(shop, placeCookie(shop), place, 30 * 86400), setCookie(shop, flowCookie(shop), `${kept}.${Buffer.from(path).toString("base64url")}`, UNDER_WAY),
-    ...(shop.access ? [setCookie(shop, beganCookie(shop), began(shop, Date.now(), prove), UNDER_WAY)] : [])]
-  return withCookies(goTo(doorUrl({ shop: shop.id, shown, place, ...(query.get("create") === "1" ? { create: true } : {}), ...(prove ? { fresh: true } : {}) })), cookies)
-}
-function withCookies(answer: Response, cookies: string[]) {
-  for (const c of cookies) answer.headers.append("set-cookie", c)
-  return answer
-}
-
 export async function signIn(shop: Storefront, auth: SignIn, request: Request) {
   const query = new URL(request.url).searchParams
   const wanted = returnPath(shop, query.get("returnTo"))
@@ -122,11 +104,13 @@ export async function signIn(shop: Storefront, auth: SignIn, request: Request) {
   const search = `?${new URLSearchParams({ returnTo: wanted?.path ?? `${there.path}/account`, ...(query.get("create") === "1" ? { create: "1" } : {}) })}`
   const asked = toKit(shop, request, search)
   asked.headers.set("x-place", `${there.country}.${there.lang}`)
-  if (usesDoor(shop)) return askDoor(shop, request, wanted?.path ?? `${there.path}/account`, there, query)
   const place = setCookie(shop, placeCookie(shop), `${there.country}.${there.lang}`, 30 * 86400)
   const answer = await kit(shop, auth).signIn(asked), to = answer.headers.get("location")
   if (!shop.access || !to?.startsWith("http") || !new URL(to).searchParams.has("client_id")) return fromKit(shop, answer, [place])
-  const ask = mustProve(shop, request, query)
+  // A shop that keeps to itself doesn't take somebody's word from another shop: whoever is new in this browser proves who they are.
+  const prove = query.get("fresh") === "1" || (!shop.access.sharedSignIn && !knownBrowser(shop, (name) => cookiesOf(request).has(name)))
+  // Making an account is proof enough.
+  const ask = prove && query.get("create") !== "1"
   const started = setCookie(shop, beganCookie(shop), began(shop, Date.now(), ask), UNDER_WAY)
   if (!ask) return fromKit(shop, answer, [place, started])
   const target = new URL(to)
@@ -136,58 +120,34 @@ export async function signIn(shop: Storefront, auth: SignIn, request: Request) {
   return fromKit(shop, new Response(null, { status: answer.status, headers }), [place, started])
 }
 
-/** The door sent somebody back, with a pass that only this browser can use. */
-async function fromDoor(shop: Storefront, request: Request) {
-  const [kept = "", path = ""] = (cookiesOf(request).get(flowCookie(shop)) ?? "").split("."), session = openPass(shop, new URL(request.url).searchParams.get("pass"), kept)
-  const found = session ? await doorKit().sessionFrom(session) : undefined
-  // Used up, whether it fitted or not.
-  const used = setCookie(shop, flowCookie(shop), "", 0)
-  if (!session || found?.state !== "active") return withCookies(goTo(problemUrl(shop, toKit(shop, request, ""), found?.state === "unavailable" ? "unavailable" : "expired")), [used])
-  const to = returnPath(shop, Buffer.from(path, "base64url").toString())?.path ?? `${placeFrom(shop, cookiesOf(request).get(placeCookie(shop))).path}/account`
-  const lasts = Math.max(1, Math.floor((found.expiresAt.getTime() - Date.now()) / 1000))
-  return settle(shop, request, found, to, (more) => withCookies(goTo(shop.publicOrigin + to), [setCookie(shop, sessionCookie(shop), bind(shop, session), lasts), used, ...more]))
-}
-
 export async function callback(shop: Storefront, auth: SignIn, request: Request) {
-  if (usesDoor(shop)) return fromDoor(shop, request)
   const service = kit(shop, auth)
   const answer = await service.callback(toKit(shop, request, new URL(request.url).search))
   const [theirs] = names(shop)[0]!
   const sealed = answer.headers.getSetCookie().find((c) => c.startsWith(`${theirs}=`))?.split(";")[0]!.slice(theirs.length + 1)
   const session = sealed ? await service.sessionFrom(sealed) : undefined
   if (session?.state !== "active") return fromKit(shop, answer)
-  return settle(shop, request, session, answer.headers.get("location") ?? "/", (cookies) => fromKit(shop, answer, cookies))
-}
-
-/** Somebody is signed in. What this browser held for somebody else goes, and the shop's own rules about a sign-in from elsewhere hold. */
-function settle(shop: Storefront, request: Request, session: Extract<Session, { state: "active" }>, to: string, enter: (cookies: string[]) => Response) {
   // Somebody else used this browser before: their basket and order are not this person's.
   const who = mark(shop, session.person.id), has = cookiesOf(request), before = has.get(whoCookie(shop))
   const cookies = [...(before && before !== who ? personal(shop, request) : []), setCookie(shop, whoCookie(shop), who, 30 * 86400)]
-  if (!shop.access) return enter(cookies)
+  if (!shop.access) return fromKit(shop, answer, cookies)
   // AccessLobby's clock and ours may differ by some seconds. That counts only for somebody who was asked for the proof.
   // Anybody else may have given their password in another shop a moment ago, and at worst answers one question more.
   const start = beganAt(shop, has.get(beganCookie(shop))), proved = Boolean(start && session.signedInAt && session.signedInAt.getTime() >= start.at - (start.asked ? 5000 : 0))
   if (!shop.access.sharedSignIn && !proved && before !== who) {
     // Signed in somewhere else, and new here. Once more, with the proof. Never twice, so nobody goes round in a circle.
     if (start?.asked) return goTo(problemUrl(shop, toKit(shop, request, ""), "ended"))
-    const back = new URL(to, shop.publicOrigin)
+    const back = new URL(answer.headers.get("location") ?? "/", shop.publicOrigin)
     return goTo(`${publicBase(shop)}/account/sign-in?${new URLSearchParams({ returnTo: back.pathname + back.search, fresh: "1" })}`)
   }
   cookies.push(setCookie(shop, beganCookie(shop), "", 0))
   if (proved) cookies.push(setCookie(shop, doorCookie(shop), mark(shop, session.person.id, "door"), 30 * 86400))
   else if (before !== who) cookies.push(closeDoor(shop))
-  return enter(cookies)
+  return fromKit(shop, answer, cookies)
 }
 
 export async function signOut(shop: Storefront, auth: SignIn, request: Request) {
   const body = (await request.text()).slice(0, 1024)
-  if (usesDoor(shop)) {
-    if (request.headers.get("origin") !== shop.publicOrigin) return new Response("Origin rejected", { status: 403 })
-    const has = cookiesOf(request), there = placeFrom(shop, has.get(placeCookie(shop)))
-    return withCookies(goTo(await outOfDoor(shop, unbind(shop, has.get(sessionCookie(shop))), body, `${there.country}.${there.lang}`)),
-      [setCookie(shop, sessionCookie(shop), "", 0), ...personal(shop, request), setCookie(shop, whoCookie(shop), "", 0), ...(shop.access ? [closeDoor(shop)] : [])])
-  }
   const answer = await kit(shop, auth).signOut(toKit(shop, request, "", body))
   return fromKit(shop, answer, answer.status === 303 ? [...personal(shop, request), setCookie(shop, whoCookie(shop), "", 0), ...(shop.access ? [closeDoor(shop)] : [])] : [])
 }
@@ -196,7 +156,6 @@ const placeIn = (shop: Storefront, request: Request) => placeFrom(shop, cookiesO
 export const signedOut = (shop: Storefront, request: Request) => goTo(`${placeIn(shop, request).url}/account/sign-in?done=1`)
 export const account = (shop: Storefront, request: Request) => goTo(`${placeIn(shop, request).url}/account`)
 
-export const sessionFrom = (shop: Storefront, auth: SignIn, cookie: string | undefined): Promise<Session> =>
-  usesDoor(shop) ? doorKit().sessionFrom(unbind(shop, cookie)) : kit(shop, auth).sessionFrom(cookie)
+export const sessionFrom = (shop: Storefront, auth: SignIn, cookie: string | undefined) => kit(shop, auth).sessionFrom(cookie)
 /** This browser signed in before, so AccessLobby can most likely bring the person back without a password. */
 export const knownBrowser = (shop: Storefront, has: (name: string) => boolean) => has(whoCookie(shop))

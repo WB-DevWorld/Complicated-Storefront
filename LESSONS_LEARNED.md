@@ -27,6 +27,7 @@ Some lessons stand in the file under another subject than here.
 - [Nobody asked again, and the email was gone](#nobody-asked-again-and-the-email-was-gone)
 - [A form that was pressed before its script ran](#a-form-that-was-pressed-before-its-script-ran)
 - [Medusa left out the amounts, and called an order delivered that wasn't](#medusa-left-out-the-amounts-and-called-an-order-delivered-that-wasnt)
+- [A delivery that stayed after its goods had left the basket](#a-delivery-that-stayed-after-its-goods-had-left-the-basket)
 - [A new version of a product that Medusa never counted](#a-new-version-of-a-product-that-medusa-never-counted)
 - [What a store's key can read in Medusa](#what-a-stores-key-can-read-in-medusa)
 - [The measurement had tidied up first](#the-measurement-had-tidied-up-first)
@@ -55,6 +56,7 @@ Some lessons stand in the file under another subject than here.
 
 **[Building the app](#building-the-app)**
 
+- [Our code ran everywhere, and the domain still wasn't ours](#our-code-ran-everywhere-and-the-domain-still-wasnt-ours)
 - [A limit that was tested, and was not the one we need](#a-limit-that-was-tested-and-was-not-the-one-we-need)
 - [A copy that may be kept for ever can't be taken back](#a-copy-that-may-be-kept-for-ever-cant-be-taken-back)
 - [A new word that changed the price table](#a-new-word-that-changed-the-price-table)
@@ -431,6 +433,16 @@ Some lessons stand in the file under another subject than here.
 7. **Do.** Look for a single backslash in every query written between backticks, and test each pattern with a value that it must change.
 
 ## Building the app
+
+### Our code ran everywhere, and the domain still wasn't ours
+
+1. **Context.** Shops on web domains of their own were to share one sign-in, the door. The sign-in is handed to a shop as a pass that only the right browser can use.
+2. **Challenge.** We asked AccessLobby to agree, because "all these shops run our code on our server". They read the code and found a way around it.
+3. **Root cause.** Whoever holds a domain decides where its name points. They can put a server of their own in front of ours, which sees and passes on everything: the pass, the browser's half and the session. Our tests changed the pass, the browser and the shop, never what stands between.
+4. **Action.** We made the door ask each person on its own address first, in a trial on 28 December 2026. The same day AccessLobby's owner decided to keep reviewing each shop, so we took the door out again ([why](docs/decisions/sign-in-door.md)).
+5. **Outcome.** No shop ever used it. We had built and merged it, switched off, before the other team had agreed, and then took it out.
+6. **What we learned.** On somebody else's domain, treat the shop's page as somebody else's page, whatever code made it.
+7. **Do.** Ask "who can change where this name points?" for every address that gets a secret. When a design needs another team to change its rule, ask before building more than a trial.
 
 ### A limit that was tested, and was not the one we need
 

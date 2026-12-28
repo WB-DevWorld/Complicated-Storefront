@@ -1,11 +1,13 @@
 // The search over all stores, the whole way: the built shop reads three stores from pretend Medusas, the dashboard hands
 // their goods to the built back end, and a visitor searches, compares and finds the way to the store that sells it.
 import { type ChildProcess, spawn } from "node:child_process"
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { createHash } from "node:crypto"
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { request } from "node:http"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { chromium } from "playwright-core"
+import sharp from "sharp"
 import { afterAll, beforeAll, expect, it } from "vitest"
 import { medusa } from "../../tests/web/medusa.mjs"
 import { KEY, ORIGIN, PORT, startDashboard } from "./start"
@@ -50,7 +52,7 @@ async function pictures(folder: string) {
 
 async function starts() {
   shop = spawn("node", ["../.next/standalone/server.js"], { stdio: ["ignore", "ignore", "pipe"], env: { ...process.env, NODE_ENV: "production", PORT: String(SHOP), HOSTNAME: "0.0.0.0", STOREFRONTS_FILE: settings.IMPORT_FILE,
-    MEDUSA_URL: "http://127.0.0.1:9", ...Object.fromEntries(stores.map((s, i) => [`${s.id.toUpperCase()}_URL`, `http://127.0.0.1:${PORT + 7000 + i * 10}`])), SOUTH_KEY: "pk_south", SESSION_SECRET: "test-only", CATALOGUE_SECONDS: "0", SETTINGS_URL: `http://127.0.0.1:${PORT}`, SETTINGS_KEY: KEY } })
+    MEDUSA_URL: "http://127.0.0.1:9", ...Object.fromEntries(stores.map((s, i) => [`${s.id.toUpperCase()}_URL`, `http://127.0.0.1:${PORT + 7000 + i * 10}`])), SOUTH_KEY: "pk_south", SESSION_SECRET: "test-only", CATALOGUE_SECONDS: "0", TMPDIR: dir, SETTINGS_URL: `http://127.0.0.1:${PORT}`, SETTINGS_KEY: KEY } })
   shop.stderr!.on("data", (x) => (log += x))
   await until(() => fetch(`http://127.0.0.1:${SHOP}/healthz`).then((a) => a.ok, () => false))
 }
@@ -65,6 +67,9 @@ beforeAll(async () => {
   backs[3]!.state.more = [thing("secret", "Ladder nobody may find", 10)]
   board = await startDashboard(settings, true)
   const place = market(); backs[1]!.state.more.push(thing("basket", "Woven basket", 60, { metadata: { core: { place } } }), thing("mat", "Woven mat", 30, { metadata: { core: { place } } }))
+  // A picture that a seller gave the dashboard, as Medusa holds it, and the shop's own copy of it.
+  const bytes = await sharp({ create: { width: 300, height: 200, channels: 3, background: "#884400" } }).webp().toBuffer(), hash = createHash("sha256").update(bytes).digest("hex")
+  mkdirSync(join(dir, "shop-pictures")); writeFileSync(join(dir, "shop-pictures", hash), bytes); backs[1]!.state.more.push(thing("tray", "Clay tray", 40, { thumbnail: `own:///${hash}/tray.webp`, metadata: { core: { place } } }))
   await starts()
 })
 afterAll(async () => { if (shop) await stops(); for (const b of backs ?? []) b.server.close(); await board?.stop(); rmSync(dir, { recursive: true }) })
@@ -105,13 +110,19 @@ it("shows a product of several stores once, and compares what each asks", async 
   expect([(await visit("amber", "/gh/en/shops/offers?shop=birch")).status, (await visit("amber", "/gh/en/shops/offers?shop=dune&product=secret")).status]).toEqual([404, 404])
 })
 
+it("shows the picture of another store's goods from that store's own address", async () => {
+  const src = /<img[^>]* src="([^"]+)"/.exec((await search("amber", "clay tray")).split('<li class="card">')[1]!)![1]!
+  expect(src).toMatch(new RegExp(`^http://birch\\.localhost:${SHOP}/media/`))
+  expect((await visit("birch", new URL(src).pathname)).status).toBe(200); expect((await visit("amber", new URL(src).pathname)).status).toBe(404)
+})
+
 it("shows who sells in a store with several sellers, and never a word of it in the others", async () => {
   const links = (body: string) => [...new Set([...body.matchAll(/href="\/gh\/en\/products\/([\w-]+)"/g)].map((m) => m[1]!))].sort(), get = (id: string, path: string) => visit(id, `/gh/en/${path}`)
   await until(async () => (await get("birch", "sellers/esi-trading")).status === 200)
   const product = (await get("birch", "products/basket")).body
   expect(product).toMatch(/<a [^>]*href="\/gh\/en\/sellers\/esi-trading"[^>]*>Sold by Esi Trading through Birch House<\/a>/)
   const page = (await get("birch", "sellers/esi-trading")).body
-  expect(links(page)).toEqual(["basket", "mat"]); for (const words of ["<h1>Esi Trading</h1>", "Sells in this shop since March 2026"]) expect(page).toContain(words)
+  expect(links(page)).toEqual(["basket", "mat", "tray"]); for (const words of ["<h1>Esi Trading</h1>", "Sells in this shop since March 2026"]) expect(page).toContain(words)
   // A company that ERPNext names, and the store's own, whose goods name nobody.
   expect((await get("birch", "products/lamp")).body).toContain('href="/gh/en/sellers/lights"'); expect(links((await get("birch", "sellers/lights")).body)).toEqual(["lamp"])
   const own = (await get("birch", "sellers/birch")).body

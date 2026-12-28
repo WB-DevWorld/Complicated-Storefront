@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { KEPT } from "./picture"
 
 /**
  * The search over all stores: what a shop's server hands over about its goods, and what a page asks and hears. The back
@@ -10,8 +11,11 @@ const item = z.string().regex(/^[\w-]{1,64}$/), words = z.string().min(1).max(50
 /** As Medusa writes it: 12.5 for 12.50. */
 const amount = z.number().positive().max(1e12)
 
+/** A web address, or a picture that staff or a seller gave the dashboard, which only a shop can open. */
+const picture = z.union([z.url({ protocol: /^https?$/ }).max(2000), z.string().regex(KEPT).max(2000)])
+
 export const good = z.strictObject({
-  item, handle: z.string().min(1).max(300), title: words, brand: words.optional(), picture: z.url({ protocol: /^https?$/ }).max(2000).optional(),
+  item, handle: z.string().min(1).max(300), title: words, brand: words.optional(), picture: picture.optional(),
   /** Codes and the numbers under the bars, of every size. */
   codes: z.array(z.string().min(1).max(100)).max(200), /** Categories, sizes and facts, only to be found by. */ more: z.array(words).max(200),
   /** The company that sells it, or the seller place of another business. */
@@ -19,6 +23,8 @@ export const good = z.strictObject({
   /** Left out: people ask for the price. */
   price: amount.optional(), was: amount.optional(), from: z.boolean(), inStock: z.boolean(),
 })
+/** Leaves a picture out that nobody could show, and not its product. */
+export const showable = (u: string | null | undefined) => (u && picture.safeParse(u).success ? u : undefined)
 export type Good = z.infer<typeof good>
 export const goodsShape = z.strictObject({ store, turn: z.uuid(), currency, goods: z.array(good).min(1).max(200) })
 export const turnShape = z.strictObject({ stores: z.array(store).max(5000) })

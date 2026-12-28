@@ -35,7 +35,7 @@ A weakness that somebody could use against a running site never goes here: [SECU
 | Marks of sent order emails are in a folder of one server | Right while both copies run on one server. More servers need Medusa's mark, M13 in [the requests](REQUESTS-TO-TEAMS.md). Order emails are off |
 | Cloudflare's networks are written in `src/lib/visitor-address.ts` | When Cloudflare adds one, visitors who come through it to a shop without an edge key share one count, until it is added |
 | The rules for a shop record are written twice: in `src/settings/`, and as fields in `dashboard/src/shops.ts` | A new setting must be added in both. `dashboard/tests/settings.test.ts` fails when one side misses it, or has other choices or limits. Settings that only the server's file may set are listed there with the reason |
-| The whole list of products is read into memory | Measured with made-up products: quick to 10,000, about a quarter of a second for a whole list at 50,000, while everybody else waits ([the numbers](../architecture/PHONES-SPEED-PICTURES.md#with-many-products)). What reading 50,000 costs Medusa is **UNKNOWN** |
+| The whole list of products is read into memory | Measured with made-up products: quick to about 50,000 in one shop, where the list takes 136 MB and reading it asks Medusa 250 times ([the numbers](../architecture/PHONES-SPEED-PICTURES.md#with-many-products)). What reading 50,000 costs Medusa is **UNKNOWN** |
 | Fixed ports in the browser suites | They can't run at the same time on one machine |
 | Two lock files with packages that must match | Easy to update only one |
 | No tool for style | Differences come up in review |

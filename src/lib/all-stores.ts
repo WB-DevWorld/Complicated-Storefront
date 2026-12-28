@@ -1,5 +1,5 @@
 import type { z } from "zod"
-import { type Ask, type AskedSeller, ASKS, type Compare, foundShape, type Good, marketsAnswer, offersShape, type Seller, sellerAnswer, turnsShape } from "@/settings/all-stores"
+import { type Ask, type AskedSeller, ASKS, type Compare, foundShape, type Good, marketsAnswer, offersShape, type Seller, sellerAnswer, showable, turnsShape } from "@/settings/all-stores"
 import { brandOf, numbersOf, specificationsOf } from "./catalogue"
 import { anyStorefront, live, type Storefront, storefronts } from "./config"
 import { openCountries } from "./countries"
@@ -80,7 +80,7 @@ export function goodOf(s: Storefront, currency: string, p: Product): Good | null
   const facts = specificationsOf(p), rows = Array.isArray(p.metadata?.cetech_local_texts) ? p.metadata.cetech_local_texts as ({ text?: { title?: unknown } } | null)[] : []
   const names = rows.flatMap((r) => (typeof r?.text?.title === "string" ? [r.text.title] : []))
   return {
-    item: p.id, handle: p.handle, title: p.title.trim().slice(0, 500), brand: brandOf(p)?.slice(0, 500), picture: p.thumbnail && p.thumbnail.length <= 2000 && /^https?:\/\//.test(p.thumbnail) && URL.canParse(p.thumbnail) ? p.thumbnail : undefined,
+    item: p.id, handle: p.handle, title: p.title.trim().slice(0, 500), brand: brandOf(p)?.slice(0, 500), picture: showable(p.thumbnail),
     codes: cut([p.external_id, ...kinds.flatMap(numbersOf)], 200, 100), more: cut([...names, ...(p.categories ?? []).map((c) => c.name), ...kinds.map((v) => v.title), ...facts.flatMap((f) => (f.value === "true" ? f.name : f.value === "false" ? [] : f.value))], 200, 500),
     seller: sellerFor(s, currency, p, chosen).name?.slice(0, 500), place: key?.by === "place" && PLACE.test(key.is) ? key.is : undefined,
     price: low?.price, was: sale(low?.v)?.was, from: new Set((there.length ? there : priced).map((x) => x.price)).size > 1, inStock: there.length > 0,
