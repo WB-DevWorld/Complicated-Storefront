@@ -70,6 +70,10 @@ try {
   docker("exec", "copies-new", "sh", "-c", "psql -q -U dashboard -f /copy/copy/roles.sql && createdb -U dashboard -O backend backend && pg_restore --exit-on-error -U dashboard -d backend /copy/copy/backend.dump && pg_restore --exit-on-error -U dashboard -d dashboard /copy/copy/dashboard.dump")
   must(sql("select count(*), max(name) filter (where id = 501) from shops", "dashboard", "copies-new") === "501|Newest", "with them everything is back, the newest change too")
   must(sql("set role sales; select count(*) from sales.orders", "backend", "copies-new").endsWith("334"), "and a role still sees only its own rows")
+  const check = () => docker("run", "--rm", "--network", net, "-v", `${net}-yes:/copy:ro`, "-e", "PGHOST=copies-new", "-e", "PGUSER=dashboard", "-e", "PGPASSWORD=other", image, "node", "check.mjs", "/copy/copy")
+  must(/dashboard 501 in 1 tables, backend 1000 in 1 tables/.test(check()), "every row is counted against the copy's note")
+  sql("delete from sales.orders where id = 7", "backend", "copies-new"); no = ""; try { check() } catch (e) { no = String(e.stderr) }
+  must(/backend: sales.orders/.test(no), "and a row that is missing is noticed")
   const text = docker("run", "--rm", "-v", `${net}-yes:/copy:ro`, image, "cat", "/copy/copy/settings.env")
   writeFileSync(join(folder, "compose.yml"), "services: {a: {image: x, environment: {A: \"${SETTINGS_KEY}\"}}}\n"); writeFileSync(join(folder, ".env"), text + "\n")
   must(JSON.parse(docker("compose", "-f", join(folder, "compose.yml"), "--env-file", join(folder, ".env"), "config", "--format", "json")).services.a.environment.A.replaceAll("$$", () => "$") === odd, "a setting with quotes and dollar signs comes back exactly")

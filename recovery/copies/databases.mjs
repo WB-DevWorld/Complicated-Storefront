@@ -31,6 +31,12 @@ const count = async (db) => {
   return counts
 }
 
+/** The tables of a database that don't have the rows they should. */
+export async function compare(database, counts, more) {
+  const now = await using(database, count, more)
+  return [...new Set([...Object.keys(counts), ...Object.keys(now)])].filter((table) => counts[table] !== now[table]).map((table) => `${database}: ${table}`)
+}
+
 /** Writes a dump, and gives back how many rows each table had at that very moment. */
 export const dump = (database, file) => using(database, async (db) => {
   await db.query("begin isolation level repeatable read read only")
@@ -63,8 +69,7 @@ export async function prove(dumps, rolesFile, folder) {
     for (const { database, file, counts } of dumps) {
       await using("postgres", (db) => db.query(`create database ${name(database)}`), here)
       await run("pg_restore", ["--exit-on-error", "-d", database, file], { env, maxBuffer: 1e7 }).catch(quiet(`the restore of ${database}`))
-      const now = await using(database, count, here)
-      for (const table of new Set([...Object.keys(counts), ...Object.keys(now)])) if (counts[table] !== now[table]) wrong.push(`${database}: ${table}`)
+      wrong.push(...await compare(database, counts, here))
     }
     return wrong
   } finally {

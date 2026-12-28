@@ -62,6 +62,8 @@ pg_restore --exit-on-error -U dashboard -d backend backend.dump
 pg_restore --exit-on-error -U dashboard -d dashboard dashboard.dump
 ```
 
+Before the service starts, count every table against the copy's note, with the new database's `PGHOST`, `PGUSER` and `PGPASSWORD`: `node check.mjs /work/copy` in the same image.
+
 `settings.env` holds what was typed in the Environment tab, ready for a compose file. **Never start a service with these settings to practise:** it would write to the real systems. The daily proof doesn't use them. When you are done, delete the private key and the opened copy from that computer.
 
 ## Try it
