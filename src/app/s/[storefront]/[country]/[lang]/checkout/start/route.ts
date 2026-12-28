@@ -7,7 +7,7 @@ import { cart, type Cart, doubled, market, openPayment, paymentPage, reprice, st
 import { errorCode, goTo, type Params, stepFor, where } from "@/lib/page"
 import { read } from "@/lib/session"
 import { countBasket } from "@/measure/tally"
-import { keepPaying, orderFirst, ownCart, setAside, settle } from "@/lib/settle"
+import { goodsGone, keepPaying, orderFirst, ownCart, setAside, settle } from "@/lib/settle"
 
 export async function POST(request: Request, { params }: { params: Params }) {
   const w = await where(params)
@@ -42,6 +42,8 @@ export async function POST(request: Request, { params }: { params: Params }) {
     if (String(c.total) !== form.get("total")) return moved
     const open = openPayment(c)
     if (open?.provider_id === provider.provider && open.status === "pending" && !doubled(c)) {
+      // Medusa looks at the stock as a payment starts, and this one started earlier. If they have paid after all, `settle` finds the order.
+      if ((await goodsGone(w, c)).length) { await keepPaying(w, c.id); return settle(w, c.id) }
       // Pressed twice, or back from the payment page: the same page again, so it can't be paid twice.
       next = paymentPage(open)
     } else {
