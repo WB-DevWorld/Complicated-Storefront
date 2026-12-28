@@ -3,6 +3,7 @@ import { type NextRequest, NextResponse } from "next/server"
 import { busy } from "./lib/busy"
 import { closedPage, stillOpen } from "./lib/closed"
 import { live, secret, type Storefront, storefronts } from "./lib/config"
+import { doorStep, signInPlaces } from "./lib/door"
 import { isCountry, languagesFor, listOfCountries, onlyCountry } from "./lib/countries"
 import { allow, atMost, costly, mayRead } from "./lib/limit"
 import { askerOf, roomFor } from "./lib/pressure"
@@ -27,7 +28,7 @@ export function policy(shop: Storefront, nonce: string, worker = false) {
   const assets = process.env.BUILT_ASSET_ORIGIN ?? ""
   const pages = [...new Set(shop.payments.flatMap((p) => p.hosts))].map((h) => `${shop.publicOrigin.startsWith("https:") ? "https" : "http"}://${h}`)
   // Signing out everywhere is a form that ends at AccessLobby.
-  if (shop.signIn) pages.push(new URL(shop.signIn.issuer).origin)
+  pages.push(...signInPlaces(shop))
   // The offline worker's own policy: it fetches the shop's files, and follows a picture to its own site.
   const connect = worker ? `${assets} https:` : ""
   const dev = process.env.NODE_ENV === "development" ? "'unsafe-eval'" : ""
@@ -78,6 +79,15 @@ export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl
   if (pathname === "/healthz" || pathname === "/healthz/shops") return NextResponse.next()
 
+  const step = doorStep(request.headers.get("host") ?? "", pathname)
+  if (step) {
+    if (request.method !== "GET") return new NextResponse("Method not allowed", { status: 405, headers: { allow: "GET" } })
+    const to = request.nextUrl.clone()
+    to.pathname = `/door/${step}`
+    const answer = NextResponse.rewrite(to)
+    answer.headers.set("content-security-policy", "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'")
+    return answer
+  }
   const look = () => resolve(storefronts(), request.headers.get("host") ?? "", pathname)
   let found = look()
   // Without "no-store" the CDN keeps the answer for an address like /new-shop/sw.js, and the shop that opens there a minute later seems broken.

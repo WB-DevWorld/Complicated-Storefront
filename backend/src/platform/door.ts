@@ -5,11 +5,16 @@ import type { IncomingMessage } from "node:http"
 const LEAST_KEY = 32
 const print = (x: string) => createHash("sha256").update(x).digest()
 
+const brings = ({ headers }: Pick<IncomingMessage, "headers">, key: string) => timingSafeEqual(print(headers.authorization ?? ""), print(`Bearer ${key}`))
+const good = (key: string | undefined): key is string => Boolean(key && key.length >= LEAST_KEY)
+
+/** Whether a request brings the key that only the dashboard's server has. */
+export function knowsUs(request: Pick<IncomingMessage, "headers">) { const key = process.env.BACKEND_KEY; return good(key) && brings(request, key) }
+
 /** Whether the other server knows this door's key. Without a key on this server there is no door at all. */
 export function mayEnter(context: ExecutionContext, key: string | undefined) {
-  if (!key || key.length < LEAST_KEY) throw new NotFoundException()
-  const given = context.switchToHttp().getRequest<IncomingMessage>().headers.authorization ?? ""
-  if (!timingSafeEqual(print(given), print(`Bearer ${key}`))) throw new UnauthorizedException()
+  if (!good(key)) throw new NotFoundException()
+  if (!brings(context.switchToHttp().getRequest<IncomingMessage>(), key)) throw new UnauthorizedException()
   return true
 }
 
