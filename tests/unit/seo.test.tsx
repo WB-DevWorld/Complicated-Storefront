@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs"
 import { renderToStaticMarkup } from "react-dom/server"
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import { parseStorefronts, type Storefront } from "@/lib/config"
 import { ownWords, type Product } from "@/lib/medusa"
 import { place } from "@/lib/page"
@@ -123,6 +123,11 @@ describe("structured data", () => {
   it("claims no stock where nobody can buy, and nothing at all without a price", () => {
     expect(ofType(data(paint, false), "Offer")[0]).not.toHaveProperty("availability")
     expect(data({ ...paint, variants: [variant("a", { calculated_price: price(0) })] } as Product)).toEqual([])
+  })
+  it("names a seller's picture by the shop's own address", () => {
+    vi.stubEnv("SESSION_SECRET", "test-only")
+    const own = `own:///${"a".repeat(64)}/clay-pot.webp`, said = JSON.stringify(data({ ...paint, thumbnail: own, images: [{ url: own }] }))
+    expect(said).toContain("/media/960/"); expect(said).not.toContain("own:"); expect(sitemap(gh.shop, { country: gh.country, lang: gh.lang }, [{ ...paint, thumbnail: own }])).not.toContain("own:"); vi.unstubAllEnvs()
   })
   it("can't be broken out of", () => expect(renderToStaticMarkup(ProductData({ where: gh, product: { ...paint, title: "</script><script>x" } })!)).not.toContain("</script><script>"))
 })
