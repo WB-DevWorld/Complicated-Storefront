@@ -103,7 +103,7 @@ export async function check(req: PayloadRequest, shop: unknown, moves = false) {
   const all = await records({ payload: req.payload, req, draft: false })
   const found = all.find((x) => x.shop === shop), mine = found?.record, before = req.context.wasPublic as typeof mine
   if (!found || !mine) return
-  const opens = req.user && !before ? await opensWith(req, shop as number) : null
+  const opens = req.user && !before ? await opensWith(req, shop as number, found.typed) : null
   if (req.user && !before && !opens && !isOwner(req.user)) refuse("The platform owner publishes a shop the first time.")
   if (req.user && before && !isOwner(req.user)) {
     const part = (r: Record<string, any>) => ownersPart(moves ? butAddress(r) : r), was = areasOf(before), now = areasOf(mine)

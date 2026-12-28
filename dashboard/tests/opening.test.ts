@@ -59,7 +59,7 @@ it("leads an invited company from nothing to a public shop where customers can p
   expect((await published()).body.storefronts.map((s: { id: string }) => s.id)).not.toContain("ama-clay"); expect(medusa.rows.sales_channels![0]!.metadata.core.receiving).toBeUndefined()
   await a.getByRole("button", { name: "Publish the shop" }).click(); await a.getByRole("heading", { name: "Customers see everything you made" }).waitFor()
   expect((await published()).body.storefronts.map((s: { id: string }) => s.id)).toContain("ama-clay")
-  await expect.poll(() => medusa.rows.sales_channels![0]!.metadata.core, { timeout: 20_000 }).toMatchObject({ kind: "single", receiving: "ACCT_made1", percent: 200, fixed: 0, currency: "GHS" })
+  await expect.poll(() => medusa.rows.sales_channels![0]!.metadata.core, { timeout: 20_000 }).toMatchObject({ kind: "single", label: "Ama's Clay", returnTo: "https://ama-clay.shops.test/payment/return", receiving: "ACCT_made1", percent: 200, fixed: 0, currency: "GHS" })
   await a.goto(`${ORIGIN}/admin/money?shop=ama-clay`); await a.getByText("Customers can pay in this shop.").waitFor(); await checked(a, "opening-9-open")
   // No number, neither here nor in what the browser holds.
   expect(await a.content()).not.toContain(NUMBER); expect(board.sql("select coalesce(string_agg(words, ' '), '') from history")[0]).not.toContain(NUMBER); expect(errors).toEqual([])

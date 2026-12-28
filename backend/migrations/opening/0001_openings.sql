@@ -12,6 +12,8 @@ create table opening.openings (
   stock_place text,
   -- The store's publishable key. It opens this store's own channel only, and Medusa makes it to be sent by a shop. No secret.
   token text,
+  -- Where customers come back to after paying: the address it opened with. It sends them on if the store has moved since.
+  return_to text check (return_to ~ '^https://'),
   -- What Medusa won't make or change and why, until it does: {"key": "…"}.
   stuck jsonb not null default '{}',
   -- Whether customers can pay, as Medusa was told last. Null: never told.

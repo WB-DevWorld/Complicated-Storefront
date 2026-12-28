@@ -86,14 +86,14 @@ async function connect(req: PayloadRequest, shop: Shop, of: Of) {
  * Asked before a shop becomes public for the first time. Null: it wasn't opened by its business, so the platform owner
  * opens it. Otherwise the person reads what is missing, or gets the last step: the store in the back end opens with it.
  */
-export async function opensWith(req: PayloadRequest, shop: number): Promise<(() => Promise<void>) | null> {
+export async function opensWith(req: PayloadRequest, shop: number, at: Record<string, unknown>): Promise<(() => Promise<void>) | null> {
   const found = openingOn() ? await shopOf(req.payload, shop, req) : undefined, of = found ? await storeOfShop(req, found) : null
   if (!of) return null
   if (!owns(req.user, shop)) refuse("Only the shop's owner opens it for the first time.")
   const s = await stateOf(of)
   if (!s.ready) refuse(`Not published. ${WHY(s)}`, 409)
   // A trial changes nothing.
-  return async () => { if (!req.context.trial) await askOpening("opening/open", { business: of.business, store: of.store, by: by(req) }) }
+  return async () => { if (!req.context.trial) await askOpening("opening/open", { business: of.business, store: of.store, by: by(req), address: `${at.publicOrigin}${at.publicPath ?? ""}` }) }
 }
 export const SAYS: Record<Missing, string> = {
   plan: "Choose a plan.", account: "Say where your money goes.", look: "We are looking at your account, because the name on it is another than your business's.",

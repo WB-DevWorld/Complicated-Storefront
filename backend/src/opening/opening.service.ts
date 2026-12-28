@@ -5,10 +5,10 @@ import { type BusinessId, Database, Events, type PlaceId, refuse, type StoreId, 
 import { accountChanged, ReceivingAccounts } from "../receiving/index.js"
 import { type BusinessStatus, Registry, selling, type Store, storeChanged, type StoreKind } from "../registry/index.js"
 
-type Row = { store: StoreId; business: BusinessId; country: string; city: string | null; channel: string | null; stockPlace: string | null; token: string | null; stuck: Record<string, string>; pays: boolean | null }
+type Row = { store: StoreId; business: BusinessId; country: string; city: string | null; channel: string | null; stockPlace: string | null; token: string | null; returnTo: string | null; stuck: Record<string, string>; pays: boolean | null }
 /** Why customers can't pay. For people, in the order in which a business puts them right. */
 export type Missing = "plan" | "account" | "look" | "stopped" | "currency"
-const ROW = `store, business, country, city, channel, stock_place as "stockPlace", token, stuck, pays`
+const ROW = `store, business, country, city, channel, stock_place as "stockPlace", token, return_to as "returnTo", stuck, pays`
 /** These would stand in the platform's own addresses, or make customers think that a store is the platform. */
 const NOT_THESE = new Set(["account", "accounts", "admin", "api", "app", "assets", "auth", "blog", "cdn", "customers", "dashboard", "help", "login", "mail", "media", "pay", "payments", "platform", "preview", "shop", "shops", "smtp", "staging", "static", "status", "store", "stores", "support", "test", "www"])
 /** How many stores a business opens by itself. The platform can still make more for it. */
@@ -62,7 +62,7 @@ export class Openings implements OnModuleInit {
       const store = await this.registry.makeStore({ business, key: x.key, name: x.name, kind: x.kind, by: x.by }, tx)
       await tx.query("insert into opening.openings (store, business, begun_by, country, city) values ($1, $2, $3, $4, $5)", [store.id, business, x.by, x.country ?? of.country, x.city || null])
       await this.plans.choose(business, store.id, { plan: x.plan, by: x.by }, tx)
-      await this.wantChannel(tx, store, null)
+      await this.wantChannel(tx, store, null, null)
       return { store: store.id, place: store.own }
     })
   }
@@ -89,11 +89,13 @@ export class Openings implements OnModuleInit {
   }
 
   /** Opens it to customers, for the first time or after a pause. It says what is missing instead of opening a store where nobody can pay. */
-  async open(business: BusinessId, id: StoreId, by: string) {
+  async open(business: BusinessId, id: StoreId, x: { address: string; by: string }) {
     const now = await this.state(business, id)
     if (now.status === "open") return { status: "open" as const }
     if (!now.ready) refuse(now.stuck ? "Something couldn't be made for this store. We are told, and look at it." : now.missing.length ? WORDS[now.missing[0]!] : "This store is still being made. Try again in a minute.", 409)
-    return { status: (await this.registry.changeStore(id, { status: "open", from: ["preparing", "paused"], by })).status }
+    // First, so that Medusa never lets anybody pay who then can't come back.
+    await this.db.within({ business }, "opening", (tx) => tx.query("update opening.openings set return_to = $2 where store = $1", [id, `${x.address}/payment/return`]))
+    return { status: (await this.registry.changeStore(id, { status: "open", from: ["preparing", "paused"], by: x.by })).status }
   }
   async pause(business: BusinessId, id: StoreId, by: string) { await this.storeOf(business, id); return { status: (await this.registry.changeStore(id, { status: "paused", from: ["open", "paused"], by })).status } }
 
@@ -117,15 +119,16 @@ export class Openings implements OnModuleInit {
     await this.engine.want(tx, { ...of, kind: "key", facts: {} })
     await this.engine.want(tx, { ...of, kind: "stock-place", facts: { name: store.name, country: row.country.toLowerCase(), city: row.city } })
   }
-  private wantChannel(tx: Tx, s: Store, pay: Pay | null) { return this.engine.want(tx, { kind: "channel", id: s.id, business: s.business, about: "opening", facts: { name: s.name, kind: s.kind, pay } }) }
+  private wantChannel(tx: Tx, s: Store, pay: Pay | null, returnTo: string | null) { return this.engine.want(tx, { kind: "channel", id: s.id, business: s.business, about: "opening", facts: { name: s.name, kind: s.kind, pay, returnTo } }) }
 
   private async tellPlace(tx: Tx, place: PlaceId) { const p = await this.registry.place(place, tx); if (p?.own) await this.tell(tx, p.store) }
   /** Tells Medusa who is paid in this store now. The lock makes the last one to look also the last one to say. */
   private async tell(tx: Tx, id: StoreId) {
-    if (!(await this.lock(tx, id))) return
+    const row = await this.lock(tx, id)
+    if (!row) return
     const store = (await this.registry.store(id, tx))!, sells = (await this.registry.place(store.own, tx))!.sells, pay = sells ? (await this.payOf(store, tx)).pay : null
     await tx.query("update opening.openings set pays = $2 where store = $1", [id, Boolean(pay)])
-    await this.wantChannel(tx, store, pay)
+    await this.wantChannel(tx, store, pay, row.returnTo)
   }
   /** Who is paid and what we take, or everything that is missing. Without all of it nobody can pay. */
   private async payOf(store: Store, tx?: Tx): Promise<{ pay: Pay | null; missing: Missing[] }> {

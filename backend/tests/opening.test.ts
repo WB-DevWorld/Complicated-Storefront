@@ -47,24 +47,26 @@ it("takes a business from nothing to a store where customers can pay, and tells 
   const business = await trader(), key = name(), begun = await begin(business, { key, city: "Kumasi" }), of = { business, store: begun.body.store }
   expect(begun.status).toBe(200); expect((await ask("state", of)).body).toMatchObject({ status: "preparing", made: { channel: false, key: false, stockPlace: false }, missing: ["account"], ready: false, pays: false })
   expect((await ask("connection", of)).body).toEqual({ connection: null }); await work()
-  expect(await core(of.store)).toEqual([{ store: of.store, kind: "single" }]); expect((await ask("state", of)).body).toMatchObject({ made: { channel: true, key: true, stockPlace: true }, stuck: false, ready: false })
+  expect(await core(of.store)).toEqual([{ store: of.store, kind: "single", label: expect.any(String) }]); expect((await ask("state", of)).body).toMatchObject({ made: { channel: true, key: true, stockPlace: true }, stuck: false, ready: false })
   const { connection } = (await ask("connection", of)).body; expect(connection).toEqual({ token: expect.stringMatching(/^pk_/), channel: await registry.nameOf(of.store, "medusa", "sales_channel") })
   expect((await get(`stock-locations?q=${of.store}&fields=id,name,address.country_code,address.city`)).stock_locations).toHaveLength(1)
   // No account, no opening, and a plain reason.
-  expect(await ask("open", { ...of, by })).toEqual({ status: 409, body: { error: expect.stringContaining("where your money goes") } })
+  expect(await ask("open", { ...of, by, address: "https://blue.shops.test" })).toEqual({ status: 409, body: { error: expect.stringContaining("where your money goes") } })
   const first = await account(business); await accounts.choose(business, begun.body.place, { account: first, by }); await work()
   // Not open yet, so nobody can pay yet.
   expect((await ask("state", of)).body).toMatchObject({ ready: true, missing: [], pays: false }); expect((await core(of.store))[0].receiving).toBeUndefined()
-  expect((await ask("open", { ...of, by })).body).toEqual({ status: "open" }); await work()
+  for (const address of ["http://blue.shops.test", "https://blue.shops.test/", "https://blue.shops.test?to=x", "javascript:alert(1)"]) expect((await ask("open", { ...of, by, address })).status, address).toBe(400)
+  expect((await ask("open", { ...of, by, address: "https://blue.shops.test" })).body).toEqual({ status: "open" }); await work()
   const code = async () => { const a = await accounts.accountFor(begun.body.place); return "code" in a ? a.code : a.why }
-  expect(await core(of.store)).toEqual([{ store: of.store, kind: "single", receiving: await code(), percent: 250, fixed: 50, currency: "GHS" }]); expect((await ask("state", of)).body.pays).toBe(true)
+  expect(await core(of.store)).toEqual([{ store: of.store, kind: "single", label: expect.any(String), returnTo: "https://blue.shops.test/payment/return", receiving: await code(), percent: 250, fixed: 50, currency: "GHS" }]); expect((await ask("state", of)).body.pays).toBe(true)
   // Another plan, another account after its days, a pause and a suspension all reach Medusa.
   await plans.choose(business, of.store, { plan: await offer({ percent: 100, fixed: 0 }), by }); await work(); expect((await core(of.store))[0]).toMatchObject({ percent: 100, fixed: 0 })
   const was = await code(); await accounts.choose(business, begun.body.place, { account: await account(business), by }); await work(); expect((await core(of.store))[0].receiving).toBe(was)
   await db.pool.query("update receiving.choices set counts_from = counts_from - interval '3 days' where place = $1", [begun.body.place]); await db.pool.query("delete from platform.rounds"); await on.app.get(Rounds).due("receiving"); await work()
   expect(await code()).not.toBe(was); expect((await core(of.store))[0].receiving).toBe(await code())
-  await ask("pause", { ...of, by }); await work(); expect((await core(of.store))[0].receiving).toBeUndefined(); expect((await ask("open", { ...of, by })).status).toBe(200); await work(); expect((await core(of.store))[0].receiving).toBe(await code())
-  await registry.changeBusiness(business, { status: "suspended", by }); await work(); expect(await core(of.store)).toEqual([{ store: of.store, kind: "single" }])
+  await ask("pause", { ...of, by }); await work(); expect((await core(of.store))[0].receiving).toBeUndefined(); expect((await ask("open", { ...of, by, address: "https://blue.shops.test" })).status).toBe(200); await work(); expect((await core(of.store))[0].receiving).toBe(await code())
+  // Who is paying at this moment still finds the way back.
+  await registry.changeBusiness(business, { status: "suspended", by }); await work(); expect(await core(of.store)).toEqual([{ store: of.store, kind: "single", label: expect.any(String) }])
 })
 
 it("makes one store when asked twice at once, keeps names apart, and stops at the most", async () => {
@@ -81,7 +83,7 @@ it("leaves nothing behind when the plan doesn't fit, and lets no stopped or fore
   expect((await begin(business, { key, kind: "marketplace" })).status).toBe(409); expect(await registry.storeByKey(key)).toBeNull()
   const { store } = (await begin(business, { key })).body, other = await trader()
   for (const what of ["state", "connection", "again"]) expect((await ask(what, { business: other, store })).status, what).toBe(404)
-  for (const what of ["open", "pause"]) expect((await ask(what, { business: other, store, by })).status, what).toBe(404)
+  for (const [what, more] of [["open", { address: "https://blue.shops.test" }], ["pause", {}]] as const) expect((await ask(what, { business: other, store, by, ...more })).status, what).toBe(404)
   expect(await db.within({ business: other }, "opening", (tx) => tx.query("select store from opening.openings"))).toEqual([])
   await registry.changeBusiness(other, { status: "suspended", by }); expect((await begin(other)).status).toBe(409)
 })
