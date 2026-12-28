@@ -42,7 +42,7 @@ flowchart LR
 | `registry` | Businesses, stores, seller places and their terms, their lasting ids, and what other systems call them ([how](#businesses-stores-and-seller-places)) | `platform` only. Every area may use it | Built. Nothing fills it yet |
 | `sales` | What Medusa says about orders. It only reads there | `platform` | Built, switched off |
 | `engine` | What we make in Medusa, and which of our ids is which of Medusa's. The only area that writes there | `registry` | Built for a store's sales channel, key and stock place. `opening` asks for them |
-| `receiving` | Where a business's money goes: its accounts at Paystack, and which one counts for which store or seller ([how](RECEIVING-ACCOUNTS.md)) | `registry` | Built, tried with a pretend Paystack only |
+| `receiving` | Where a business's money goes: its accounts at Paystack, and which one counts for which store or seller ([how](RECEIVING-ACCOUNTS.md)) | `registry`, `messages` | Built, tried with a pretend Paystack only |
 | `plans` | What a store may use and pays for, and what it owes for each month ([how](PLANS.md)) | `registry` | Built. No plan exists until the owner types one, and charging is off |
 | `opening` | How far a store is that a business opens by itself, and what Medusa is told about who is paid there ([how](OPENING-A-STORE.md)) | `registry`, `engine`, `receiving`, `plans` | Built. The dashboard's pages for it are switched off |
 | `measuring` | Day totals: visits, steps to an order, searches without a result, pieces sold, texts read. No person in them | `platform` only | Built, switched off |

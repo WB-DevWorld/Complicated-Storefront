@@ -2,6 +2,7 @@ import { Inject, Injectable, type OnModuleInit } from "@nestjs/common"
 import { type BusinessId, Database, Events, newId, type PlaceId, refuse, Rounds, type Tx } from "../platform/index.js"
 import { type Business, Registry } from "../registry/index.js"
 import { accountChanged, changeAsked } from "./events.js"
+import { mails, sendersNow } from "../messages/index.js"
 import { sameName } from "./names.js"
 import { keyNow, Paystack, type Way } from "./paystack.js"
 
@@ -86,8 +87,8 @@ export class ReceivingAccounts implements OnModuleInit {
     })
   }
 
-  /** From when on this account counts for a seller place. The first one counts at once, a change after some days. */
-  async choose(business: BusinessId, place: PlaceId, x: { account: string; by: string }): Promise<{ countsFrom: Date; waits: boolean }> {
+  /** From when on this account counts for a seller place. The first one counts at once, a change after some days, and `tell` says who hears of that by email. */
+  async choose(business: BusinessId, place: PlaceId, x: { account: string; by: string; tell?: Tell }): Promise<{ countsFrom: Date; waits: boolean }> {
     await this.active(business)
     if ((await this.registry.place(place))?.business !== business) refuse("This business has no such seller place.", 404)
     return this.db.within({ business }, "receiving", async (tx) => {
@@ -99,9 +100,10 @@ export class ReceivingAccounts implements OnModuleInit {
       if (waiting.length) refuse("Another change waits already. Take it back first.", 409)
       if (now?.account === account.id) return { countsFrom: now.countsFrom, waits: false }
       const from = new Date(now ? Date.now() + waitDays() * DAY : Date.now())
-      await tx.query("insert into receiving.choices (business, place, account, counts_from, asked_by, told_at) values ($1, $2, $3, $4, $5, $6)", [business, place, account.id, from, x.by, now ? null : from])
+      const [made] = await tx.query<{ id: string }>("insert into receiving.choices (business, place, account, counts_from, asked_by, told_at) values ($1, $2, $3, $4, $5, $6) returning id::text", [business, place, account.id, from, x.by, now ? null : from])
       const which = account.service === "main" ? "the platform's own account" : `the account that ends in ${account.last}`
       await this.note(tx, business, place, x.by, now ? `Asked that money goes to ${which} from ${from.toISOString()}` : `Money goes to ${which}`)
+      if (now && x.tell) await tellOwners(tx, made!.id, x.tell, which, from)
       if (now) await this.events.say(tx, changeAsked, { place, business, from: from.toISOString() })
       else await this.events.say(tx, accountChanged, { place, business })
       return { countsFrom: from, waits: Boolean(now) }
@@ -162,4 +164,17 @@ export class ReceivingAccounts implements OnModuleInit {
     return b.status === "active" ? b : refuse(`This business is ${b.status}.`, 409)
   }
   private note(tx: Tx, business: BusinessId, place: PlaceId | null, who: string, what: string) { return tx.query("insert into receiving.history (business, place, who, what) values ($1, $2, $3, $4)", [business, place, who, what]) }
+}
+
+/** The shop as its owners know it, its short name in the dashboard, and their addresses. */
+export type Tell = { shop: string; key: string; emails: string[] }
+/** The platform's own sender in MAIL_SENDERS. Its `address` is the dashboard's. No business can have this short name. */
+const PLATFORM = "platform"
+/** Whoever took over somebody's account can't stop this: it goes to every owner, and is kept with the change itself. */
+async function tellOwners(tx: Tx, change: string, { shop, key, emails }: Tell, which: string, from: Date) {
+  const sender = sendersNow().get(PLATFORM), day = from.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
+  // Kept without a sender, it would go out weeks later, when one is set.
+  if (!sender) return console.error(JSON.stringify({ event: "account_change_not_told", reason: "MAIL_SENDERS has no platform" }))
+  const words = `Hello,\n\nsomebody asked that the money of ${shop} goes to ${which}, from ${day}.\n\nWas it you? Then you have nothing to do.\n\nWasn't it you, or another owner? Take it back before ${day}, and tell us:\n${sender.address}/admin/money?shop=${key}\n\n${sender.name}\n`
+  for (const [i, address] of [...new Set(emails.map((e) => e.toLowerCase()))].entries()) await mails.add(tx, { key: `receiving|${change}|${i}`, shop: PLATFORM, address, subject: `The money of ${shop} is to go to another account`, words })
 }

@@ -106,3 +106,19 @@ it("knows a name again only when it is sure", () => {
   for (const [a, b] of [["AMA CLAY WORKS LTD", "Ama Clay Works"], ["Mensah Kofi", "Kofi Mensah"], ["KOFI A. MENSAH", "Kofi Mensah"], ["Zuri Ltd", "Zuri Enterprise"], ["Adjoá Séna", "Adjoa Sena"]]) expect(sameName(a!, [null, b!]), `${a} / ${b}`).toBe(true)
   for (const [a, b] of [["Kofi Mensah", "Kofi Paints"], ["Kofi", "Kofi Paints"], ["Ghana Enterprise", "Ghana Ltd"], ["", ""], ["Ltd", "Ama"]]) expect(sameName(a!, [b!]), `${a} / ${b}`).toBe(false)
 })
+
+it("tells every owner by email when a change is asked for, once, and only then", async () => {
+  const mails = async () => (await db.pool.query("select key, shop, address, subject, words from messages.mails where shop = 'platform' order by id")).rows, said = vi.spyOn(console, "error").mockImplementation(() => {})
+  const { business, place } = await trader(), one = (await add(business)).body.id, two = (await add(business, "0123456041111")).body.id, tell = { shop: "Ama's Clay", key: "ama-clay", emails: ["Ama@clay.test", "ama@clay.test", "kofi@clay.test"] }
+  try {
+    process.env.MAIL_SENDERS = JSON.stringify({ platform: { name: "The platform", address: "https://dashboard.test/", host: "localhost", port: 1, from: "help@platform.test" } }); process.env.MAIL_PASSWORDS = "platform=test-only"
+    // The first account changes nothing that was agreed.
+    expect((await ask("choose", { business, by, place, account: one, tell })).body.waits).toBe(false); expect(await mails()).toEqual([])
+    const { body } = await ask("choose", { business, by, place, account: two, tell }), found = await mails(); expect(body.waits).toBe(true); expect(found.map((m) => m.address)).toEqual(["ama@clay.test", "kofi@clay.test"])
+    expect(found[0].subject).toContain("Ama's Clay"); expect(found[0].words).toContain("ends in 1111"); expect(found[0].words).toContain("https://dashboard.test/admin/money?shop=ama-clay"); expect(JSON.stringify(found)).not.toContain("0123456041111")
+    // A refused one tells nobody.
+    expect((await ask("choose", { business, by, place, account: two, tell })).status).toBe(409); expect(await mails()).toHaveLength(2)
+    // Without a sender the change goes on, nothing is kept to go out later, and the log says so.
+    delete process.env.MAIL_SENDERS; await ask("take-back", { business, by, place }); expect((await ask("choose", { business, by, place, account: two, tell })).body.waits).toBe(true); expect(await mails()).toHaveLength(2); expect(said.mock.calls.flat().join()).toContain("account_change_not_told")
+  } finally { delete process.env.MAIL_SENDERS; delete process.env.MAIL_PASSWORDS; said.mockRestore() }
+})

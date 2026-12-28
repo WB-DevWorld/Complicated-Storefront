@@ -27,7 +27,9 @@ const shopNamed = async (key: string) => (await platform.call("GET", `/shops?dra
 
 beforeAll(async () => {
   medusa = await pretendAdmin(); bank = await pretendPaystack()
-  Object.assign(settings, { PLATFORM_DOMAIN: "shops.test", VAULT_KEY: "test-only-vault-test-only-vault-1234", OPENING_LIKE: "north", BACKEND_PARTS: "opening", MEDUSA_URL: medusa.url, MEDUSA_ADMIN_KEY: medusa.key, RECEIVING_KEY: PAYSTACK_KEY, RECEIVING_URL: bank.url })
+  Object.assign(settings, { PLATFORM_DOMAIN: "shops.test", VAULT_KEY: "test-only-vault-test-only-vault-1234", OPENING_LIKE: "north", BACKEND_PARTS: "opening", MEDUSA_URL: medusa.url, MEDUSA_ADMIN_KEY: medusa.key, RECEIVING_KEY: PAYSTACK_KEY, RECEIVING_URL: bank.url,
+    // Nobody answers at that port. What was to go out is read in the database.
+    MAIL_SENDERS: JSON.stringify({ platform: { name: "The platform", address: ORIGIN, host: "localhost", port: 1, from: "help@platform.test" } }), MAIL_PASSWORDS: "platform=test-only" })
   board = await startDashboard(settings, true); platform = await board.signIn(board.owner); bank.state.names.set(NUMBER, "AMA CLAY WORKS")
   brand = (await platform.call("POST", "/brands", { name: "Ama Clay Works", status: "active", opens: true, country: "gh" })).body.doc.id
   plan = await makePlan("Small")
@@ -69,6 +71,8 @@ it("makes a changed account wait, and shows it to every owner", async () => {
   const id = (await shopNamed("ama-clay")).id, c = ama, other = "0555000111"; bank.state.names.set(other, "AMA CLAY WORKS LTD")
   await c.call("POST", `/shops/${id}/opening`, { do: "add", currency: "GHS", bank: "MTN", account: other, nameThere: "AMA CLAY WORKS LTD" })
   const a = await as(c); a.on("dialog", (d) => void d.accept()); await a.goto(`${ORIGIN}/admin/money?shop=ama-clay`); await a.getByRole("button", { name: "Use this one" }).click(); await a.getByText("Wasn’t it you?").waitFor(); await checked(a, "opening-10-waits")
+  // Only this shop's owners hear of it.
+  expect(board.back!.sql("select address || ' ' || (words like '%/admin/money?shop=ama-clay%') from messages.mails")).toEqual([`${board.sql("select email from staff where name = 'Ama Owner'")[0]!.toLowerCase()} true`])
   expect(board.sql(`select words from history where what = 'money' order by id desc limit 1`)[0]).toContain("Asked for another account"); await a.getByRole("button", { name: "Take it back" }).click(); await a.getByText("Wasn’t it you?").waitFor({ state: "detached" })
   await makePlan("Large", { price: 9000, percent: 100, limits: { products: null, people: null, domains: null } }); await a.reload(); await a.getByText("Change the plan").click(); await a.getByRole("radio", { name: /Large/ }).check(); await a.getByRole("button", { name: "Choose this plan" }).click(); await expect.poll(() => a.locator(".facts").last().innerText()).toContain("Large"); await checked(a, "opening-11-plan")
 })

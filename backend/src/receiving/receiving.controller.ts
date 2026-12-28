@@ -8,7 +8,7 @@ const by = z.string().min(1).max(200), business = businessId, currency = z.strin
 const account = z.string().max(40).transform((x) => x.replace(/[\s-]/g, "")).pipe(z.string().regex(/^\d{8,20}$/)), number = { currency, bank: z.string().min(1).max(20), account }
 const shapes = {
   banks: z.strictObject({ currency }), look: z.strictObject({ business, ...number }), add: z.strictObject({ business, by, ...number, nameThere: z.string().min(1).max(300) }),
-  list: z.strictObject({ business }), choose: z.strictObject({ business, by, place: placeId, account: id }), takeBack: z.strictObject({ business, by, place: placeId }),
+  list: z.strictObject({ business }), choose: z.strictObject({ business, by, place: placeId, account: id, tell: z.strictObject({ shop: z.string().trim().min(1).max(120), key: z.string().regex(/^[a-z0-9-]{1,40}$/), emails: z.array(z.email().max(254)).max(50) }).optional() }), takeBack: z.strictObject({ business, by, place: placeId }),
   main: z.strictObject({ business, by, currency }), status: z.strictObject({ business, by, account: id, status: z.enum(["usable", "stopped"]) }), waiting: z.strictObject({}),
 }
 type Of<K extends keyof typeof shapes> = z.output<(typeof shapes)[K]>

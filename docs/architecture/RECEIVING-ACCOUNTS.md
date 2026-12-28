@@ -19,6 +19,7 @@ Whoever pays something out asks `ReceivingAccounts.accountFor(place, moment)`. I
 |---|---|
 | The whole number goes to Paystack once. It is in no table, no log and no address of a page | The controller takes it in the body only; the test searches the tables and the log |
 | **A changed account counts after three days** (`RECEIVING_WAIT_DAYS`, never less than one). Until then the business and the platform can take it back. So a thief who gets into somebody's sign-in is seen before money moves. The first account of a place counts at once | `choose`, `takeBack` |
+| **Every owner of the shop gets an email** when a change is asked for. It is kept in the same step as the change. It needs a sender `platform` in `MAIL_SENDERS`; without one the log says `account_change_not_told` | `tellOwners` |
 | One change at a time. Nobody can hide a waiting one behind another | `choose` |
 | A name that isn't the business's makes the account wait for the platform's look. Words such as "Ltd" count for nothing, and first names may come last | `names.ts` |
 | The platform can stop an account at once | `setStatus` |
@@ -33,5 +34,5 @@ Whoever pays something out asks `ReceivingAccounts.accountFor(place, moment)`. I
 ## Before it is switched on
 
 - Try it with a real Paystack **test** key: the list of banks for Ghana, the name of a mobile money number, and a share of 0 percent for the main account. All three come from the documentation only.
-- Email the business's owner when somebody asks for a change. Today the change is only seen on the page and in the history.
+- A mailbox for the sender `platform`. Until the owner makes one, a change is only seen on the page and in the history.
 - Dividing real payments waits for the open questions about refunds and the law.

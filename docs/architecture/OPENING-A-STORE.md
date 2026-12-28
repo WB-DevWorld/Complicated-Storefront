@@ -50,7 +50,6 @@ The dashboard needs all of these, or the pages stay away: `opening` in `BACKEND_
 
 - **Medusa's payment code must read the channel.** Until then the account, the return address and the name there have no effect. Asked for in [M15](../plan/REQUESTS-TO-TEAMS.md).
 - **Delivery prices and countries** of a new store in Medusa.
-- **An email to the owner** when somebody changes the account. Until then the page and the shop's history show it.
 - **Marketplaces.** A business opens single-brand stores only.
 - **The limits of a plan** hold nobody back yet.
 - A real person at a real Paystack account.

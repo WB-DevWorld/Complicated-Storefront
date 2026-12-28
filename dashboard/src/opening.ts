@@ -132,6 +132,12 @@ const start: Endpoint = { path: "/opening/start", method: "post", handler: async
   return Response.json({ to: setupLink(key), id, store: begun.store })
 } }
 
+/** Whom a change of the account is told to: everybody who owns this shop now. The address is the one they signed in with, and they can't change it here. */
+async function ownersOf(req: PayloadRequest, shop: number) {
+  const { docs } = await req.payload.find({ ...all, collection: "staff", where: { and: [{ "shops.shop": { equals: shop } }, { "shops.role": { equals: "owner" } }] }, pagination: false, req })
+  return docs.filter((s) => (s.shops ?? []).some((r) => idOf(r.shop) === shop && r.role === "owner")).flatMap((s) => s.email ?? []).slice(0, 50)
+}
+
 const digits = (x: unknown) => (typeof x === "string" ? x.replace(/[\s-]/g, "") : ""), known = (x: unknown): string => (typeof x === "string" && x.length <= 300 ? x : refuse("Choose from the list", 400))
 /** What an owner does about the money and plan of a shop, and what only the platform does. The account's number passes through here and is written nowhere. */
 const work: Endpoint = { path: "/:id/opening", method: "post", handler: async (req) => {
@@ -153,7 +159,7 @@ const work: Endpoint = { path: "/:id/opening", method: "post", handler: async (r
       if (!choices.some((c) => c.place === place)) { await askOpening("receiving/choose", { business, place, account: a.id, by: who }); await tell(`The shop's money goes to the account that ends in ${a.last}`) }
       return json({ done: true })
     }
-    case "choose": { const c = await askOpening<{ countsFrom: string; waits: boolean }>("receiving/choose", { business, place, account: known(x.account), by: who }); await tell(c.waits ? `Asked for another account, from ${c.countsFrom.slice(0, 10)}` : "Chose where the shop's money goes"); return json({ done: true }) }
+    case "choose": { const c = await askOpening<{ countsFrom: string; waits: boolean }>("receiving/choose", { business, place, account: known(x.account), by: who, tell: { shop: shop.name.slice(0, 120), key: shop.key, emails: await ownersOf(req, id) } }); await tell(c.waits ? `Asked for another account, from ${c.countsFrom.slice(0, 10)}` : "Chose where the shop's money goes"); return json({ done: true }) }
     case "take-back": await askOpening("receiving/take-back", { business, place, by: who }); await tell("Took back the change of account"); return json({ done: true })
     case "plan": { const c = await askOpening<{ countsFrom: string }>("plans/choose", { business, store, plan: known(x.plan), by: who }); await tell(`Chose another plan, from ${c.countsFrom.slice(0, 10)}`); return json({ done: true }) }
     case "allow": case "stop": if (!platform) refuse("Only the platform owner does this."); await askOpening("receiving/status", { business, account: known(x.account), status: x.do === "allow" ? "usable" : "stopped", by: who }); await tell(x.do === "allow" ? "The platform looked at the account and allows it" : "The platform stopped the account: nothing is sent there"); return json({ done: true })
