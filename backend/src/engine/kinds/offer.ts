@@ -6,12 +6,12 @@ import { kind, NotYet } from "./kind.js"
 const CHOICE = "Choice"
 const core = <T extends z.ZodRawShape>(shape: T) => z.looseObject({ core: z.looseObject(shape).optional().catch(undefined) }).nullish()
 const product = z.object({
-  id: z.string(), status: z.string(), metadata: core({ offer: z.string() }),
+  id: z.string(), status: z.string(), metadata: core({ offer: z.string() }), thumbnail: z.string().nullish(), images: z.array(z.object({ url: z.string(), rank: z.number().nullish() })).nullish(),
   options: z.array(z.object({ id: z.string(), title: z.string(), values: z.array(z.object({ id: z.string(), value: z.string() })) })),
   variants: z.array(z.object({ id: z.string(), sku: z.string().nullable(), metadata: core({ counted: z.string() }),
     inventory_items: z.array(z.object({ inventory_item_id: z.string(), inventory: z.object({ location_levels: z.array(z.object({ location_id: z.string() })) }).nullish() })).nullish() })),
 })
-const FIELDS = "id,status,metadata,options.id,options.title,options.values.id,options.values.value,variants.id,variants.sku,variants.metadata,variants.inventory_items.inventory_item_id,variants.inventory_items.inventory.location_levels.location_id"
+const FIELDS = "id,status,metadata,thumbnail,images.url,images.rank,options.id,options.title,options.values.id,options.values.value,variants.id,variants.sku,variants.metadata,variants.inventory_items.inventory_item_id,variants.inventory_items.inventory.location_levels.location_id"
 
 const version = z.strictObject({
   id: z.string(), /** What tells it from the others. Null when there is only one. */ name: z.string().min(1).nullable(),
@@ -60,9 +60,11 @@ export const offerKind = kind({
       const number = now.variants.find((x) => x.sku === v.id)?.id
       return Boolean(number) === there ? [{ ...(number ? { id: number } : { sku: v.id }), title: v.name ?? title, variant_rank: i, options: { [CHOICE]: choiceOf(v) }, ...more(v) }] : []
     })
+    // The shop fetches these from the dashboard and serves its own copies (src/media/own.ts there). Medusa copies the first one to basket and order.
+    const pictures = facts.pictures.map((hash) => `own:///${hash}/${handle}.webp`), there = (now.images ?? []).toSorted((a, b) => (a.rank ?? 0) - (b.rank ?? 0)).map((i) => i.url), same = (now.thumbnail ?? null) === (pictures[0] ?? null) && there.join() === pictures.join()
     // Nothing without a price can be put in a basket.
     const prices = (v: z.infer<typeof version>) => ({ prices: v.off || v.price === null ? [] : [{ currency_code: currency.toLowerCase(), amount: Number(`${v.price}e-${decimals}`) }] })
-    now = await change(now.id, { title, description, ...(onSale ? {} : { status: "draft" }), metadata: { core: { offer: id, store, place, seller: facts.seller, language: facts.language, pictures: facts.pictures } }, variants: variants(true, prices) })
+    now = await change(now.id, { title, description, ...(onSale ? {} : { status: "draft" }), metadata: { core: { offer: id, store, place, seller: facts.seller, language: facts.language } }, ...(same ? {} : { images: pictures.map((url) => ({ url })), thumbnail: pictures[0] ?? null }), variants: variants(true, prices) })
     // Only this way does Medusa begin to count the pieces of a new one. The names it needs are free by now.
     const fresh = variants(false, prices)
     if (fresh.length) { await medusa.post(`products/${encodeURIComponent(now.id)}/variants/batch`, { create: fresh }); now = await look(now.id) }

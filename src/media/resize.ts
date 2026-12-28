@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto"
 import sharp from "sharp"
-import { OWN } from "@/settings/picture"
+import { KEPT } from "@/settings/picture"
 import { WIDTHS } from "./address"
 import { Gone } from "./gone"
 import { madeHow } from "./made-how"
@@ -40,7 +40,7 @@ const tagOf = (width: number, version: string) => `"${createHash("sha256").updat
 
 /** The picture's file, or only its tag when that is `held`. The tag says which version of the original a copy was made from. */
 async function download(source: string, width: number, held?: string): Promise<{ tag: string; file?: Buffer }> {
-  if (OWN.test(source)) {
+  if (KEPT.test(source)) {
     const file = await readOwn(source), tag = tagOf(width, source)
     return tag === held ? { tag } : { tag, file }
   }
