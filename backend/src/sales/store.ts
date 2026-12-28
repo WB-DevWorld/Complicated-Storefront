@@ -13,8 +13,8 @@ export const clock = async (tx: Tx) => (await tx.query<{ now: Date }>("select cl
 /** Keeps what Medusa answered, and says `orderChanged` for what is new or different. An answer asked for earlier never replaces a later one. */
 export async function keep(tx: Tx, events: Events, facts: OrderFacts[], asked: Date) {
   // Always in the same order, so that two workers with the same orders can't wait for each other.
-  const changed = await tx.query<{ id: string }>(`insert into sales.orders as o (${ALL}) select ${ALL.replace("read_at", "$2::timestamptz")} from jsonb_populate_recordset(null::sales.orders, $1::jsonb) order by id
+  const changed = await tx.query<{ id: string; business: string | null }>(`insert into sales.orders as o (${ALL}) select ${ALL.replace("read_at", "$2::timestamptz")} from jsonb_populate_recordset(null::sales.orders, $1::jsonb) order by id
     on conflict (id) do update set ${CHANGING.map((c) => `${c} = excluded.${c}`).join(", ")}, read_at = excluded.read_at
-    where o.read_at < excluded.read_at and (${each("o")}) is distinct from (${each("excluded")}) returning id`, [JSON.stringify(facts.map(rowOf)), asked])
-  for (const { id } of changed) await events.say(tx, orderChanged, { order: id })
+    where o.read_at < excluded.read_at and (${each("o")}) is distinct from (${each("excluded")}) returning id, business`, [JSON.stringify(facts.map(rowOf)), asked])
+  for (const { id, business } of changed) await events.say(tx, orderChanged, { order: id }, business)
 }

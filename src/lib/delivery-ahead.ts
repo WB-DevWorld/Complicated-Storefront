@@ -1,4 +1,4 @@
-import { looked } from "./basket"
+import { type Choices, choicesIn, looked } from "./basket"
 import type { Storefront } from "./config"
 import { byRider, offered, offeredFor } from "./delivery"
 import { type Life, remember } from "./keep"
@@ -25,9 +25,9 @@ async function ask(s: Storefront, regionId: string, country: string, province: s
   return offered(await deliveries(s, id))
 }
 
-function soon(answer: Promise<Delivery[]>) {
+function soon<T>(answer: Promise<T[]>) {
   let timer: NodeJS.Timeout | undefined
-  const late = new Promise<Delivery[]>((done) => { timer = setTimeout(done, PATIENCE, []) })
+  const late = new Promise<T[]>((done) => { timer = setTimeout(done, PATIENCE, []) })
   return Promise.race([answer, late]).finally(() => clearTimeout(timer))
 }
 
@@ -50,12 +50,13 @@ export async function deliveryAhead(s: Storefront, regionId: string, country: st
  * Never kept, because the basket changes. Before there is an address Medusa doesn't tell of the
  * rider, so that choice comes from the answer above, and its name says in which region it is.
  */
-export function deliveryInBasket(s: Storefront, country: string, c: Cart): Promise<Delivery[]> {
+export function deliveryInBasket(s: Storefront, country: string, c: Cart): Promise<Choices[]> {
   const region = c.shipping_address?.province
   return soon((async () => {
-    const [{ stop, collect, companies }, own, ahead] = await Promise.all([looked(s, country, c), deliveries(s, c.id), region ? [] : deliveryAhead(s, c.region_id, country)])
+    const [{ stop, groups }, own, ahead] = await Promise.all([looked(s, country, c), deliveries(s, c.id), region ? [] : deliveryAhead(s, c.region_id, country)])
     if (stop) return []
-    return offeredFor(s, { companies, collect, region }, [...own, ...ahead.filter((o) => byRider(o) && !own.some((x) => x.id === o.id))], region ? "address" : "any")
+    const list = [...own, ...ahead.filter((o) => byRider(o) && !own.some((x) => x.id === o.id))]
+    return choicesIn(s, c, groups, (g) => offeredFor(s, { ...g, region }, list, region ? "address" : "any"))
   })().catch((error) => {
     // A basket that Medusa no longer has is not a fault.
     if (!(error instanceof Refused)) console.error(JSON.stringify({ event: "delivery_ahead_failed", shop: s.id, basket: true, reason: String((error as Error).message) }))

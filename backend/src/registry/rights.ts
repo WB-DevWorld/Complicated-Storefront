@@ -70,6 +70,22 @@ export class Rights {
     return platformOwner(person) || this.do(tx, async (t) => (await t.query(`select 1 from registry.staff where person = $1 and rights <> '{}' and ${STILL}`, [person])).length > 0)
   }
 
+  /** For a page about one store or place: what this person may do there now. Every address decides again by itself. */
+  here(person: string, at: At, tx?: Tx): Promise<{ where: Where; stopped: boolean; may: Right[] }> {
+    return this.do(tx, async (t) => {
+      const f = await this.look(t, person, at) ?? refuse(NONE, 404)
+      return { where: f.where, stopped: f.stopped, may: ALL_RIGHTS.filter((r) => f.has(r) && (looks(r) || !f.stopped) && (!f.where.place || RIGHTS[r] === "place")) }
+    })
+  }
+  /** The one who owns the platform, and none of its staff. */
+  isOwner(person: string) { return platformOwner(person) }
+
+  /** What to call a person in a history that people read. Without a name here it stays the number, for which the dashboard looks among its staff. */
+  async called(person: string, tx?: Tx): Promise<string> {
+    if (!isPerson(person)) return person
+    return this.do(tx, async (t) => (await t.query<{ name: string }>("select name from registry.people where person = $1 and name is not null order by given_at desc limit 1", [person]))[0]?.name ?? person)
+  }
+
   /** Everybody with something exactly here. Also those whose last day is over. */
   people(at: At, tx?: Tx) { return this.do(tx, async (t) => { const w = await this.where(t, at) ?? refuse(NONE, 404); return t.query<Held>(`select ${COLUMNS} from registry.people where business = $1 and store is not distinct from $2 and place is not distinct from $3 order by owner desc, given_at, id`, scope(w)) }) }
 

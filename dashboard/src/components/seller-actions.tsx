@@ -2,6 +2,7 @@
 import { type FormEvent, Fragment, useState } from "react"
 import type { Settings } from "../sellers"
 import { useAwake } from "./awake"
+import { REFUSED } from "./seller-words"
 import { useDo } from "./request-actions"
 import { send } from "./send"
 import { dayOf } from "./when"
@@ -36,8 +37,32 @@ export function WithReason({ path, body, label, say, warn }: { path: string; bod
     <span className="people-do"><button className="btn btn--style-primary btn--size-small" disabled={busy}>{label}</button></span>{bad}</form></details>
 }
 
+/** Money as people write it, in whole minor units. What is no amount, the back end refuses. */
+const minor = (x: string, digits: number) => Math.round(Number(x.replace(",", ".")) * 10 ** digits)
+type Send = { path: string; body: object }
+/** One box of words, for a dispute. `label` is also the button. */
+export function Say({ path, body, name, label, words = "words", first }: Send & { name: string; label: string; words?: string; first?: boolean }) {
+  const { go, busy, bad } = useDo(path)
+  return <form className="people-form" onSubmit={(e) => { e.preventDefault(); const form = e.currentTarget; void go({ ...body, [words]: typed(form, words) }).then((ok) => { if (ok) form.reset() }) }}>
+    <label>{name} <textarea name={words} rows={3} maxLength={3000} required /></label>
+    <span className="people-do"><button className={`btn btn--style-${first ? "primary" : "secondary"} btn--size-medium`} disabled={busy}>{label}</button></span>{bad}</form>
+}
+/** An amount and why. Staff decide with it, and a seller offers. */
+export function Amount({ path, body, most, digits, currency, name, why, words, label, ask, needed }: Send & { most: number; digits: number; currency: string; name: string; why: string; words: string; label: string; ask: string; needed?: boolean }) {
+  const { go, busy, bad } = useDo(path)
+  return <form className="people-form" onSubmit={(e) => { e.preventDefault(); const form = e.currentTarget, amount = typed(form, "amount"); if (confirm(ask.replace("%", `${currency} ${amount}`))) void go({ ...body, amount: minor(amount, digits), [words]: typed(form, words) }) }}>
+    <label>{name}, in {currency} <input name="amount" inputMode="decimal" autoComplete="off" required /><small className="soft">At most {(most / 10 ** digits).toFixed(digits)}</small></label>
+    <label>{why} <textarea name={words} rows={3} maxLength={3000} required={needed} /></label>
+    <span className="people-do"><button className="btn btn--style-primary btn--size-medium" disabled={busy}>{label}</button></span>{bad}</form>
+}
+/** Whether everybody may read this. `text` goes along, so that nobody lets through what they haven't seen. */
+export function Refuse({ path, body }: Send) {
+  const { go, busy, bad } = useDo(path)
+  return <div className="people-form"><label>Don’t show it, because <select value="" disabled={busy} onChange={(e) => void go({ ...body, reason: e.target.value })}><option value="" disabled>Choose why</option>{Object.entries(REFUSED).map(([k, name]) => <option key={k} value={k}>{name}</option>)}</select></label>{bad}</div>
+}
+
 const OFFER = { commission: "Commission of the store, in percent", payout_days: "Days from delivery until the money is paid out", new_payout_days: "The same while the seller is new" } as const
-const LIMITS = { new_days: "For how many days a seller is new", new_offers: "Offers at the same time while new", new_orders: "Paid orders not sent yet while new" } as const
+const LIMITS = { new_days: "For how many days a seller is new", new_offers: "Offers at the same time while new", new_orders: "Paid orders not sent yet while new", dispute_days: "Days after delivery to open a dispute", answer_days: "Days a seller has to answer a dispute", appeal_days: "Days to ask the platform to look at a decision again" } as const
 export function OfferForm({ path, now }: { path: string; now: Settings }) {
   const { go, busy, bad } = useDo(path), [done, setDone] = useState(false)
   const box = (key: keyof typeof OFFER | keyof typeof LIMITS, name: string) => <label key={key}>{name} <input name={key} inputMode="decimal" autoComplete="off" required defaultValue={key === "commission" ? (now.commission === null ? "" : now.commission / 100) : now[key]} /></label>

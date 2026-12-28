@@ -1,0 +1,8 @@
+#cloud-config
+# Dokploy signs in as root with its key, and puts Docker there itself. Nobody signs in with a password.
+disable_root: false
+ssh_pwauth: false
+ssh_authorized_keys:
+  - "${dokploy_key}"
+package_update: true
+packages: [unattended-upgrades]

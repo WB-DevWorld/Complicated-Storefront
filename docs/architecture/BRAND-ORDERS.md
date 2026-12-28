@@ -4,7 +4,7 @@ How the dashboard shows each brand its orders without showing it anybody else's.
 
 ## Why it is here
 
-The free Medusa has no roles: whoever may come into its admin sees every brand's orders and customers, and can change them. So brands get no login there. The dashboard asks Medusa itself, with one key that never leaves its server, and gives each person only their own shops' part. It keeps no copy: every page is asked again.
+The free Medusa has no roles: whoever may come into its admin sees every brand's orders and customers, and can change them. So brands get no login there. The dashboard asks Medusa itself, with one key that never leaves its server, and gives each person only their own shops' part. It keeps no copy: every page is asked again. The [back end can ask for it](#asked-through-the-back-end), switched off today.
 
 ## Who sees what
 
@@ -69,3 +69,17 @@ Until it is done, the platform owner reads these steps on the pages themselves, 
 **The key can do everything in Medusa,** because Medusa has no smaller one. The dashboard uses it only to read, but whoever steals it could change orders. It stays on the server, and a new one replaces it at once: make the new key, type it, then revoke the old one. To switch the screens off, empty either setting.
 
 One dashboard reads one Medusa. A shop whose own Medusa is another one shows no orders here.
+
+## Asked through the back end
+
+**Built, and switched off.** With `orders` in `BACKEND_PARTS` the dashboard asks `sales` in [the back end](BACK-END.md) for orders and no longer Medusa: the list, one order, customers, days, the file, the first page, and the report on referral partners while the dashboard keeps those itself. Staff see the same, and nothing is moved or kept. Code: `backend/src/sales/staff-orders.ts`.
+
+- **The dashboard still decides who may see what,** hides amounts and writes the history. It sends the shop's sales channel and short name along.
+- **The back end holds the shops apart too.** It asks Medusa for that channel only and checks each order that comes back. Medusa itself gives one order to whoever knows its number, so its list is asked first whether the channel has it. An order of another shop is never read whole. The dashboard then checks once more.
+- **Names, addresses and phone numbers pass through.** They are in no table and no log of the back end. Only what the pages need is passed on: the rest of an order's notes stays behind.
+- **While the back end is away,** the pages say "The orders can't be reached right now", and never show an empty list. While Medusa is away or refuses the key, they say what they said before.
+- **Products are still asked by the dashboard itself,** so `MEDUSA_URL` and `MEDUSA_ADMIN_KEY` stay on it. The button "Open this order in Medusa" needs the address too.
+
+**Switch on:** the back end runs with the same `MEDUSA_URL` and `MEDUSA_ADMIN_KEY`, `BACKEND_URL` and `BACKEND_KEY` are set, and `orders` is added to `BACKEND_PARTS`. **Go back:** take the word out. **Not tried yet** against the real Medusa. Until the old code goes, what a list needs of an order is changed in both places.
+
+`dashboard/tests/orders-elsewhere.test.ts` compares every page both ways, and `TEST_BACKEND=1` runs `orders.test.ts` through the back end.

@@ -7,7 +7,7 @@ import tls from "node:tls"
 import { fileURLToPath } from "node:url"
 import { promisify } from "node:util"
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest"
-import { Sending } from "../src/messages/sending.js"
+import { LATE_HOURS, Sending } from "../src/messages/sending.js"
 import { mails } from "../src/messages/index.js"
 import { post } from "../src/messages/post.js"
 import { sendersNow } from "../src/messages/senders.js"
@@ -177,4 +177,78 @@ it("does its rounds by itself, and an answer doesn't wait for another round", as
   await db.pool.query("delete from platform.rounds")
   await rounds.due("messages.empty"); expect((await x.one()).mail).toBe("waiting"); expect(await row("north", x.message)).toBeUndefined()
   await Promise.all([rounds.due("service.answers"), rounds.due("service.answers")]); await Promise.all([rounds.due("messages.send"), rounds.due("messages.send")]); expect(box.north.state.mails).toHaveLength(1)
+})
+
+// ---- What a shop hands over: it wrote the email, and it goes out from here ----
+const LINK = "https://company.test/shop/gh/en/order/private-link"
+const order = (more: object = {}) => ({ key: `order_${++n}`, shop: "north", address: "ama@example.com", subject: "North & Söhne: Order number 41", text: `Thank you “Ama”\n.\nFollow your order: ${LINK}\n${"long ".repeat(40)}`, html: `<!doctype html><html lang="en"><body><p>Thank you “Ama” ${"wide ".repeat(300)}</p><a href="${LINK}">Follow</a></body></html>`, since: new Date().toISOString(), ...more })
+const hand = async (body: object, key = BACKEND_KEY) => { const a = await fetch(`${on.address}/messages/add`, { method: "POST", headers: { authorization: `Bearer ${key}`, "content-type": "application/json" }, body: JSON.stringify(body) }); return { status: a.status, body: await a.json() } }
+const lies = async (m: { key: string; shop: string }) => (await db.pool.query("select * from messages.mails where key = $1", [`shop|${m.shop}|${m.key}`])).rows[0]
+const GONE = { address: null, subject: null, words: null, html: null }
+const soon = () => db.pool.query("update messages.mails set try_at = now() where try_at is not null")
+
+it("sends an order email once, though it is handed over again and again and two workers look, and keeps only the fact", async () => {
+  const m = order(); expect(await Promise.all([1, 2, 3].map(() => hand(m)))).toEqual([1, 2, 3].map(() => ({ status: 200, body: { kept: true } })))
+  const second = new Sending(db, on.app.get(Rounds)); await Promise.all([sending.next(), second.next(), sending.next(), second.next()])
+  expect(box.north.state.mails.map((x) => x.to)).toEqual([[m.address]]); expect(await lies(m)).toMatchObject({ state: "sent", automatic: true, ...GONE })
+  expect(await hand(m)).toEqual({ status: 200, body: { kept: true } }); await send(); expect(box.north.state.mails).toHaveLength(1); expect(await lies(m)).toMatchObject({ state: "sent", ...GONE })
+  // The same key of another shop, and an answer to a customer, are other messages.
+  await hand({ ...m, shop: "south" }); await send(); expect(box.south.state.mails).toHaveLength(1)
+})
+
+it("sends the bytes that the shop's server would: both parts, the mark for automatic mail and the same number", async () => {
+  const theirs = await other("../../src/order-email/post.ts"), m = order(), s = senders().north; process.env.SHOP_MAIL = PASSWORDS.north
+  await theirs.post({ id: "north", name: s.name, brand: { email: s.answerTo }, keys: {} }, { host: s.host, port: s.port, from: s.from, passwordEnv: "SHOP_MAIL" }, m.key, m.address, { subject: m.subject, text: m.text, html: m.html })
+  await hand(m); await send()
+  // Only the time and the line between the parts, which is made by chance, may differ.
+  const [one, two] = box.north.state.mails.map(({ raw, ...x }) => ({ ...x, raw: raw.replace(/^Date: .*$/m, "").replaceAll(/boundary="(.*?)"/.exec(raw)![1]!, "LINE") })); expect(two).toEqual(one)
+  for (const line of [/^Auto-Submitted: auto-generated\r?$/m, /^Content-Type: text\/html/m, /^Content-Type: text\/plain/m, /^Reply-To: desk@north\.test\r?$/m]) expect(two!.raw).toMatch(line)
+})
+
+it("tries again when the mail service says later or doesn't take the password, a little later each time", async () => {
+  const m = order(), wait = async () => (await db.pool.query("select round(extract(epoch from try_at - began_at) / 60)::int m from messages.mails where key = $1", [`shop|north|${m.key}`])).rows[0].m
+  box.north.state.how = "busy"; await hand(m); await send(); expect(await lies(m)).toMatchObject({ state: "waiting", problem: "EMESSAGE 451", tries: 1, address: m.address }); expect(await wait()).toBe(2)
+  expect(await sending.next()).toBe(false); expect(box.north.state.tries).toBe(1)
+  await soon(); await send(); expect(await wait()).toBe(4); for (let i = 0; i < 6; i++) { await soon(); await send() } expect(await wait()).toBe(60)
+  // Meanwhile another shop's goes out.
+  const y = order({ shop: "south" }); await hand(y); await send(); expect((await lies(y)).state).toBe("sent")
+  box.north.state.how = "take"; process.env.MAIL_PASSWORDS = "north=wrong south=wrong"; await soon(); await send(); expect(await lies(m)).toMatchObject({ state: "waiting", problem: "EAUTH 535" })
+  settings("north"); await soon(); await send(); expect(await lies(m)).toMatchObject({ state: "sent", ...GONE }); expect(box.north.state.mails).toHaveLength(1)
+})
+
+it("stops when the mail service says never, and when nobody knows whether it went out", async () => {
+  const m = order(); box.north.state.how = "refuse"; await hand(m); await send(); expect(await lies(m)).toMatchObject({ state: "refused", problem: "EENVELOPE 550", ...GONE })
+  box.north.state.how = "take"; await hand(m); await soon(); await send(); expect(box.north.state.mails).toEqual([])
+  for (const how of ["cut", "silent"]) {
+    const x = order(); box.north.state.how = how; box.north.state.mails = []; await hand(x); await send(); expect(await lies(x), how).toMatchObject({ state: "sending", ...GONE })
+    box.north.state.how = "take"; await hand(x); await soon(); await send(); expect(box.north.state.mails).toHaveLength(1)
+  }
+})
+
+it("lets no old one go out, and forgets it, also while the shop has no sender any more", async () => {
+  const old = (m: { key: string }, hours: number) => db.pool.query("update messages.mails set made_at = now() - make_interval(mins => $2) where key like $1", [`%|${m.key}`, hours * 60])
+  const a = order(), b = order(), c = order(); for (const m of [a, b, c]) await hand(m)
+  await old(a, LATE_HOURS - 0.1); await old(b, LATE_HOURS + 0.1); await old(c, 72); await send(); expect(box.north.state.mails).toHaveLength(1); expect((await lies(a)).state).toBe("sent"); expect((await lies(b)).address).toBe(b.address)
+  delete process.env.MAIL_SENDERS; await sending.empty(); for (const m of [b, c]) expect(await lies(m)).toMatchObject({ state: "late", ...GONE }); expect(logged.filter((l) => l.includes("message_too_old"))).toHaveLength(2)
+  settings("north"); await hand(b); await send(); expect(box.north.state.mails).toHaveLength(1)
+  // An answer that staff wrote is never too old.
+  const x = await answered(); await answers.handOver(); await db.pool.query("update messages.mails set made_at = now() - interval '3 days' where key = $1", [`answer|north|${x.message}`]); await sending.empty(); await send(); expect(box.north.state.mails).toHaveLength(2)
+  // One from a worker that stopped in the middle.
+  const y = order(); await hand(y); await db.pool.query("update messages.mails set state = 'sending', began_at = now() - interval '11 minutes' where key = $1", [`shop|north|${y.key}`]); await sending.empty(); expect(await lies(y)).toMatchObject({ state: "sending", ...GONE })
+})
+
+it("lets the shops take turns, and counts the hours from when an email was due", async () => {
+  for (let i = 0; i < 4; i++) await hand(order()); const y = order({ shop: "south" }); await hand(y)
+  await sending.next(); await sending.next(); expect(box.north.state.mails).toHaveLength(1); expect((await lies(y)).state).toBe("sent"); await send(); expect(box.north.state.mails).toHaveLength(4)
+  const late = order({ since: new Date(Date.now() - (LATE_HOURS + 0.1) * 3_600_000).toISOString() }); expect((await hand(late)).body).toEqual({ kept: true }); await send(); expect(box.north.state.mails).toHaveLength(4); await sending.empty(); expect(await lies(late)).toMatchObject({ state: "late", ...GONE })
+  // A shop whose clock is ahead gains nothing.
+  const ahead = order({ since: new Date(Date.now() + 9e7).toISOString() }); await hand(ahead); expect((await lies(ahead)).made_at.getTime()).toBeLessThanOrEqual(Date.now() + 1000); await send()
+})
+
+it("keeps nothing for a shop without a sender and says so, and believes only the dashboard", async () => {
+  const m = order({ shop: "west" }); expect(await hand(m)).toEqual({ status: 409, body: { error: "The back end has no sender for this shop, so it sends nothing" } }); expect(await lies(m)).toBeUndefined()
+  const x = order(); expect((await hand(x, "somebody else")).status).toBe(401)
+  for (const wrong of [{ address: "nobody" }, { address: "a@example.com, b@example.com" }, { key: "" }, { html: "" }, { more: 1 }]) { const a = await hand({ ...x, ...wrong }); expect(a.status).toBe(400); expect(JSON.stringify(a.body)).not.toMatch(/example|private/) }
+  expect(await lies(x)).toBeUndefined(); box.north.state.how = "refuse"; await hand(x); await send(); box.north.state.how = "busy"; await hand(order()); await send()
+  expect(logged.filter((l) => l.includes("message_not_sent"))).toHaveLength(2); expect(logged.join("\n")).not.toMatch(/example\.com|private-link|Ama|test-only/)
 })

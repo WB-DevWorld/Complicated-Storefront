@@ -1,0 +1,58 @@
+# Disputes with sellers, and ratings of them
+
+What happens when a customer and a seller don't agree about a part of an order, and what buyers may say about a seller. Code: `backend/src/sellers/disputes.service.ts` and `ratings.service.ts`, the shop's `src/lib/sellers.ts`, and `dashboard/src/components/seller-disputes.tsx`.
+
+**State, 28 December 2026: built, switched off, on no server.** **VERIFIED** on one computer: `backend/tests/disputes.test.ts` with a pretend Medusa, `dashboard/tests/disputes.test.ts` in a browser, and the shop's pages in `tests/web/account.test.ts` with a pretend dashboard. Never tried with all of them and a real Medusa together. The emails were tried up to the queue, never with a real mail service.
+
+Only for goods of other businesses in a [marketplace](SELLERS.md). What the store sells itself goes through its own questions and returns.
+
+## A dispute
+
+| State | Means | How it goes on |
+|---|---|---|
+| `answering` | The customer opened it. The seller has 3 days from [the email](#emails) | The seller writes or offers money. After the days it is judged without an answer: silence doesn't lose by itself |
+| `judging` | It waits for a decision | Staff decide. Or both agree meanwhile |
+| `decided` | The store decided, and nothing is paid yet | It is carried out 3 days after both were emailed, or at once when both are content. Until then either can ask the platform |
+| `appealed` | The platform was asked | Only the platform decides |
+| `over` | Withdrawn, agreed or judged | For good. While the days last, a new one can be opened |
+
+- **Opened** from the payment until 14 days after delivery, one at a time for each part. Goods that weren't sent yet can only be late. A closed part can't be disputed, so days longer than the store's days for returns have no effect.
+- **The part's money waits** from the first word to the end. `parts` holds it, in the same database transaction.
+- **An agreement ends it at once:** the customer accepts the seller's offer, or the seller pays back all that was asked. Reading and answering needs the right `seller.disputes`, and offering or paying `orders.refund` too ([who may do what](BACK-END.md#who-may-do-what)).
+- **The platform's word is final.** It can also decide in place of the store. In a store where `judged_by` is the platform, staff can only read and write.
+- **Money goes back through `parts`,** from the goods first and then from the delivery, never more than is left. If another refund is still on its way, ending the dispute is refused and can be tried again. A decision that time carries out is tried again every 15 minutes, and `dispute_not_carried_out` stands in the log.
+
+The three numbers of days are settings of the store, under Sellers, Terms and settings. *They are the builders' choice, like the owner's possible answer on who judges.*
+
+## Emails
+
+Code: `backend/src/sellers/letters.ts`. The area `messages` sends them, each once.
+
+- **Who gets one:** the seller about a new dispute and when it is withdrawn, the customer about an offer, both about a decision and its end, and each about what the other side or staff wrote. Many remarks within an hour make one email.
+- **What is in it:** the order, the step, an amount and a link. Never what somebody wrote, and never how to reach the other side. Customers read English or French, as they used the shop. Sellers read English, like their screens.
+- **Nobody's days run without a word to them.** The seller's 3 days begin when the mail service has taken the email, and the days to ask the platform when both emails were taken. Until then the date is empty, and the pages say so.
+- **When an email doesn't go out,** the days don't begin. The dispute's page in the dashboard shows each email and what became of it. Staff can send it again, or say that they have told the person in another way, and then the days begin. An email that bounces later isn't seen.
+- **The customer's address isn't kept.** A round asks Medusa for it each minute, through `parts`, just before the email goes into the queue. While Medusa is away it tries again, and `dispute_letter_waits` stands in the log.
+- **What it needs:** a sender for the store in `MAIL_SENDERS` ([how](CUSTOMER-SUPPORT.md)) and `DASHBOARD_ORIGIN` on the back end. **Without both, a store takes no disputes,** except in a trial, where people know each other and the days begin at once. Sending to real customers needs the owner's yes.
+
+## A rating
+
+- **Only a real buyer,** once for each part, after everything has arrived and for 90 days. Not when all of it was paid back. They can change or delete it.
+- **The stars always count.** Staff can't take them away.
+- **Words are read by staff before anybody else,** the seller included. They can be refused only for one of six reasons, and few stars is none of them. The seller's answer is read in the same way. A changed text waits again, and the answer to the old one goes.
+- **For other areas:** `Ratings.of` gives count and sum of stars for places, and the event `ratingChanged` names a place. The shop shows ratings only on the customer's own order so far. `POST /sellers/customer/ratings` is ready for a page of the seller.
+
+## Who the customer is
+
+1. The shop reads the order with the customer's own rights in Medusa. An order of somebody else is never found.
+2. It sends the order's email to the dashboard, at `POST /sellers` with `SETTINGS_KEY`, and that passes it to the back end.
+3. The back end compares it with the order in Medusa, each time. **No row holds the customer's email or name.** What they write is kept, so the form asks them to leave addresses and numbers out.
+
+A seller and a customer read which side decided, and never which person of the staff. A customer who ordered as a guest has to take the order into an account first.
+
+## Still missing
+
+- An email to staff about what waits for them, and a reminder to the seller before the last day.
+- Pictures as evidence.
+- How long a dispute's words are kept. Nothing deletes them yet.
+- A right of its own for judging. Now whoever looks after sellers (`sellers.manage`) also judges and reads ratings.

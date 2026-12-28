@@ -72,6 +72,8 @@ export class See implements OnModuleInit {
       for (const { id, division } of over) { if (division) await this.events.say(tx, partClosed, { part: id, at: new Date().toISOString() }); await this.events.say(tx, partChanged, { part: id }) }
       // Payments that were begun and never became an order.
       await tx.query("delete from parts.quotes where order_id is null and asked_at < now() - interval '90 days'")
+      await tx.query("delete from parts.presses where at < now() - interval '30 days'")
+      await tx.query("update parts.returns set note = null where note is not null and ended_at < now() - interval '180 days'")
     })
   }
 

@@ -27,11 +27,25 @@ A plan with `marketplace` may be chosen by both kinds of store, any other by sin
 
 `PLANS_CHARGING` is empty, so nobody is charged. With `test` the charges are written and marked as a test. With `yes` they are real. **`yes` needs the owner's yes, prices from the owner, and a way for stores to pay.** Amounts are whole minor units (pesewas, cents), and percentages are hundredths of a percent: 250 is 2.5 percent.
 
+## What a plan limits
+
+| Limit | Counted | Where it holds |
+|---|---|---|
+| People | Everybody with access now, owners too. Not whoever is switched off or whose last day is over | The dashboard, when somebody is invited, accepts, is switched on again or gets a new last day |
+| Web domains | The shop's own domains, also those that don't work yet. Not its first address | The dashboard, when one is added |
+| Products | Nothing yet | Nowhere yet: a shop opened this way has no place to add products |
+
+- **A smaller plan takes nothing away.** Whoever works there stays, and only the next one is refused.
+- **Back end away:** nobody new comes in, and taking access away still works.
+- **The platform's own shops have no plan**, so no limit. The platform owner can also add a person under Staff, past the limit.
+
+Code: `roomFor` in `dashboard/src/opening.ts`. Tried by `dashboard/tests/opening.test.ts`.
+
 ## Which currency
 
 - **A plan is written in one currency.** The platform is international, so its owner chose US dollars on 28 December 2026.
-- **The account goes by the company's country**, not by the plan: a shop in Ghana has a cedi account and may hold a dollar plan.
+- **The account goes by the company's country**, not by the plan: a shop in Ghana has a cedi account and may hold a dollar plan. The list is `PAID_OUT` in `dashboard/src/opening.ts`, from [Paystack's own](https://paystack.com/docs/api/). In every other country no account can be added yet, and the page says so.
 - **A share of sales has no currency.** A fixed amount of each sale has one, so a plan with it suits only shops with an account in that currency.
 - **In Ghana a business sees and pays cedis**, worked out from the plan's price (the owner's decision, 28 December 2026). Paystack takes dollars only for businesses in Kenya and Nigeria, and the Bank of Ghana [forbids pricing in foreign currency](https://www.bog.gov.gh/notice/prohibition-of-pricing-and-payment-for-goods-and-services-in-foreign-currency/) there. No lawyer has looked at this yet. The countries are `OWN_MONEY` in `backend/src/plans/local.ts`.
-- **The platform's owner types the rate**, one for all plans. It counts at once for what businesses see, and for each month charged after it. A charge keeps the rate it was made with. Amounts are rounded to whole cedis. Nothing reads a rate by itself yet, so the owner has to keep it current.
+- **The platform's owner types the rate** under Plans, one for all plans. It counts at once for what businesses see, and for each month charged after it. A charge keeps the rate it was made with. Amounts are rounded to whole cedis. Nothing reads a rate by itself yet, so the owner has to keep it current.
 - **Without a rate** a plan with a monthly price isn't offered in Ghana, can't be chosen there, and nobody there is charged (`plan_without_price` in the log). The same for a plan with a fixed amount of each sale in another currency.

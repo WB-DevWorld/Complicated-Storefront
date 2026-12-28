@@ -2,13 +2,14 @@ import { createHash, randomBytes } from "node:crypto"
 import { Inject, Injectable, type OnModuleInit } from "@nestjs/common"
 import { z } from "zod"
 import { type BusinessId, Database, historyOf, newId, type PlaceId, refuse, Rounds, type StoreId, type Tx } from "../platform/index.js"
+import { type Fact, Parts } from "../parts/index.js"
 import { ALL_RIGHTS, type PlaceStatus, Registry, type Right, Rights, RIGHTS, type Store as Known } from "../registry/index.js"
 import { type Detail, DETAILS, type Seller, type Staff } from "./shapes.js"
 import { type Where, Whose } from "./whose.js"
 
 type Side = "seller" | "store" | "platform" | "system"
 type Judge = "store" | "platform"
-export type Settings = { open: boolean; checked_by: Judge; judged_by: Judge; trial: boolean; commission: number | null; payout_days: number; new_payout_days: number; new_days: number; new_offers: number; new_orders: number }
+export type Settings = { open: boolean; checked_by: Judge; judged_by: Judge; trial: boolean; commission: number | null; payout_days: number; new_payout_days: number; new_days: number; new_offers: number; new_orders: number; dispute_days: number; answer_days: number; appeal_days: number }
 type Terms = { id: number; version: number; words: string; lawyer: boolean; due_at: Date; published_at: Date }
 type Application = { id: string; store: StoreId; number: number; /** Who applied. */ person: string; person_name: string; status: "filling" | "waiting" | "refused" | "withdrawn" | "approved"; seller: BusinessId | null; place: PlaceId | null; paused: boolean; stopped_by: Judge | null; lapsed: boolean; closed: boolean
   ended_by: "seller" | Judge | null; reason: string | null; limits: "lifted" | "kept" | null; commission: number | null; payout_days: number | null; new_payout_days: number | null; new_days: number | null; sent_at: Date | null; approved_at: Date | null; created_at: Date } & Record<Detail, string | null>
@@ -18,9 +19,9 @@ type State = Exclude<Application["status"], "approved"> | PlaceStatus
 /** How much a seller may do, for the pages. Empty: as much as they like. For other areas the registry says it. */
 type Limits = { isNew: boolean; /** Offers at the same time. */ offers: number | null; /** Paid orders that aren't sent yet. */ orders: number | null }
 
-const NEVER: Settings = { open: false, checked_by: "store", judged_by: "store", trial: false, commission: null, payout_days: 7, new_payout_days: 14, new_days: 90, new_offers: 50, new_orders: 20 }
+const NEVER: Settings = { open: false, checked_by: "store", judged_by: "store", trial: false, commission: null, payout_days: 7, new_payout_days: 14, new_days: 90, new_offers: 50, new_orders: 20, dispute_days: 14, answer_days: 3, appeal_days: 3 }
 const SETTINGS = Object.keys(NEVER) as (keyof Settings)[]
-const NUMBERS = { commission: [0, 9000], payout_days: [0, 90], new_payout_days: [0, 90], new_days: [0, 730], new_offers: [1, 100_000], new_orders: [1, 100_000] } as const
+const NUMBERS = { commission: [0, 9000], payout_days: [0, 90], new_payout_days: [0, 90], new_days: [0, 730], new_offers: [1, 100_000], new_orders: [1, 100_000], dispute_days: [1, 180], answer_days: [1, 30], appeal_days: [1, 30] } as const
 const PLATFORMS = ["open", "checked_by", "judged_by", "trial"] as const
 const COLUMNS = `id, store, number, person, person_name, status, seller, place, paused, stopped_by, lapsed, closed, ended_by, reason, limits, commission, payout_days, new_payout_days, new_days, ${DETAILS.join(", ")}, sent_at, approved_at, created_at`
 const LENGTH: Record<Detail, number> = { name: 80, company: 160, registration: 60, tax: 60, country: 2, address: 500, contact: 120, email: 254, phone: 40, goods: 1000 }
@@ -31,12 +32,12 @@ const CHECKED: Detail[] = ["name", "company", "registration", "tax", "country"]
 /** Everything that can be given in a seller's place. */
 const ALL = ALL_RIGHTS.filter((r) => RIGHTS[r] === "place")
 /** What somebody has at a seller. The page shows only that, and `own` asks the registry again for whatever changes something. */
-type Has = { owner: boolean; may: Right[] }
+export type Has = { owner: boolean; may: Right[] }
 /** Until the approval there is no place, and one person fills everything in. */
 const APPLICANT: Has = { owner: true, may: ["seller.see", "seller.profile", "seller.close"] }
 const DAY = 86_400_000, HOUR = 3600, LINK_DAYS = 7, MOST_OPEN = 50, NOTICE = 30
 const TOKEN = /^[A-Za-z0-9_-]{43}$/, printOf = (token: string) => createHash("sha256").update(token).digest("hex")
-const NONE = "There is no such seller here.", MOVED = "Something changed here meanwhile. Load the page again.", OVER = "This can't be changed any more."
+const NO_ORDER = "There is no such order here.", NONE = "There is no such seller here.", MOVED = "Something changed here meanwhile. Load the page again.", OVER = "This can't be changed any more."
 const GONE = "This invitation doesn't work any more. It was used or withdrawn, or it is older than seven days. Ask for a new one."
 const history = historyOf("sellers")
 type Invitation = { id: number; by_name: string }
@@ -65,16 +66,16 @@ const DECIDE: Record<Act, { from: State[]; says: string; reason: boolean }> = {
 /** How a business comes to sell in a store: invitation, application, terms, the check. And afterwards why it may or may not. */
 @Injectable()
 export class Sellers implements OnModuleInit {
-  constructor(@Inject(Database) private readonly db: Database, @Inject(Registry) private readonly registry: Registry, @Inject(Rights) private readonly rights: Rights, @Inject(Whose) private readonly whose: Whose, @Inject(Rounds) private readonly rounds: Rounds) {}
+  constructor(@Inject(Database) private readonly db: Database, @Inject(Registry) private readonly registry: Registry, @Inject(Rights) private readonly rights: Rights, @Inject(Whose) private readonly whose: Whose, @Inject(Rounds) private readonly rounds: Rounds, @Inject(Parts) private readonly parts: Parts) {}
   private readonly in = <T>({ business, store }: Where, work: (tx: Tx) => Promise<T>) => this.db.within({ business, store }, "sellers", work)
   /** For the staff of one store. */
-  private async at<T>(shop: string, work: (tx: Tx, store: Known) => Promise<T>) {
+  async at<T>(shop: string, work: (tx: Tx, store: Known) => Promise<T>) {
     const store = await this.registry.storeByKey(shop) ?? refuse("There is no such store", 404)
     if (store.kind !== "marketplace") refuse("Only its own business sells in this store.", 409)
     return this.in({ business: store.business, store: store.id }, (tx) => work(tx, store))
   }
   /** For somebody who sells, in the store of this one application. Somebody else's looks the same as one that doesn't exist. */
-  private async own<T>(person: Seller, id: string, need: "owner" | Right | undefined, work: (tx: Tx, a: Application, has: Has) => Promise<T>) {
+  async own<T>(person: Seller, id: string, need: "owner" | Right | undefined, work: (tx: Tx, a: Application, has: Has) => Promise<T>) {
     const where = await this.whose.one(id)
     if (!where) return refuse(NONE, 404)
     return this.in(where, async (tx) => {
@@ -91,6 +92,22 @@ export class Sellers implements OnModuleInit {
     if (!a.place) return a.person === person.id ? APPLICANT : null
     const rows = (await this.rights.mine(person.id, tx)).filter((r) => r.place === a.place || (r.business === a.seller && !r.store && !r.place)), owner = rows.some((r) => r.owner)
     return rows.length ? { owner, may: ALL.filter((right) => owner || rows.some((r) => r.rights.includes(right))) } : null
+  }
+
+  /** For a customer, about one seller's part of an order that they bought here. Medusa is asked before the transaction begins. */
+  async bought<T>(shop: string, email: string, id: string, work: (tx: Tx, part: Fact) => Promise<T>) {
+    const mine = await this.parts.boughtBy(id, email)
+    return this.at(shop, async (tx, store) => { const part = mine ? await this.parts.part(id, tx) : null; return part?.store === store.id ? work(tx, part) : refuse(NO_ORDER, 404) })
+  }
+  /** The same for all parts of an order, each with its seller's name. */
+  async boughtOrder<T>(shop: string, email: string, order: string, work: (tx: Tx, part: Fact, seller: { place: PlaceId; name: string; own: boolean }) => Promise<T>) {
+    const [first] = await this.parts.ofOrder(order), mine = first ? await this.parts.boughtBy(first.id, email) : false
+    return this.at(shop, async (tx, store) => {
+      const parts = mine ? (await this.parts.ofOrder(order, tx)).filter((p) => p.store === store.id) : [], said: T[] = []
+      if (!parts.length) refuse(NO_ORDER, 404)
+      for (const part of parts) { const place = (await this.registry.place(part.place, tx))!; said.push(await work(tx, part, { place: place.id, name: place.name, own: place.own })) }
+      return { parts: said }
+    })
   }
 
   onModuleInit() { this.rounds.every("sellers.terms", () => HOUR, () => this.lapse()) }
@@ -138,6 +155,7 @@ export class Sellers implements OnModuleInit {
         for (const { id } of await tx.query<{ id: string }>("select id from sellers.applications where status = 'approved' and not closed order by id")) await this.cap(tx, id, person.account)
         await history.note(tx, shop, person, "sellers", `Limits for new sellers: ${now.new_offers} offers and ${now.new_orders} open orders, for ${now.new_days} days`)
       }
+      if (changed.some((k) => ["dispute_days", "answer_days", "appeal_days"].includes(k))) await history.note(tx, shop, person, "sellers", `Disputes: open for ${now.dispute_days} days after delivery, ${now.answer_days} days for the seller to answer, ${now.appeal_days} days to ask the platform again`)
       return { done: true }
     })
   }
@@ -355,7 +373,7 @@ export class Sellers implements OnModuleInit {
 }
 
 // Each of these sees one store only: the transaction says which.
-const settingsOf = async (tx: Tx): Promise<Settings> => (await tx.query<Settings>(`select ${SETTINGS.join(", ")} from sellers.stores`))[0] ?? NEVER
+export const settingsOf = async (tx: Tx): Promise<Settings> => (await tx.query<Settings>(`select ${SETTINGS.join(", ")} from sellers.stores`))[0] ?? NEVER
 const newest = async (tx: Tx): Promise<Terms | null> => (await tx.query<Terms>("select id, version, words, lawyer, due_at, published_at from sellers.terms order by version desc limit 1"))[0] ?? null
 const agreedTo = async (tx: Tx, id: string, terms: number) => (await tx.query("select 1 from sellers.agreed where application = $1 and terms = $2", [id, terms])).length > 0
 const one = async (tx: Tx, id: string, change = false) => (await tx.query<Application>(`select ${COLUMNS} from sellers.applications where id = $1${change ? " for update" : ""}`, [id]))[0]

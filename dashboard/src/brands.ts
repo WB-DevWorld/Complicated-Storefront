@@ -1,6 +1,7 @@
 import type { CollectionConfig, Endpoint, Payload, PayloadRequest } from "payload"
 import { idOf, isOwner, nobody, ownerField, ownerOnly, isStopped, may, refuse, type Id } from "./access"
 import { note } from "./history"
+import { openingOn, tellBrand } from "./opening"
 import { sent, together } from "./together"
 
 /**
@@ -46,7 +47,7 @@ export const Brands: CollectionConfig = {
   disableDuplicate: true,
   // Never deleted: a brand that left is "closed", and its history stays.
   access: { create: ownerOnly, read: theirs(false), update: theirs(true), delete: nobody },
-  hooks: { afterChange: [async ({ req, doc, previousDoc, operation }) => {
+  hooks: { afterChange: [async ({ req, doc }) => { await tellBrand(req, doc) }, async ({ req, doc, previousDoc, operation }) => {
     const now = doc.status as keyof typeof STATUS
     if (operation === "create") return note(req, { brand: doc.id, what: "brand", words: `Added the brand ${doc.name}` })
     const words = now !== previousDoc.status ? `The brand ${doc.name} is now ${now === "draft" ? "being set up" : now}`
@@ -61,6 +62,9 @@ export const Brands: CollectionConfig = {
     { name: "company", label: "Company, as registered", type: "text", access: platform },
     { type: "row", fields: [{ name: "contactName", label: "Who to talk to", type: "text", maxLength: 120 }, { name: "contactEmail", label: "Their email", type: "email" }, { name: "contactPhone", label: "Their phone", type: "text", maxLength: 40 }] },
     { name: "status", type: "select", required: true, index: true, defaultValue: "active", access: platform, options: Object.entries(STATUS).map(([value, label]) => ({ value, label })), admin: { description: "Suspended or closed: within about 15 seconds customers find its shops closed. Choose Active to undo it. Nothing is lost." } },
+    { name: "opens", label: "Approved: may open its own shops", type: "checkbox", defaultValue: false, access: { ...platform, read: ownerField }, admin: { condition: (_, __, { user }) => isOwner(user) && openingOn(), description: "Tick it only after you know who this company is. It then opens shops and takes money without asking you." } },
+    { name: "country", label: "Its country", type: "text", maxLength: 2, access: { ...platform, read: ownerField }, hooks: { beforeValidate: [({ value }) => (typeof value === "string" ? value.trim().toUpperCase() || null : value)] }, validate: (v: unknown, { siblingData }: { siblingData: { opens?: boolean | null } }) => (!v ? !siblingData.opens || "Say in which country it is registered" : /^[A-Z]{2}$/.test(String(v)) || "Two letters, such as GH"), admin: { condition: (d, _, { user }) => isOwner(user) && Boolean(d.opens), description: "Two letters, such as GH. Its shops sell there first, and it can't be changed after its first shop." } },
+    { name: "openers", label: "Who opens its shops", type: "relationship", relationTo: "staff", hasMany: true, access: { ...platform, read: ownerField }, admin: { allowCreate: false, condition: (d, _, { user }) => isOwner(user) && Boolean(d.opens), description: "The easy way is to invite them, under Open a new shop." } },
     { name: "notes", label: "Your own notes", type: "textarea", access: { ...platform, read: ownerField }, admin: { condition: (_, __, { user }) => isOwner(user), description: "Only platform owners see this." } },
   ],
 }
