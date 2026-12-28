@@ -72,7 +72,7 @@ What is missing on HQ's side is D4 to D10 in [our requests](../plan/REQUESTS-TO-
 
 ## Asking it
 
-For the dashboard's server, with `BACKEND_KEY`: `POST /delivery/options`, `options/save`, `carriers`, `carriers/set`, `trips`, `trips/book`, `trips/again`, `trips/cancel`, `history` and `history/taken` (shapes in `backend/src/delivery/delivery.controller.ts`). `whom` works as for [parts](ORDER-PARTS.md#asking-it). No screen uses them yet.
+For the dashboard's server, with `BACKEND_KEY`: `POST /delivery/options`, `options/save`, `carriers`, `carriers/set`, `trips`, `trips/book`, `trips/again`, `trips/cancel`, `history` and `history/taken` (shapes in `backend/src/delivery/delivery.controller.ts`). `at` names the store or the seller's place, as for [parts](ORDER-PARTS.md#asking-it), and the registry's rights decide: `offers.see` and `offers.edit` for ways of delivery, `orders.see` and `orders.send` for trips, and the store's `sellers.decide` for who carries the goods. No screen uses them yet.
 
 **Switched on** by `DELIVERY_SECONDS` with HQ's address and two keys with their secrets (`backend/.env.example`). Offering ways of delivery needs none of them. **Go back** by emptying `DELIVERY_SECONDS`: nothing new is booked and nothing is followed. Trips that are open go on at the carrier, so finish them by hand in the orders.
 

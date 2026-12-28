@@ -53,7 +53,7 @@ The shares never go to the shopper's browser. A payment session's data does, so 
 
 ## Asking it
 
-For the dashboard's server, with `BACKEND_KEY`: `POST /parts/list`, `one`, `troubles`, `send`, `arrived`, `came-back`, `returns/ask`, `returns/decide`, `returns/received`, `refund`, `cancel`, `claim` and `return-days` (shapes in `backend/src/parts/parts.controller.ts`). `whom` says for which business, and if needed for which store or place. The dashboard has checked that the person may. A part of somebody else is answered 404.
+For the dashboard's server, with `BACKEND_KEY`: `POST /parts/list`, `one`, `troubles`, `send`, `arrived`, `came-back`, `returns/ask`, `returns/decide`, `returns/received`, `refund`, `cancel`, `claim` and `return-days` (shapes in `backend/src/parts/parts.controller.ts`). The dashboard names the person, and `at` says where: a store, for its owner's people, or a seller's place. What they may do there is decided here, by the [rights](BACK-END.md#who-may-do-what) `orders.see`, `orders.send`, `orders.refund` (also cancelling and returns) and `orders.rules` (days for returns). A part of somebody else is answered 404.
 
 For other areas: `Parts` has the same functions, `part`, `boughtBy`, `hold` and `settle` for disputes, and `sold` and `completeUntil` for reports. The event `partChanged` names a part in which something is new.
 

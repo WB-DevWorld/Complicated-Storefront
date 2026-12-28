@@ -56,6 +56,7 @@ The project in one sentence: one installable web shop that serves many brands, w
 | [Each seller's part of an order](docs/architecture/ORDER-PARTS.md) | Orders of several sellers: parcels, returns and refunds of each, how one payment is divided, and what was tried on a real Medusa |
 | [Deliveries](docs/architecture/DELIVERIES.md) | The ways of delivery each seller offers, booking and following a trip, and the contract with the Delivery Engine |
 | [What each seller earned](docs/architecture/SELLER-LEDGER.md) | Dividing a payment between sellers, store and platform, commission, balances, payouts, and the nightly comparison with Paystack |
+| [One id for a business, in every system](docs/architecture/SHARED-IDS.md) | A proposal for AccessLobby, Medusa and ERPNext, not sent yet: how each finds the same company in the others |
 | [The back end's code](backend/README.md) | Starting it, testing it, adding an area |
 | [Data and interfaces](docs/architecture/DATA-AND-INTERFACES.md) | Shop record, cookies, tables, addresses, Medusa calls, settings, log events |
 | [Designs](docs/architecture/DESIGNS.md) | How one shop looks different from another, today |

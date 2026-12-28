@@ -1,10 +1,11 @@
 import { Inject, Injectable, type OnModuleInit } from "@nestjs/common"
-import { type Full, partChanged, Parts } from "../parts/index.js"
-import { type BusinessId, Database, decimalsOf, Events, historyOf, minorOf, newId, type Person, type PlaceId, refuse, Refused, Rounds, type StoreId, type Tx, type Whom } from "../platform/index.js"
+import { type By, type Full, partChanged, Parts } from "../parts/index.js"
+import { type BusinessId, Database, decimalsOf, Events, historyOf, minorOf, newId, type PlaceId, refuse, Refused, Rounds, type StoreId, type Tx, type Whom } from "../platform/index.js"
 import { Registry } from "../registry/index.js"
 import { Whole } from "../sales/index.js"
 import { tripDue } from "./events.js"
 import { ENDED, Hq, HqNo, type HqRecord, type Status } from "./hq.js"
+import { named } from "./named.js"
 
 type Pieces = { line: string; pieces: number }
 type TripRow = { id: string; part: string; order_id: string; number: number | null; business: BusinessId; host: BusinessId; store: StoreId; place: PlaceId; channel: string; pickup: boolean; lines: Pieces[]; currency: string; charged: string; state: "asked" | "booked" | "cancelling" | "ended"; quote: string | null; hash: string | null; cost: string | null; record: string | null; differs: string[]; trouble: string | null; asked_at: Date; booked_at: Date | null; ended_at: Date | null; tries: number }
@@ -54,19 +55,19 @@ export class Trips implements OnModuleInit {
   // ---- What people do ----
 
   /** Whether the Delivery Engine carries this seller's goods, under HQ's name for the store. The store decides. Null: the seller does it. */
-  setCarrier(whom: Whom & { store: StoreId }, place: PlaceId, person: Person | null, channel: string | null) {
+  setCarrier(whom: Whom & { store: StoreId }, place: PlaceId, person: By, channel: string | null) {
     return this.db.within(whom, "delivery", async (tx) => {
       const p = await this.registry.place(place, tx)
       if (!p || p.store !== whom.store || p.host !== whom.business) return refuse("There is no such seller place", 404)
       if (channel && (await this.registry.nameOf(p.business, "erpnext", "company", tx))) refuse("ERPNext sends this company's goods already", 409)
       await tx.query("insert into delivery.carriers (place, business, host, store, channel) values ($1, $2, $3, $4, $5) on conflict (place) do update set channel = excluded.channel", [place, p.business, p.host, p.store, channel])
-      await history.note(tx, (await this.registry.store(p.store, tx))!.key, person, "delivery", channel ? `The Delivery Engine carries the goods of ${p.name}` : `${p.name} sends its goods itself`)
+      await history.note(tx, (await this.registry.store(p.store, tx))!.key, named(person), "delivery", channel ? `The Delivery Engine carries the goods of ${p.name}` : `${p.name} sends its goods itself`)
       return { done: true }
     })
   }
 
   /** Books what is left of a part and is on no trip, also what came back. */
-  async book(whom: Whom, part: string, person: Person | null) {
+  async book(whom: Whom, part: string, person: By) {
     if (!(seconds() > 0)) refuse("Booking with the Delivery Engine isn't switched on", 409)
     return this.db.within(whom, "delivery", async (tx) => {
       const full = await this.parts.one(whom, part)
@@ -79,7 +80,7 @@ export class Trips implements OnModuleInit {
     })
   }
   /** After somebody put right what stood in `trouble`. */
-  again(whom: Whom, id: string, person: Person | null) {
+  again(whom: Whom, id: string, person: By) {
     return this.db.within(whom, "delivery", async (tx) => {
       const t = await this.one(tx, id)
       if (t.state === "ended") refuse("This trip is over", 409)
@@ -90,7 +91,7 @@ export class Trips implements OnModuleInit {
     })
   }
   /** Only while the carrier hasn't got the goods. What it has comes back or arrives. */
-  cancel(whom: Whom, id: string, person: Person | null) {
+  cancel(whom: Whom, id: string, person: By) {
     return this.db.within(whom, "delivery", async (tx) => {
       const t = await this.one(tx, id)
       if (t.state === "ended") refuse("This trip is over", 409)
@@ -259,5 +260,5 @@ export class Trips implements OnModuleInit {
   // ---- Inside ----
   private async one(tx: Tx, id: string) { return (await tx.query<TripRow>("select * from delivery.trips where id = $1 for update", [id]))[0] ?? refuse("There is no such trip", 404) }
   private trouble(tx: Tx, id: string, words: string) { return tx.query("update delivery.trips set trouble = $2 where id = $1", [id, words.slice(0, 1000)]).then(() => {}) }
-  private async note(tx: Tx, p: { store: StoreId; order: string; number: number | null }, person: Person | null, words: string) { await history.note(tx, (await this.registry.store(p.store, tx))!.key, person, "delivery", `${words} order ${p.number ?? p.order}`) }
+  private async note(tx: Tx, p: { store: StoreId; order: string; number: number | null }, person: By, words: string) { await history.note(tx, (await this.registry.store(p.store, tx))!.key, named(person), "delivery", `${words} order ${p.number ?? p.order}`) }
 }

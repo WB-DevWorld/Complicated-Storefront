@@ -1,60 +1,67 @@
 import { Body, Controller, Header, HttpCode, Inject, Post, UseGuards } from "@nestjs/common"
 import { z } from "zod"
-import { businessId, FromDashboard, placeId, Shape, storeId } from "../platform/index.js"
+import { FromDashboard, placeId, refuse, Shape, storeId, Who, type Whom } from "../platform/index.js"
+import { type At, type Right, Rights } from "../registry/index.js"
 import { Compare } from "./compare.js"
 import { Ledger } from "./ledger.service.js"
 import { Payouts } from "./payouts.service.js"
 import { rulesShape } from "./shares.js"
 
-const by = z.string().min(1).max(200), words = z.string().trim().min(3).max(500), currency = z.string().regex(/^[A-Z]{3}$/)
-/** For whom: "platform" for our own staff, else one business, which sees its own rows and those of its stores, narrowed to a store or a seller place where that is all the person may see. */
-const whom = z.union([z.literal("platform"), z.strictObject({ business: businessId, store: storeId.optional(), place: placeId.optional() })])
+const words = z.string().trim().min(3).max(500), currency = z.string().regex(/^[A-Z]{3}$/), store = storeId, place = placeId, id = z.uuid()
+/** A store's own people look at the store, a seller's at their place in it. */
+const at = z.union([z.strictObject({ store }), z.strictObject({ place })])
 const shapes = {
-  balances: z.strictObject({ for: whom, store: storeId }), statement: z.strictObject({ for: whom, place: placeId, before: z.string().regex(/^\d{1,18}$/).optional() }),
-  payouts: z.strictObject({ for: whom, store: storeId.optional(), place: placeId.optional() }), propose: z.strictObject({ for: whom, by, id: z.uuid(), place: placeId, currency }),
-  one: z.strictObject({ for: whom, by, id: z.uuid() }), paid: z.strictObject({ for: whom, by, id: z.uuid(), reference: z.string().trim().min(3).max(200) }), stop: z.strictObject({ for: whom, by, id: z.uuid(), why: words }),
-  correct: z.strictObject({ for: whom, by, id: z.uuid(), place: placeId, currency, amount: z.int().refine((n) => n !== 0), why: words }), decide: z.strictObject({ for: whom, by, id: z.uuid(), yes: z.boolean() }), corrections: z.strictObject({ for: whom, store: storeId }),
-  rules: z.strictObject({ for: whom, store: storeId }), setRules: z.strictObject({ by, store: storeId, rules: rulesShape }), state: z.strictObject({}), explain: z.strictObject({ by, id: z.string().regex(/^\d{1,18}$/), words }),
+  look: z.strictObject({ at }), statement: z.strictObject({ at: z.strictObject({ place }), before: z.string().regex(/^\d{1,18}$/).optional() }), store: z.strictObject({ store }),
+  propose: z.strictObject({ store, id, place, currency }), one: z.strictObject({ store, id }), paid: z.strictObject({ store, id, reference: z.string().trim().min(3).max(200) }), stop: z.strictObject({ store, id, why: words }),
+  correct: z.strictObject({ store, id, place, currency, amount: z.int().refine((n) => n !== 0), why: words }), decide: z.strictObject({ store, id, yes: z.boolean() }),
+  setRules: z.strictObject({ store, rules: rulesShape }), state: z.strictObject({}), explain: z.strictObject({ id: z.string().regex(/^\d{1,18}$/), words }),
 }
 type Of<K extends keyof typeof shapes> = z.output<(typeof shapes)[K]>
 
-/** For staff and sellers, through the dashboard's server, which has checked who they are and what they may do. The database shows a business only its own rows, whatever is asked. */
+/** For staff and sellers, through the dashboard's server, which has checked who they are. What they may do is decided here, and the database shows each business only its own rows. */
 @Controller("ledger")
 @UseGuards(FromDashboard)
 export class LedgerController {
-  constructor(@Inject(Ledger) private readonly ledger: Ledger, @Inject(Payouts) private readonly payouts: Payouts, @Inject(Compare) private readonly compare: Compare) {}
+  constructor(@Inject(Ledger) private readonly ledger: Ledger, @Inject(Payouts) private readonly payouts: Payouts, @Inject(Compare) private readonly compare: Compare, @Inject(Rights) private readonly rights: Rights) {}
+
+  /** For whom the work is done, if this person may do it there. */
+  private async for(who: Who, right: Right, at: At): Promise<Whom & { store: string }> {
+    const { business, store, place } = await this.rights.must(who.id, right, at)
+    return { business, store: store!, ...(place ? { place } : {}) }
+  }
+  private async platform(who: Who) { if (!(await this.rights.isPlatform(who.id))) refuse("There is no such page, or it isn't yours", 404) }
 
   @Post("balances") @HttpCode(200) @Header("cache-control", "no-store")
-  balances(@Body(new Shape(shapes.balances)) x: Of<"balances">) { return this.ledger.balances(x.for, x.store) }
+  async balances(@Who() who: Who, @Body(new Shape(shapes.look)) x: Of<"look">) { const whom = await this.for(who, "money.see", x.at); return this.ledger.balances(whom, whom.store) }
   @Post("statement") @HttpCode(200) @Header("cache-control", "no-store")
-  statement(@Body(new Shape(shapes.statement)) x: Of<"statement">) { return this.ledger.statement(x.for, x.place, { before: x.before }) }
+  async statement(@Who() who: Who, @Body(new Shape(shapes.statement)) x: Of<"statement">) { return this.ledger.statement(await this.for(who, "money.see", x.at), x.at.place, { before: x.before }) }
 
   @Post("payouts") @HttpCode(200) @Header("cache-control", "no-store")
-  list(@Body(new Shape(shapes.payouts)) x: Of<"payouts">) { return this.payouts.list(x.for, x) }
+  async list(@Who() who: Who, @Body(new Shape(shapes.look)) x: Of<"look">) { const whom = await this.for(who, "money.see", x.at); return this.payouts.list(whom, { store: whom.store, place: whom.place }) }
   @Post("payouts/propose") @HttpCode(200) @Header("cache-control", "no-store")
-  propose(@Body(new Shape(shapes.propose)) x: Of<"propose">) { return this.payouts.propose(x.for, x.by, x) }
+  async propose(@Who() who: Who, @Body(new Shape(shapes.propose)) { store, ...x }: Of<"propose">) { return this.payouts.propose(await this.for(who, "payouts.propose", { store }), who.id, x) }
   @Post("payouts/approve") @HttpCode(200) @Header("cache-control", "no-store")
-  approve(@Body(new Shape(shapes.one)) x: Of<"one">) { return this.payouts.approve(x.for, x.by, x.id) }
+  async approve(@Who() who: Who, @Body(new Shape(shapes.one)) x: Of<"one">) { return this.payouts.approve(await this.for(who, "payouts.approve", x), who.id, x.id) }
   @Post("payouts/paid") @HttpCode(200) @Header("cache-control", "no-store")
-  paid(@Body(new Shape(shapes.paid)) x: Of<"paid">) { return this.payouts.paid(x.for, x.by, x.id, x.reference) }
+  async paid(@Who() who: Who, @Body(new Shape(shapes.paid)) x: Of<"paid">) { return this.payouts.paid(await this.for(who, "payouts.approve", x), who.id, x.id, x.reference) }
   @Post("payouts/stop") @HttpCode(200) @Header("cache-control", "no-store")
-  stop(@Body(new Shape(shapes.stop)) x: Of<"stop">) { return this.payouts.stop(x.for, x.by, x.id, x.why) }
+  async stop(@Who() who: Who, @Body(new Shape(shapes.stop)) x: Of<"stop">) { return this.payouts.stop(await this.for(who, "payouts.approve", x), who.id, x.id, x.why) }
 
   @Post("corrections") @HttpCode(200) @Header("cache-control", "no-store")
-  corrections(@Body(new Shape(shapes.corrections)) x: Of<"corrections">) { return this.payouts.corrections(x.for, x.store) }
+  async corrections(@Who() who: Who, @Body(new Shape(shapes.store)) x: Of<"store">) { return this.payouts.corrections(await this.for(who, "money.see", x), x.store) }
   @Post("corrections/ask") @HttpCode(200) @Header("cache-control", "no-store")
-  correct(@Body(new Shape(shapes.correct)) x: Of<"correct">) { return this.payouts.correct(x.for, x.by, x) }
+  async correct(@Who() who: Who, @Body(new Shape(shapes.correct)) { store, ...x }: Of<"correct">) { return this.payouts.correct(await this.for(who, "ledger.correct", { store }), who.id, x) }
   @Post("corrections/decide") @HttpCode(200) @Header("cache-control", "no-store")
-  decide(@Body(new Shape(shapes.decide)) x: Of<"decide">) { return this.payouts.decide(x.for, x.by, x.id, x.yes) }
+  async decide(@Who() who: Who, @Body(new Shape(shapes.decide)) x: Of<"decide">) { return this.payouts.decide(await this.for(who, "ledger.correct", x), who.id, x.id, x.yes) }
 
   @Post("rules") @HttpCode(200) @Header("cache-control", "no-store")
-  rules(@Body(new Shape(shapes.rules)) x: Of<"rules">) { return this.ledger.rules(x.for, x.store) }
+  async rules(@Who() who: Who, @Body(new Shape(shapes.store)) x: Of<"store">) { return this.ledger.rules(await this.for(who, "money.see", x), x.store) }
 
-  // Only for the platform's own staff.
+  // Only for the platform's own staff: these rest on what Paystack and the law allow, or show every business.
   @Post("rules/set") @HttpCode(204)
-  setRules(@Body(new Shape(shapes.setRules)) x: Of<"setRules">) { return this.ledger.setRules(x.store, x.rules, x.by) }
+  async setRules(@Who() who: Who, @Body(new Shape(shapes.setRules)) x: Of<"setRules">) { await this.platform(who); await this.for(who, "ledger.rules", x); await this.ledger.setRules(x.store, x.rules, who.id) }
   @Post("compared") @HttpCode(200) @Header("cache-control", "no-store")
-  state(@Body(new Shape(shapes.state)) _: Of<"state">) { return this.compare.state() }
+  async state(@Who() who: Who, @Body(new Shape(shapes.state)) _: Of<"state">) { await this.platform(who); return this.compare.state() }
   @Post("compared/explain") @HttpCode(200) @Header("cache-control", "no-store")
-  explain(@Body(new Shape(shapes.explain)) x: Of<"explain">) { return this.compare.explain(x.by, x.id, x.words) }
+  async explain(@Who() who: Who, @Body(new Shape(shapes.explain)) x: Of<"explain">) { await this.platform(who); return this.compare.explain(who.id, x.id, x.words) }
 }

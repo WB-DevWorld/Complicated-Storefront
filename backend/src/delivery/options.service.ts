@@ -1,7 +1,9 @@
 import { Inject, Injectable, type OnModuleInit } from "@nestjs/common"
 import { Engine, engineDone, engineRefused } from "../engine/index.js"
-import { Database, decimalsOf, Events, historyOf, newId, type Person, type PlaceId, refuse, type StoreId, type Tx, type Whom } from "../platform/index.js"
+import type { By } from "../parts/index.js"
+import { Database, decimalsOf, Events, historyOf, newId, type PlaceId, refuse, type StoreId, type Tx, type Whom } from "../platform/index.js"
 import { type Place, placeChanged, Registry, storeChanged } from "../registry/index.js"
+import { named } from "./named.js"
 
 export const WAYS = ["pickup", "standard", "same-day", "next-day", "station", "rider"] as const
 export type Way = (typeof WAYS)[number]
@@ -45,7 +47,7 @@ export class Options implements OnModuleInit {
   }
 
   /** A new one without `id`. All of it is said each time. */
-  save(whom: Whom, id: string | null, place: PlaceId, person: Person | null, x: Said) {
+  save(whom: Whom, id: string | null, place: PlaceId, person: By, x: Said) {
     return this.db.within(whom, "delivery", async (tx) => {
       const p = await this.registry.place(place, tx), store = p && (await this.registry.store(p.store, tx))
       if (!p || !store || (p.business !== whom.business && p.host !== whom.business) || (whom.store && whom.store !== p.store) || (whom.place && whom.place !== place)) return refuse("There is no such seller place", 404)
@@ -65,7 +67,7 @@ export class Options implements OnModuleInit {
         : await tx.query<Row>("insert into delivery.options (id, place, business, host, store, name, description, way, country, regions, currency, price, free_from, live) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) returning *", [newId("dlo"), place, p.business, p.host, p.store, ...values])
       if (!row) return refuse("There is no such way of delivery", 404)
       await this.want(tx, p, row)
-      await history.note(tx, store.key, person, "delivery", `${id ? "Changed" : "Added"} the way of delivery "${x.name}" of ${p.name}${x.live ? "" : ", switched off"}`)
+      await history.note(tx, store.key, named(person), "delivery", `${id ? "Changed" : "Added"} the way of delivery "${x.name}" of ${p.name}${x.live ? "" : ", switched off"}`)
       return shown(row)
     })
   }

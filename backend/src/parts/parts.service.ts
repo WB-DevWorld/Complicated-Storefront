@@ -22,13 +22,15 @@ export type Full = Short & { paidAt: string | null; sentAt: string | null; deliv
   returns: { id: string; lines: Pieces[]; reason: string; state: ReturnRow["state"]; answer: string | null; at: string }[]
   refunds: { id: string; goods: number; delivery: number; lines: Pieces[]; why: RefundRow["why"]; state: RefundRow["state"]; problem: string | null; at: string }[]
   /** Only while goods may be on their way, there or back. Null too when Medusa doesn't answer. */ receiver: Receiver | null }
+/** Who does it: a person by AccessLobby's number, a person as the dashboard names them, or null for a program. */
+export type By = Person | string | null
 /** What another area may know of a part. */
 export type Fact = Short & { business: BusinessId; /** The store's. */ host: BusinessId; paidAt: string | null; deliveredAt: string | null; closedAt: string | null }
 /** One line of an order for the reports. Whole minor units, without tax. */
 export type SoldLine = { order: string; placedAt: string; currency: string; product: string | null; variant: string | null; title: string; pieces: number; goods: number; place: PlaceId; state: "waiting" | "paid" | "lost"; piecesReturned: number; refunded: number; /** Some of `refunded` was for the whole part, and is spread over its lines. */ spread?: true }
 
 /**
- * What a seller and a store do with their parts of orders. Whoever calls has checked that the person may; `whom` says
+ * What a seller and a store do with their parts of orders. Whoever calls has checked that the person may (`Rights`); `whom` says
  * which rows they reach. What Medusa has to do is asked of it with the change itself, and becomes a fact when the order
  * is read again (see.ts).
  */
@@ -74,7 +76,7 @@ export class Parts {
   // ---- Sending ----
 
   /** Some or all pieces that are left went out. `from`: the asking area's own name for it. Asked again with the same one, it is the same parcel. */
-  send(whom: Whom, id: string, person: Person | null, x: { lines: Pieces[]; carrier: string | null; tracking: string | null; from?: string }) {
+  send(whom: Whom, id: string, person: By, x: { lines: Pieces[]; carrier: string | null; tracking: string | null; from?: string }) {
     return this.at(whom, id, async (tx, p) => {
       const [same] = x.from ? await tx.query<ParcelRow>("select * from parts.parcels where part = $1 and from_key = $2", [id, x.from]) : []
       if (same) return { parcel: same.id }
@@ -98,7 +100,7 @@ export class Parts {
   }
 
   /** A parcel arrived, at the carrier's time if that is known. From then on the days to send goods back count. */
-  async arrived(whom: Whom, parcel: string, person: Person | null, at = new Date()) {
+  async arrived(whom: Whom, parcel: string, person: By, at = new Date()) {
     if (at.getTime() > Date.now() + 60_000) refuse("That is in the future")
     return this.at(whom, await this.partOf(whom, "parcels", parcel), async (tx, p) => {
       const x = await parcelNow(tx, parcel)
@@ -111,7 +113,7 @@ export class Parts {
     })
   }
   /** It couldn't be handed over and is with the seller again: its pieces can be sent once more, or cancelled. */
-  async cameBack(whom: Whom, parcel: string, person: Person | null, why: string) {
+  async cameBack(whom: Whom, parcel: string, person: By, why: string) {
     return this.at(whom, await this.partOf(whom, "parcels", parcel), async (tx, p, news) => {
       const x = await parcelNow(tx, parcel)
       if (x.cancelled_at || x.arrived_at || x.delivered_at) refuse(x.cancelled_at ? "This parcel was cancelled" : "This parcel arrived. Write down a return instead", 409)
@@ -130,7 +132,7 @@ export class Parts {
   // ---- Goods that come back ----
 
   /** The customer wants to send goods back. The seller's money waits from here on. */
-  askReturn(whom: Whom, id: string, person: Person | null, x: { lines: Pieces[]; reason: Reason }) {
+  askReturn(whom: Whom, id: string, person: By, x: { lines: Pieces[]; reason: Reason }) {
     return this.at(whom, id, async (tx, p) => {
       if (p.state !== "sent" && p.state !== "delivered") refuse(p.state === "closed" ? "The days to send goods back are over" : "Nothing of it was sent yet", 409)
       if (p.delivered_at && Date.now() > p.delivered_at.getTime() + p.return_days * 86_400_000) refuse("The days to send goods back are over", 409)
@@ -144,7 +146,7 @@ export class Parts {
     })
   }
   /** `refuse` needs an answer for the customer. */
-  async decideReturn(whom: Whom, id: string, person: Person | null, x: { to: "agree" | "refuse" | "withdraw"; answer: string | null }) {
+  async decideReturn(whom: Whom, id: string, person: By, x: { to: "agree" | "refuse" | "withdraw"; answer: string | null }) {
     if (x.to === "refuse" && !x.answer) refuse("Write why, for the customer")
     return this.at(whom, await this.partOf(whom, "returns", id), async (tx, p) => {
       const to = { agree: "agreed", refuse: "refused", withdraw: "withdrawn" }[x.to]
@@ -156,7 +158,7 @@ export class Parts {
     })
   }
   /** The goods are back. Their price goes back too, and what was paid for delivery if `delivery` says so. */
-  async receivedReturn(whom: Whom, id: string, person: Person | null, { delivery }: { delivery: boolean }) {
+  async receivedReturn(whom: Whom, id: string, person: By, { delivery }: { delivery: boolean }) {
     return this.at(whom, await this.partOf(whom, "returns", id), async (tx, p, news) => {
       const [r] = await tx.query<ReturnRow>("update parts.returns set state = 'received', received_at = coalesce(received_at, now()) where id = $1 and (state = 'agreed' or (state = 'received' and not exists (select 1 from parts.refunds where return_id = $1 and state <> 'refused'))) returning *", [id])
       if (!r) return refuse("Agree to this return first", 409)
@@ -171,7 +173,7 @@ export class Parts {
   // ---- Money that goes back ----
 
   /** Part of the price as goodwill, tax inside, in whole minor units. The customer keeps the goods. */
-  refund(whom: Whom, id: string, person: Person | null, x: { goods: number; delivery: number }) {
+  refund(whom: Whom, id: string, person: By, x: { goods: number; delivery: number }) {
     return this.at(whom, id, async (tx, p) => {
       const refund = await this.payBack(tx, p, { goods: x.goods, delivery: x.delivery, why: "goodwill" }) ?? refuse("Say how much goes back")
       await this.note(tx, p, person, "Paid back some of")
@@ -179,7 +181,7 @@ export class Parts {
     })
   }
   /** These pieces can't be sent, or aren't wanted any more. Without `lines`: everything that is left. The delivery goes back when nothing of the part was sent. */
-  cancel(whom: Whom, id: string, person: Person | null, lines?: Pieces[]) {
+  cancel(whom: Whom, id: string, person: By, lines?: Pieces[]) {
     return this.at(whom, id, async (tx, p, news) => {
       if (p.state !== "ready") refuse(p.state === "waiting" ? "This order isn't paid yet. Cancel it in Medusa" : "There is nothing left to send", 409)
       const all = await linesOf(tx, id), left = await this.left(tx, id, all), gone = lines ? merged(lines) : [...left].filter(([, n]) => n > 0).map(([line, pieces]) => ({ line, pieces }))
@@ -194,7 +196,7 @@ export class Parts {
   }
 
   /** Whose money a person paid back in Medusa itself. */
-  claim(whom: Whom, loose: string, id: string, person: Person | null) {
+  claim(whom: Whom, loose: string, id: string, person: By) {
     return this.at(whom, id, async (tx, p, news) => {
       const [r] = await tx.query<{ id: string; amount: string; at: Date }>("update parts.loose_refunds set settled_at = now() where id = $1 and order_id = $2 and settled_at is null returning id, amount, at", [loose, p.order_id])
       if (!r) return refuse("There is no such refund in this order", 404)
@@ -214,7 +216,7 @@ export class Parts {
   /** Whether a customer who is signed in with this email bought it. The order is asked, and nothing is kept. */
   async boughtBy(id: string, email: string) { const p = await this.part(id); return p ? this.whole.boughtBy(p.order, email) : false }
   /** What was decided in a dispute goes back to the customer: from the goods first, then from the delivery. With the caller's own change. */
-  settle(tx: Tx, id: string, amount: number, person: Person | null) {
+  settle(tx: Tx, id: string, amount: number, person: By) {
     return this.db.inside(tx, "parts", async (t) => {
       const p = await this.locked(t, id) ?? refuse(NONE, 404), goods = Math.min(amount, Number(p.goods) - (await backOf(t, id)).goods)
       const refund = await this.payBack(t, p, { goods, delivery: amount - goods, why: "dispute" }) ?? refuse("Say how much goes back")
@@ -227,10 +229,10 @@ export class Parts {
     return this.db.inside(tx, "parts", async (t) => this.look.hold(t, (await this.locked(t, id)) ?? refuse(NONE, 404), why, on))
   }
 
-  setReturnDays(whom: { business: BusinessId; store: StoreId }, person: Person | null, days: number) {
+  setReturnDays(whom: { business: BusinessId; store: StoreId }, person: By, days: number) {
     return this.db.within(whom, "parts", async (tx) => {
       await tx.query("insert into parts.rules (store, business, return_days) values ($1, $2, $3) on conflict (store) do update set return_days = excluded.return_days", [whom.store, whom.business, days])
-      await history.note(tx, (await this.registry.store(whom.store, tx))!.key, person, "parts", `Goods may come back for ${days} days`)
+      await history.note(tx, (await this.registry.store(whom.store, tx))!.key, named(person), "parts", `Goods may come back for ${days} days`)
       return { done: true }
     })
   }
@@ -276,7 +278,7 @@ export class Parts {
   private partOf(whom: Whom, table: "parcels" | "returns", id: string) {
     return this.db.within(whom, "parts", async (tx) => (await tx.query<{ part: string }>(`select part from parts.${table} where id = $1`, [id]))[0]?.part ?? refuse(NONE, 404))
   }
-  private async note(tx: Tx, p: PartRow, person: Person | null, words: string) { await history.note(tx, (await this.registry.store(p.store, tx))!.key, person, "parts", `${words} order ${p.number ?? p.order_id}`) }
+  private async note(tx: Tx, p: PartRow, person: By, words: string) { await history.note(tx, (await this.registry.store(p.store, tx))!.key, named(person), "parts", `${words} order ${p.number ?? p.order_id}`) }
 
   /** Pieces of each line that nobody has sent or paid back yet. */
   private async left(tx: Tx, id: string, lines: LineRow[]) {
@@ -327,3 +329,4 @@ function fits(asked: Pieces[], there: Map<string, number>, words: string) {
     if (pieces > n!) refuse(`Only ${n} pieces ${words}`, 409)
   }
 }
+const named = (by: By) => (typeof by === "string" ? { id: null, name: by } : by)

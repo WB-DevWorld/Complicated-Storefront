@@ -8,7 +8,7 @@ import { AREAS } from "../src/platform/database.js"
  * Which area may use which. NestJS alone doesn't keep areas apart, so this list does. An area may always use the
  * platform. Everything else is a line here, which a reviewer sees. Two areas that need each other speak by events.
  */
-const MAY_USE: Record<string, string[]> = { platform: [], registry: [], engine: [], ledger: ["registry"], parts: ["registry", "engine", "ledger", "sales"], delivery: ["registry", "engine", "parts", "sales"], sales: [], measuring: [], service: ["messages"], messages: [], marketing: [], partners: ["sales"], insight: ["sales", "marketing"] }
+const MAY_USE: Record<string, string[]> = { platform: [], registry: [], engine: [], parts: ["registry", "engine", "ledger", "sales"], delivery: ["registry", "engine", "parts", "sales"], sales: ["registry"], measuring: ["registry"], service: ["registry", "messages"], messages: [], ledger: ["registry"], marketing: ["registry"], partners: ["registry", "sales"], insight: ["registry", "sales", "marketing"] }
 
 const src = fileURLToPath(new URL("../src", import.meta.url)), migrations = fileURLToPath(new URL("../migrations", import.meta.url))
 const filesIn = (folder: string, end: string) => readdirSync(folder, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(end)).map((f) => ({ name: f, area: f.includes("/") ? f.split("/")[0]! : "", text: readFileSync(join(folder, f), "utf8") }))
@@ -27,7 +27,7 @@ function breaks(files: typeof code, rules = MAY_USE) {
     // The database refuses this as well. Here it is said before anything runs.
     for (const other of ["platform", ...AREAS]) if (other !== f.area && new RegExp(`\\b(?:from|join|into|update|table)\\s+${other}\\.\\w`, "i").test(f.text)) found.push(`${f.name} names a table of ${other}`)
     for (const [, other] of f.text.matchAll(/\breferences\s+(\w+)\.\w/gi)) if (other !== f.area && other !== "registry") found.push(`${f.name} points to a table of ${other}: only the registry's may be pointed to`)
-    for (const [, other] of f.text.matchAll(/\.(?:as|within|inside)\((?:[\w.{} ,:]+,\s*)?"(\w+)"/g)) if (other !== f.area) found.push(`${f.name} works with the rights of ${other}`)
+    for (const [, other] of f.text.matchAll(/\.(?:as|within|inside|inShop)\((?:[\w.{} ,:]+,\s*)?"(\w+)"/g)) if (other !== f.area) found.push(`${f.name} works with the rights of ${other}`)
     if (f.name.endsWith(".ts") && f.area !== "platform" && /\bdb\.as\(/.test(f.text) && !FOR_ALL.has(f.name)) found.push(`${f.name} reaches every business. Use db.within, or give a reason in FOR_ALL`)
   }
   return found
@@ -35,11 +35,13 @@ function breaks(files: typeof code, rules = MAY_USE) {
 
 /** Files that may use `db.as`, which reaches every business at once, and why. */
 const FOR_ALL = new Map([
-  ["registry/registry.service.ts", "Others ask it before anybody knows whose the id is"],
-  ...["marketing/spending.service.ts", "measuring/totals.service.ts", "partners/partners.service.ts", "service/answers.ts", "service/requests.service.ts", "service/wants.service.ts"].map((f) => [f, "From before there were ids of businesses"] as const),
+  ["registry/registry.service.ts", "Others ask it before anybody knows whose the id is"], ["registry/rights.ts", "The same. It finds out whose it is, and lets nobody else through"], ["registry/listed.ts", "The dashboard names every brand and shop at once"],
+  ["measuring/totals.service.ts", "One batch has the visits of every shop"], ["partners/partners.service.ts", "The dashboard takes the history of every shop"], ["service/requests.service.ts", "The same, and the emails that wait in every shop"], ["service/answers.ts", "Emails of every shop"],
+  ["marketing/spending.service.ts", "Goes by the sales channel, whose business may not be known yet"],
+  ["sales/look.ts", "Reads the orders of every store"], ["sales/sales.service.ts", "The same"], ["messages/sending.ts", "Emails of every shop"],
   ["engine/engine.service.ts", "Makes what every store needs, in jobs"], ["parts/see.ts", "Reads the orders of every store, in jobs and rounds"], ["parts/parts.service.ts", "Only for the reports and the history. What a person does goes through db.within"],
   ["delivery/options.service.ts", "Only for the history. What a person does goes through db.within"], ["delivery/trips.service.ts", "Follows the trips of every store, in a round"],
-  ["sales/whole.ts", "Reads the orders of every store"], ["sales/look.ts", "Reads the orders of every store"], ["sales/sales.service.ts", "The same"], ["service/to-erpnext.ts", "A job for every store"], ["messages/sending.ts", "The same"],
+  ["sales/whole.ts", "Reads the orders of every store"],
   ["ledger/store.ts", "What the platform's own staff ask, the nightly comparison, and money that moves between two businesses"],
 ])
 

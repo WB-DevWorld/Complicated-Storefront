@@ -6,7 +6,7 @@ import { type Rules, rulesShape, USUAL } from "./shares.js"
 export type For = Whom | "platform"
 export const forOf = (db: Database) => <T>(whom: For, work: (tx: Tx) => Promise<T>): Promise<T> => (whom === "platform" ? db.as("ledger", work) : db.within(whom, "ledger", work))
 /** Whether this one decides about the store's money, and isn't only a seller there. */
-export const decides = (whom: For, host: string) => whom === "platform" || (whom.business === host && !whom.place)
+export const decides = (whom: For, about: { host: string; store: string }) => whom === "platform" || (whom.business === about.host && (!whom.store || whom.store === about.store) && !whom.place)
 
 /** Real money only when a person has said so on the server. */
 export const forReal = () => process.env.LEDGER_LIVE === "yes"
@@ -18,9 +18,9 @@ export type Line = { account: "main" | "cash" | "store" | "platform"; amount: nu
 
 /** Writes an entry with its lines. False when this cause is booked already. The database refuses lines that don't add up. */
 export async function book(tx: Tx, e: Entry, lines: Line[]): Promise<boolean> {
-  const id = `led_${randomUUID()}`
-  const [fresh] = await tx.query(`insert into ledger.entries (id, cause, kind, business, host, store, currency, test, order_id, part, note, happened_at) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, coalesce($12, now()))
-    on conflict (cause) do nothing returning id`, [id, e.cause, e.kind, e.business, e.host, e.store, e.currency, e.test, e.order ?? null, e.part ?? null, e.note ?? null, e.at ?? null])
+  const id = `led_${randomUUID()}`, place = lines.flatMap((l) => ("place" in l ? [l.place] : []))[0] ?? null
+  const [fresh] = await tx.query(`insert into ledger.entries (id, cause, kind, business, host, store, currency, test, order_id, part, note, place, happened_at) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, coalesce($13, now()))
+    on conflict (cause) do nothing returning id`, [id, e.cause, e.kind, e.business, e.host, e.store, e.currency, e.test, e.order ?? null, e.part ?? null, e.note ?? null, place, e.at ?? null])
   if (!fresh) return false
   const real = lines.filter((l) => l.amount).map((l) => ({ account: l.account, place: "place" in l ? l.place : null, business: "place" in l ? e.business : l.account === "platform" ? null : e.host, amount: l.amount }))
   if (real.length) await tx.query(`insert into ledger.lines (entry, account, place, business, host, store, currency, test, amount) select $1, x.account, x.place, x.business, $2, $3, $4, $5, x.amount
