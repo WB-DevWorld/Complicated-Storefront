@@ -17,7 +17,9 @@ export type Filters = { brands?: string[]; inStock?: boolean; /** Only what cost
 export type Facets = { brands: Count[]; specifications: { /** What filters and addresses call it. */ key: string; name: string; values: Count[] }[]; price: { min: number; max: number } | null; inStock: number; sale: number }
 export type Count = { value: string; count: number }
 export type Specification = { code?: string; group?: string; group_code?: string; group_order?: number; name: string; value: string; unit?: string }
-export type Entry = { id: string; title: string; created: string; categories: string[]; collection: string | null; brand: string | null; specifications: Specification[]; price: number | null; inStock: boolean; /** One of its kinds costs less than before. */ sale?: boolean; words: Words; pictured?: boolean; code?: string; /** Its place, or what ERPNext calls the company. Left out for the shop's own. */ seller?: string; /** What has a price, for the price lists. */ kinds?: { id: string; price: number; sizes: string[] }[] }
+export type Entry = { id: string; title: string; created: string; categories: string[]; collection: string | null; brand: string | null; specifications: Specification[]; price: number | null; inStock: boolean; /** One of its kinds costs less than before. */ sale?: boolean; words: Words; pictured?: boolean; code?: string; /** Its place, or what ERPNext calls the company. Left out for the shop's own. */ seller?: string; /** What has a price, for the price lists. */ kinds?: { id: string; price: number; sizes: string[] }[]; /** What can be chosen, such as sizes and colours. Left out where nothing can. */ versions?: Version[]; /** The version that the filters mean, when they leave some of several. */ version?: string }
+/** One version of a product that has a price, with what its choices say. */
+export type Version = { id: string; facts: Specification[]; price: number; inStock: boolean; sale: boolean }
 
 const words = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null)
 const rows = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is Record<string, unknown> => typeof x === "object" && x !== null) : [])
@@ -71,6 +73,42 @@ export const shownCode = (v: Pick<Variant, "sku" | "metadata">): string | undefi
 export const skuOf = (v: Pick<Variant, "sku" | "metadata">): string | undefined => (v.sku && INNER.test(v.sku) ? shownCode(v) : v.sku ?? undefined)
 const ownNumber = (v: Pick<Variant, "sku" | "metadata">): string | undefined => words(v.metadata?.erpnext_item)?.replace(/-WEB$/i, "") || words((v.metadata?.core as Record<string, unknown> | null | undefined)?.code) || v.sku || undefined
 
+/** Choices that say nothing about the goods: the Bridge's name for a product without choices, and its choice between one piece and a pack. */
+const NO_FACT = new Set(["Default option", "Pack size"])
+function versionsOf(p: Product): Version[] | undefined {
+  const options = (p.options ?? []).filter((o) => !NO_FACT.has(o.title))
+  const all = options.length ? p.variants.flatMap((v) => {
+    const price = realPrice(v.calculated_price)?.calculated_amount
+    const facts = options.flatMap((o) => { const value = words(v.options?.find((x) => x.option_id === o.id)?.value); return value ? [{ name: o.title.trim(), value }] : [] })
+    return price === undefined || !facts.length ? [] : [{ id: v.id, facts, price, inStock: isAvailable(v), sale: isAvailable(v) && Boolean(sale(v)) }]
+  }) : []
+  return all.length ? all : undefined
+}
+const plain = (name: string) => name.trim().toLowerCase()
+/**
+ * A colour is a choice of one product and a detail of another, and shoppers want one filter for both.
+ * Choices come without a code, so they take the code that details of the same name have, when there is only one. Changes the list it is given.
+ */
+export function withCodes(list: Entry[]): Entry[] {
+  const said = new Map<string, Set<string>>(), codes = new Map<string, Set<string>>()
+  for (const e of list) for (const s of e.specifications) if (s.code) { const had = said.get(s.name); if (had) had.add(s.code); else said.set(s.name, new Set([s.code])) }
+  for (const [name, own] of said) for (const code of own) { const one = words(code); if (one) codes.set(plain(name), (codes.get(plain(name)) ?? new Set()).add(one)) }
+  // Without a code anywhere, "Colour" and "colour" still are one filter: the first way it is written. Every "Size: M" of a
+  // shop is one object, and nothing is copied: with 50,000 products, copies kept everybody else waiting for a quarter of a second.
+  const written = new Map<string, string>(), known = new Map<string, Map<string, Specification>>()
+  const shared = (f: Specification) => {
+    let values = known.get(f.name)
+    if (!values) known.set(f.name, values = new Map())
+    const had = values.get(f.value)
+    if (had) return had
+    const key = plain(f.name), name = written.get(key) ?? f.name, own = codes.get(key), made = own?.size === 1 ? { name, value: f.value, code: [...own][0]! } : { name, value: f.value }
+    written.set(key, name); values.set(f.value, made)
+    return made
+  }
+  for (const e of list) for (const v of e.versions ?? []) v.facts.forEach((x, i) => { v.facts[i] = shared(x) })
+  return list
+}
+
 function entryOf(s: Storefront, currency: string, p: Product): Entry {
   const prices = p.variants.flatMap((v) => realPrice(v.calculated_price)?.calculated_amount ?? [])
   const said = [...rows(p.metadata?.cetech_local_texts).map((r) => r.text), ...Object.values((p.metadata?.cetech_search ?? {}) as object)].map((x) => words((x as { title?: unknown } | null)?.title))
@@ -79,17 +117,17 @@ function entryOf(s: Storefront, currency: string, p: Product): Entry {
     words: wordsOf({ name: [p.title, ...said], brand: brandOf(p), codes: [p.external_id, ...p.variants.flatMap(numbersOf)], more: [...p.variants.map((v) => v.title), ...facts.flatMap((f) => (f.value === "true" ? f.name : f.value === "false" ? [] : f.value)), ...(p.categories ?? []).map((c) => c.name)] }),
     price: prices.length ? Math.min(...prices) : null, inStock: p.variants.some((v) => realPrice(v.calculated_price) && isAvailable(v)), pictured: Boolean(p.thumbnail), sale: p.variants.some((v) => isAvailable(v) && sale(v)), code: p.external_id ?? undefined,
     seller: sellerKey(s, currency, p, p.variants.find((v) => sellerFor(s, currency, p, v).sold))?.is,
-    kinds: p.variants.flatMap((v) => { const price = realPrice(v.calculated_price)?.calculated_amount; return price === undefined ? [] : [{ id: v.id, price, sizes: sizesOf(p, v) }] }) }
+    kinds: p.variants.flatMap((v) => { const price = realPrice(v.calculated_price)?.calculated_amount; return price === undefined ? [] : [{ id: v.id, price, sizes: sizesOf(p, v) }] }), versions: versionsOf(p) }
 }
 async function readIndex(s: Storefront, region: Region): Promise<Entry[]> {
-  const fields = "id,title,thumbnail,external_id,created_at,collection_id,+metadata,*categories,*variants,*variants.calculated_price,+variants.inventory_quantity"
+  const fields = "id,title,thumbnail,external_id,created_at,collection_id,+metadata,*options,*categories,*variants,*variants.options,*variants.calculated_price,+variants.inventory_quantity"
   const page = (offset: number) => call<{ products: Product[]; count: number }>(s, `/store/products?${new URLSearchParams({ region_id: region.id, limit: String(PAGE), offset: String(offset), order: "id", fields })}`)
   const start = await page(0)
   const offsets = Array.from({ length: Math.max(0, Math.ceil(start.count / PAGE) - 1) }, (_, i) => (i + 1) * PAGE)
   // Each page is read as it arrives: all of them at once would keep everybody else waiting, with many products.
   const own = ownWords(s), entry = (p: Product) => entryOf(s, region.currency_code, own(p)), found = start.products.map(entry)
   await Promise.all(Array.from({ length: AT_ONCE }, async () => { for (let o = offsets.shift(); o !== undefined; o = offsets.shift()) found.push(...(await page(o)).products.map(entry)) }))
-  return [...new Map(found.map((e) => [e.id, e])).values()]
+  return withCodes([...new Map(found.map((e) => [e.id, e])).values()])
 }
 
 /** Shop and region are both in the key: one shop's products or prices never reach another. */
@@ -103,13 +141,33 @@ export function narrows(values: { count: number }[]) {
   return values.length > 1 && !(values.length > 5 && values.length > carried * 0.8)
 }
 
-export function matches(e: Entry, f: Filters, except?: string) {
-  if (except !== "brand" && f.brands?.length && !(e.brand && f.brands.includes(e.brand))) return false
-  if (f.inStock && !e.inStock) return false
-  if (f.sale && !e.sale) return false
-  if (except !== "price" && f.minPrice !== undefined && !(e.price !== null && e.price >= f.minPrice)) return false
-  if (except !== "price" && f.maxPrice !== undefined && !(e.price !== null && e.price <= f.maxPrice)) return false
-  return Object.entries(f.specifications ?? {}).every(([name, values]) => except === `s:${name}` || !values.length || e.specifications.some((s) => specificationKey(s) === name && values.includes(specificationValue(s))))
+const says = (facts: Specification[], key: string, values: string[]) => facts.some((s) => specificationKey(s) === key && values.includes(specificationValue(s)))
+const has = (x: { price: number | null; inStock: boolean; sale?: boolean }, f: Filters) => !(f.inStock && !x.inStock) && !(f.sale && !x.sale)
+  && (f.minPrice === undefined || (x.price !== null && x.price >= f.minPrice)) && (f.maxPrice === undefined || (x.price !== null && x.price <= f.maxPrice))
+/**
+ * The product as these filters leave it, or null when they leave nothing. When a size or a colour is asked for, one version must
+ * have everything: a shirt that is sold out in M isn't found under "M, in stock", and price, stock and offer are those of the
+ * versions that fit. `except` leaves one filter out.
+ */
+export function narrowed(e: Entry, f: Filters, except?: string): Entry | null {
+  if (except !== "brand" && f.brands?.length && !(e.brand && f.brands.includes(e.brand))) return null
+  const fits = (x: Parameters<typeof has>[0]) => has(x, except === "price" ? { ...f, minPrice: undefined, maxPrice: undefined } : f)
+  // What the whole product says holds for each of its versions.
+  const open = Object.entries(f.specifications ?? {}).filter(([key, values]) => except !== `s:${key}` && values.length && !says(e.specifications, key, values))
+  if (!open.length) return fits(e) ? e : null
+  const versions = e.versions?.filter((v) => fits(v) && open.every(([key, values]) => says(v.facts, key, values))) ?? []
+  if (!versions.length) return null
+  return { ...e, versions, price: Math.min(...versions.map((v) => v.price)), inStock: versions.some((v) => v.inStock), sale: versions.some((v) => v.sale),
+    ...(versions.length < e.versions!.length ? { version: (versions.find((v) => v.inStock) ?? versions[0]!).id } : {}) }
+}
+export const matches = (e: Entry, f: Filters, except?: string) => narrowed(e, f, except) !== null
+const LETTERS = ["XXS", "XS", "S", "M", "L", "XL", "XXL", "2XL", "XXXL", "3XL", "4XL", "5XL"]
+/** Sizes and other numbers from small to large, when all of a group can be compared. Anything else keeps its order, the most used first. */
+export function bySize(values: Count[]): Count[] {
+  const read = values.map((v) => ({ v, letter: LETTERS.indexOf(v.value.toUpperCase()), number: /^(\d+(?:\.\d+)?)\s*(\D*)$/.exec(v.value) }))
+  if (read.every((x) => x.letter >= 0)) return read.sort((a, b) => a.letter - b.letter).map((x) => x.v)
+  if (read.every((x) => x.number && x.number[2] === read[0]!.number?.[2])) return read.sort((a, b) => Number(a.number![1]) - Number(b.number![1])).map((x) => x.v)
+  return values
 }
 const ordered = (n: Map<string, number>): Count[] => [...n].map(([value, count]) => ({ value, count })).sort((a, b) => b.count - a.count || a.value.localeCompare(b.value))
 /**
@@ -124,23 +182,31 @@ export function facetsOf(list: Entry[], f: Filters): Facets {
   const add = (m: Map<string, number>, value: string) => m.set(value, (m.get(value) ?? 0) + 1)
   let min = Infinity, max = -Infinity, inStock = 0, onSale = 0
   const chosen = ["brand", "price", ...Object.keys(f.specifications ?? {}).map((name) => `s:${name}`)]
-  for (const e of list) {
-    const fits = matches(e, f), only = fits ? null : chosen.find((group) => matches(e, f, group))
-    for (const s of e.specifications) {
-      const key = specificationKey(s)
-      let spec = specs.get(key)
-      if (!spec) specs.set(key, spec = { key, group: `s:${key}`, name: s.name, values: new Map() })
+  const groupOf = (x: Specification) => { const key = specificationKey(x); let spec = specs.get(key); if (!spec) specs.set(key, spec = { key, group: `s:${key}`, name: x.name, values: new Map() }); return spec }
+  for (const whole of list) {
+    const left = narrowed(whole, f), fits = left !== null, only = fits ? null : chosen.find((group) => matches(whole, f, group))
+    const e = left ?? (only ? narrowed(whole, f, only) : null) ?? whole
+    const count = (spec: ReturnType<typeof groupOf>, x: Specification) => {
+      const value = specificationValue(x), had = spec.values.get(value)
+      if (!had) spec.values.set(value, { count: 1, last: whole })
+      else if (had.last !== whole) { had.count++; had.last = whole }
+    }
+    for (const x of whole.specifications) { const spec = groupOf(x); if (fits || only === spec.group) count(spec, x) }
+    // A choice counts where a version has it together with every other filter.
+    const others = new Map<string, Entry | null>()
+    for (const v of whole.versions ?? []) for (const x of v.facts) {
+      const spec = groupOf(x)
       if (!fits && only !== spec.group) continue
-      const value = specificationValue(s), had = spec.values.get(value)
-      if (!had) spec.values.set(value, { count: 1, last: e })
-      else if (had.last !== e) { had.count++; had.last = e }
+      if (!others.has(spec.key)) others.set(spec.key, f.specifications?.[spec.key]?.length ? narrowed(whole, f, spec.group) : left)
+      // With the other filters open to all versions, those that are sold out, too dear or not on offer still don't count.
+      if (others.get(spec.key)?.versions?.includes(v) && has(v, f)) count(spec, x)
     }
     if (e.brand && (fits || only === "brand")) add(brands, e.brand)
     if (e.price !== null && (fits || only === "price")) { min = Math.min(min, e.price); max = Math.max(max, e.price) }
     if (fits && e.inStock) inStock++
     if (fits && e.sale) onSale++
   }
-  return { brands: ordered(brands), specifications: [...specs.values()].map(({ key, name, values }) => ({ key, name, values: ordered(new Map([...values].map(([value, { count }]) => [value, count]))) })), price: min <= max ? { min, max } : null, inStock, sale: onSale }
+  return { brands: ordered(brands), specifications: [...specs.values()].map(({ key, name, values }) => ({ key, name, values: bySize(ordered(new Map([...values].map(([value, { count }]) => [value, count])))) })), price: min <= max ? { min, max } : null, inStock, sale: onSale }
 }
 /** Which of two comes first. What can't be bought now comes last, whatever the order. */
 function before(sort: Sort) {
@@ -268,10 +334,12 @@ export async function listFacts(s: Storefront, region: Region, scope: Scope) {
   const all = await index(s, region)
   return factsOf(chosenIn(all, scope, {}, "name").length, facetsIn(all, scope, {}))
 }
-const chosenIn = (all: Entry[], o: Scope, f: Filters, sort: Sort) => once(all, JSON.stringify(["list", sort, keyOf(o), f]), () => scoped(all, o, sort).filter((e) => matches(e, f)), (x) => x.length)
+const chosenIn = (all: Entry[], o: Scope, f: Filters, sort: Sort) => once(all, JSON.stringify(["list", sort, keyOf(o), f]), () => (Object.values(f.specifications ?? {}).some((v) => v.length)
+  // A chosen size has a price and stock of its own, so the order that is ready doesn't hold.
+  ? sorted(scoped(all, o).flatMap((e) => narrowed(e, f) ?? []), sort) : scoped(all, o, sort).filter((e) => matches(e, f))), (x) => x.length)
 
 const MOST_FOUND = 500
-export async function listing(s: Storefront, region: Region, o: Scope & { q?: string; /** Whether to guess what was meant when nothing is found. */ guess?: boolean; sort?: Sort; filters?: Filters; limit: number; offset: number }): Promise<{ products: Product[]; count: number; facets: Facets; partly: boolean; /** When a search found nothing: what may have been meant. */ meant: string[] }> {
+export async function listing(s: Storefront, region: Region, o: Scope & { q?: string; /** Whether to guess what was meant when nothing is found. */ guess?: boolean; sort?: Sort; filters?: Filters; limit: number; offset: number }): Promise<{ products: Product[]; /** The version that the filters mean, by the product's id. */ versions: Map<string, string>; count: number; facets: Facets; partly: boolean; /** When a search found nothing: what may have been meant. */ meant: string[] }> {
   const [all, found] = await Promise.all([
     index(s, region),
     // Medusa also reads the descriptions, which the index leaves out.
@@ -287,10 +355,10 @@ export async function listing(s: Storefront, region: Region, o: Scope & { q?: st
     const every = [...new Set(ours.partly && theirs.length ? theirs : [...ours.list, ...theirs])]
     if (o.guess && !every.length) guesses = meant(all, o.q, s.search.synonyms)
     const list = within(every, o)
-    chosen = sorted(list.filter((e) => matches(e, filters)), o.sort ?? "relevance"); facets = facetsOf(list, filters)
+    chosen = sorted(list.flatMap((e) => narrowed(e, filters) ?? []), o.sort ?? "relevance"); facets = facetsOf(list, filters)
   } else { chosen = chosenIn(all, o, filters, o.sort ?? "name"); facets = facetsIn(all, o, filters) }
-  const ids = chosen.slice(o.offset, o.offset + o.limit).map((e) => e.id)
-  return { products: await ownPrices(s, region, await productsById(s, region, ids)), count: chosen.length, facets, partly, meant: guesses }
+  const here = chosen.slice(o.offset, o.offset + o.limit), ids = here.map((e) => e.id), versions = new Map(here.flatMap((e) => (e.version ? [[e.id, e.version] as const] : [])))
+  return { products: await ownPrices(s, region, await productsById(s, region, ids)), versions, count: chosen.length, facets, partly, meant: guesses }
 }
 
 /** Of these products, in this order, the ones people can buy now, at the shopper's own prices. */

@@ -10,7 +10,7 @@ const titles = (body: string) => [...body.matchAll(/<h3>([^<]+)<\/h3>/g)].map((m
 const photo = "http://127.0.0.1:4100/tin.jpg"
 const thing = (n: number, more: Record<string, unknown> = {}, price: number | null = n, stock = 5) => ({
   id: `prod_t${n}`, title: `Tin ${n}`, handle: `tin-${n}`, description: n === 25 ? "<p>A tin with points.</p><ul><li>Dries fast</li><li>No smell</li><li>Covers 40 m²</li></ul>" : "<p>Good <b>tin</b><script>alert(1)</script></p>", thumbnail: n === 25 || n === 26 ? photo : null, images: n === 25 || n === 26 ? [{ id: `i${n}`, url: photo }] : [], created_at: `2026-01-${String(n).padStart(2, "0")}`,
-  metadata: { cetech_brand: n % 2 ? "Odd" : "Even", cetech_specifications: [{ name: "Finish", value: n > 20 ? "Gloss" : "Matt" }, ...(n > 24 ? [{ name: "Washable", value: n > 26 }, { name: "Surface", value: "Wood" }, { name: "Surface", value: "Metal" }] : []), ...(n === 22 ? [{ code: "sheen", name: "Look of the surface", value: "Satin" }] : [])], cetech_documents: [{ title: "Data sheet", url: "https://files.test/a.pdf" }, { title: "Bad", url: "javascript:alert(1)" }] },
+  metadata: { cetech_brand: n % 2 ? "Odd" : "Even", cetech_specifications: [{ name: "Finish", value: n > 20 ? "Gloss" : "Matt" }, ...(n > 24 ? [{ name: "Washable", value: n > 26 }, { name: "Surface", value: "Wood" }, { name: "Surface", value: "Metal" }] : []), ...(n === 22 ? [{ code: "sheen", name: "Look of the surface", value: "Satin" }] : []), ...(n === 21 ? [{ code: "condition", name: "Condition", value: "Used" }] : [])], cetech_documents: [{ title: "Data sheet", url: "https://files.test/a.pdf" }, { title: "Bad", url: "javascript:alert(1)" }] },
   categories: [{ id: "c_paint", name: "Paint", handle: "paint" }], options: [], collection_id: n < 3 ? "col_1" : null,
   variants: [{ id: `v_${n}`, title: "One", sku: `T${n}`, manage_inventory: true, allow_backorder: false, inventory_quantity: stock, options: [], prices: [], ...(price === null ? {} : { calculated_price: { calculated_amount: price, currency_code: "ghs" } }) }], ...more,
 })
@@ -307,4 +307,17 @@ it("folds away what goes past the first choices, and keeps the chosen one in sig
     many(15)
     expect((await get("/products/bucket")).body).not.toContain('class="more-values"')
   } finally { Object.assign(pail, before) }
+})
+it("says on the card, the page and in the filters that a product is used", async () => {
+  const list = (await get("/categories/paint?s.condition=Used")).body
+  expect(titles(list)).toEqual(["Tin 21"]); expect(list).toContain('<div class="state">Used</div>')
+  expect((await get("/products/tin-21")).body.replaceAll("<!-- -->", "")).toMatch(/class="heed".*<b>Condition:<\/b> Used/)
+  expect((await get("/categories/paint?s.sheen=Satin")).body).not.toContain('class="state"')
+})
+it("filters by a choice such as the size, finds none that is sold out in it, and opens the version that was meant", async () => {
+  const plain = (await get("/categories/paint")).body
+  expect(plain).toMatch(/name="s\.Size" value="4L".*name="s\.Size" value="20L".*name="s\.Size" value="50L"/s); expect(plain).toContain('href="/shop/gh/en/products/bucket"')
+  const large = (await get("/categories/paint?s.Size=20L&stock=1")).body
+  expect(titles(large)).toEqual(["Bucket"]); expect(large).toContain('href="/shop/gh/en/products/bucket?v=b20"')
+  expect((await get("/categories/paint?s.Size=4L&stock=1")).body).toContain("Nothing matches these filters.")
 })
