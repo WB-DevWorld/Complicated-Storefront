@@ -6,7 +6,7 @@ import { addressDone, choicesFor, looked } from "@/lib/basket"
 import { cart, type Cart, doubled, market, openPayment, paymentPage, reprice, startPayment } from "@/lib/medusa"
 import { dayPromised } from "@/lib/arrives"
 import { clockOf } from "@/lib/delivery"
-import { errorCode, goTo, type Params, where } from "@/lib/page"
+import { errorCode, goTo, type Params, stepFor, where } from "@/lib/page"
 import { read } from "@/lib/session"
 import { countBasket } from "@/measure/tally"
 import { keepPaying, orderFirst, ownCart, setAside, settle } from "@/lib/settle"
@@ -59,9 +59,8 @@ export async function POST(request: Request, { params }: { params: Params }) {
     }
   } catch (error) {
     const code = errorCode(error)
-    // Only a change to the basket helps here: Medusa counts the whole basket once more as a payment starts.
-    if (["stock", "not_sold", "seller"].includes(code)) return goTo(`${w.url}/basket?error=${code}`)
-    return goTo(`${w.url}/checkout/pay?error=${code === "no_answer" ? "pay_no_answer" : code}`)
+    // Medusa looks at the stock, the prices and the delivery once more as a payment starts.
+    return goTo(`${w.url}/${stepFor(code)}?error=${code === "no_answer" ? "pay_no_answer" : code}`)
   }
   await keepPaying(w, c.id)
   if (next !== null || !provider.hosts.length) countBasket(w, "sent", c.id)

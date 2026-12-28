@@ -35,10 +35,20 @@ export function about(rates: Rates | null, amount: number, from: string, country
 /** After a form: go to a page of the shop. 303 makes the browser ask for it with GET. */
 export const goTo = (url: string) => new Response(null, { status: 303, headers: { location: url, "cache-control": "no-store" } })
 
+const REASONS: Partial<Record<string, string>> = { total_changed: "total", no_price: "no_price", no_delivery: "delivery_again", insufficient_inventory: "stock" }
+/** The step of the shop where the customer can do something about it: change the basket, choose the delivery again, or look and press again. */
+export const stepFor = (code: string) =>
+  ["stock", "not_sold", "seller", "no_price"].includes(code) ? "basket" : code === "delivery_again" ? "checkout/delivery" : "checkout/pay"
+
 export function errorCode(error: unknown): string {
   if (error instanceof NoAnswer) return "no_answer"
   if (error instanceof Refused) {
     if (error.type === "left_out") return "left_out"
+    // Medusa's own words for why a payment can't start (CETECH_Medusa issue 64). They come before any reading of its message.
+    const known = REASONS[error.code]
+    if (known) return known
+    // What Medusa's core says when it looks up the prices of a basket.
+    if (error.message.endsWith("do not have a price")) return "no_price"
     if (error.message.startsWith("Not sold in this shop")) return "not_sold"
     if (error.message.startsWith("The seller of an item")) return "seller"
     if (/inventory|stock/i.test(error.message)) return "stock"
