@@ -85,25 +85,51 @@ async function tellBack(awaited: Sought[]) {
     }
   }
 }
-async function round() {
+/**
+ * What this server is about to send, or has sent and not yet told. The mark (`by`) belongs to one try: when the dashboard's
+ * answer gets lost on the way, the same question with the same mark gets the same answer, and nobody else can have taken it meanwhile.
+ */
+type Going = { mail: Mail; by: string; sent?: boolean; since: number }
+const going = new Map<string, Going>(), HOUR = 3_600_000
+async function carry(g: Going) {
+  const { mail: m, by } = g, key = `${m.shop}|${m.message}`, over = () => { if (going.get(key) === g) going.delete(key) }
+  const shop = await anyStorefront(m.shop).catch(() => undefined)
+  if (!shop || !keepsList(shop)) { if (Date.now() - g.since > HOUR) over(); return }
+  going.set(key, g)
   try {
-    const { mails, awaited } = mailsSchema.parse(await call())
-    for (const m of mails) {
-      const shop = await anyStorefront(m.shop).catch(() => undefined)
-      if (!shop || !keepsList(shop)) continue
+    if (g.sent === undefined) {
       // Only one of the shop's servers hears yes. One that stops after this leaves "nobody knows", never two emails.
-      if (!(await say({ do: "take", shop: m.shop, message: m.message })).yes) continue
+      if (!(await say({ do: "take", shop: m.shop, message: m.message, by })).yes) return over()
+      over()
       // Without a mailbox here nothing goes out, and staff see that beside the answer.
-      let sent = Boolean(shop.orderEmails)
-      if (shop.orderEmails) try { await post(shop, shop.orderEmails, `answer|${m.shop}|${m.message}`, m.to, answerLetter(shop, m), { person: true }) } catch (error) {
+      let sent = Boolean(shop.orderEmails), handed = false
+      if (shop.orderEmails) try { const letter = answerLetter(shop, m); handed = true; await post(shop, shop.orderEmails, `answer|${m.shop}|${m.message}`, m.to, letter, { person: true }) } catch (error) {
         console.error(JSON.stringify({ event: "answer_not_sent", storefront: shop.id, reason: (error as { code?: string }).code ?? (error as Error).name }))
         // When it may have gone out after all, staff are told so and decide.
-        if (!notSent(error)) continue
+        if (handed && !notSent(error)) return
         sent = false
       }
-      await say({ do: "mailed", shop: m.shop, message: m.message, sent })
+      g.sent = sent; going.set(key, g)
     }
+    await say({ do: "mailed", shop: m.shop, message: m.message, sent: g.sent, by }); over()
+  } catch (error) {
+    // Refused is refused. Everything else is asked again in the next round, for an hour.
+    if (/^HTTP_4(?!08|29)/.test((error as { code?: string }).code ?? "") || Date.now() - g.since > HOUR) over()
+    throw error
+  }
+}
+/** One look at the answers that wait. */
+export async function answersRound() {
+  try {
+    let trouble: unknown
+    // An answer the dashboard refused or stumbled over must not hold up the others. When it is away, all wait.
+    const each = (g: Going) => carry(g).catch((error: unknown) => { if (!/^HTTP_/.test((error as { code?: string }).code ?? "")) throw error; trouble = error })
+    const { mails, awaited } = mailsSchema.parse(await call())
+    const before = [...going.values()], known = new Set(before.map((g) => `${g.mail.shop}|${g.mail.message}`))
+    for (const g of before) await each(g)
+    for (const m of mails) if (!known.has(`${m.shop}|${m.message}`)) await each({ mail: m, by: randomBytes(32).toString("base64url"), since: Date.now() })
     await tellBack(awaited)
+    if (trouble) throw trouble
     tell()
   } catch (error) { tell((error as { code?: string }).code ?? (error as Error).name) }
 }
@@ -111,6 +137,6 @@ async function round() {
 export function followAnswers() {
   if (!settings().url || !settings().key) return
   // While shops are loaded one at a time nobody here knows of all, so the dashboard is always asked.
-  const next = () => void setTimeout(() => void (live.each || storefronts().some(keepsList) ? round() : Promise.resolve()).finally(next), EVERY).unref()
+  const next = () => void setTimeout(() => void (live.each || storefronts().some(keepsList) ? answersRound() : Promise.resolve()).finally(next), EVERY).unref()
   next()
 }
