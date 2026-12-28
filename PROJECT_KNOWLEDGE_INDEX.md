@@ -82,6 +82,7 @@ The project in one sentence: one installable web shop that serves many brands, w
 | [Selling in dollars outside Ghana](docs/architecture/SELLING-ABROAD.md) | Before opening a country abroad: dollar prices, the exact amount charged, import duty, what each team owes, and what the owner still decides |
 | [Campaigns](docs/architecture/CAMPAIGNS.md) | Following a campaign link to its order, and which link is credited |
 | [Referrals, partners, points and memberships](docs/architecture/REFERRALS.md) | Following a referral link to its order, what a partner earns and who approves it, and who owns rates, points and payouts |
+| [Sellers in a store](docs/architecture/SELLERS.md) | How another business comes to sell in a store: invitation, check, terms, suspension, limits, and who decides |
 | [Points and memberships](docs/architecture/POINTS-AND-MEMBERSHIPS.md) | Design only: points, levels and memberships on one record in ERPNext, who keeps to each benefit, and what the owner decides |
 | [Baskets and orders again](docs/architecture/BASKETS-AND-ORDERS-AGAIN.md) | Sending a basket to somebody else who pays, buying an order again, and asking to return something: what they promise, and switching it on |
 | [Customer support](docs/architecture/CUSTOMER-SUPPORT.md) | A shop's help page, the dashboard's list of customers' questions and returns, answering them, who owns support and returns across the teams, and switching it on |
