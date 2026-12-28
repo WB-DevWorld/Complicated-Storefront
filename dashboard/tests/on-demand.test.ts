@@ -67,6 +67,11 @@ describe("the two questions", () => {
   })
 })
 
+/** While any other transaction on this Postgres is open, such as another test's, a change may be told twice (changesSince). Once it is over, nothing more comes. */
+async function quietAfter(mark: string) {
+  let quiet = await changes(mark); for (let i = 0; i < 50 && quiet.shops.length; i++) { await new Promise((r) => setTimeout(r, 100)); quiet = await changes(quiet.mark) }
+  return quiet
+}
 describe("every change is told, and of its own shop alone", () => {
   let page: number, brand: number, menu: number, key: number, rules: number, domain: number
   const steps: [string, () => Promise<unknown> | unknown, "none"?][] = [
@@ -86,7 +91,8 @@ describe("every change is told, and of its own shop alone", () => {
   it("whatever it is", async () => {
     let { mark, whole, shops, line } = await changes(); expect(whole).toBe(true); expect(shops.map((s) => s.id)).toEqual(["north", "south"])
     for (const [what, make, none] of steps) {
-      const quiet = await changes(mark); expect([quiet.whole, quiet.shops, quiet.gone], `before ${what}`).toEqual([false, [], []])
+      const quiet = await quietAfter(mark)
+      expect([quiet.whole, quiet.shops, quiet.gone], `before ${what}`).toEqual([false, [], []])
       const a = await make() as { status?: number; body?: unknown } | undefined; if (a?.status) expect(a.status, `${what}: ${JSON.stringify(a.body)}`).toBeLessThan(300)
       const told = await changes(quiet.mark); mark = told.mark
       expect(told.line).toBe(line); expect(told.shops.map((s) => s.id), what).toEqual(none ? [] : ["south"])
@@ -102,10 +108,11 @@ describe("every change is told, and of its own shop alone", () => {
   })
   it("one that was begun before the last question and ended after it", async () => {
     const url = new URL(process.env.TEST_DATABASE_URL ?? "postgres://postgres@127.0.0.1:5544/postgres"); url.pathname = `/${board.sql("select current_database()")[0]}`
+    const { mark } = await quietAfter((await changes()).mark)
     const slow = spawn("psql", [url.href, "-qAt"], { stdio: ["pipe", "pipe", "inherit"] }), said = new Promise<void>((done) => slow.stdout!.once("data", () => done()))
     slow.stdin!.write(`begin; update shops set updated_at = updated_at where id = ${north}; select 'begun';\n`); await said
     board.sql(`update shops set updated_at = updated_at where id = ${south}`)
-    const during = await changes((await changes()).mark); expect(during.shops.map((s) => s.id)).not.toContain("north")
+    const during = await changes(mark); expect(during.shops.map((s) => s.id)).not.toContain("north")
     const ended = new Promise((done) => slow.once("exit", done)); slow.stdin!.end("commit;\n"); await ended
     expect((await changes(during.mark)).shops.map((s) => s.id)).toContain("north")
   })
