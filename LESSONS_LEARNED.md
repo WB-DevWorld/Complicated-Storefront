@@ -24,6 +24,7 @@ Some lessons stand in the file under another subject than here.
 - [A form that was pressed before its script ran](#a-form-that-was-pressed-before-its-script-ran)
 - [Medusa left out the amounts, and called an order delivered that wasn't](#medusa-left-out-the-amounts-and-called-an-order-delivered-that-wasnt)
 - [What a store's key can read in Medusa](#what-a-stores-key-can-read-in-medusa)
+- [The measurement had tidied up first](#the-measurement-had-tidied-up-first)
 - [Made-up products that were nearly all the same](#made-up-products-that-were-nearly-all-the-same)
 - [A random number that held the forbidden one](#a-random-number-that-held-the-forbidden-one)
 - [A name on the order that the customer could write](#a-name-on-the-order-that-the-customer-could-write)
@@ -213,6 +214,16 @@ Some lessons stand in the file under another subject than here.
 5. **Outcome.** No answer held the mark. Medusa leaves the field out without an error. Another team of ours found the other side: the metadata of a delivery option is always sent to shoppers.
 6. **What we learned.** An empty answer can mean "not there" or "you may not see it". Only a mark that surely is there tells them apart.
 7. **Do.** Ask again after each Medusa update, before you keep anything private in a record that shoppers' records link to.
+
+### The measurement had tidied up first
+
+1. **Context.** On 28 December 2026 a second thread measured the [search over all stores](docs/architecture/SEARCH-ALL-STORES.md) again, with its own load test.
+2. **Challenge.** The commonest word took 11 seconds there, and a third of a second in our own measurement.
+3. **Root cause.** Our script had Postgres count its tables (`analyze`) before it timed anything. A real server does that by itself only a while later, and until then it plans blindly.
+4. **Action.** The filling now has the tables counted itself, and the script no longer does. The same look showed that Postgres spent up to 0.13 seconds on compiling statements that ran for a few thousandths, so the search switches that off.
+5. **Outcome.** Straight after a first filling with 500,000 offers the commonest word takes 0.33 seconds, and a word that nothing has takes 6 instead of 130 thousandths.
+6. **What we learned.** Each step that a measurement takes and the real thing doesn't can hide a fault.
+7. **Do.** Time the first use after a filling, with nothing done by hand in between.
 
 ### Made-up products that were nearly all the same
 
