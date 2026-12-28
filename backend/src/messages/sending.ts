@@ -6,7 +6,7 @@ import { sendersNow } from "./senders.js"
 
 /** For so many days after the last try, address and words stay, to look into a complaint. */
 const KEPT_DAYS = 7
-/** An automatic email older than this never goes out: an order's news of yesterday confuses more than it helps. */
+/** An automatic email older than this never goes out, unless it came with its own hours: an order's news of yesterday confuses more than it helps. */
 export const LATE_HOURS = 12
 /** In one round, so that a worker that is asked to stop soon does. */
 const AT_ONCE = 5
@@ -30,7 +30,7 @@ export class Sending implements OnModuleInit {
    * "nobody knows", never two emails.
    */
   async next(): Promise<boolean> {
-    const senders = sendersNow(), [m] = await this.as((tx) => tx.query<Mine>(`update messages.mails set state = 'sending', began_at = now(), tries = tries + 1 where id = (select id from messages.mails where state = 'waiting' and shop = any($1) and (try_at is null or try_at <= now()) and (not automatic or made_at > now() - make_interval(hours => $2)) order by shop <= $3, shop, id limit 1 for update skip locked)
+    const senders = sendersNow(), [m] = await this.as((tx) => tx.query<Mine>(`update messages.mails set state = 'sending', began_at = now(), tries = tries + 1 where id = (select id from messages.mails where state = 'waiting' and shop = any($1) and (try_at is null or try_at <= now()) and (not automatic or made_at > now() - make_interval(hours => coalesce(hours, $2))) order by shop <= $3, shop, id limit 1 for update skip locked)
       returning id, key, shop, address, subject, words, html, automatic`, [[...senders.keys()], LATE_HOURS, this.last]))
     if (!m) return false
     this.last = m.shop
@@ -49,7 +49,7 @@ export class Sending implements OnModuleInit {
   }
   /** Leaves only the fact. What still waits keeps everything, until it is too old to go out. */
   async empty() {
-    const late = await this.as((tx) => tx.query<{ key: string; shop: string }>("update messages.mails set state = 'late', done_at = now(), address = null, subject = null, words = null, html = null where automatic and state = 'waiting' and made_at <= now() - make_interval(hours => $1) returning key, shop", [LATE_HOURS]))
+    const late = await this.as((tx) => tx.query<{ key: string; shop: string }>("update messages.mails set state = 'late', done_at = now(), address = null, subject = null, words = null, html = null where automatic and state = 'waiting' and made_at <= now() - make_interval(hours => coalesce(hours, $1)) returning key, shop", [LATE_HOURS]))
     for (const m of late) console.error(JSON.stringify({ event: "message_too_old", storefront: m.shop, message: m.key }))
     // From a worker that stopped in the middle. Nobody sends it again.
     await this.as((tx) => tx.query("update messages.mails set address = null, subject = null, words = null, html = null where automatic and address is not null and state <> 'waiting' and began_at < now() - interval '10 minutes'"))

@@ -71,7 +71,7 @@ export class LedgerController {
   @Post("rules/set") @HttpCode(204)
   async setRules(@Who() who: Who, @Body(new Shape(shapes.setRules)) x: Of<"setRules">) { await this.platform(who); await this.for(who, "ledger.rules", x); await this.ledger.setRules(x.store, x.rules, who.id, x.was) }
   @Post("compared") @HttpCode(200) @Header("cache-control", "no-store")
-  async state(@Who() who: Who, @Body(new Shape(shapes.state)) _: Of<"state">) { await this.platform(who); return this.compare.state() }
+  async state(@Who() who: Who, @Body(new Shape(shapes.state)) _: Of<"state">) { await this.rights.mustPlatform(who.id, "money.see"); return this.compare.state() }
   @Post("compared/explain") @HttpCode(200) @Header("cache-control", "no-store")
-  async explain(@Who() who: Who, @Body(new Shape(shapes.explain)) x: Of<"explain">) { await this.platform(who); return this.compare.explain(who.id, x.id, x.words) }
+  async explain(@Who() who: Who, @Body(new Shape(shapes.explain)) x: Of<"explain">) { await this.rights.mustPlatform(who.id, "ledger.correct"); return this.compare.explain(who.id, x.id, x.words) }
 }

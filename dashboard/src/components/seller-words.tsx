@@ -3,7 +3,7 @@ import type { Details, Dispute, Letter, State } from "../sellers"
 /** What staff and those who sell read about a seller. Both read the same words, so that they can talk about it. */
 export const STATE: Record<State, string> = { filling: "Being filled in", waiting: "Waiting for the check", refused: "Refused", withdrawn: "Withdrawn", active: "Sells", paused: "Paused by the seller", suspended: "Suspended", closed: "Closed" }
 export const TONE: Record<State, "on" | "part" | "off" | "bad"> = { filling: "part", waiting: "part", refused: "off", withdrawn: "off", active: "on", paused: "part", suspended: "bad", closed: "off" }
-export const DETAIL: Record<keyof Details, string> = { name: "Name customers see", company: "Company, as registered", registration: "Registration number", tax: "Tax number", country: "Country", address: "Address", contact: "Who to talk to", email: "Email", phone: "Phone", goods: "What they sell" }
+export const DETAIL: Record<keyof Details, string> = { name: "Name customers see", company: "Company, as registered", registration: "Registration number", tax: "Tax number", country: "Country", address: "Address", contact: "Who to talk to", email: "Email", phone: "Phone", lang: "Language of emails", goods: "What they sell" }
 export const percent = (commission: number | null) => (commission === null ? "Not said yet" : `${commission / 100}%`)
 const STEP: Record<string, string> = { began: "Began the application", details: "Changed the details", agreed: "Agreed to the terms", send: "Sent the application", approve: "Approved", return: "Sent it back", refuse: "Refused", suspend: "Suspended", close: "Closed", pause: "Paused", leave: "Left", lapsed: "Suspended, because the new terms were not agreed to in time", limits_lifted: "Took the limits for new sellers off", limits_kept: "Keeps the limits for new sellers", limits_usual: "The usual limits count again" }
 export const stepOf = (side: string, what: string) => (what === "resume" ? (side === "seller" ? "Came back from a pause" : "Ended the suspension") : STEP[what] ?? what)
@@ -22,6 +22,9 @@ export const saidOf = (what: string) => SAID[what] ?? what
 export const REFUSED = { "off-topic": "Not about buying from this seller", insult: "Insults or hate", private: "Holds somebody’s private details", advert: "An advert or a link", fake: "Fake, or paid for", unlawful: "Against the law" } as const
 export const whyRefused = (reason: string | null) => REFUSED[reason as keyof typeof REFUSED] ?? reason
 
+export const TONGUES = { en: "English", fr: "French" } as const
+/** One answer of a seller, as people read it. */
+export const shownOf = (d: keyof Details, x: Details) => (d === "country" ? countryOf(x.country) : d === "lang" ? TONGUES[x.lang as keyof typeof TONGUES] ?? "By the country" : x[d])
 const names = new Intl.DisplayNames("en", { type: "region" })
 export const countryOf = (code: string | null) => { try { return code && names.of(code.toUpperCase()) } catch { return code } }
 

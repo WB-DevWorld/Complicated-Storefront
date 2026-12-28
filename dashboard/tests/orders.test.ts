@@ -109,6 +109,12 @@ describe("one brand's orders and another's", () => {
     for (const o of [...theirs, wrongMark, wrongChannel, draft]) expect(await brand.call("GET", `/shops/${north}/orders/${o.id}`)).toEqual(none)
     for (const id of ["..%2Fproducts", "order_1%3Ffields=x", "%2e%2e"]) expect((await brand.go(`/api/shops/${north}/orders/${id}`)).status, id).not.toBe(200)
     expect((await brand.call("GET", `/shops/${north}/orders/${mine[0]!.id}`)).body.order).toMatchObject({ number: 1, email: "buyer1@example.test", amounts: { total: 50, items: 45.5, delivery: 4.5, paid: 50 }, choices: [{ name: "Next-day delivery", amount: 4.5 }], items: [{ name: "Hammer", kind: "Large", quantity: 2, packed: 1, each: 22.75 }], address: ["buyer1 street", "Accra", "Greater Accra"], country: "gh" })
+    // Medusa takes off its total what was paid back. The page shows what was ordered, what was received and what went back.
+    const before = { ...mine[0]! }
+    try {
+      Object.assign(mine[0]!, { total: 40, credit_line_total: 10, payment_status: "partially_refunded", payment_collections: [{ captured_amount: 50, refunded_amount: 10, payments: [] }] })
+      expect((await brand.call("GET", `/shops/${north}/orders/${mine[0]!.id}`)).body.order.amounts).toMatchObject({ total: 50, paid: 50, refunded: 10 })
+    } finally { delete mine[0]!.credit_line_total; Object.assign(mine[0]!, before) }
   })
   it("finds an order by its number and not by what else holds these digits", async () => {
     expect(ids((await staff.call("GET", `/shops/${north}/orders?number=%233`)).body)).toEqual(["order_3"])

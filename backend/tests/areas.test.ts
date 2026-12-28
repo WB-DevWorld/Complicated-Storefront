@@ -7,8 +7,31 @@ import { AREAS } from "../src/platform/database.js"
 /**
  * Which area may use which. NestJS alone doesn't keep areas apart, so this list does. An area may always use the
  * platform. Everything else is a line here, which a reviewer sees. Two areas that need each other speak by events.
+ * One line for each area, so that two pull requests about different areas don't collide.
  */
-const MAY_USE: Record<string, string[]> = { platform: [], registry: [], engine: [], receiving: ["registry", "messages"], plans: ["registry"], opening: ["registry", "engine", "receiving", "plans"], parts: ["registry", "engine", "receiving", "plans", "ledger", "sales"], delivery: ["registry", "engine", "parts", "sales"], sales: ["registry"], measuring: ["registry"], service: ["registry", "messages"], messages: [], ledger: ["registry"], marketing: ["registry"], partners: ["registry", "sales"], stock: ["registry"], insight: ["registry", "engine", "sales", "marketing", "measuring", "parts", "stock"], catalogue: ["registry", "engine", "stock"], search: ["registry"], sellers: ["registry", "parts", "messages"] }
+const MAY_USE: Record<string, string[]> = {
+  platform: [],
+  registry: [],
+  engine: [],
+  receiving: ["registry", "messages"],
+  plans: ["registry"],
+  opening: ["registry", "engine", "receiving", "plans"],
+  parts: ["registry", "engine", "receiving", "plans", "ledger", "sales"],
+  delivery: ["registry", "engine", "parts", "sales"],
+  sales: ["registry"],
+  measuring: ["registry"],
+  service: ["registry", "messages"],
+  messages: [],
+  ledger: ["registry", "plans"],
+  marketing: ["registry"],
+  partners: ["registry", "sales"],
+  stock: ["registry"],
+  insight: ["registry", "engine", "sales", "marketing", "measuring", "parts", "stock"],
+  catalogue: ["registry", "engine", "stock"],
+  search: ["registry"],
+  sellers: ["registry", "parts", "ledger", "messages"],
+  privacy: ["registry", "opening", "service", "messages", "partners", "sales", "parts", "sellers"],
+}
 
 const src = fileURLToPath(new URL("../src", import.meta.url)), migrations = fileURLToPath(new URL("../migrations", import.meta.url))
 const filesIn = (folder: string, end: string) => readdirSync(folder, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(end)).map((f) => ({ name: f, area: f.includes("/") ? f.split("/")[0]! : "", text: readFileSync(join(folder, f), "utf8") }))
@@ -46,6 +69,7 @@ const FOR_ALL = new Map([
   ["engine/engine.service.ts", "Makes what every store needs, in jobs"], ["parts/see.ts", "Reads the orders of every store, in jobs and rounds"], ["parts/parts.service.ts", "Only for the reports and the history. What a person does goes through db.within"],
   ["delivery/options.service.ts", "Only for the history. What a person does goes through db.within"], ["delivery/trips.service.ts", "Follows the trips of every store, in a round"],
   ["sales/whole.ts", "Reads the orders of every store"],
+  ...["service", "messages", "partners", "parts", "sellers", "registry", "opening"].map((area): [string, string] => [`${area}/privacy.ts`, "Finds one person in every store, for the platform's owner alone (privacy/privacy.service.ts asks who it is)"]),
   ["ledger/store.ts", "What the platform's own staff ask, the nightly comparison, and money that moves between two businesses"],
   ["search/filling.ts", "A copy of what every shopper may see, over all stores, with nothing that belongs to one business alone"], ["search/finding.ts", "The same"],
   ["receiving/receiving.service.ts", "Says which account counts to whoever has only a place, and what waits for the platform's look"],

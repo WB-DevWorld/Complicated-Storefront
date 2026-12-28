@@ -50,7 +50,11 @@ it("pays a seller exactly what is theirs, and not before it is", async () => {
   await db.pool.query("update ledger.parts set free_at = now() where part = $1", [part])
 
   const payout = await propose(); expect(payout).toMatchObject({ amount: 3983, state: "proposed" }); await payouts.approve(store(), "second", payout.id); await payouts.paid(store(), "second", payout.id, "BANK-1")
+  // Said once to whoever tells the seller, with the payment itself.
+  await payouts.paid(store(), "second", payout.id, "BANK-1"); expect((await db.pool.query("select said from platform.jobs where handler = 'sellers.payout-news'")).rows).toEqual([{ said: { payout: payout.id, place: kofi.id, currency: "GHS", amount: 3983, test: payout.test } }])
   expect(await balances()).toMatchObject({ ama: { balance: 12129, free: 0 }, kofi: { balance: 0, free: 0, onItsWay: 0 }, store: 1086 })
+  // The seller reads the number that the customer knows, on every line about the order.
+  const [{ number }] = (await db.pool.query("select number from parts.orders where id = $1", [id])).rows, { lines } = await ledger.statement({ business: kofi.business }, kofi.id); expect(number).toEqual(expect.any(Number)); expect(lines.filter((l) => l.order).map((l) => l.number)).toEqual(lines.filter((l) => l.order).map(() => number)); expect(lines.filter((l) => l.order).length).toBeGreaterThan(1)
   // What is left is exactly what belongs to the other seller and the store.
   expect(await main()).toBe(12129 + 1086)
 })

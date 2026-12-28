@@ -74,6 +74,12 @@ export class Plans implements OnModuleInit {
   }
 
   /** For the business's own page and the platform's. */
+  /** Only what the plan allows, for the dashboard's own check before one more person or domain is added. */
+  async limitsOf(business: BusinessId, store: StoreId): Promise<{ name: string; limits: PlanTerms["limits"] } | null> {
+    await this.storeOf(business, store)
+    const now = await this.db.within({ business }, "plans", (tx) => this.at(tx, store))
+    return now ? { name: now.name, limits: now.limits } : null
+  }
   async of(business: BusinessId, store: StoreId) {
     const { kind } = await this.storeOf(business, store), { country } = (await this.registry.business(business))!, offered = await this.offered(kind, country), rates = await this.rates()
     // Once somebody holds a plan, its price in their money can always be said: rates are never taken away.

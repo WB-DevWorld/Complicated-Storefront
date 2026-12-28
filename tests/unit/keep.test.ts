@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
-import { type Life, MOST, remember, rememberEach } from "@/lib/keep"
+import { GOODS, LISTS, type Life, MOST, PRICES, remember, rememberEach } from "@/lib/keep"
 
 const life: Life = { fresh: 1000, most: 2000 }
 beforeEach(() => { vi.useFakeTimers() })
@@ -17,6 +17,21 @@ it("asks once for many at the same time, renews in the background, and never giv
   expect(await remember("a", life, read)).toBe(2)
   vi.advanceTimersByTime(2500)
   expect(await remember("a", life, read)).toBe(3)
+})
+
+it("keeps an empty shop only as long as a price, so the first goods of a shop show soon", async () => {
+  let goods: string[] = []
+  const read = vi.fn(async () => goods)
+  expect(await remember("first", GOODS, read)).toEqual([])
+  goods = ["paint"]
+  vi.advanceTimersByTime(PRICES.fresh - 1); expect(await remember("first", GOODS, read)).toEqual([]); expect(read).toHaveBeenCalledTimes(1)
+  vi.advanceTimersByTime(2); await remember("first", GOODS, read); await settle()
+  expect(await remember("first", GOODS, read)).toEqual(["paint"])
+  // A list with something in it stays as long as before.
+  vi.advanceTimersByTime(PRICES.most + 1); expect(await remember("first", GOODS, read)).toEqual(["paint"]); await settle()
+  expect(read).toHaveBeenCalledTimes(2)
+  // Other lists may well be empty for ever.
+  const none = vi.fn(async () => []); await remember("none", LISTS, none); vi.advanceTimersByTime(PRICES.most + 1); await remember("none", LISTS, none); expect(none).toHaveBeenCalledTimes(1)
 })
 
 it("goes on with the old answer when Medusa fails for a moment, then says so", async () => {

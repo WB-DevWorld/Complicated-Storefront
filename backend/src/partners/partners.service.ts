@@ -13,7 +13,8 @@ export type Fate = "own" | "lost" | "look" | "paid" | "waiting"
 const COLUMNS = `code, name, email, until::text, note, created_at as "createdAt"`, CODE = /^[A-Z0-9]{4,8}$/, DAY = 86_400_000
 const LENGTH = 8, LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789" // without I, O, 0 and 1, which people mix up
 const newCode = () => Array.from({ length: LENGTH }, () => LETTERS[randomInt(LETTERS.length)]).join("")
-const history = historyOf("partners"), note = (tx: Tx, shop: string, person: Person, words: string) => history.note(tx, shop, person, "referrals", words)
+const history = historyOf("partners")
+export const note = (tx: Tx, shop: string, person: Person, words: string) => history.note(tx, shop, person, "referrals", words)
 export const NONE = "This shop has no partner with this code."
 
 /** What staff typed, or why not. A box that didn't come stays as it was. An empty one is empty. */

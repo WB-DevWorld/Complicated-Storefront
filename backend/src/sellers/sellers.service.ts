@@ -4,12 +4,13 @@ import { z } from "zod"
 import { type BusinessId, Database, historyOf, newId, type PlaceId, refuse, Rounds, type StoreId, type Tx } from "../platform/index.js"
 import { type Fact, Parts } from "../parts/index.js"
 import { ALL_RIGHTS, type PlaceStatus, Registry, type Right, Rights, RIGHTS, type Store as Known } from "../registry/index.js"
+import { canTell } from "./letters.js"
 import { type Detail, DETAILS, type Seller, type Staff } from "./shapes.js"
 import { type Where, Whose } from "./whose.js"
 
 type Side = "seller" | "store" | "platform" | "system"
 type Judge = "store" | "platform"
-export type Settings = { open: boolean; checked_by: Judge; judged_by: Judge; trial: boolean; commission: number | null; payout_days: number; new_payout_days: number; new_days: number; new_offers: number; new_orders: number; dispute_days: number; answer_days: number; appeal_days: number }
+export type Settings = { open: boolean; checked_by: Judge; judged_by: Judge; trial: boolean; /** Sellers get emails about orders, returns and payouts. */ emails: boolean; commission: number | null; payout_days: number; new_payout_days: number; new_days: number; new_offers: number; new_orders: number; dispute_days: number; answer_days: number; appeal_days: number }
 type Terms = { id: number; version: number; words: string; lawyer: boolean; due_at: Date; published_at: Date }
 type Application = { id: string; store: StoreId; number: number; /** Who applied. */ person: string; person_name: string; status: "filling" | "waiting" | "refused" | "withdrawn" | "approved"; seller: BusinessId | null; place: PlaceId | null; paused: boolean; stopped_by: Judge | null; lapsed: boolean; closed: boolean
   ended_by: "seller" | Judge | null; reason: string | null; limits: "lifted" | "kept" | null; commission: number | null; payout_days: number | null; new_payout_days: number | null; new_days: number | null; sent_at: Date | null; approved_at: Date | null; created_at: Date } & Record<Detail, string | null>
@@ -19,12 +20,12 @@ type State = Exclude<Application["status"], "approved"> | PlaceStatus
 /** How much a seller may do, for the pages. Empty: as much as they like. For other areas the registry says it. */
 type Limits = { isNew: boolean; /** Offers at the same time. */ offers: number | null; /** Paid orders that aren't sent yet. */ orders: number | null }
 
-const NEVER: Settings = { open: false, checked_by: "store", judged_by: "store", trial: false, commission: null, payout_days: 7, new_payout_days: 14, new_days: 90, new_offers: 50, new_orders: 20, dispute_days: 14, answer_days: 3, appeal_days: 3 }
+const NEVER: Settings = { open: false, checked_by: "store", judged_by: "store", trial: false, emails: false, commission: null, payout_days: 7, new_payout_days: 14, new_days: 90, new_offers: 50, new_orders: 20, dispute_days: 14, answer_days: 3, appeal_days: 3 }
 const SETTINGS = Object.keys(NEVER) as (keyof Settings)[]
 const NUMBERS = { commission: [0, 9000], payout_days: [0, 90], new_payout_days: [0, 90], new_days: [0, 730], new_offers: [1, 100_000], new_orders: [1, 100_000], dispute_days: [1, 180], answer_days: [1, 30], appeal_days: [1, 30] } as const
-const PLATFORMS = ["open", "checked_by", "judged_by", "trial"] as const
+const PLATFORMS = ["open", "checked_by", "judged_by", "trial", "emails"] as const
 const COLUMNS = `id, store, number, person, person_name, status, seller, place, paused, stopped_by, lapsed, closed, ended_by, reason, limits, commission, payout_days, new_payout_days, new_days, ${DETAILS.join(", ")}, sent_at, approved_at, created_at`
-const LENGTH: Record<Detail, number> = { name: 80, company: 160, registration: 60, tax: 60, country: 2, address: 500, contact: 120, email: 254, phone: 40, goods: 1000 }
+const LENGTH: Record<Detail, number> = { name: 80, company: 160, registration: 60, tax: 60, country: 2, address: 500, contact: 120, email: 254, phone: 40, lang: 2, goods: 1000 }
 /** Without these nobody can check a seller. Registration and tax numbers aren't here: a trader may have none. */
 const NEEDED = { name: "the name customers see", country: "the country", address: "the address", contact: "who to talk to", email: "an email address", phone: "a phone number", goods: "what you want to sell" } as const
 /** Who the seller is. It was checked, so after the approval only the store can have it changed. */
@@ -38,6 +39,7 @@ const APPLICANT: Has = { owner: true, may: ["seller.see", "seller.profile", "sel
 const DAY = 86_400_000, HOUR = 3600, LINK_DAYS = 7, MOST_OPEN = 50, NOTICE = 30
 const TOKEN = /^[A-Za-z0-9_-]{43}$/, printOf = (token: string) => createHash("sha256").update(token).digest("hex")
 const NO_ORDER = "There is no such order here.", NONE = "There is no such seller here.", MOVED = "Something changed here meanwhile. Load the page again.", OVER = "This can't be changed any more."
+const OWN = "You sell here yourself, or work for this seller. Somebody else has to decide this."
 const GONE = "This invitation doesn't work any more. It was used or withdrawn, or it is older than seven days. Ask for a new one."
 const history = historyOf("sellers")
 type Invitation = { id: number; by_name: string }
@@ -62,6 +64,9 @@ const DECIDE: Record<Act, { from: State[]; says: string; reason: boolean }> = {
   resume: { from: ["suspended"], says: "Ended the suspension of", reason: false },
   close: { from: ["active", "paused", "suspended"], says: "Closed", reason: true },
 }
+
+/** What helps the seller, so nobody does it for themselves. */
+const FOR: Act[] = ["approve", "return", "resume"]
 
 /** How a business comes to sell in a store: invitation, application, terms, the check. And afterwards why it may or may not. */
 @Injectable()
@@ -92,6 +97,19 @@ export class Sellers implements OnModuleInit {
     if (!a.place) return a.person === person.id ? APPLICANT : null
     const rows = (await this.rights.mine(person.id, tx)).filter((r) => r.place === a.place || (r.business === a.seller && !r.store && !r.place)), owner = rows.some((r) => r.owner)
     return rows.length ? { owner, may: ALL.filter((right) => owner || rows.some((r) => r.rights.includes(right))) } : null
+  }
+
+  /**
+   * Somebody of the staff may sell in the same store, and never decides in their own favour: whoever applied, or has
+   * anything at that business, leaves it to another person. That counts for the platform's people too. Only for what
+   * helps the seller: otherwise a seller could give staff a right in their place, and nobody could suspend them.
+   */
+  async apart(tx: Tx, { account }: Staff, of: { application: string } | { place: PlaceId }) {
+    const [about, value] = "place" in of ? ["place", of.place] : ["id", of.application]
+    const rows = await tx.query<{ person: string; seller: BusinessId | null }>(`select person, seller from sellers.applications where ${about} = $1`, [value])
+    // The platform can make a place without an application, so the registry says whose it is too.
+    const theirs = [...rows.map((a) => a.seller), "place" in of ? (await this.registry.place(of.place, tx))?.business : null]
+    if (rows.some((a) => a.person === account) || (await this.rights.mine(account, tx)).some((r) => theirs.includes(r.business))) refuse(OWN, 403)
   }
 
   /** For a customer, about one seller's part of an order that they bought here. Medusa is asked before the transaction begins. */
@@ -141,15 +159,18 @@ export class Sellers implements OnModuleInit {
 
   settle(shop: string, person: Staff, x: { [K in keyof Settings]?: Settings[K] | null | undefined }) {
     const given = Object.fromEntries(Object.entries(x).filter(([, v]) => v !== undefined && v !== null)) as Partial<Settings>
-    if (!person.platform && PLATFORMS.some((k) => given[k] !== undefined)) refuse("Only the platform decides whether a store takes sellers, and who checks and judges them.", 403)
+    if (!person.platform && PLATFORMS.some((k) => given[k] !== undefined)) refuse("Only the platform decides whether a store takes sellers, who checks and judges them, and whether they get emails.", 403)
     for (const [k, [least, most]] of Object.entries(NUMBERS)) { const n = given[k as keyof typeof NUMBERS]; if (n !== undefined && n !== null && !(Number.isInteger(n) && n >= least && n <= most)) refuse(k === "commission" ? "The commission is from 0 to 90 percent, with two decimals at most" : `Choose a whole number from ${least} to ${most.toLocaleString("en")}`) }
     return this.at(shop, async (tx, store) => {
       await alone(tx, store.id)
       const was = await settingsOf(tx), now = { ...was, ...given }, changed = SETTINGS.filter((k) => now[k] !== was[k])
       if (was.trial && !now.trial && now.open && !(await newest(tx))?.lawyer) refuse("End the trial only once terms that a lawyer has checked are public.", 409)
       if (!changed.length) return { done: true }
-      await tx.query(`insert into sellers.stores (${SETTINGS.join(", ")}) values (${SETTINGS.map((_, i) => `$${i + 1}`).join(", ")}) on conflict (store) do update set ${SETTINGS.map((k) => `${k} = excluded.${k}`).join(", ")}, updated_at = now()`, [...SETTINGS.map((k) => now[k])])
-      const say: Partial<Record<keyof Settings, string>> = { open: now.open ? "Opened the store to sellers" : "Stopped new sellers from joining", checked_by: `New sellers are checked by the ${now.checked_by}`, judged_by: `Disputes are judged by the ${now.judged_by}`, trial: now.trial ? "Selling by others is a trial here" : "Ended the trial of selling by others", commission: `New sellers are offered a commission of ${(now.commission ?? 0) / 100}%`, payout_days: `New sellers are offered a payout ${now.payout_days} days after delivery`, new_payout_days: `While a seller is new, its payout waits ${now.new_payout_days} days after delivery` }
+      if (now.emails && !was.emails && !canTell(shop)) refuse("This store has no sender for emails on the back end yet.", 409)
+      // Whatever happened before the emails were switched on is never told.
+      const since = "case when excluded.emails then case when stores.emails then stores.emails_at else now() end end"
+      await tx.query(`insert into sellers.stores (${SETTINGS.join(", ")}, emails_at) values (${SETTINGS.map((_, i) => `$${i + 1}`).join(", ")}, case when $${SETTINGS.indexOf("emails") + 1} then now() end) on conflict (store) do update set ${SETTINGS.map((k) => `${k} = excluded.${k}`).join(", ")}, emails_at = ${since}, updated_at = now()`, [...SETTINGS.map((k) => now[k])])
+      const say: Partial<Record<keyof Settings, string>> = { open: now.open ? "Opened the store to sellers" : "Stopped new sellers from joining", checked_by: `New sellers are checked by the ${now.checked_by}`, judged_by: `Disputes are judged by the ${now.judged_by}`, emails: now.emails ? "Sellers get emails about orders, returns and payouts" : "Sellers get no more emails about orders, returns and payouts", trial: now.trial ? "Selling by others is a trial here" : "Ended the trial of selling by others", commission: `New sellers are offered a commission of ${(now.commission ?? 0) / 100}%`, payout_days: `New sellers are offered a payout ${now.payout_days} days after delivery`, new_payout_days: `While a seller is new, its payout waits ${now.new_payout_days} days after delivery` }
       for (const k of changed) if (say[k]) await history.note(tx, shop, person, "sellers", say[k]!)
       if (changed.some((k) => ["new_days", "new_offers", "new_orders"].includes(k))) {
         for (const { id } of await tx.query<{ id: string }>("select id from sellers.applications where status = 'approved' and not closed order by id")) await this.cap(tx, id, person.account)
@@ -204,6 +225,7 @@ export class Sellers implements OnModuleInit {
       const a = await inStore(tx, id, true), settings = await settingsOf(tx)
       if (side === "store" && settings.checked_by === "platform" && ["approve", "return", "refuse"].includes(act)) refuse("In this store the platform checks new sellers.", 403)
       if (side === "store" && (a.stopped_by === "platform" || a.ended_by === "platform")) refuse("The platform decided this. Only the platform can change it.", 403)
+      if (FOR.includes(act)) await this.apart(tx, person, { application: a.id })
       // Suspended again: only the platform, over a store that might end it. Suspended for its terms: anybody may stop it for a reason too.
       if (!rule.from.includes(stateOf(a)) || (act === "suspend" && a.stopped_by === side) || (act === "resume" && !a.stopped_by)) refuse(MOVED, 409)
       if (act === "approve") {
@@ -212,6 +234,8 @@ export class Sellers implements OnModuleInit {
         if (!terms!.lawyer && !settings.trial) refuse("The terms have to be checked by a lawyer first.", 409)
         const { seller, place } = await this.place(tx, store, a, person)
         await tx.query("update sellers.applications set status = 'approved', seller = $2, place = $3, approved_at = now(), reason = null, updated_at = now() where id = $1", [a.id, seller, place])
+        // Asked again, because only now it is known which business this is: it may be one that sold before.
+        await this.apart(tx, person, { application: a.id })
         await this.cap(tx, a.id, person.account)
         // Only this. Everybody else is invited on the page for people, and stays when the seller comes back after a while.
         await this.rights.give(a.person, { place }, { owner: true }, "sellers", tx, a.person_name)
@@ -225,6 +249,7 @@ export class Sellers implements OnModuleInit {
     return this.at(shop, async (tx, store) => {
       const a = await inStore(tx, id, true)
       if (a.limits === limits) return { done: true }
+      await this.apart(tx, person, { application: a.id })
       await tx.query("update sellers.applications set limits = $2, updated_at = now() where id = $1", [a.id, limits])
       await this.cap(tx, a.id, person.account)
       await step(tx, a.id, sideOf(person), person.name, `limits_${limits ?? "usual"}`, null)
@@ -277,7 +302,7 @@ export class Sellers implements OnModuleInit {
   /** Each with the store it is in. A person has few, in as many stores. */
   async mine(person: Seller) {
     const held = await this.rights.mine(person.id), places = held.flatMap((r) => r.place ?? []), whole = held.flatMap((r) => (r.store || r.place ? [] : [r.business]))
-    return { sellers: await Promise.all((await this.whose.of(person.id, places, whole)).map((m) => this.in(m, async (tx) => { const a = (await one(tx, m.id))!, store = (await this.registry.store(m.store, tx))!; return { id: a.id, store: store.key, storeName: store.name, name: a.name, state: stateOf(a) } }))) }
+    return { sellers: await Promise.all((await this.whose.of(person.id, places, whole)).map((m) => this.in(m, async (tx) => { const a = (await one(tx, m.id))!, store = (await this.registry.store(m.store, tx))!; return { id: a.id, store: store.key, storeName: store.name, name: a.name, state: stateOf(a), place: a.place } }))) }
   }
 
   forSeller(person: Seller, id: string) {
@@ -294,6 +319,7 @@ export class Sellers implements OnModuleInit {
   save(person: Seller, id: string, given: { [K in Detail]?: string | null | undefined }) {
     const x = Object.fromEntries(DETAILS.filter((d) => given[d] !== undefined).map((d) => [d, typed(given[d], LENGTH[d], "One of the answers")])) as Partial<Record<Detail, string | null>>
     if (x.email && !z.email().safeParse(x.email).success) refuse("This is not an email address")
+    if (x.lang && x.lang !== "en" && x.lang !== "fr") refuse("Choose English or French")
     if (x.country) { x.country = x.country.toUpperCase(); if (!/^[A-Z]{2}$/.test(x.country)) refuse("Choose a country") }
     return this.own(person, id, "seller.profile", async (tx, a) => {
       const changed = (Object.keys(x) as Detail[]).filter((d) => x[d] !== a[d]), approved = a.status === "approved"

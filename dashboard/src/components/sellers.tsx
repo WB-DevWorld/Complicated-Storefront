@@ -7,7 +7,7 @@ import { Back } from "./orders"
 import { Button } from "./request-actions"
 import { Invite, OfferForm, PlatformForm, TermsForm, WithReason } from "./seller-actions"
 import { DisputeOf, Disputes, RatingsRead } from "./seller-disputes"
-import { countryOf, DETAIL, DRAFT, percent, SIDE, STATE, stepOf, TONE } from "./seller-words"
+import { DETAIL, DRAFT, percent, shownOf, SIDE, STATE, stepOf, TONE } from "./seller-words"
 import { dayOf, timeOf } from "./when"
 import { Badge, Card, Facts, n, Pick, PickShop, Table, Work } from "./work"
 
@@ -52,7 +52,7 @@ async function settings({ shop, path, writes, boss }: Inside) {
   const { settings: s, terms } = await sellersOf(shop.key), who = (x: string) => (x === "store" ? "This store. The platform can overrule it" : "Only the platform")
   return <><div className="pair">
     <Card title="What new sellers are offered" icon="money"><p>Each seller agrees to these figures when they apply, and keeps them. A change here is only for those who come later.</p>{writes ? <OfferForm path={`${path}/settings`} now={s} /> : <Facts list={[["Commission", percent(s.commission)], ["Payout", `${s.payout_days} days after delivery`]]} />}</Card>
-    <Card title="Who decides" icon="staff">{boss ? <PlatformForm path={`${path}/settings`} now={s} /> : <><Facts list={[["New sellers", s.open ? "Can be invited" : "Not now"], ["Who checks them", who(s.checked_by)], ["Who judges disputes", who(s.judged_by)]]} /><p className="soft">Only the platform owner changes this.</p></>}</Card></div>
+    <Card title="Who decides" icon="staff">{boss ? <PlatformForm path={`${path}/settings`} now={s} /> : <><Facts list={[["New sellers", s.open ? "Can be invited" : "Not now"], ["Who checks them", who(s.checked_by)], ["Who judges disputes", who(s.judged_by)], ["Emails to sellers", s.emails ? "About orders, returns and payouts" : "Off"]]} /><p className="soft">Only the platform owner changes this.</p></>}</Card></div>
     <Card title="Terms for sellers" icon="pages">
       {terms ? <><Facts list={[["Public now", `Version ${terms.version}, since ${dayOf(terms.published_at)}`], ["Checked by a lawyer", terms.lawyer ? "Yes, as staff said when they published it" : <Badge key="b" tone="bad">No: this is a draft</Badge>], ["Present sellers agree by", dayOf(terms.due_at)]]} />
         <details><summary>Read them</summary><div className="seller-words">{terms.words}</div></details></> : <p>There are none yet. The words below are only a start for a lawyer. <b>Nobody has checked them.</b></p>}
@@ -67,7 +67,7 @@ function One({ x: { path, link, writes, boss }, s: { seller: a, settings: s, lim
     {a.reason && <p role="note">Said to the seller: “{a.reason}”</p>}
     {a.lapsed && <p role="note">The seller hasn’t agreed to the newest terms in time. The suspension ends by itself when they do.</p>}
     <div className="split split--act"><div className="split__main">
-      <Card title="The seller" icon="sellers"><Facts list={[["Number here", a.number], ...DETAILS.map((d): [string, React.ReactNode] => [DETAIL[d], d === "country" ? countryOf(a.country) : a[d]])]} /></Card>
+      <Card title="The seller" icon="sellers"><Facts list={[["Number here", a.number], ...DETAILS.map((d): [string, React.ReactNode] => [DETAIL[d], shownOf(d, a)])]} /></Card>
       <Card title="What happened" icon="history"><ul className="told">{steps.map((e, i) => <li key={i}><span><b>{e.who ?? SIDE[e.side]}</b> {e.who && e.side !== "seller" && <span className="soft">({SIDE[e.side]}) </span>}{stepOf(e.side, e.what)}{e.reason && <>: “{e.reason}”</>}</span><time dateTime={e.at}>{timeOf(e.at)}</time></li>)}</ul></Card>
     </div><div className="split__side">
       {writes && <Card title="Decide" icon="setup">

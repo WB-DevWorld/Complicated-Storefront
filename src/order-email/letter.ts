@@ -2,7 +2,7 @@ import { wordsOn } from "@/components/look"
 import { publicBase, type Language, type Storefront } from "@/lib/config"
 import { countryOpen, languagesFor } from "@/lib/countries"
 import { dateName } from "@/lib/arrives"
-import { lastDay, riderPaid } from "@/lib/delivery"
+import { lastDay, riderPaid, toRider } from "@/lib/delivery"
 import { sums } from "@/lib/discount"
 import { kindOf, type Order, type Parcel, type PastOrder } from "@/lib/medusa"
 import { money } from "@/lib/money"
@@ -72,5 +72,29 @@ export function readyLetter(shop: Storefront, o: Placed & { fulfillments?: Parce
     text: [title, `${t.orderNo}: ${o.display_id}`, ...first, ...(spot ? [`${t.directions}: ${spot.map}`] : []), "", ...(lines.length ? [`${t.mailReadyGoods}:`, ...lines.map((l) => `${l.count} × ${l.name}`), ""] : []), ...(follow ? [`${t.follow}: ${follow}`, t.linkPrivate, ""] : []), ...after, "", publicBase(shop)].join("\n"),
     html: frame(shop, lang, { subject, title, number: o.display_id, first, map: spot?.map, follow, words: t.follow, after,
       rows: lines.map((l) => `<tr><td style="${CELL}">${safe(l.name)}</td><td style="${CELL};text-align:right;white-space:nowrap">${l.count} ×</td></tr>`).join("") }),
+  }
+}
+
+type About = { kind: "paid" } | { kind: "sent"; tracking?: { number?: string | null; url?: string | null }[] }
+  | { kind: "refunded"; /** All that was paid back so far. */ back: number } | { kind: "cancelled"; paid: number; back: number; /** Money sent by hand that nobody confirmed. */ byHand: boolean }
+const website = (s: string | null | undefined) => (s && /^https?:\/\//i.test(s) && URL.canParse(s) ? new URL(s).href : undefined)
+/** What happened to an order after it was placed. */
+export function newsLetter(shop: Storefront, o: Placed & { shipping_methods?: Order["shipping_methods"] }, about: About) {
+  const lang = languageOf(shop, o), t = text(lang, shop.brand.words), m = (n: number) => money(n, o.currency_code, lang), { phone, email } = shop.brand, follow = followLink(shop, o, lang), ask = [phone, email].filter(Boolean).join(", ")
+  const sent = (i: Order["items"][number]) => i.detail?.shipped_quantity ?? 0
+  // What is on its way now, in however many parcels: Medusa doesn't tell a shop which goods are in one.
+  const lines = about.kind === "sent" ? o.items.map((i) => ({ name: [i.product_title, kindOf(i)].filter(Boolean).join(", "), count: sent(i) - (i.detail?.delivered_quantity ?? 0) })).filter((l) => l.count > 0) : []
+  const tracking = about.kind === "sent" ? (about.tracking ?? []).map((x) => ({ number: x.number ?? "", url: website(x.url) })).filter((x) => x.number || x.url) : []
+  const title = about.kind === "paid" ? t.mailPaid : about.kind === "cancelled" ? t.mailCancelled : about.kind === "refunded" ? t.mailRefunded : o.items.every((i) => sent(i) >= i.quantity) ? t.mailSent : t.mailSentPart
+  const back = "back" in about && about.back > 0 ? [fill(t.mailBack, { amount: m(about.back) }), t.mailBackWhen] : []
+  const first = about.kind === "paid" ? [t.mailPaidBody] : about.kind === "refunded" ? back
+    : about.kind === "cancelled" ? [...back, ...(about.paid > about.back ? [t.mailOwed] : about.paid ? [] : [about.byHand ? t.mailByHand : t.mailNotCharged])]
+    : o.shipping_methods?.some(toRider) ? [t.mailRider] : []
+  const subject = `${shop.name}: ${title} (${o.display_id})`, after = ask ? [`${t.mailAsk} ${ask}`] : []
+  const rows = [...lines.map((l) => [safe(l.name), `${l.count} ×`]), ...tracking.map((x) => [safe(t.mailTracking), x.url ? `<a href="${safe(x.url)}" style="color:#1d2433">${safe(x.number || t.mailTrack)}</a>` : safe(x.number)])]
+  return {
+    subject,
+    text: [title, `${t.orderNo}: ${o.display_id}`, ...first, "", ...lines.map((l) => `${l.count} × ${l.name}`), ...tracking.map((x) => `${t.mailTracking}: ${[x.number, x.url].filter(Boolean).join(" ")}`), ...(lines.length || tracking.length ? [""] : []), ...(follow ? [`${t.follow}: ${follow}`, t.linkPrivate, ""] : []), ...after, "", publicBase(shop)].join("\n"),
+    html: frame(shop, lang, { subject, title, number: o.display_id, first, follow, words: t.follow, after, rows: rows.map(([k, v]) => `<tr><td style="${CELL}">${k}</td><td style="${CELL};text-align:right">${v}</td></tr>`).join("") }),
   }
 }

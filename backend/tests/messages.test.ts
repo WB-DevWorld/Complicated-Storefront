@@ -231,6 +231,11 @@ it("lets no old one go out, and forgets it, also while the shop has no sender an
   await old(a, LATE_HOURS - 0.1); await old(b, LATE_HOURS + 0.1); await old(c, 72); await send(); expect(box.north.state.mails).toHaveLength(1); expect((await lies(a)).state).toBe("sent"); expect((await lies(b)).address).toBe(b.address)
   delete process.env.MAIL_SENDERS; await sending.empty(); for (const m of [b, c]) expect(await lies(m)).toMatchObject({ state: "late", ...GONE }); expect(logged.filter((l) => l.includes("message_too_old"))).toHaveLength(2)
   settings("north"); await hand(b); await send(); expect(box.north.state.mails).toHaveLength(1)
+  // Another area may give its email more time.
+  const words = { shop: "north", address: "seller@example.com", subject: "New order", words: "Hello" }, [slow, usual] = [{ ...words, key: `t|slow|${a.key}`, hours: 72 }, { ...words, key: `t|usual|${a.key}`, hours: LATE_HOURS }]
+  for (const x of [slow, usual, slow]) await db.as("sellers", (tx) => mails.notice(tx, x))
+  await db.pool.query("update messages.mails set made_at = now() - interval '71 hours' where key = any($1)", [[slow.key, usual.key]]); await sending.empty(); expect((await db.pool.query("select state from messages.mails where key = any($1) order by key", [[slow.key, usual.key]])).rows).toEqual([{ state: "waiting" }, { state: "late" }])
+  await db.pool.query("update messages.mails set made_at = now() - interval '73 hours' where key = $1", [slow.key]); await sending.empty(); expect((await db.pool.query("select state, address from messages.mails where key = $1", [slow.key])).rows).toEqual([{ state: "late", address: null }])
   // An answer that staff wrote is never too old.
   const x = await answered(); await answers.handOver(); await db.pool.query("update messages.mails set made_at = now() - interval '3 days' where key = $1", [`answer|north|${x.message}`]); await sending.empty(); await send(); expect(box.north.state.mails).toHaveLength(2)
   // One from a worker that stopped in the middle.

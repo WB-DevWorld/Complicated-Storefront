@@ -120,6 +120,7 @@ export class Disputes implements OnModuleInit {
       if (side === "store" && settings.judged_by === "platform") refuse("In this store the platform judges disputes.", 403)
       if (side === "store" && d.state !== "judging") refuse(d.state === "appealed" ? "The platform was asked to look at this. Only the platform can decide it now." : "This was decided already.", d.state === "appealed" ? 403 : 409)
       if (x.amount > d.asked) refuse("That is more than the customer asked for.")
+      await this.sellers.apart(tx, person, { place: d.place })
       const said = await step(tx, id, side, person.name, "decided", reason, x.amount)
       await history.note(tx, shop, person, "sellers", `Decided dispute ${d.number}`)
       if (side === "platform") { await this.letters.tell(tx, id, side, "final", said, x.amount); return this.end(tx, { ...d, decided_by: side, reason }, "judged", x.amount) }
@@ -133,11 +134,11 @@ export class Disputes implements OnModuleInit {
   /** A question or a remark that both of them read. */
   sayFor(shop: string, person: Staff, id: string, given: string) {
     const words = typed(given, WORDS, "The text")
-    return this.sellers.at(shop, async (tx) => { const d = await one(tx, id, true); if (d.state === "over") refuse(MOVED, 409); return this.say(tx, d, sideOf(person), person.name, words) })
+    return this.sellers.at(shop, async (tx) => { const d = await one(tx, id, true); if (d.state === "over") refuse(MOVED, 409); await this.sellers.apart(tx, person, { place: d.place }); return this.say(tx, d, sideOf(person), person.name, words) })
   }
 
   /** A letter that didn't go out: once more, or staff have told them in another way. */
-  letterFor(shop: string, person: Staff, id: string, key: string, how: "again" | "told") { return this.sellers.at(shop, async (tx) => { await one(tx, id, true); return this.letters.care(tx, shop, person, id, key, how) }) }
+  letterFor(shop: string, person: Staff, id: string, key: string, how: "again" | "told") { return this.sellers.at(shop, async (tx) => { await this.sellers.apart(tx, person, { place: (await one(tx, id, true)).place }); return this.letters.care(tx, shop, person, id, key, how) }) }
 
   // ---- Inside
 
