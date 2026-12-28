@@ -40,11 +40,11 @@ export function policy(shop: Storefront, nonce: string, worker = false) {
 }
 
 /**
- * A private order link and the newsletter's confirming link are keys to something, so nobody may note them down.
+ * A private order link, the link of a conversation and the newsletter's confirming link are keys to something, so nobody may note them down.
  * "no-transform" stops Cloudflare from adding its visitor counter, which would report the page's address,
  * and the next page learns only which website somebody came from.
  */
-const SECRET_ADDRESS = /^\/s\/[^/]+\/[a-z]{2}\/[a-z]{2}\/(order\/.|newsletter\/?$)/
+const SECRET_ADDRESS = /^\/s\/[^/]+\/[a-z]{2}\/[a-z]{2}\/(order\/.|help\/talk\/.|newsletter\/?$)/
 const KEEP_ADDRESS = { "cache-control": "private, no-store, no-transform", "referrer-policy": "strict-origin" }
 
 /** A visit begins with a page opened from outside the shop. Coming back from paying is not one. */

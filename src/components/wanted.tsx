@@ -2,6 +2,7 @@ import Link from "next/link"
 import { Notice } from "@/components"
 import type { ProductFacts } from "@/commerce/product"
 import type { place } from "@/lib/page"
+import { newMark } from "@/lib/requests"
 import { type Draft, type Known, wantLink } from "@/lib/wanted"
 import { BUYERS, MESSAGE, type Missing, MOST_WANTED, SHORT, type Talk } from "@/settings/support"
 import { Once } from "./catalogue/once"
@@ -33,6 +34,7 @@ export function WantForm({ w, missing, about, what, draft = {}, error, today }: 
     <Notice t={t} code={error} />{error && Object.keys(draft).length > 0 && <p>{t.helpKept}</p>}
     <p>{t.wantIntro}</p>
     <Once className="panel form returning" method="post" action={`${path}/wanted/send`}>
+      <input type="hidden" name="mark" value={draft.mark || newMark()} />
       <input type="hidden" name="missing" value={missing} />
       {about && <><input type="hidden" name="product" value={about.p.handle} />{about.v && missing === "back" && <input type="hidden" name="variant" value={about.v.id} />}
         <p>{t.wantThis} <Link href={`${path}/products/${encodeURIComponent(about.p.handle)}${about.v ? `?v=${encodeURIComponent(about.v.id)}` : ""}`} prefetch={false}>{about.title}</Link></p></>}

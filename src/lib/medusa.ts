@@ -1,4 +1,5 @@
 import { cache } from "react"
+import { decidedFor, waysToPay } from "./abroad"
 import { type Buyer, buyerNote, buyerOf } from "./buyer"
 import { inFile, live, secret, type Storefront } from "./config"
 import { PRICES, remember } from "./keep"
@@ -96,13 +97,16 @@ export async function market(s: Storefront, country: string) {
   const of = (c?: string) => list.find((r) => r.countries.some((x) => x.iso_2 === c))
   const own = of(country)
   const region = own ?? of(s.priceCountry)
-  return region ? { region, canPay: Boolean(own) && s.checkoutCountries.includes(country) && (s.payments.length > 0 || s.tryCheckout) } : null
+  return region ? { region, canPay: Boolean(own) && s.checkoutCountries.includes(country) && decidedFor(s, country) && (waysToPay(s, region.currency_code, country).length > 0 || s.tryCheckout) } : null
 }
 
 /** The countries where people can buy here: those of the checkout that have prices of their own. */
 export async function sellsIn(s: Storefront) {
   const list = await regions(s)
-  return s.checkoutCountries.filter((c) => list.some((r) => r.countries.some((x) => x.iso_2 === c)))
+  return s.checkoutCountries.filter((c) => {
+    const own = list.find((r) => r.countries.some((x) => x.iso_2 === c))
+    return own && decidedFor(s, c) && (!s.payments.length || waysToPay(s, own.currency_code, c).length > 0)
+  })
 }
 
 /** The price before a sale, and how much is off. Only a price list Medusa calls a sale counts: a price agreed with one business isn't one. */

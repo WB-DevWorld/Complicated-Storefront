@@ -5,6 +5,7 @@ import { note, notePublic } from "./history"
 import { type Area, EDITS, READS } from "./permissions"
 import { check, menuLink, remember, textLink } from "./publish"
 import { fits } from "./rules"
+import { keepsApart, readable } from "./same-shop"
 import { pageParts, sizes, unstick } from "./shops"
 import { checking, former, prepared, seenInSearch, sharing, starts, until } from "./texts"
 import { written } from "./writing"
@@ -26,6 +27,8 @@ export const ofShop = (slug: keyof typeof KIND, area: Area) => ({
       if (!shop) refuse("Choose a shop first", 400)
       guardPublic(req, shop, data._status, area)
       if (req.user && !may(req.user, shop, `${area}.edit`)) refuse("You may not change this in this shop")
+      if (slug !== "menus") readable(data.body)
+      await keepsApart(req, slug, shop, data, originalDoc)
       await remember(req, shop)
       // It never moves to another shop, whoever asks.
       return { ...(slug === "menus" ? data : await prepared(req, slug, shop, data, originalDoc)), shop, changedBy: req.user?.id ?? null }

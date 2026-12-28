@@ -4,6 +4,12 @@ export function money(amount: number, currency: string, language: string) {
   return new Intl.NumberFormat(language, { style: "currency", currency: currency.toUpperCase(), currencyDisplay: "narrowSymbol" }).format(amount)
 }
 
+/** "Ghanaian Cedi (GHS)", for a sentence. */
+export const currencyName = (currency: string, language: string) => {
+  const code = currency.toUpperCase()
+  return `${new Intl.DisplayNames([language], { type: "currency" }).of(code) ?? code} (${code})`
+}
+
 export type RawPrice = {
   amount: number; currency_code: string; min_quantity: number | null; max_quantity: number | null
   price_list_id: string | null; rules_count: number | null

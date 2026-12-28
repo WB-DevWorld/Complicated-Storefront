@@ -5,6 +5,8 @@ import { METHOD_METADATA, PATH_METADATA } from "@nestjs/common/constants.js"
 import { ModulesContainer } from "@nestjs/core"
 import { afterAll, beforeAll, expect, it } from "vitest"
 import { AREAS } from "../src/platform/database.js"
+import { newBusinessId, newPlaceId, newStoreId } from "../src/platform/index.js"
+import { Registry } from "../src/registry/index.js"
 import { same, SECRET, twoShops } from "./two-shops.js"
 
 let two: Awaited<ReturnType<typeof twoShops>>
@@ -12,9 +14,9 @@ beforeAll(async () => { two = await twoShops() })
 afterAll(() => two.on.stop())
 
 const shop = "north", person = { id: 7, name: "Efua Helper" }, page = 1, days = 30, day = new Date().toISOString().slice(0, 10)
-type Theirs = { ref: string; entry: string; code: string; want: number; message: number; channel: string; store: string; place: string; payout: string; correction: string }
+type Theirs = { ref: string; entry: string; code: string; want: number; message: number; channel: string; business: string; store: string; place: string; helper: string; seller: string; payout: string; correction: string }
 /** Ids that nobody has. */
-const NOBODY: Theirs = { ref: "ZZZZZZZZ", entry: randomUUID(), code: "NOBODY99", want: 999_999, message: 999_999, channel: "sc_nobody", store: `sto_${randomUUID()}`, place: `plc_${randomUUID()}`, payout: randomUUID(), correction: randomUUID() }
+const NOBODY: Theirs = { ref: "ZZZZZZZZ", entry: randomUUID(), code: "NOBODY99", want: 999_999, message: 999_999, channel: "sc_nobody", business: newBusinessId(), store: newStoreId(), place: newPlaceId(), helper: randomUUID(), seller: newPlaceId(), payout: randomUUID(), correction: randomUUID() }
 const once = same(), number = randomUUID(), mine = () => ({ store: two.whom.north.store }), GHS = "GHS", why = "Because"
 
 /**
@@ -25,6 +27,8 @@ const LINES: Record<string, { with: (x: Theirs) => object } | { plain: object } 
   "GET healthz": { whole: "Says only whether it runs" },
   "POST medusa/notices": { whole: "Medusa proves itself with its signature. The order is asked from Medusa again (tests/sales.test.ts)" },
   "POST registry/listed": { whole: "The dashboard names every brand and shop at once. A store never moves between businesses (tests/listed.test.ts)" },
+  "POST registry/mine": { plain: {} }, "POST registry/people": { with: ({ store }) => ({ at: { store } }) }, "POST registry/people/give": { with: ({ store, helper }) => ({ at: { store }, person: helper, holds: { owner: true } }) },
+  "POST registry/people/take": { with: ({ store, helper }) => ({ at: { store }, person: helper }) }, "POST registry/staff": { with: ({ helper }) => ({ person: helper, rights: ["sellers.see"] }) },
   "POST measuring/add": { whole: "The visits of every shop. Whose each row is comes from its shop" }, "POST measuring/carry": { whole: "The same, moved once" },
   "POST service/carry": { whole: "Every shop's lists, moved once and never over what is there" }, "POST partners/carry": { whole: "The same" },
   "POST service/history": { whole: "The dashboard keeps the history of every shop" }, "POST service/history/taken": { whole: "The same" }, "POST partners/history": { whole: "The same" }, "POST partners/history/taken": { whole: "The same" },
@@ -32,9 +36,9 @@ const LINES: Record<string, { with: (x: Theirs) => object } | { plain: object } 
   "POST insight/profit": { with: ({ channel }) => ({ channel, shop, from: "2026-12-01", before: "2026-12-31" }) },
   "POST marketing/spending/write": { taken: ({ entry }) => ({ id: entry, channel: "sc_north", source: "x", medium: null, name: null, firstDay: day, lastDay: day, currency: "GHS", amount: 1, by: "7" }) },
   "POST marketing/spending/take-back": { with: ({ entry }) => ({ channel: "sc_north", id: entry, by: "7" }) }, "POST marketing/spending/list": { plain: { channel: "sc_north" } },
-  "POST ledger/balances": { with: ({ store }) => ({ at: { store } }) }, "POST ledger/statement": { with: ({ place }) => ({ at: { place } }) }, "POST ledger/payouts": { with: ({ place }) => ({ at: { place } }) },
-  "POST ledger/payouts/propose": { with: ({ place }) => ({ ...mine(), id: number, place, currency: GHS }) }, "POST ledger/payouts/approve": { with: ({ payout }) => ({ ...mine(), id: payout }) }, "POST ledger/payouts/paid": { with: ({ payout }) => ({ ...mine(), id: payout, reference: "BANK" }) }, "POST ledger/payouts/stop": { with: ({ payout }) => ({ ...mine(), id: payout, why }) },
-  "POST ledger/corrections": { with: ({ store }) => ({ store }) }, "POST ledger/corrections/ask": { with: ({ place }) => ({ ...mine(), id: number, place, currency: GHS, amount: 5, why }) }, "POST ledger/corrections/decide": { with: ({ correction }) => ({ ...mine(), id: correction, yes: true }) },
+  "POST ledger/balances": { with: ({ store }) => ({ at: { store } }) }, "POST ledger/statement": { with: ({ seller: place }) => ({ at: { place } }) }, "POST ledger/payouts": { with: ({ seller: place }) => ({ at: { place } }) },
+  "POST ledger/payouts/propose": { with: ({ seller: place }) => ({ ...mine(), id: number, place, currency: GHS }) }, "POST ledger/payouts/approve": { with: ({ payout }) => ({ ...mine(), id: payout }) }, "POST ledger/payouts/paid": { with: ({ payout }) => ({ ...mine(), id: payout, reference: "BANK" }) }, "POST ledger/payouts/stop": { with: ({ payout }) => ({ ...mine(), id: payout, why }) },
+  "POST ledger/corrections": { with: ({ store }) => ({ store }) }, "POST ledger/corrections/ask": { with: ({ seller: place }) => ({ ...mine(), id: number, place, currency: GHS, amount: 5, why }) }, "POST ledger/corrections/decide": { with: ({ correction }) => ({ ...mine(), id: correction, yes: true }) },
   "POST ledger/rules": { with: ({ store }) => ({ store }) }, "POST ledger/rules/set": { with: ({ store }) => ({ store, rules: {} }) }, "POST ledger/compared": { with: () => ({}) }, "POST ledger/compared/explain": { with: () => ({ id: "1", words: why }) },
   "POST partners/list": { plain: { shop } }, "POST partners/make": { plain: { shop, person, name: "Esi", code: "ESI2345" } },
   "POST partners/change": { with: ({ code }) => ({ shop, person, code, name: "Taken over" }) }, "POST partners/remove": { with: ({ code }) => ({ shop, person, code }) },
@@ -47,18 +51,20 @@ const LINES: Record<string, { with: (x: Theirs) => object } | { plain: object } 
 }
 /** More that one address can do. */
 const MORE: [string, (x: Theirs) => object][] = [
+  ...["business", "place"].flatMap((kind): [string, (x: Theirs) => object][] => { const at = (x: Theirs) => ({ [kind]: x[kind as "business" | "place"] }); return [["registry/people", (x) => ({ at: at(x) })], ["registry/people/give", (x) => ({ at: at(x), person: x.helper, holds: { rights: ["offers.see"] } })], ["registry/people/take", (x) => ({ at: at(x), person: x.helper })]] }),
   ...["write", "rate", "leave"].map((what): [string, (x: Theirs) => object] => ["service/ask", ({ ref }) => ({ do: what, shop, ref, ...(what === "write" ? { same: once, words: "Hello" } : what === "rate" ? { helped: false } : {}) })]),
   ["service/ask", ({ message }) => ({ do: "take", shop, message })], ["service/ask", ({ message }) => ({ do: "mailed", shop, message, sent: true })], ["service/ask", ({ want }) => ({ do: "back", shop, want, country: "gh", words: { en: "Here", fr: "Ici" } })],
-  ["ledger/balances", ({ place }) => ({ at: { place } })], ["ledger/payouts", ({ store }) => ({ at: { store } })], ["ledger/payouts/approve", ({ store, payout }) => ({ store, id: payout })], ["ledger/payouts/propose", ({ store, place }) => ({ store, id: number, place, currency: GHS })],
+  ["ledger/balances", ({ seller: place }) => ({ at: { place } })], ["ledger/payouts", ({ store }) => ({ at: { store } })], ["ledger/payouts/approve", ({ store, payout }) => ({ store, id: payout })], ["ledger/payouts/propose", ({ store, seller: place }) => ({ store, id: number, place, currency: GHS })],
   ...["close", "answer", "note", "urgent"].map((what): [string, (x: Theirs) => object] => ["service/requests/act", ({ ref }) => ({ shop, ref, person, body: { do: what, words: "Hello", on: true } })]),
 ]
 
-/** Everything that south has, in every table with a wall. */
+/** Everything that south has, in every table with a wall, and its people. */
 async function south() {
   const { rows } = await two.db.pool.query<{ name: string }>("select c.oid::regclass::text name from pg_class c join pg_namespace n on n.oid = c.relnamespace where c.relkind = 'r' and c.relrowsecurity and n.nspname = any($1) and n.nspname <> 'registry' and exists (select from pg_attribute where attrelid = c.oid and attname = 'store') order by 1", [AREAS])
-  return Promise.all(rows.map(async ({ name }) => [name, (await two.db.pool.query(`select t::text as row from ${name} t where store = $1 order by 1`, [two.whom.south.store])).rows]))
+  const people = (await two.db.pool.query("select t::text as row from registry.people t where business = $1 order by 1", [two.whom.south.business])).rows; expect(people).toHaveLength(2)
+  return [["registry.people", people], ...await Promise.all(rows.map(async ({ name }) => [name, (await two.db.pool.query(`select t::text as row from ${name} t where store = $1 order by 1`, [two.whom.south.store])).rows]))]
 }
-const secrets = () => [SECRET, SECRET.toLowerCase(), "southern-secret", "southern_secret", "south_product", ...Object.values(two.made.south).filter((x) => typeof x === "string"), two.whom.south.business, two.whom.south.store]
+const secrets = () => [SECRET, SECRET.toLowerCase(), "southern-secret", "southern_secret", "south_product", ...Object.values(two.made.south).filter((x) => typeof x === "string"), two.whom.south.business, two.whom.south.store, two.owners.south, two.helpers.south]
 
 it("has a line for every address, and none for one that is gone", () => {
   const found: string[] = []
@@ -76,16 +82,22 @@ it("lets nobody in without the key", async () => {
   for (const line of Object.keys(LINES).filter((l) => !["GET healthz", "POST medusa/notices"].includes(l))) expect((await two.post(line.slice(5), {}, "wrong")).status, line).toBe(401)
 })
 
+it("answers nothing about rights to a request that names nobody", async () => {
+  for (const what of ["mine", "people", "people/give", "people/take", "staff"]) expect((await two.post(`registry/${what}`, {})).status, what).toBe(401)
+})
+
 it("answers for one shop with nothing of the other, and to the other's ids as to ids that nobody has", async () => {
-  const before = await south(), theirs = { ...two.made.south, channel: "sc_south", store: two.whom.south.store }
+  const before = await south(), { business, store } = two.whom.south, theirs: Theirs = { ...two.made.south, channel: "sc_south", business, store, place: (await two.on.app.get(Registry).store(store))!.own, helper: two.helpers.south }
+  // As the owner of north, wherever an address goes by the person.
+  const post = (what: string, body: object) => two.post(what, body, undefined, two.owners.north)
   const quiet = (text: string, what: string) => { for (const s of secrets()) expect(text, what).not.toContain(s) }
   for (const [line, x] of Object.entries(LINES)) {
-    if ("taken" in x) { const { status, text } = await two.post(line.slice(5), x.taken(theirs)); expect(status, line).toBe(409); quiet(text, line) }
+    if ("taken" in x) { const { status, text } = await post(line.slice(5), x.taken(theirs)); expect(status, line).toBe(409); quiet(text, line) }
     if (!("plain" in x)) continue
-    const { status, text } = await two.post(line.slice(5), x.plain); expect(status, `${line} ${text}`).toBeLessThan(300); quiet(text, line)
+    const { status, text } = await post(line.slice(5), x.plain); expect(status, `${line} ${text}`).toBeLessThan(300); quiet(text, line)
   }
   for (const [what, body] of [...Object.entries(LINES).flatMap(([line, x]): [string, (x: Theirs) => object][] => ("with" in x ? [[line.slice(5), x.with]] : [])), ...MORE]) {
-    const [a, b] = [await two.post(what, body(theirs)), await two.post(what, body(NOBODY))], name = `${what} ${JSON.stringify(body(theirs))}`
+    const [a, b] = [await post(what, body(theirs)), await post(what, body(NOBODY))], name = `${what} ${JSON.stringify(body(theirs))}`
     expect(a, name).toEqual(b); expect(a.text, name).not.toMatch(/Not what belongs here/); quiet(a.text, name)
   }
   await two.work(); expect(await south()).toEqual(before)
