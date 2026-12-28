@@ -1,7 +1,7 @@
 import type { Dispute, Letter, OwnRatings, Rating, Told } from "../sellers"
 import { Back, price } from "./orders"
 import { Button } from "./request-actions"
-import { Amount, Refuse, Say } from "./seller-actions"
+import { AddPicture, Amount, Refuse, Say } from "./seller-actions"
 import { ABOUT, LETTER_STATE, letterOf, QUARREL_TONE, quarrelOf, saidOf, SIDE, whyRefused } from "./seller-words"
 import { dayOf, timeOf } from "./when"
 import { Badge, Card, Facts, Table } from "./work"
@@ -25,13 +25,16 @@ const NOT_SENT = ["nowhere", "failed", "unsure"]
 /** Once a dispute is over, only what tells its end is still worth sending. */
 const LAST = ["accepted", "withdrew", "final", "over"]
 const Talk = ({ d }: { d: Told }) => <ul className="told">{d.steps.map((s, i) => <li key={i}><span><b>{s.who ?? SIDE[s.side]}</b> {s.who && s.side !== "seller" && <span className="soft">({SIDE[s.side]}) </span>}{saidOf(s.what)}{s.amount !== null && ` ${cost(s.amount, d.currency)}`}{s.words && <>: “{s.words}”</>}</span><time dateTime={s.at}>{timeOf(s.at)} UTC</time></li>)}</ul>
+/** Whoever sees the dispute sees these, and nobody else. A click opens one in its full size. */
+const Pictures = ({ d, at, drop }: { d: Told; at: string; drop: (p: Told["pictures"][number]) => React.ReactNode }) => d.pictures.length > 0 && <ul className="offer-pictures plain dispute-pictures">{d.pictures.map((p, i) => <li key={p.id}><a href={`${at}/${p.id}`} target="_blank" rel="noreferrer"><img src={`${at}/${p.id}`} alt={`Picture ${i + 1}, from the ${p.side}`} loading="lazy" /></a><small>{p.side === "customer" ? "From the customer" : "From the seller"}</small>{drop(p)}</li>)}</ul>
 const About = ({ d }: { d: Told }) => <Facts list={[["What is wrong", ABOUT[d.about]], ["Order", orderOf(d)], ["Asked back", cost(d.asked, d.currency)], ["Offered by the seller", d.offered !== null && d.state !== "over" ? cost(d.offered, d.currency) : null], ["Decided", d.outcome === "withdrawn" || d.amount === null ? null : cost(d.amount, d.currency)], ["By", d.decided_by && SIDE[d.decided_by]], ["Paid back", d.paid_back === null ? null : cost(d.paid_back, d.currency)], ["Carried out", d.due_at && dayOf(d.due_at)]]} />
 const Head = ({ d }: { d: Told }) => <header className="work-head"><h2>Dispute {d.number}</h2><Badge tone={QUARREL_TONE[d.state]}>{quarrelOf(d)}</Badge></header>
 
 export function DisputeOf({ d, path, back, boss }: { d: Told & { judgedBy: "store" | "platform"; letters: Letter[] }; path: string; back: string; boss: boolean }) {
   const may = boss ? ["judging", "decided", "appealed"].includes(d.state) : d.state === "judging" && d.judgedBy === "store", digits = digitsOf(d.currency)
   return <><Back to={back}>All disputes</Back><Head d={d} />
-    <div className="split split--act"><div className="split__main"><Card title="What was said" icon="history"><Talk d={d} /></Card></div><div className="split__side">
+    <div className="split split--act"><div className="split__main"><Card title="What was said" icon="history"><Talk d={d} /></Card>
+      {d.pictures.length > 0 && <Card title="Pictures" icon="pictures"><p>Only the customer, the seller’s people and whoever judges disputes here see these. They are deleted 90 days after the dispute is over. Delete one earlier only when nobody may keep it, for example because it shows a card number.</p><Pictures d={d} at={`/api${path.replace(/sellers$/, "disputes")}/${d.id}/pictures`} drop={(p) => <Button path={`${path}/picture-drop`} body={{ id: d.id, picture: p.id }} label="Delete" ask="Delete this picture? It can’t be brought back, and both of them read that it was taken away." />} /></Card>}</div><div className="split__side">
       {d.state !== "over" && <Card title="Decide" icon="setup">
         {may ? <><p>{boss ? "What the platform decides is the end of it, and is carried out at once." : "Both can ask the platform to look again. Without that it is carried out by itself."}</p>
           <Amount path={`${path}/judge`} body={{ id: d.id }} most={d.asked} digits={digits} currency={d.currency} name="The customer gets back" why="Why? Both of them read it." words="reason" label="Decide" ask="Decide that the customer gets % back?" needed /></>
@@ -47,6 +50,9 @@ export function MyDispute({ id, d, pays }: { id: string; d: Told; /** May give m
   return <><Back to="?see=disputes">All disputes</Back><section className="box"><Head d={d} /><About d={d} /></section>
     {d.state === "answering" && <section className="box" data-tone="part"><h2>{d.answer_by ? `Answer until ${dayOf(d.answer_by)}` : "Answer soon"}</h2><p>{d.answer_by ? "After that day" : "After a few days"} it is decided without your words.</p></section>}
     <section className="box"><h2>What was said</h2><Talk d={d} /></section>
+    {(d.pictures.length > 0 || d.state !== "over") && <section className="box"><h2>Pictures</h2><p className="soft">The customer and whoever decides see them. They are deleted 90 days after the dispute is over. Leave out faces, addresses and anything of other customers.</p>
+      <Pictures d={d} at={`/api/selling/${id}/disputes/${d.id}/pictures`} drop={(p) => open && p.side === "seller" && <Button path="/selling/picture-drop" body={{ ...body, picture: p.id }} label="Take away" ask="Take this picture away?" />} />
+      {d.state !== "over" && d.pictures.filter((p) => p.side === "seller").length < 6 && <AddPicture path={`/api/selling/${id}/disputes/${d.id}/pictures`} />}</section>}
     {d.state !== "over" && <section className="box"><h2>Your answer</h2><Say path={path} body={{ ...body, do: "say" }} name="The customer and the store read this" label="Send" first={open} /></section>}
     {open && (pays ? <section className="box"><h2>Or end it yourself</h2><Amount path={path} body={{ ...body, do: "offer" }} most={d.asked} digits={digitsOf(d.currency)} currency={d.currency} name="Offer to pay back" why="A few words with it, if you like" words="words" label="Make this offer" ask="Offer to pay back %? If the customer accepts, it goes back at once." />
       <Button path={path} body={{ ...body, do: "accept" }} label={`Pay back all ${asked}`} ask={`Pay back ${asked}? That ends the dispute.`} /></section> : <section className="box"><p>You can’t pay something back here. Ask the owner.</p></section>)}

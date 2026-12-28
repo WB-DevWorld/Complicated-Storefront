@@ -1,8 +1,6 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
-import { AboutList, factsFor, PriceLink, pricesFor } from "@/components/catalogue/about-list"
-import { ListPage } from "@/components/catalogue/list-page"
-import { Listing } from "@/components/catalogue/listing"
+import { factsFor, listFacts, pricesFor } from "@/commerce/list"
 import { isFiltered, readQuery } from "@/components/catalogue/query"
 import { trail, tree } from "@/components/catalogue/tree"
 import { branch, brands, categories } from "@/lib/catalogue"
@@ -11,6 +9,7 @@ import { type Search, where } from "@/lib/page"
 import { listWords } from "@/seo/lists"
 import { listingMeta } from "@/seo/metadata"
 import { Breadcrumbs } from "@/seo/structured"
+import { List } from "../../../list"
 
 type Props = { params: Promise<{ storefront: string; country: string; lang: string; handle: string; brand: string }>; searchParams: Search }
 
@@ -30,11 +29,9 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   return listingMeta(w, { tail, title, own: { hidden }, page: query.page, filtered: isFiltered(query), facts: await factsFor(w, scope), as: (await pricesFor(w, prices)) && "shop" })
 }
 export default async function BrandInCategory(props: Props) {
-  const { w, steps, title, tail, prices, scope, query } = await find(props)
+  const { w, steps, title: name, tail, prices, scope, query } = await find(props)
   return <>
-    <Breadcrumbs where={w} items={[...steps.map((c) => ({ name: c.name, tail: `/categories/${encodeURIComponent(c.handle)}` })), { name: title, tail }]} />
-    <ListPage w={w} name={title} about={query.page === 1 && !isFiltered(query) && <><AboutList w={w} scope={scope} /><PriceLink w={w} path={prices} /></>}>
-      <Listing w={w} tail={tail} title={title} heading={title} query={query} scope={scope} />
-    </ListPage>
+    <Breadcrumbs where={w} items={[...steps.map((c) => ({ name: c.name, tail: `/categories/${encodeURIComponent(c.handle)}` })), { name, tail }]} />
+    <List facts={await listFacts(w, { kind: "brand in category", name, tail, query, scope, prices })} />
   </>
 }

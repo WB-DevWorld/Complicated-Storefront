@@ -26,6 +26,19 @@ Only for goods of other businesses in a [marketplace](SELLERS.md). What the stor
 
 The three numbers of days are settings of the store, under Sellers, Terms and settings. *They are the builders' choice, like the owner's possible answer on who judges.*
 
+## Pictures
+
+Code: `backend/src/sellers/pictures.service.ts`. The customer and the seller can add pictures until the dispute is over. A picture can show a home, a face or an address label, so these rules hold:
+
+- **Who sees them:** the customer on their own order, the seller's people with the right `seller.disputes`, staff with `sellers.judge`, and the platform. Each picture is asked for one at a time, with the same check as the dispute, and no cache in between may keep it. The offline app doesn't either.
+- **What is kept:** the dashboard draws each one again as WebP, at most 1600 dots long. The place and the phone that a camera writes into a photo go with that. The name of the file isn't kept.
+- **How many:** six at a time for each side, 3 MB each from a customer (the browser makes a larger one smaller first) and 15 MB from a seller. Twenty in all, with those taken away again.
+- **How long:** until 90 days after the end of the dispute. A round deletes them each hour. *The builders' choice: long enough for a question about the decision, and the owner can change it.* Backups hold them until the backup itself is deleted.
+- **Taking one away:** each side its own, until somebody has decided. Staff who judge can delete any at any time, for example one with a card number, but not where they work for that seller themselves. What was said still shows that a picture was there.
+- **When a person asks for their data or its erasure:** [one person's data](ONE-PERSONS-DATA.md) counts their pictures and erases them once the dispute is over. For the copy, staff save them from the dispute's page.
+
+They stand in the back end's database, not beside the shop's own pictures. *One place to delete from, and no address that anybody could guess.*
+
 ## Emails
 
 Code: `backend/src/sellers/letters.ts`. The area `messages` sends them, each once.
@@ -64,6 +77,6 @@ A seller and a customer read which side decided, and never which person of the s
 
 ## Still missing
 
-- Pictures as evidence.
+- Pictures from customers who ordered as guests, who see no dispute before they take the order into an account.
 - How long a dispute's words are kept. Nothing deletes them yet.
 - The emails in a real mailbox.

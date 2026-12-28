@@ -46,7 +46,15 @@ function browser() {
     })
     r.on("error", fail); r.end(data)
   })
-  return { go, jar, set, headers }
+  /** A form with a file in it. */
+  const upload = async (path: string, form: FormData, origin = site) => {
+    const sent = new Response(form), data = Buffer.from(await sent.arrayBuffer())
+    return new Promise<{ status: number; to: string }>((done, fail) => {
+      const r = request({ host: "127.0.0.1", port: FRONT, path, method: "POST", headers: { cookie: [...jar].map(([k, v]) => `${k}=${v}`).join("; "), origin, "content-type": sent.headers.get("content-type")!, "content-length": data.length } }, (res) => { res.resume(); res.on("end", () => done({ status: res.statusCode!, to: res.headers.location ?? "" })) })
+      r.on("error", fail); r.end(data)
+    })
+  }
+  return { go, upload, jar, set, headers }
 }
 type Browser = ReturnType<typeof browser>
 /** Presses "Sign in", agrees at AccessLobby, and comes back. Returns where the shop then sends the browser. */
@@ -387,9 +395,20 @@ it("lets a customer open a dispute with a seller and rate it, only for their own
     await ama.go(`${page}/send`, { do: "accept", dispute, minor: "1000" }); expect(asks.at(-1)).toMatchObject({ do: "act", act: "accept", dispute, amount: 1000 })
     await ama.go(`${page}/send`, { do: "rate", stars: "4", words: "" }); expect(asks.at(-1)).toMatchObject({ do: "rate", part, stars: 4, words: null })
     expect((await ama.go(`${page}/send`, { do: "withdraw", dispute: dispute.replace(/1$/, "9") })).status).toBe(404)
+    // Pictures of what is wrong: one goes on with the customer's own email, and comes back for them alone.
+    const pic = "pic_00000000-0000-4000-8000-000000000001", jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(2_000_000, 1)]), form2 = (bytes: Buffer, about = dispute) => { const f = new FormData(); f.set("dispute", about); f.set("picture", new File([new Uint8Array(bytes)], "x.jpg")); return f }
+    expect(open).toContain(`action="${page}/pictures"`); expect(open).toContain("We delete it 90 days after")
+    expect((await ama.upload(`${page}/pictures`, form2(jpeg))).to).toBe(site + page); expect(asks.at(-1)).toEqual({ do: "picture-add", shop: "east", email: "typed@example.test", dispute, data: jpeg.toString("base64") })
+    for (const wrong of [Buffer.from("<svg/>"), Buffer.alloc(0), Buffer.concat([jpeg, Buffer.alloc(4_000_000)])]) expect((await ama.upload(`${page}/pictures`, form2(wrong))).to).toContain("error=to_seller_picture")
+    expect((await ama.upload(`${page}/pictures`, form2(jpeg, dispute.replace(/1$/, "9")))).status).toBe(404); expect((await ama.upload(`${page}/pictures`, form2(jpeg), "https://evil.test")).status).toBe(403); expect((await browser().upload(`${page}/pictures`, form2(jpeg))).to).toContain("/account/sign-in")
+    expect((await ama.go(`${page}/pictures/${pic}`)).status).toBe(404)
+    Object.assign(first.disputes[0]!, { pictures: [{ id: pic, side: "customer", at }] }); const plain = desk.state.sellers; desk.state.sellers = (ask) => ask.do === "picture" ? (asks.push(ask), [200, { data: Buffer.from("RIFFpicture").toString("base64") }]) : plain(ask)
+    const shown = (await ama.go(page)).body; expect(shown).toContain(`src="${page}/pictures/${pic}"`); expect(shown).toContain("Take away"); if (process.env.PICTURES) { const { writeFileSync } = await import("node:fs"); writeFileSync(`${process.env.PICTURES}/dispute-pictures.html`, shown) }
+    expect(await ama.go(`${page}/pictures/${pic}`)).toMatchObject({ status: 200, body: "RIFFpicture" }); expect(asks.at(-1)).toEqual({ do: "picture", shop: "east", email: "typed@example.test", dispute, picture: pic })
+    await ama.go(`${page}/send`, { do: "picture-drop", dispute, picture: pic }); expect(asks.at(-1)).toEqual({ do: "picture-drop", shop: "east", email: "typed@example.test", dispute, picture: pic }); expect((await browser().go(`${page}/pictures/${pic}`)).status).toBe(404)
     const answer = desk.state.sellers; desk.state.sellers = (ask) => (ask.do === "order" ? answer(ask) : [409, { error: "Moved" }]); const { to } = await ama.go(`${page}/send`, { do: "withdraw", dispute }); expect(to).toContain("error=to_seller_changed"); expect((await ama.go(to)).body).toContain("Something changed meanwhile")
     // Somebody else, and nobody at all.
-    lobby.state.person = lobby.person("Adwoa Test"); const adwoa = browser(), before = asks.length; await signIn(adwoa); expect((await adwoa.go(page)).status).toBe(404); expect((await adwoa.go(`${page}/send`, { do: "unrate" })).status).toBe(404); expect(asks).toHaveLength(before)
+    lobby.state.person = lobby.person("Adwoa Test"); const adwoa = browser(), before = asks.length; await signIn(adwoa); expect((await adwoa.go(page)).status).toBe(404); expect((await adwoa.go(`${page}/pictures/${pic}`)).status).toBe(404); expect((await adwoa.upload(`${page}/pictures`, form2(jpeg))).status).toBe(404); expect((await adwoa.go(`${page}/send`, { do: "unrate" })).status).toBe(404); expect(asks).toHaveLength(before)
     expect((await browser().go(`${page}/send`, { do: "unrate" })).to).toContain("/account/sign-in"); expect((await ama.go(`${page}/send`, { do: "unrate" }, "https://evil.test")).status).toBe(403)
     // The order stays readable while the dashboard is away.
     desk.state.sellers = () => [503, {}]; expect((await ama.go(order1)).status).toBe(200); expect((await ama.go(page)).body).toContain("show this right now")

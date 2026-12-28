@@ -15,6 +15,7 @@ it("takes a picture only where a customer sends one", () => {
   const picture = 3 * 1024 * 1024
   expect(ask("/shop/gh/en/order/abc/pay/sent", picture)).toEqual({ bytes: picture })
   expect(ask("/shop/gh/en/order/abc/pay/sent", picture + 200_000)).toEqual({ status: 413 }); expect(ask("/shop/gh/en/basket/add?x=/pay/sent", picture)).toEqual({ status: 413 })
+  const wrong = "/shop/gh/en/account/orders/order_1/seller/prt_1/pictures"; expect(ask(wrong, picture)).toEqual({ bytes: picture }); expect(ask(wrong, picture + 200_000)).toEqual({ status: 413 }); expect(ask(wrong.replace("pictures", "send"), picture)).toEqual({ status: 413 }); expect(backTo(wrong)).toBe("/shop/gh/en/account/orders/order_1/seller/prt_1?error=to_seller_picture")
   expect(ask("/shop/gh/en/basket/add", 60, {}, { all: ALL })).toEqual({ status: 503 })
 })
 it("keeps room for forms beside pictures, and for others beside one visitor", () => {
