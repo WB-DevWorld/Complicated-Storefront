@@ -1,10 +1,10 @@
 # What happened in the Medusa project
 
-14 to 25 December 2026. The long version, task by task, is [PROJECT_HISTORY.md](https://github.com/WB-DevWorld/CETECH_Medusa/blob/main/docs/knowledge/PROJECT_HISTORY.md).
+14 to 28 December 2026. The long version, task by task, is [PROJECT_HISTORY.md](https://github.com/WB-DevWorld/CETECH_Medusa/blob/main/docs/knowledge/PROJECT_HISTORY.md).
 
 ## In short
 
-Medusa is the selling engine: baskets, prices, stock holds, checkout, payment and orders. Products, prices, stock and tax reach it from the PIM and ERPNext through the Commerce Bridge. The Matlao shop sells from it first. Your storefront is the second shop on the same engine. Both open on Monday 28 December (the owner, 24 Dec).
+Medusa is the selling engine: baskets, prices, stock holds, checkout, payment and orders. Products, prices, stock and tax reach it from the PIM and ERPNext through the Commerce Bridge. The Matlao shop sells from it first. Your storefront is the second shop on the same engine. Both were to open on Monday 28 December; that moved, and the owner sets the new day.
 
 | When | What | How | Result on 23 Dec |
 |---|---|---|---|
@@ -16,8 +16,9 @@ Medusa is the selling engine: baskets, prices, stock holds, checkout, payment an
 | 22 to 23 Dec | Release safeguards | Staging takes a version only after its checks; risky files need the owner's yes for the exact commit | Working. `main` is protected since 24 Dec |
 | 23 Dec | Delivery choices, plan payments, manual Mobile Money | Merged while switched off | On staging, partly tested |
 | 23 Dec | Production moved to three servers | Broken on purpose on one machine first | Running, data copied; each real server was crashed on 24 Dec and the shop came back by itself |
-| 24 Dec | A second shop's payments and customer sign-in; Medusa 2.24.3; the promotion repair (issue 78, found by your team) | Changes that also needed your team were tried on staging together | On staging. Sign-in off on production; the promotion repair comes there with the next update |
-| 25 Dec | The opening version | Nothing else is merged until production has it | On staging, checked. Production's update is approved and not started |
+| 24 Dec | A second shop's payments and customer sign-in; Medusa 2.24.3; the promotion repair (issue 78, found by your team) | Changes that also needed your team were tried on staging together | On staging, and on production with the updates of 26 and 28 Dec. Customer sign-in needs your production key and the owner's yes |
+| 25 Dec | The opening version | Nothing else is merged until production has it | On staging, checked, then on production |
+| 28 Dec | The January release: everything that waited, joined into one | Nine pull requests tested together, one question to the owner | On staging and production the same day, before any customer. A whole purchase on production is still to be tried: it has no shop goods yet |
 
 **Not done:** no real payment or real refund has ever been made, and neither shop is open.
 
