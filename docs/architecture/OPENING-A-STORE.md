@@ -59,13 +59,24 @@ The dashboard needs all of these, or the pages stay away: `opening` in `BACKEND_
 - **Whoever opens a store becomes its owner** in [the registry](BACK-END.md#businesses-stores-and-seller-places), of this store only. The dashboard keeps its own list of who works in a shop. Taking somebody out there doesn't take them out of the registry yet, so do both. An owner who was added only in the dashboard can't change the account, the plan or deliveries, or publish the shop the first time. The page tells them so: whoever opened the shop makes them an owner on the page `/business` too.
 - **Asking twice makes nothing twice.** The same short name of the same business gives the store that is there.
 - **Nobody can pay in a store that isn't open.** Whenever the account, the plan, or the right to sell changes, the back end tells Medusa's sales channel who is paid and what the platform takes. When one of them is missing, it takes the account away. So a suspended business stops selling without anybody touching its store.
-- **A payment never waits for the back end.** Medusa reads what stands in its own channel, under `core`: `receiving`, `percent`, `fixed`, `currency`, `label` (the store's short name, which marks its payments at Paystack) and `returnTo`.
+- **A payment in a single-brand store never waits for the back end.** Medusa reads what stands in its own channel, under `core`: `receiving`, `percent`, `fixed`, `currency`, `label` (the store's short name, which marks its payments at Paystack) and `returnTo`.
 - **`returnTo` is the address the store opened with**, and stays. When the shop moves to its own domain, the first address sends people on. When that domain stops working, the first address is where the shop goes back to.
 - **Medusa away:** the work waits and goes on by itself. **Medusa refuses:** the platform sees the store and the reason under `POST /opening/stuck`; `again` goes on from there.
 
+## Who gets the money is signed
+
+Everybody with an admin key or login at Medusa can change a sales channel, and so could send a store's money elsewhere. So the engine signs `core` with a key that only the back end has (`CORE_SIGN_KEY`, Ed25519), and Medusa takes a payment only when the signature is right. Code: `backend/src/engine/kinds/core.ts`; Medusa's half is `paystack-core.ts` in [its own repository](https://github.com/WB-DevWorld/CETECH_Medusa/pull/113).
+
+- **Signed are** the channel's own id, every part of `core`, and a `version` that grows with every change. So Medusa refuses a `core` that was changed by hand, one copied from another store, and an older one written back, such as one with an account the store has left.
+- **A new channel is written twice,** because its id is part of what is signed. In between nobody can pay there.
+- **Without `CORE_SIGN_KEY`** `core` is written without a signature, and Medusa takes no payment in these stores. A wrong key stops the start.
+- **Setting it up:** `pnpm sign-key` in `backend/` shows a new pair once. The owner types the private half as the back end's `CORE_SIGN_KEY` (server and worker) and gives the public half to Medusa's `CORE_PUBLIC_KEYS`. Then `pnpm sign-again` has the worker write every store again.
+- **Changing it:** first add the new public half at Medusa beside the old one, then change the private one here and run `pnpm sign-again`, and then take the old public half out at Medusa. Nobody notices.
+- Both sides test the same example, so that they build the same text.
+
 ## Not there yet
 
-- **Medusa's payment code must read the channel.** Until then the account, the return address and the name there have no effect. Asked for in [M15](../plan/REQUESTS-TO-TEAMS.md).
+- **Medusa's payment code must read the channel.** It is built in [their pull request 113](https://github.com/WB-DevWorld/CETECH_Medusa/pull/113), not merged yet. Until it is on a server, the account, the return address and the name there have no effect.
 - **A way of delivery in a store opened this way** wasn't tried on a real Medusa from end to end: it waits for the store's first product there, and a new store has no place to add one yet. A shop can be published without a way of delivery; the set-up says that customers can't order then.
 - **Deliveries to other countries** than the company's own.
 - **Marketplaces.** A business opens single-brand stores only.

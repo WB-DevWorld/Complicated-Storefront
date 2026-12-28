@@ -4,7 +4,7 @@ import type { MedusaAdmin } from "../medusa.js"
 export type Made = { /** Medusa's number for it. */ medusa: string; /** What the asking area needs from it, never a secret. */ gave?: Record<string, string>; /** What was made inside it and has an id of ours too, such as each version of an offer. */ parts?: { kind: string; id: string; medusa: string }[] }
 /** What the engine linked before: null while it isn't there. */
 export type Linked = (kind: string, id: string) => Promise<string | null>
-export type Ask<F> = { id: string; business: string; facts: F; /** Its number in Medusa, if we made it before. */ had: string | null; linked: Linked; medusa: MedusaAdmin }
+export type Ask<F> = { id: string; business: string; facts: F; /** Its number in Medusa, if we made it before. */ had: string | null; linked: Linked; /** Grows with every wish. */ version: number; medusa: MedusaAdmin }
 
 /**
  * One kind of thing in Medusa. `put` makes it, or brings it to what `facts` say. It may run twice, and may have been cut

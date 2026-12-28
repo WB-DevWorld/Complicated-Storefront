@@ -101,6 +101,13 @@ export class Openings implements OnModuleInit {
     return { done: true }
   }
 
+  /** Every store is told to Medusa again, such as with a new signature. */
+  async tellAll() {
+    const all = await this.db.as("opening", (tx) => tx.query<{ store: StoreId; business: BusinessId }>("select store, business from opening.openings"))
+    for (const { store, business } of all) await this.db.within({ business }, "opening", (tx) => this.tell(tx, store))
+    return all.length
+  }
+
   /** Opens it to customers, for the first time or after a pause. It says what is missing instead of opening a store where nobody can pay. */
   async open(business: BusinessId, id: StoreId, x: { address: string; by: string }) {
     const now = await this.state(business, id)

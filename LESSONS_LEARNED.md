@@ -1037,3 +1037,13 @@ Some lessons stand in the file under another subject than here.
 5. **Outcome.** 70 runs under load without a failure. On a server the old way only meant five seconds more, until the next round.
 6. **What we learned.** Printing the row and the clock at the moment of the failure showed in one run what guessing had not.
 7. **Do.** When a test must find something due, remember that a shorter column rounds. Repeat a rare failure under load before you call it chance.
+
+### A basket whose goods cost nothing
+
+1. **Context.** On 28 December 2026 our half for divided payments was brought over to a newer Medusa by hand.
+2. **Challenge.** Every test there passed, and in the first trial with our own back end no payment for two sellers began.
+3. **Root cause.** Medusa works out the totals of a basket's lines only when the basket's own `total` is asked for too. That word looked unused and was left out, so each line came as 0. The pretend back end in the tests never looked at the amounts.
+4. **Action.** `total` is back with a remark why, and the test compares each line's amount.
+5. **Outcome.** One payment for two sellers goes from basket to refund with both real sides and a pretend Paystack.
+6. **What we learned.** A pretend partner that doesn't check what it gets hides exactly the faults between two systems.
+7. **Do.** Try both real sides together before a change between two systems is called tested, and ask Medusa for `total` whenever a line's total is needed.

@@ -13,6 +13,8 @@
     "migrate": "node dist/migrate.js",
     "start": "node dist/main.js",
     "worker": "node dist/worker.js",
+    "sign-key": "node dist/sign-key.js",
+    "sign-again": "node dist/sign-again.js",
     "test": "vitest run"
   },
   "dependencies": {

@@ -40,7 +40,7 @@ Who says that a parcel arrived also begins the time until a payout. A seller's o
 
 ## How a payment is divided
 
-1. **A store with one seller never asks us.** Its receiving account and the platform's fee stand in the sales channel in Medusa ([`core`](BACK-END.md#how-something-is-made-in-medusa)). So it sells while the back end is away.
+1. **A store with one seller never asks us.** Its receiving account and the platform's fee stand in the sales channel in Medusa ([`core`](BACK-END.md#how-something-is-made-in-medusa)), [signed by us](OPENING-A-STORE.md#who-gets-the-money-is-signed). So it sells while the back end is away.
 2. **In a marketplace Medusa asks once,** when a payment begins: `POST /medusa/quotes` with the basket as Medusa has it. It waits two seconds.
 3. We find each line's seller, ask the ledger for the shares, keep the answer, and give back `reference`, `shares` and `bearer`. The reference is `core-` and a new UUID, and Paystack's name for the payment.
 4. **Without a good answer no payment begins,** and the basket stays. Nobody guesses. The same when a seller has paused, or has no account or no terms.

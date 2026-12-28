@@ -1,6 +1,7 @@
 import { Inject, Injectable, type OnModuleInit } from "@nestjs/common"
 import { Database, Events, type Tx } from "../platform/index.js"
 import { done, refused, wanted } from "./events.js"
+import { signKey } from "./kinds/core.js"
 import { KINDS } from "./kinds/index.js"
 import type { Kind, Made } from "./kinds/kind.js"
 import { MedusaAdmin, NotTaken } from "./medusa.js"
@@ -25,7 +26,11 @@ export class Engine implements OnModuleInit {
   constructor(@Inject(Database) private readonly db: Database, @Inject(Events) private readonly events: Events, @Inject(MedusaAdmin) private readonly medusa: MedusaAdmin) {
     for (const k of KINDS) { if (this.kinds.has(k.name)) throw new Error(`Two kinds are called ${k.name}`); this.kinds.set(k.name, k) }
   }
-  onModuleInit() { this.events.onAsking(wanted, "engine", "put", { ask: (w, signal) => this.ask(w, signal), keep: (tx, w, answer: Answer) => this.keep(tx, w, answer), seconds: SECONDS }) }
+  onModuleInit() {
+    // A wrong key is said at the start, and not in the middle of a store.
+    signKey()
+    this.events.onAsking(wanted, "engine", "put", { ask: (w, signal) => this.ask(w, signal), keep: (tx, w, answer: Answer) => this.keep(tx, w, answer), seconds: SECONDS })
+  }
 
   /** Ask for something with the transaction that made it necessary. What doesn't fit its kind is a mistake in our code, and said at once. */
   async want(tx: Tx, w: Wish) {
@@ -50,7 +55,7 @@ export class Engine implements OnModuleInit {
       const link = await this.link(w.kind, w.id)
       if (link && BigInt(link.version) > BigInt(w.version)) return { late: true }
       const linked = async (k: string, id: string) => (await this.link(k, id))?.medusa ?? null
-      return { made: await kind.put({ id: w.id, business: w.business, facts: kind.facts.parse(w.facts), had: link?.medusa ?? null, linked, medusa: this.medusa.until(signal) }) }
+      return { made: await kind.put({ id: w.id, business: w.business, facts: kind.facts.parse(w.facts), had: link?.medusa ?? null, linked, version: Number(w.version), medusa: this.medusa.until(signal) }) }
     } catch (error) {
       if (error instanceof NotTaken) return { why: error.message }
       // Whatever we asked last has ended by now, so the next one may begin.
