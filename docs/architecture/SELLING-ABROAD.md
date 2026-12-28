@@ -59,7 +59,7 @@ The code is in `src/lib/abroad.ts` (the rules), `src/lib/regions.ts` (states and
 
 ## The amount on the payment
 
-**A proposal to Medusa's team. Not agreed, and they have not been asked yet.** When a dollar basket is charged in cedis, the payment session's `data` carries:
+**A proposal to Medusa's team, [sent on 28 December 2026](https://github.com/WB-DevWorld/CETECH_Medusa/issues/86#issuecomment-8151927009). Not agreed.** When a dollar basket is charged in cedis, the payment session's `data` carries:
 
 ```json
 "cetech_charge": { "currency_code": "ghs", "amount": 1234.56, "rate": 12.3456, "rate_date": "2028-01-10" }
@@ -69,8 +69,10 @@ The code is in `src/lib/abroad.ts` (the rules), `src/lib/regions.ts` (states and
 - `rate` is cedis for one dollar, and `rate_date` its day. It is the rate from ERPNext that the books use too (E6 in [the requests](../plan/REQUESTS-TO-TEAMS.md)).
 - `amount` is the basket's total times the rate, rounded once. The shop refuses it when the two are a whole cedi or more apart.
 - When the basket or the day's rate changes, the session is made anew. Medusa accepts no other amount than this one, and refunds at this same rate.
+- **Only Medusa writes it.** Whoever begins a payment can send `data` of their own, also from a browser. Medusa must throw away any `cetech_charge` that comes from outside, and write its own.
+- A payment divided among several sellers works in the basket's own currency only. A dollar basket charged in cedis can't be divided yet.
 
-For the last two the shop relies on Medusa. It can't check them.
+For the last four the shop relies on Medusa. It can't check them.
 
 ## Rates for "about" amounts
 
@@ -80,7 +82,7 @@ For the last two the shop relies on Medusa. It can't check them.
 
 ## What each team owes
 
-Codes are those of [the requests](../plan/REQUESTS-TO-TEAMS.md), where "done" is described. **None of this has been asked for again since 24 December.** It waits until the teams' work on their own opening is over.
+Codes are those of [the requests](../plan/REQUESTS-TO-TEAMS.md), where "done" is described. Medusa's team was [asked again on 28 December](https://github.com/WB-DevWorld/CETECH_Medusa/issues/86#issuecomment-8151927009). The others wait until the ERPNext team's own opening is over.
 
 | Who | What |
 |---|---|

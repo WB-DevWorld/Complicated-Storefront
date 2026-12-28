@@ -336,6 +336,35 @@ it("has no box for a discount code, and takes none, until the shop switches it o
   const { body } = await go("/shop/gh/en/basket"); expect(body).not.toContain("Discount"); expect(body).toContain("GH₵1,100.00")
 })
 
+it.each([
+  ["total_changed", "checkout/pay?error=total", "The total has changed. Please check it before you pay."],
+  ["no_price", "basket?error=no_price", "A product in your basket has no price any more"],
+  ["no_delivery", "checkout/delivery?error=delivery_again", "Your delivery choice is not offered for this order any more."],
+])("leads to the step that helps when Medusa answers %s as the payment starts", async (code, step, words) => {
+  const go = visitor(), { state } = shop.back; onTestFinished(() => { state.starts = ""; state.each = 0 })
+  await toPay(go); state.starts = code
+  const { to } = await go("/shop/gh/en/checkout/start", start); expect(to).toBe(`${site}/shop/gh/en/${step}`)
+  const { status, body } = await go(to!.slice(site.length)); expect(status).toBe(200); expect(body).toContain(words)
+  state.starts = ""
+  // The basket stands. A new total is on the page, and has to be the one that is agreed to.
+  const total = body.match(/name="total"[^>]*value="([^"]+)"/)?.[1] ?? start.total
+  if (code === "total_changed") {
+    expect(total).toBe("1350"); expect(body).toContain("GH₵1,350.00")
+    expect((await go("/shop/gh/en/checkout/start", start)).to).toBe(`${site}/shop/gh/en/${step}`)
+  }
+  expect((await go("/shop/gh/en/checkout/start", { ...start, total })).to).toContain("http://pay.localhost")
+})
+
+it("shows the new total first when another request already heard from Medusa that it changed, and then goes on with the same payment", async () => {
+  const go = visitor(), { state } = shop.back; onTestFinished(() => { state.heard = false; state.each = 0 })
+  await toPay(go); state.heard = true
+  expect((await go("/shop/gh/en/checkout/start", start)).to).toBe(`${site}/shop/gh/en/checkout/pay?error=total`)
+  expect((await go("/shop/gh/en/checkout/pay?error=total")).body).toContain("GH₵1,350.00")
+  const made = state.source
+  expect((await go("/shop/gh/en/checkout/start", { ...start, total: "1350" })).to).toContain("http://pay.localhost")
+  expect(state.source).toBe(made)
+})
+
 it("goes back to the basket when Medusa finds too little stock as the payment starts", async () => {
   const go = visitor()
   await toPay(go); shop.back.state.few = true
