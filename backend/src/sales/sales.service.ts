@@ -78,6 +78,8 @@ export class Sales implements OnModuleInit {
   lastRead(): Promise<Date | null> { return this.look().then((l) => l?.finished_at ?? null) }
   private look() { return this.db.as("sales", async (tx) => (await tx.query<{ complete_until: Date | null; finished_at: Date | null }>("select complete_until, finished_at from sales.look"))[0]) }
 
+  /** The orders of somebody who asks about themselves. No email is kept. */
+  async ordersWith(emails: string[]) { const all = []; for (const e of emails) all.push(...await this.medusa.ordersWith(e)); return all }
   /** Which of these orders were made with the email beside them. Medusa is asked each time, and no email is kept. Throws when one can't be told. */
   async madeWith(asked: { order: string; email: string }[]): Promise<Set<string>> {
     const own = new Set<string>()
