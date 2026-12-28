@@ -7,7 +7,7 @@ import type { Whom } from "./ids.js"
  * Adding one: its name here, its folder in src/ and its folder in migrations/. `registry` stays the first, because the
  * others' tables may point to its ids. The order of the rest means nothing: they never point to each other.
  */
-export const AREAS = ["registry", "engine", "receiving", "plans", "sales", "measuring", "service", "marketing", "partners", "insight", "messages"] as const
+export const AREAS = ["registry", "engine", "receiving", "plans", "opening", "sales", "measuring", "service", "marketing", "partners", "insight", "messages"] as const
 export type Area = (typeof AREAS)[number]
 export const roleOf = (area: Area) => `backend_${area}`
 
