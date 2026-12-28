@@ -99,6 +99,20 @@ An account shows an order's address and phone number, and the private link hides
 - Anything but `received: true` counts as not sent. The page then says so and keeps what was typed, in memory, for 15 minutes. Trying again uses the same request number, so ERPNext makes no second Lead.
 - No documents yet. Only the server's file sets it, never the dashboard. No real shop has it until the Bridge's side is on staging and one request has arrived there.
 
+### Kept by the back end
+
+**Built 28 December 2026, off everywhere, and tried only with made-up requests and a pretend Bridge.** Without it, a request that can't reach ERPNext is lost unless the customer tries again. With it, the shop gives the request to the dashboard's door for shops, `/trade`, and [the back end](BACK-END.md) writes it down before anybody says yes (`backend/src/service/trade.ts`). Then it passes the request on by itself.
+
+- **No sign-in is needed later.** The Bridge asks for the shop's own login and takes the customer's Medusa ID and confirmed email as facts from the shop's server. So the back end can send it after the customer has left. It keeps no token.
+- **One number.** The form's `request_id` is the key at every step. Sent twice, by the shop or by the back end, ERPNext has it once. **Both have to use the same login for a shop:** the Bridge refuses a number that came from another store.
+- **It tries 16 times over about a day and a half,** first after 30 seconds, then with growing pauses. When ERPNext refuses the request itself, it stops after three tries. Then it waits for a person, and the log says `trade_request_stopped`.
+- **The customer's page asks anew each time it is opened:** being passed on, tried again, waiting for one of us, or with the sales team and its reference. When nobody can tell, it says that.
+- **When the dashboard or the back end doesn't answer,** or has no login for the shop, the shop sends the request itself, as before.
+- **Staff who answer customers see it** under "Customers' questions": the number, how far it is, and ERPNext's reason. The list names nobody. Opening one stands in the history. They can send it again, and the shop's owner can delete it.
+- **It is kept until the shop's owner deletes it,** like other requests. Deleting it here leaves the Lead in ERPNext, where a person erases it. Delete it here first: a request that still waits would make a new Lead.
+
+**Switch on,** in this order, once the back end runs: `ERPNEXT_URL` and `TRADE_LOGINS` on the back end (`<shop>=<key>:<secret>`, the value the shop's server has in the variable that `keyEnv` names), `trade` in `BACKEND_PARTS` on the dashboard, and `"keep": true` in `tradeRequests` in the server's file. The shop must be published in that dashboard. **Go back:** take `keep` out again. What was kept is still passed on.
+
 ## Testing a real sign-in
 
 `tests/live/shared.mjs` takes one account through three shops, on this computer or on staging ([what it proves](CUSTOMERS-ACROSS-SHOPS.md)). `tests/live/sign-in.mjs` tries one shop: it runs the built app and a browser on one computer and signs in on a real AccessLobby. It needs the shop's registration and a test account. It doesn't need a server or an address record, because AccessLobby proves who owns the address with a DNS TXT record. It runs by hand, never in the checks. Orders on the real staging Medusa can't be tested from a cloud container that has a saved network key for Medusa's address, because the customer's token doesn't arrive ([the lesson](../../LESSONS_LEARNED.md#a-saved-key-in-the-test-environment-took-away-another-key)). Use `"hosted": true` instead.

@@ -24,8 +24,8 @@ type Line = { id: string; shop: string; staff: number | null; who: string | null
 /** One of this dashboard's lists: `from` its table here, `to` the one there, and what is called or kept differently there. Each after those it points to. */
 type Own = { collection: CollectionSlug; from: string; to: string; as?: string }
 const BATCH = 200
-/** `own`: this dashboard's lists of it. `away`: what staff read when the back end doesn't answer. */
-export function partOf(name: string, { own, away, seconds = () => 60 }: { own: Own[]; away: string; seconds?: () => number }) {
+/** `own`: this dashboard's lists of it. `away`: what staff read when the back end doesn't answer. `also`: another word of BACKEND_PARTS whose lines stand in the same history there. */
+export function partOf(name: string, { own, away, seconds = () => 60, also }: { own: Own[]; away: string; seconds?: () => number; also?: string }) {
   const looked: { at?: Promise<boolean> } = {}, late = (error: unknown) => console.error(JSON.stringify({ event: `${name}_history_late`, reason: told(error) }))
   const named = (word: string) => (process.env.BACKEND_PARTS ?? "").split(/\s+/).includes(word), asked = () => named(name) && backendOf() !== null
   /** Decided once for as long as this server runs, so that nothing is kept half here and half there. */
@@ -104,9 +104,10 @@ export function partOf(name: string, { own, away, seconds = () => 60 }: { own: O
   }
   /** For lines that nobody's click brings, and for what couldn't be written at once. */
   function follow(ready: () => Promise<Payload>) {
-    if (!asked()) return
+    const more = also !== undefined && named(also) && backendOf() !== null
+    if (!asked() && !more) return
     const next = () => void setTimeout(async () => {
-      try { const payload = await ready(); if (await elsewhere(payload)) await takeHistory(payload) } catch (error) { late(error) }
+      try { const payload = await ready(); if (more || await elsewhere(payload)) await takeHistory(payload) } catch (error) { late(error) }
       next()
     }, seconds() * 1000).unref()
     next()

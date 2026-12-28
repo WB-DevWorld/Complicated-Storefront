@@ -16,9 +16,9 @@ const EVERY = 15_000, PATIENCE = 5_000
 const settings = () => ({ url: process.env.SETTINGS_URL, key: process.env.SETTINGS_KEY })
 export const keepsList = (shop: Storefront) => Boolean(shop.support?.list && !shop.preview && settings().url && settings().key)
 
-async function call(init: RequestInit = {}) {
+export async function call(init: RequestInit = {}, path = "/requests") {
   const { url, key } = settings()
-  const answer = await fetch(new URL("/requests", url), { cache: "no-store", redirect: "error", signal: AbortSignal.timeout(PATIENCE), ...init, headers: { authorization: `Bearer ${key}`, ...(init.body ? { "content-type": "application/json" } : {}) } })
+  const answer = await fetch(new URL(path, url), { cache: "no-store", redirect: "error", signal: AbortSignal.timeout(PATIENCE), ...init, headers: { authorization: `Bearer ${key}`, ...(init.body ? { "content-type": "application/json" } : {}) } })
   if (!answer.ok) throw Object.assign(new Error(`The dashboard answered ${answer.status}`), { code: `HTTP_${answer.status}` })
   return answer.json() as Promise<unknown>
 }
