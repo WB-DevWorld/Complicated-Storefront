@@ -1,7 +1,7 @@
 import { Body, Controller, Header, HttpCode, Inject, Post, UseGuards } from "@nestjs/common"
 import { z } from "zod"
-import { FromDashboard, placeId, refuse, Shape, storeId, Who, type Whom } from "../platform/index.js"
-import { type At, type Right, Rights } from "../registry/index.js"
+import { FromDashboard, placeId, refuse, Shape, type StoreId, storeId, Who, type Whom } from "../platform/index.js"
+import { type At, Registry, type Right, Rights } from "../registry/index.js"
 import { Compare } from "./compare.js"
 import { Ledger } from "./ledger.service.js"
 import { Payouts } from "./payouts.service.js"
@@ -11,18 +11,20 @@ const words = z.string().trim().min(3).max(500), currency = z.string().regex(/^[
 /** A store's own people look at the store, a seller's at their place in it. */
 const at = z.union([z.strictObject({ store }), z.strictObject({ place })])
 const shapes = {
-  look: z.strictObject({ at }), statement: z.strictObject({ at: z.strictObject({ place }), before: z.string().regex(/^\d{1,18}$/).optional() }), store: z.strictObject({ store }),
+  look: z.strictObject({ at }), statement: z.strictObject({ at: z.union([z.strictObject({ place }), z.strictObject({ store, place })]), before: z.string().regex(/^\d{1,18}$/).optional() }), store: z.strictObject({ store }),
   propose: z.strictObject({ store, id, place, currency }), one: z.strictObject({ store, id }), paid: z.strictObject({ store, id, reference: z.string().trim().min(3).max(200) }), stop: z.strictObject({ store, id, why: words }),
   correct: z.strictObject({ store, id, place, currency, amount: z.int().refine((n) => n !== 0), why: words }), decide: z.strictObject({ store, id, yes: z.boolean() }),
   setRules: z.strictObject({ store, rules: rulesShape }), state: z.strictObject({}), explain: z.strictObject({ id: z.string().regex(/^\d{1,18}$/), words }),
 }
+/** What a person can do about the money of a store. */
+const DECIDES = ["payouts.propose", "payouts.approve", "ledger.correct"] as const satisfies Right[]
 type Of<K extends keyof typeof shapes> = z.output<(typeof shapes)[K]>
 
 /** For staff and sellers, through the dashboard's server, which has checked who they are. What they may do is decided here, and the database shows each business only its own rows. */
 @Controller("ledger")
 @UseGuards(FromDashboard)
 export class LedgerController {
-  constructor(@Inject(Ledger) private readonly ledger: Ledger, @Inject(Payouts) private readonly payouts: Payouts, @Inject(Compare) private readonly compare: Compare, @Inject(Rights) private readonly rights: Rights) {}
+  constructor(@Inject(Ledger) private readonly ledger: Ledger, @Inject(Payouts) private readonly payouts: Payouts, @Inject(Compare) private readonly compare: Compare, @Inject(Rights) private readonly rights: Rights, @Inject(Registry) private readonly registry: Registry) {}
 
   /** For whom the work is done, if this person may do it there. */
   private async for(who: Who, right: Right, at: At): Promise<Whom & { store: string }> {
@@ -32,9 +34,14 @@ export class LedgerController {
   private async platform(who: Who) { if (!(await this.rights.isPlatform(who.id))) refuse("There is no such page, or it isn't yours", 404) }
 
   @Post("balances") @HttpCode(200) @Header("cache-control", "no-store")
-  async balances(@Who() who: Who, @Body(new Shape(shapes.look)) x: Of<"look">) { const whom = await this.for(who, "money.see", x.at); return this.ledger.balances(whom, whom.store) }
+  async balances(@Who() who: Who, @Body(new Shape(shapes.look)) x: Of<"look">) {
+    const whom = await this.for(who, "money.see", x.at), store = whom.store as StoreId, seen = (await this.registry.placesIn(store)).filter((p) => !p.own && (!whom.place || p.id === whom.place))
+    // For the page: what to call each seller, and what it offers this person. Every address decides again by itself.
+    const may = "store" in x.at ? await Promise.all(DECIDES.map(async (r) => ((await this.rights.may(who.id, r, x.at)) ? [r] : []))) : []
+    return { ...await this.ledger.balances(whom, store), name: (await this.registry.store(store))!.name, names: Object.fromEntries(seen.map((p) => [p.id, p.name])), may: may.flat() }
+  }
   @Post("statement") @HttpCode(200) @Header("cache-control", "no-store")
-  async statement(@Who() who: Who, @Body(new Shape(shapes.statement)) x: Of<"statement">) { return this.ledger.statement(await this.for(who, "money.see", x.at), x.at.place, { before: x.before }) }
+  async statement(@Who() who: Who, @Body(new Shape(shapes.statement)) { at, before }: Of<"statement">) { return this.ledger.statement(await this.for(who, "money.see", "store" in at ? { store: at.store } : at), at.place, { before }) }
 
   @Post("payouts") @HttpCode(200) @Header("cache-control", "no-store")
   async list(@Who() who: Who, @Body(new Shape(shapes.look)) x: Of<"look">) { const whom = await this.for(who, "money.see", x.at); return this.payouts.list(whom, { store: whom.store, place: whom.place }) }
