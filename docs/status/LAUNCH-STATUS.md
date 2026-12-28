@@ -1,6 +1,6 @@
 # Launch status: storefront, opening in January 2028
 
-**Last updated: 28 Dec 2026, 15:16 Ghana time (UTC).** Other teams' repositories last read: 28 Dec, 15:01.
+**Last updated: 28 Dec 2026, 15:31 Ghana time (UTC).** Other teams' repositories last read: 28 Dec, 15:31.
 
 **Live copy:** [on the status branch](https://github.com/WB-DevWorld/Complicated-Storefront/blob/claude/project-thread-y0ladg/docs/status/LAUNCH-STATUS.md). The aim is to renew it about every 15 minutes and read the other teams' repositories about every 30 minutes, through the launch. If the time above is much older than that, a round was missed. **A copy** is written to the owner's local folder at each round, as `docs/status/LAUNCH-STATUS-LIVE.md`; when that computer is off, the copy is older and is renewed at the next round that reaches it.
 
@@ -30,7 +30,7 @@ Before that, the opening was planned for Monday 28 December, the same day as Mat
 
 | Part | State |
 |---|---|
-| The CETECH shop's code | **On staging:** `625ba8d` (seen 28 Dec, 15:16), at `staging-intl.cetechbpa.com/intl` (checked by us at 10:22, on `3836cdf`: the country page, home, lists, search and basket pages answer, with products from staging Medusa). `main` is at `7f7c1f2`. **Not on production.** The build thread reports every test passing on `db4f37b`: 125 unit, 40 web, 13 speed, 10 search, 8 catalogue, and 5 whole-order tests on CETECH Medusa's real code (`76cb4ba`) with a pretend Paystack, where a CETECH payment returns to CETECH's own address. **Not tested:** a paid order: with real Paystack, with the rider's money, or with both sellers in one basket; load with orders in it, screen readers. Payment is open on staging only, in test mode |
+| The CETECH shop's code | **On staging:** `625ba8d` (seen 28 Dec, 15:31), at `staging-intl.cetechbpa.com/intl` (checked by us at 10:22, on `3836cdf`: the country page, home, lists, search and basket pages answer, with products from staging Medusa). `main` is at `0141b57`. **Not on production.** The build thread reports every test passing on `db4f37b`: 125 unit, 40 web, 13 speed, 10 search, 8 catalogue, and 5 whole-order tests on CETECH Medusa's real code (`76cb4ba`) with a pretend Paystack, where a CETECH payment returns to CETECH's own address. **Not tested:** a paid order: with real Paystack, with the rider's money, or with both sellers in one basket; load with orders in it, screen readers. Payment is open on staging only, in test mode |
 | Quantity prices in Medusa | **Tested on our own machine** (reported by the build thread) against CETECH Medusa's code (`6a3b246`): 1, 10 and 50 pieces were charged at three prices. Not tested on staging |
 | Requests to the other teams | **Written and merged** (PR 12). Seen by Medusa, AccessLobby, Matlao, the Delivery Engine and, from their work, ERPNext and the Bridge. M1, M2 and M3 are on staging; the other A items are not |
 | Repository basics: rules, checks, this status file | **Merged** (PR 1, `9793bfa`). Checks green |
@@ -41,7 +41,7 @@ Before that, the opening was planned for Monday 28 December, the same day as Mat
 
 **The dates in this table were set for the older opening day.** For our shop none of them is urgent any more; what is needed stays the same.
 
-Read against each team's own issue and status page on 28 December, 15:01. "Answered" means that the team has said when or how; it is done only when it runs.
+Read against each team's own issue and status page on 28 December, 15:31. "Answered" means that the team has said when or how; it is done only when it runs.
 
 | Team | What we need | By | What it holds up | State |
 |---|---|---|---|---|
@@ -366,7 +366,7 @@ Eight teams sent [their lessons](../lessons/README.md) on 23 Dec: thank you.
 
 We have not checked their live systems, except that staging Medusa's health address answered 200 at about 22:33.
 
-| Team | State, 28 Dec 15:01 | Effect on us |
+| Team | State, 28 Dec 15:31 | Effect on us |
 |---|---|---|
 | [Medusa](https://github.com/WB-DevWorld/CETECH_Medusa/blob/claude/project-thread-vemhgr/docs/handover/LAUNCH-STATUS.md) (`80c54d5`) | **Not ready.** Its staging runs `1e249a5` since 16:26 (its address says so): `ca288fa` (Medusa 2.24.3) with the promotion repair, the version it means to launch. By its page, production runs `b5fb68a`, the same server code, on all three servers since 13:04; the crash test passed earlier and a test alert arrived. Still to do there: products with prices and stock, the live Paystack key and a paid practice order | **M1 to M4** hold up our checkout |
 | [Matlao](https://github.com/WB-DevWorld/ContentDomains/blob/status/launch-2026-12-26/LAUNCH-STATUS.md) (`280e4e8`) | **Not ready.** The release version is now `27e41a1`, with its bag and checkout fixes, so one release is enough again. By its page, the rehearsal on its production server passed at 04:33 and staging runs it. **matlao.com runs `27e41a1` since 13:23**, with the shop closed and payments off, by its page. The owner's sign-in there works since 15:46. All 39 launch pictures open there since 15:54. Its first paid practice order went through to ERPNext on staging | Goes first. After the shared Medusa and Bridge changes it wants a second staging order, and quantity prices kept off its products |
@@ -396,6 +396,7 @@ Newest first. Times are Ghana time (UTC).
 
 | Time | What changed |
 |---|---|
+| 28 Dec 15:31 | Our staging shops and Medusa's staging answered at 15:31; other teams read. `main` moved to `0141b57` ([366](https://github.com/WB-DevWorld/Complicated-Storefront/pull/366)). Shared staging: Tool Tracker "started" at 15:31; then Medusa's January release, then our shop and dashboard |
 | 28 Dec 15:16 | Our staging shops and Medusa's staging answered at 15:16. `main` moved to `7f7c1f2` ([351](https://github.com/WB-DevWorld/Complicated-Storefront/pull/351): offers of outside businesses reach Medusa; off). Shared staging: Matlao's release 7 is done (15:13, 20 GB free); Tool Tracker's turn, then Medusa, then we. AccessLobby's production has its new release; signing in was away for 57 seconds, and its last check, a real sign-in, is still open ([413](https://github.com/WB-DevWorld/AccessLobby/issues/413)) |
 | 28 Dec 15:01 | **Our checkout understands Medusa's three new answers at the start of a payment** (total changed, no price, no delivery): [362](https://github.com/WB-DevWorld/Complicated-Storefront/pull/362), `4f45fae`, tested on our own machine with the real code of Medusa's January release; not on staging yet. `main` also took in 359 (with 334, 347, 352, 354 and 356; all new parts are off), 363 and 365. Staging answered at 15:01; other teams read. AccessLobby's install on shared staging is done (14:52) and Matlao builds its release 7 there since 14:53; then Tool Tracker, Medusa, we. Matlao's page: no fixed date, it opens as soon as it is ready |
 | 28 Dec 14:46 | Our staging shops and Medusa's staging answered at 14:46; `main` is unchanged. AccessLobby plans to install its release on production at about 15:15, not before 15:10: signing in is away there for about 5 minutes; guest checkout and passwords are not touched ([413](https://github.com/WB-DevWorld/AccessLobby/issues/413)). Its install on staging has no "done" yet |
