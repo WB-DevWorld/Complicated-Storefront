@@ -178,6 +178,7 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
     await press('form[action$="/checkout/start"] button', "http://pay.localhost:9922/**")
     await open(`${site}/shop/payment/return`); expect(page.url()).toBe(`${home}/waiting`)
     found.push(...await faults("waiting"))
+    await open(`${home}/waiting?for=gone`); found.push(...await faults("sold out while paying"))
     shop.back.state.paid = true
     await open(`${site}/shop/payment/return`); expect(page.url()).toBe(`${home}/order`)
     found.push(...await faults("order"))
