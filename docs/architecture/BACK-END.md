@@ -29,6 +29,7 @@ flowchart LR
 | Orders, payments, refunds, discounts | Medusa | Keeps a copy of the amounts to count with, without the customer |
 | Costs, books, invoices, commission owed and paid, points | ERPNext | Reads them. Hands over what should be booked |
 | Products, texts, pictures, stock | PIM and ERPNext, through Medusa | Keeps only their numbers |
+| What outside businesses sell, and its price | **The back end** ([offers](OFFERS.md)) | |
 | Who a person is | AccessLobby | Keeps only AccessLobby's number |
 | Shops, staff, roles, articles, reviews | The dashboard | Never decides who may do what: the dashboard checks the right and then asks |
 | Customers' questions, returns, wishes; day totals; referral partners | The dashboard until each has moved ([the steps](#the-way-there)), then **the back end** | |
@@ -49,6 +50,7 @@ flowchart LR
 | `advertising` | Advertisers, places, bookings, views and clicks, what to bill | `platform` only | Planned |
 | `engagement` | Contests, giveaways, polls, surveys, rewards. Points themselves stay in ERPNext | `sales` | Planned |
 | `content` | Sponsored and paid content, memberships: terms and ends. The texts stay in the dashboard | `sales`, `advertising` | Planned |
+| `catalogue` | What outside businesses sell: products, offers, prices, counts, and where each value came from. Never our own companies' products ([offers](OFFERS.md)) | `registry` | Built, with the store's page in the dashboard, switched off |
 | `insight` | Revenue generated, revenue attributed, profit. Reads from all, and nothing reads from it | All others | The report is built, with its page in the dashboard, switched off. It waits for costs |
 
 An area is made when its first feature is built, never empty in advance. The areas for businesses, stores, sellers, offers, parts of an order and the ledger, and what they agreed on: [Stores and sellers](STORES-AND-SELLERS.md).
