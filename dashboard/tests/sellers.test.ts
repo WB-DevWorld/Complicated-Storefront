@@ -75,6 +75,9 @@ it("goes from the first setting to a seller who sells, in the browser", async ()
   await v.getByRole("button", { name: "Pause", exact: true }).click(); await v.getByRole("button", { name: "Sell again" }).click(); await v.getByRole("heading", { name: "You can sell here" }).waitFor()
   await v.getByRole("link", { name: "People" }).click(); await v.getByRole("button", { name: "Make a link" }).click(); const helper = await board.signIn(board.lobby.person("Kwame Help")), token = tokenOf(await v.getByLabel("Send this link to your helper").inputValue())
   const id = (await mine(helper, "accept", { token })).body.id as string; expect((await read(helper, `/selling/${id}?see=people`)).words).toContain("Kwame Help (you)"); expect((await read(helper, `/selling/${id}`)).words).not.toContain("Leave this store"); expect((await mine(helper, "act", { id, do: "leave" })).status).toBe(403)
+  // On a slow line the page shows before its script runs. A form that is pressed then must not send itself in the address.
+  const line = await context(seller); open.push(line); const slow = await line.newPage(); await slow.route("**/*.js*", async (r) => { await new Promise((done) => setTimeout(done, 1500)); await r.continue() })
+  await slow.goto(`${ORIGIN}/selling/${id}?see=people`, { waitUntil: "commit" }); await slow.getByLabel("For whom").fill("My sister"); await slow.getByRole("button", { name: "Make a link" }).click(); await slow.getByLabel("Send this link to your helper").waitFor({ timeout: 10_000 }); expect(slow.url()).not.toContain("sister")
   const phone = await context(seller, { viewport: { width: 360, height: 740 } }); open.push(phone); const small = await phone.newPage()
   for (const see of ["", "details", "terms", "people"]) { await small.goto(`${ORIGIN}/selling/${id}?see=${see}`); expect(await small.evaluate(() => document.documentElement.scrollWidth), see).toBeLessThanOrEqual(360); await picture(small, `phone-${see || "stands"}`) }
 

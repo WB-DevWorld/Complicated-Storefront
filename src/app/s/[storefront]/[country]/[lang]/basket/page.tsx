@@ -8,6 +8,7 @@ import { Products, type Selling } from "@/components/catalogue/product-card"
 import { SendingBasket } from "@/components/catalogue/sending"
 import { Code, DeliveryLine, LinePicture, Off, Way } from "@/components/checkout"
 import { PageLinks } from "@/components/page-links"
+import { toldAbroad } from "@/lib/abroad"
 import { listing, productsById } from "@/lib/catalogue"
 import { paymentsClosed } from "@/lib/config"
 import { riderPaid, shortFor } from "@/lib/delivery"
@@ -40,7 +41,7 @@ export default async function Basket({ params, searchParams }: { params: Params;
   // Chosen in the checkout before, and still on offer. Without an answer about what is on offer, the basket's own word counts.
   const method = c.shipping_methods[0], way = sending.find((o) => o.id === method?.shipping_option_id), chosen = Boolean(method && (way || !sending.length))
   const m = (n: number) => money(n, c.currency_code, lang), s = sums(c, chosen), local = about(rates, s.total, c.currency_code, country, lang)
-  const quote = quoteLink(w, c.items)
+  const quote = quoteLink(w, c.items), told = toldAbroad(w, c.currency_code)
   const line = (id: string, name: string) => ({ action: `${path}/basket/update`, line: id, name, words: { quantity: t.quantity, fewer: t.fewer, more: t.more, update: t.update, remove: t.remove, failed: t.e_no_answer } })
   return <>
     <Way w={w} at={0} />
@@ -67,6 +68,7 @@ export default async function Basket({ params, searchParams }: { params: Params;
           <div className="all"><dt>{t.total}</dt><dd className="price">{m(s.total)}</dd></div></dl>
         {local && <p className="soft">{t.about} {local}</p>}
         {sellers.length > 0 && <p className="soft">{soldLine(w, sellers)}</p>}
+        {told.length > 0 && <p className="soft">{told.join(" ")}</p>}
         {paymentsClosed() ? <p className="notice" role="status">{t.paymentsClosed}</p> : <p><Link className="button" href={`${path}/checkout`} prefetch={false}>{t.checkout}</Link></p>}<p><Link href={path}>{t.keepShopping}</Link></p>
         <SendingBasket w={w} list={sending} currency={c.currency_code} goods={s.goods} sellers={sellers} />
         <PageLinks w={w} of={["delivery", "returns"]} />

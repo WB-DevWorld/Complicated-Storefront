@@ -862,3 +862,13 @@ Some lessons stand in the file under another subject than here.
 5. **Outcome.** `tests/live/shared.mjs` passes against the real AccessLobby, with two people and three shops.
 6. **What we learned.** An allowance made for one case was also given to the case it didn't belong to, and there it opened the door.
 7. **Do.** Test a time limit just before and just after it, not only far away from it.
+
+### A form that was pressed before its script ran
+
+1. **Context.** On 28 December 2026 GitHub ran the browser test of the pages for sellers for the third time. It had passed twice there and many times on one computer.
+2. **Challenge.** "Make a link" gave no link. Nothing stood in the log.
+3. **Root cause.** The page shows before its script has taken over. A form pressed in that moment sends itself as browsers did before scripts: the page loads again with the typed words in its address, and nothing is made. The dashboard's own people pages had been repaired for this, and the helper `useDo` for all the others had not.
+4. **Action.** `useAwake` has a file of its own, and `useDo` and the seller's forms keep their buttons off until the script runs. A test holds the scripts back for 1.5 seconds and presses at once.
+5. **Outcome.** That test failed before the repair and passes after it.
+6. **What we learned.** A test that fails once in three runs had found what a person on a slow line would meet each time.
+7. **Do.** Build new buttons on `useDo`, or ask `useAwake`, and repair a fault in every copy of the same pattern.

@@ -1,17 +1,15 @@
 "use client"
 import { useRouter } from "next/navigation"
-import { type FormEvent, useState, useSyncExternalStore } from "react"
+import { type FormEvent, useState } from "react"
 import { ALL, areas, isPermission, type Permission, PERMISSIONS, whole } from "../permissions"
 import { Areas } from "./areas"
+import { useAwake } from "./awake"
 import { send } from "./send"
 
 /** A role as a page names it: `code` is `manager` for a ready-made one, `custom:12` for a shop's own. */
 export type Choice = { code: string; name: string; say: string; may: readonly Permission[] }
 const today = () => new Date().toISOString().slice(0, 10)
 const fromCode = (code: string) => { const [role, custom] = code.split(":"); return { role: role!, ...(custom ? { custom: Number(custom) } : {}) } }
-const never = () => () => {}
-/** False until the page's script has taken over. Before that a click would do nothing, and a form would send itself with its words in the address. */
-const useAwake = () => useSyncExternalStore(never, () => true, () => false)
 /** Sends something, and keeps what a button or form needs to show about it. */
 function useSend() {
   const router = useRouter(), [bad, setBad] = useState(""), [busy, setBusy] = useState(false), awake = useAwake()

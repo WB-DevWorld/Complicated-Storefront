@@ -1,6 +1,7 @@
 "use client"
 import { type FormEvent, useState } from "react"
 import type { Settings } from "../sellers"
+import { useAwake } from "./awake"
 import { useDo } from "./request-actions"
 import { send } from "./send"
 import { dayOf } from "./when"
@@ -12,7 +13,7 @@ const hundredths = (x: string) => Number((Number(x.replace(",", ".")) * 100).toF
 
 /** The link shows once: nobody can look it up again, only make a new one. For staff and for a seller's owner. */
 export function Invite({ path, body = {}, what, label }: { path: string; body?: object; what: string; label: string }) {
-  const [made, setMade] = useState<{ link: string; expiresAt: string } | null>(null), [bad, setBad] = useState(""), [busy, setBusy] = useState(false), [copied, setCopied] = useState(false)
+  const [made, setMade] = useState<{ link: string; expiresAt: string } | null>(null), [bad, setBad] = useState(""), [busy, setBusy] = useState(false), [copied, setCopied] = useState(false), awake = useAwake()
   async function go(e: FormEvent<HTMLFormElement>) {
     e.preventDefault(); const note = typed(e.currentTarget, "note"); setBusy(true); setBad("")
     try { setMade(await send(path, { ...body, note })) } catch (x) { setBad((x as Error).message) } finally { setBusy(false) }
@@ -23,7 +24,7 @@ export function Invite({ path, body = {}, what, label }: { path: string; body?: 
     <p className="soft">It works once, until {dayOf(made.expiresAt)}, and it shows only now. Whoever has it can use it, so send it to this one person.</p></div>
   return <form className="people-form" onSubmit={go}>
     <label>For whom <input name="note" maxLength={80} placeholder="Ama from the market" /><small className="soft">Only you and your colleagues read this, to tell open invitations apart.</small></label>
-    <span className="people-do"><button className="btn btn--style-primary btn--size-medium" disabled={busy}>{label}</button></span>{bad && <span role="alert" className="desk-bad">{bad}</span>}</form>
+    <span className="people-do"><button className="btn btn--style-primary btn--size-medium" disabled={busy || !awake}>{label}</button></span>{bad && <span role="alert" className="desk-bad">{bad}</span>}</form>
 }
 
 /** One decision that needs a reason. The box opens first, so that nobody presses it by accident. */

@@ -26,9 +26,12 @@ export type Where = { business: BusinessId; store?: StoreId; place?: PlaceId; ho
 /** An owner, or exactly these rights until `lastDay` is over (UTC). */
 export type Holds = { owner: true } | { owner?: false; rights: Right[]; lastDay?: string | null }
 export type Held = { person: string; business: BusinessId; store: StoreId | null; place: PlaceId | null; owner: boolean; rights: Right[]; lastDay: string | null; givenBy: string; givenAt: Date }
+/** The same for a menu, with what each is called. */
+export type Mine = Held & { names: { business: string; store: string | null; place: string | null } }
 
 const NONE = "There is no such page, or it isn't yours"
 const COLUMNS = `person, business, store, place, owner, rights, last_day::text as "lastDay", given_by as "givenBy", given_at as "givenAt"`
+const NAMES = `json_build_object('business', (select b.name from registry.businesses b where b.id = people.business), 'store', (select s.name from registry.stores s where s.id = people.store), 'place', (select p.name from registry.places p where p.id = people.place))`
 const STILL = "(last_day is null or last_day >= (now() at time zone 'UTC')::date)"
 /** The rows that count at $1 business, $2 store, $3 place: those of the whole business, of this store of it, or of this place. */
 const COVERS = "business = $1 and (store is null or store = $2) and (place is null or place = $3)"
@@ -62,13 +65,23 @@ export class Rights {
     return this.do(tx, async (t) => { const f = await this.look(t, person, at); return Boolean(f?.has(right) && (looks(right) || !f.stopped)) })
   }
   /** Where this person has anything, for the first page and the menu. The platform's own staff aren't in it: they reach everything. */
-  mine(person: string, tx?: Tx) { return this.do(tx, (t) => t.query<Held>(`select ${COLUMNS} from registry.people where person = $1 and ${STILL} order by business, store nulls first, place nulls first`, [person])) }
+  mine(person: string, tx?: Tx) { return this.do(tx, (t) => t.query<Mine>(`select ${COLUMNS}, ${NAMES} as names from registry.people where person = $1 and ${STILL} order by business, store nulls first, place nulls first`, [person])) }
   async isPlatform(person: string, tx?: Tx): Promise<boolean> {
     return platformOwner(person) || this.do(tx, async (t) => (await t.query(`select 1 from registry.staff where person = $1 and rights <> '{}' and ${STILL}`, [person])).length > 0)
   }
 
   /** Everybody with something exactly here. Also those whose last day is over. */
   people(at: At, tx?: Tx) { return this.do(tx, async (t) => { const w = await this.where(t, at) ?? refuse(NONE, 404); return t.query<Held>(`select ${COLUMNS} from registry.people where business = $1 and store is not distinct from $2 and place is not distinct from $3 order by owner desc, given_at, id`, scope(w)) }) }
+
+  /** The same for a person who asks: only somebody who decides about the people there. Also while the business is stopped, because it only shows. */
+  peopleFor(who: string, at: At, tx?: Tx) {
+    return this.do(tx, async (t) => {
+      const mine = await this.look(t, who, at)
+      if (!mine) return refuse(NONE, 404)
+      if (!mine.has("place" in at ? PEOPLE.place : PEOPLE.store)) refuse("You may not decide about the people here. Ask the owner.", 403)
+      return this.people(at, t)
+    })
+  }
 
   /**
    * Gives a person this and nothing else here, in place of what they had here. `by` a person: only somebody who
