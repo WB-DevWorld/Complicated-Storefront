@@ -1,7 +1,8 @@
 // From an approved business to a store that sells, without us. With MEDUSA_TRIAL_URL and MEDUSA_TRIAL_KEY Medusa is a real one.
-import { randomUUID } from "node:crypto"
+import { generateKeyPairSync, randomUUID } from "node:crypto"
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest"
 import { type BusinessId, Database, Events, newBusinessId, Rounds } from "../src/platform/index.js"
+import { Openings } from "../src/opening/index.js"
 import { Plans } from "../src/plans/index.js"
 import { ReceivingAccounts } from "../src/receiving/index.js"
 import { Registry, Rights } from "../src/registry/index.js"
@@ -129,4 +130,11 @@ it.skipIf(real)("tells us when Medusa refuses, and goes on where it stood when a
   // Medusa away: everything waits and then goes on by itself.
   admin.away = true; const late = { business, store: (await begin(business)).body.store }; console.error = () => {}; await work(); console.error = quiet
   expect((await ask("state", late)).body).toMatchObject({ stuck: false, made: { channel: false } }); admin.away = false; await work(); expect((await ask("state", late)).body.made).toEqual({ channel: true, key: true, stockPlace: true })
+})
+
+it("writes every store to Medusa again, signed, once there is a key", async () => {
+  const business = await trader(), { store } = (await begin(business)).body; await work(); expect((await core(store))[0]).not.toHaveProperty("signature")
+  process.env.CORE_SIGN_KEY = JSON.stringify(generateKeyPairSync("ed25519").privateKey.export({ format: "jwk" }))
+  try { expect(await on.app.get(Openings, { strict: false }).tellAll()).toBeGreaterThan(0); await work() } finally { delete process.env.CORE_SIGN_KEY }
+  expect((await core(store))[0]).toMatchObject({ store, signature: expect.any(String), version: expect.any(Number) })
 })

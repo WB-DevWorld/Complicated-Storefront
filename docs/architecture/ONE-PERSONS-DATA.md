@@ -30,6 +30,7 @@ An email address and a phone number are compared whole. A number in Ghana is fou
 | Selling in a store (`sellers`) | An application that is open, refused or withdrawn | One that waits for the store's decision | An approved seller |
 | Where emails to staff go (`sellers`) | The address | | |
 | Ratings of sellers (`sellers`) | Stars, words and the answer | | |
+| Pictures in disputes (`sellers`) | The customer's own, once it is over. All go 90 days after its end anyway | While it isn't | The seller's pictures, until those 90 days are over |
 | Disputes (`sellers`) | The customer's own words, once it is over | While it isn't | What was asked, offered and decided, and what the seller and staff wrote |
 | Opening stores for a business (`opening`) | | Once they are off the brand's list of who opens its shops | |
 | [Asking to join](ASKING-TO-JOIN.md) (`joining`) | Always. By itself after 90 days, or 30 days after the answer | | |

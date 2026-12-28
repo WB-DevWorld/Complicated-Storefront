@@ -1202,6 +1202,16 @@ Some lessons stand in the file under another subject than here.
 6. **What we learned.** A fair share of very little is very little. Fairness and speed have to be measured together, with one busy store, a quiet one and a slow partner.
 7. **Do.** After a change to lanes or places run `pnpm test:scale orders` twice, the second time with `MEDUSA_MS=150`.
 
+### A basket whose goods cost nothing
+
+1. **Context.** On 28 December 2026 our half for divided payments was brought over to a newer Medusa by hand.
+2. **Challenge.** Every test there passed, and in the first trial with our own back end no payment for two sellers began.
+3. **Root cause.** Medusa works out the totals of a basket's lines only when the basket's own `total` is asked for too. That word looked unused and was left out, so each line came as 0. The pretend back end in the tests never looked at the amounts.
+4. **Action.** `total` is back with a remark why, and the test compares each line's amount.
+5. **Outcome.** One payment for two sellers goes from basket to refund with both real sides and a pretend Paystack.
+6. **What we learned.** A pretend partner that doesn't check what it gets hides exactly the faults between two systems.
+7. **Do.** Try both real sides together before a change between two systems is called tested, and ask Medusa for `total` whenever a line's total is needed.
+
 ### Fifteen settings that no server would ever have received
 
 1. **Context.** By 28 December 2026 many parts of the back end were built side by side, each switched on by a setting of its own. All were tested and described, and none ran on a server.

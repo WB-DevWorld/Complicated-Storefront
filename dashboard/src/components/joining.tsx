@@ -39,7 +39,7 @@ export async function JoiningPage(props: AdminViewServerProps) {
       <Card title={`Who wants to sell in ${shop!.name}`} icon="sellers">{requests.length ? table(requests, false) : <p className="work-none">{takes.sell ? "Nobody has asked yet." : "The page for it isn’t switched on in this shop."}</p>}</Card>
       {owner && (openingOn() || stores.length > 0) && <Card title="Who wants a store of their own, from every shop" icon="shops">{stores.length ? table(stores, true) : <p className="work-none">Nobody has asked yet.</p>}</Card>}
       {owner && <Card title={`The page in ${shop!.name}`} icon="setup"><p>With one of these on, the shop has a page at <code>/sell-with-us</code> where anybody can ask. Nothing in the shop leads there by itself: put it into a menu under Menus, or send people its address. It takes about a minute until a change shows.</p>
-        <Takes path={`/shops/${shop!.id}/joining/takes`} now={takes} sell={market ? undefined : "This shop has one seller, so it can’t be on here."} store={openingOn() ? undefined : "Companies can’t open shops here yet, so nobody would see it."} /></Card>}
+        <Takes key={shop!.key} path={`/shops/${shop!.id}/joining/takes`} now={takes} sell={market ? undefined : "This shop has one seller, so it can’t be on here."} store={openingOn() ? undefined : "Companies can’t open shops here yet, so nobody would see it."} /></Card>}
       <p className="soft">A request is deleted by itself 90 days after it came in, or 30 days after the answer.</p>
     </>
   }

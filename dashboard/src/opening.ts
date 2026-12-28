@@ -136,23 +136,24 @@ const start: Endpoint = { path: "/opening/start", method: "post", handler: async
   // Its keys need a first letter, and the rest becomes a part of its address.
   if (!key || !/^[a-z]([a-z0-9]|-(?!-)){0,30}[a-z0-9]$/.test(key)) return refuse("The short name has 2 to 32 small letters, digits and single lines. It begins with a letter.", 400)
   if (typeof x.plan !== "string") refuse("Choose a plan", 400)
+  if (x.kind !== undefined && x.kind !== "single" && x.kind !== "marketplace") refuse("Say who sells in the shop", 400)
   const brand = (await brandsToOpen(req.payload, req.user)).find((b) => b.id === x.brand)
   if (!brand) return refuse("You can't open a shop for this company.")
   const there = async () => (await req.payload.find({ ...all, collection: "shops", where: { key: { equals: key } }, draft: true, limit: 1, req })).docs[0] as Shop | undefined, had = await there()
   if (had && idOf(had.brand) !== brand.id) refuse("Another shop has this short name.", 409)
   const like = process.env.OPENING_LIKE ? (await req.payload.find({ ...all, collection: "shops", where: { key: { equals: process.env.OPENING_LIKE } }, locale: "all", limit: 1 })).docs[0] as { selling?: Record<string, unknown> } | undefined : undefined
-  const business = await businessOf(req, brand), begun = await askAs<{ store: string }>(req, "opening/begin", { business, key, name, kind: "single", plan: x.plan }, 10_000)
+  const business = await businessOf(req, brand), begun = await askAs<{ store: string; kind: State["kind"] }>(req, "opening/begin", { business, key, name, kind: x.kind ?? "single", plan: x.plan }, 10_000)
   const id = await together(req, async () => {
     const again = await there()
     if (again) return again.id
     // Where it sells and how customers pay there are the platform's to say, so they come from its own shop for this.
     const s = like?.selling, home = brand.country!.toLowerCase(), pays = ((s?.checkoutCountries ?? []) as string[]).includes(home)
-    const { id } = await req.payload.create({ ...all, collection: "shops", locale: "en", draft: true, data: { name, key, brand: brand.id, _status: "draft", ...(pays ? { selling: { checkoutCountries: [home], payments: ((s!.payments ?? []) as { provider: string; label?: Record<string, string>; hosts?: { host: string }[] }[]).map((p) => ({ provider: p.provider, label: p.label?.en, hosts: (p.hosts ?? []).map(({ host }) => ({ host })) })) } } : {}) } as never, req })
+    const { id } = await req.payload.create({ ...all, collection: "shops", locale: "en", draft: true, data: { name, key, brand: brand.id, _status: "draft", ...(begun.kind === "marketplace" ? { connection: { marketplace: true } } : {}), ...(pays ? { selling: { checkoutCountries: [home], payments: ((s!.payments ?? []) as { provider: string; label?: Record<string, string>; hosts?: { host: string }[] }[]).map((p) => ({ provider: p.provider, label: p.label?.en, hosts: (p.hosts ?? []).map(({ host }) => ({ host })) })) } } : {}) } as never, req })
     if (!isOwner(req.user)) {
       const me = await req.payload.findByID({ ...all, collection: "staff", id: req.user!.id as number, req })
       await req.payload.update({ ...all, collection: "staff", id: me.id, data: { shops: [...(me.shops ?? []), { shop: id, role: "owner" }] } as never, req })
     }
-    await note(req, { shop: id, what: "opening", words: `Began the shop ${name}` })
+    await note(req, { shop: id, what: "opening", words: `Began the ${begun.kind === "marketplace" ? "marketplace" : "shop"} ${name}` })
     return id
   })
   return Response.json({ to: setupLink(key), id, store: begun.store })
@@ -252,7 +253,7 @@ export async function moneyOf(req: PayloadRequest, shop: Shop): Promise<Money | 
   const banks = currency ? await askAs<{ banks: Bank[] }>(req, "receiving/banks", { currency }, 10_000).then((x) => x.banks, () => []) : []
   return { of, state, ...list, plan, banks, currency }
 }
-/** What a business of this country can choose from, with what it costs there. */
+/** What a business of this country can choose from, with what it costs there. Every plan is for a shop with one seller; `terms.marketplace` says whether for a marketplace too. */
 export const plansOffered = async (req: PayloadRequest, country: string) => (await askAs<{ plans: Plan[] }>(req, "plans/offered", { kind: "single", country: country.toUpperCase() })).plans
 export type Rates = { rates: { base: string; currency: string; rate: number; at: string }[]; /** Without these, some plans can't be offered everywhere. */ missing: { base: string; currency: string }[] }
 export const ratesSaid = (req: PayloadRequest) => askAs<Rates>(req, "plans/rates", {})

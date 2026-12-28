@@ -5,17 +5,21 @@ import { Engine, engineDone, engineRefused } from "../src/engine/index.js"
 import { Database, Events } from "../src/platform/index.js"
 import { type Admin, pretendAdmin } from "./medusa-admin.js"
 import { startBackend } from "./start.js"
+import { signed, signedText, signKey } from "../src/engine/kinds/core.js"
 
 const real = process.env.MEDUSA_TRIAL_URL ? { url: process.env.MEDUSA_TRIAL_URL, key: process.env.MEDUSA_TRIAL_KEY! } : null
+// The first example of RFC 8032, known to everybody.
+const PAIR = { kty: "OKP", crv: "Ed25519", x: "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo", d: "nWGxne_9WmC6hEr0kuwsxERJxWl7MmkZcDusAxyuf2A" }
 let on: Awaited<ReturnType<typeof startBackend>>, db: Database, engine: Engine, events: Events, admin: Admin, heard: Record<string, any>[]
 beforeAll(async () => {
   on = await startBackend(); db = on.app.get(Database); engine = on.app.get(Engine); events = on.app.get(Events); admin = await pretendAdmin(real)
   Object.assign(process.env, { MEDUSA_URL: admin.url, MEDUSA_ADMIN_KEY: admin.key })
+  process.env.CORE_SIGN_KEY = JSON.stringify(PAIR)
   events.on(engineDone, "sales", "test-done", async (_, x) => { heard.push(x) })
   events.on(engineRefused, "sales", "test-refused", async (_, x) => { heard.push(x) })
 })
-beforeEach(() => { heard = []; admin.away = false; admin.cutAfter = null })
-afterAll(async () => { await admin.stop(); await on.stop() })
+beforeEach(() => { heard = []; admin.away = false; admin.cutAfter = null; admin.before = null })
+afterAll(async () => { delete process.env.CORE_SIGN_KEY; await admin.stop(); await on.stop() })
 
 const business = `biz_${randomUUID()}`, pay = { receiving: "ACCT_one", percent: 250, fixed: 50, currency: "GHS" }
 const want = (kind: string, id: string, facts: object, about = "x") => db.as("sales", (tx) => engine.want(tx, { kind, id, business, facts, about }))
@@ -40,6 +44,22 @@ it("makes a store's channel, key and stock place, and says so with Medusa's numb
   expect(places).toMatchObject([{ id: heard.find((h) => h.kind === "stock-place")!.medusa, sales_channels: [{ id: channel.id }] }])
 })
 
+it("signs who gets the money, for this channel and in this version", async () => {
+  const core = { store: "str_1", kind: "single", receiving: "ACCT_one", percent: 250, fixed: 50, currency: "GHS", returnTo: "https://shop.example/payment/return", label: "ama-shop" } as const, version = 1_798_000_000_000_000
+  // Medusa tests the same example (test/paystack-core.test.ts there), so that both sides build one text.
+  expect(signedText("sc_1", core, version)).toBe('["core-1","sc_1","str_1","single","ACCT_one",250,50,"GHS","https://shop.example/payment/return","ama-shop",1798000000000000]')
+  expect(signed("sc_1", core, version, signKey()!)).toEqual({ ...core, version, signature: "BhkqJBqoqmlBp6gn-G29eVA-jkt0Ln89vMO4iOM1_KeS_PlK1KOHglQ1kxPQ7QWSjrLH-wlHhSncDVYTFXeLDw" })
+  for (const wrong of ["x", "{}", JSON.stringify({ ...PAIR, d: undefined })]) expect(() => signKey({ CORE_SIGN_KEY: wrong })).toThrow("no private Ed25519 key")
+  const id = newStore(), stands = async () => { const [c] = await channelsOf(id); return { channel: c.id as string, core: c.metadata.core } }
+  const right = ({ channel, core: { signature, version, ...core } }: Awaited<ReturnType<typeof stands>>) => expect(signed(channel, core, version, signKey()!).signature).toBe(signature)
+  await want("channel", id, { name: "Signed", kind: "single", pay }); await work(); const first = await stands(); right(first)
+  await want("channel", id, { name: "Signed", kind: "single", pay: { ...pay, receiving: "ACCT_two" } }); await work(); const second = await stands(); right(second)
+  expect(second.core.receiving).toBe("ACCT_two"); expect(second.core.version).toBeGreaterThan(first.core.version)
+  // Cut off between the two writings: the next try signs the same channel.
+  const cut = newStore(); admin.cutAfter = "POST /admin/sales-channels"; await want("channel", cut, { name: "Cut", kind: "single", pay }); await work(); admin.cutAfter = null
+  expect((await channelsOf(cut))[0].metadata.core).not.toHaveProperty("signature"); await work(); expect((await channelsOf(cut))[0].metadata.core).toHaveProperty("signature")
+})
+
 it("makes nothing twice: asked again, by two workers, or cut off right after Medusa made it", async () => {
   const id = newStore(), facts = { name: "Twice", kind: "single", pay: null }
   await want("channel", id, facts); await want("channel", id, facts)
@@ -55,6 +75,22 @@ it("makes nothing twice: asked again, by two workers, or cut off right after Med
   expect((await get(`api-keys?title=${cut}`)).api_keys).toHaveLength(1)
 })
 
+it("holds no connection of the database while Medusa thinks, and never works twice at one thing", async () => {
+  const id = newStore(), answers = [] as (() => void)[], stuck = new Promise<void>((begun) => { admin.before = () => new Promise<void>((go) => { answers.push(go); begun() }) })
+  await want("channel", id, { name: "First", kind: "single", pay: null }); await want("channel", id, { name: "Second", kind: "single", pay: null })
+  const one = events.runOne(); await stuck; const two = events.runOne(); await new Promise((r) => setTimeout(r, 400))
+  // The second one waits, and asked Medusa nothing.
+  expect(answers).toHaveLength(1); expect((await db.pool.query("select count(*)::int n from pg_stat_activity where datname = current_database() and state like 'idle in transaction%'")).rows).toEqual([{ n: 0 }])
+  admin.before = null; answers[0]!(); await Promise.all([one, two]); await work()
+  expect((await channelsOf(id)).map((c: { name: string }) => c.name)).toEqual(["Second"]); expect((await db.pool.query("select 1 from engine.at_work")).rows).toEqual([])
+})
+
+it("goes on where a worker died, once its time is over and not before", async () => {
+  const id = newStore(), dead = (until: string) => db.pool.query("insert into engine.at_work (kind, id, business, version, until) values ('channel', $1, $2, 1, now() + $3::interval) on conflict (kind, id) do update set until = excluded.until", [id, business, until])
+  await dead("1 minute"); await want("channel", id, { name: "Left", kind: "single", pay: null }); await work(); expect(await channelsOf(id)).toEqual([])
+  await dead("-1 second"); await work(); expect(await channelsOf(id)).toHaveLength(1)
+}, 20_000)
+
 it("brings a thing to its newest wish, takes payment away, and leaves what others wrote", async () => {
   const id = newStore()
   await want("channel", id, { name: "Old", kind: "single", pay }); await work()
@@ -64,7 +100,7 @@ it("brings a thing to its newest wish, takes payment away, and leaves what other
   await want("channel", id, { name: "Late", kind: "single", pay }); await want("channel", id, { name: "New", kind: "single", pay: null })
   await db.pool.query("update platform.jobs set run_after = now() + interval '1 hour' where done_at is null and said->'facts'->>'name' = 'Late'")
   while (await events.runOne()); await work()
-  expect(await channelsOf(id)).toEqual([{ id: number, name: "New", metadata: { theirs: "stays", core: { store: id, kind: "single" } } }])
+  expect(await channelsOf(id)).toEqual([{ id: number, name: "New", metadata: { theirs: "stays", core: { store: id, kind: "single", version: expect.any(Number), signature: expect.any(String) } } }])
 })
 
 it("waits while Medusa is away or a first thing is missing, and says a refusal once", async () => {
@@ -78,6 +114,19 @@ it("waits while Medusa is away or a first thing is missing, and says a refusal o
   heard = []; await want("key", id, {}, "again"); await work()
   expect(heard).toEqual([{ kind: "key", id, business, about: "again", why: expect.stringContaining("another sales channel") }])
   await expect(want("channel", id, { name: "" })).rejects.toThrow(); await expect(want("nothing", id, {})).rejects.toThrow("no kind")
+})
+
+it("lets a thing wait without failing for what must be there first, also when that is made in the same moment", async () => {
+  const id = newStore(), open = async () => (await db.pool.query("select 1 from platform.jobs where done_at is null and said->>'id' = $1", [id])).rows.length, waits = async () => (await db.pool.query("select wish->'facts' facts, needs from engine.waiting where id = $1", [id])).rows
+  const place = (name: string) => ({ name, country: "gh", city: null }), last = () => heard.filter((h) => h.id === id).map((h) => h.kind)
+  await want("stock-place", id, place("Old")); await work(); await want("stock-place", id, place("New")); await work()
+  // No job stands open, so nobody is called, and the newest wish is kept.
+  expect(await open()).toBe(0); expect(await waits()).toEqual([{ facts: place("New"), needs: [`channel ${id}`] }]); expect(last()).toEqual([])
+  await want("channel", id, { name: "First", kind: "single", pay: null }); await work(); expect(last()).toEqual(["channel", "stock-place"]); expect(await waits()).toEqual([])
+  expect((await get(`stock-locations?q=${id}&fields=id,name`)).stock_locations).toMatchObject([{ name: expect.stringContaining("New") }])
+  // Made after one looked and before it wrote down that it waits.
+  const same = newStore(); await want("stock-place", same, place("Same")); await want("channel", same, { name: "Same", kind: "single", pay: null })
+  await Promise.all([events.runOne(), events.runOne()]); await work(); expect(heard.filter((h) => h.id === same).map((h) => h.kind)).toEqual(["channel", "stock-place"])
 })
 
 it("makes a seller's way of delivery in the store's own place, once, and changes it whole", async () => {

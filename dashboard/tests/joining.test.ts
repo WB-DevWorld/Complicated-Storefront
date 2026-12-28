@@ -18,6 +18,8 @@ const as = async (who: Caller, width = 1280, scheme: "light" | "dark" = "light")
 const checked = async (p: Page, name: string) => {
   if (process.env.PICTURES) await p.screenshot({ path: `${process.env.PICTURES}/${name}.png`, fullPage: true })
   expect(await p.evaluate(() => document.documentElement.scrollWidth), name).toBeLessThanOrEqual(p.viewportSize()!.width)
+  // A button changes its colour over a tenth of a second when the page opens under the mouse. Its colours count at rest, and under the mouse too.
+  await p.evaluate(() => Promise.allSettled(document.getAnimations().map((a) => a.finished)))
   await p.evaluate(readFileSync("../node_modules/axe-core/axe.min.js", "utf8"))
   expect(await p.evaluate(async () => (await (window as unknown as { axe: { run: (on: unknown, how: object) => Promise<{ violations: { id: string; nodes: { html: string }[] }[] }> } }).axe.run({ include: [[".work"]] }, { runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] })).violations.map((v) => `${v.id}: ${v.nodes[0]!.html.slice(0, 160)}`)), name).toEqual([])
 }
@@ -41,8 +43,8 @@ it("takes nothing until the platform's owner switches it on, and only what is po
   expect(await look()).toEqual({ sell: false, store: false, countries: [] }); expect((await keep()).status).toBe(404)
   for (const c of [clerk, plain]) expect((await act(c, "takes", { sell: true, store: true })).status).toBe(403)
   for (const what of ["yes", "no", "remove"]) expect((await act(plain, what, { id: 1 })).status).toBe(403)
-  const p = await as(platform); await p.goto(`${ORIGIN}/admin/joining?shop=north`); await p.getByText("The page for it isn’t switched on").waitFor(); for (const box of ["To sell in this shop", "To open a store of their own"]) { await p.getByRole("checkbox", { name: box }).click(); await expect.poll(() => p.getByRole("checkbox", { name: box }).isChecked()).toBe(true) } await checked(p, "joining-1-off")
-  expect(await look()).toEqual({ sell: true, store: true, countries: ["GH", "NG", "KE", "ZA", "CI"] })
+  // The page hears late that the first tick was kept, and the second must not undo it.
+  const p = await as(platform); await p.route((to) => to.searchParams.has("_rsc"), async (r) => { await new Promise((go) => setTimeout(go, 1500)); await r.continue().catch(() => {}) }); await p.goto(`${ORIGIN}/admin/joining?shop=north`); await p.getByText("The page for it isn’t switched on").waitFor(); for (const box of ["To sell in this shop", "To open a store of their own"]) { await p.getByRole("checkbox", { name: box }).click(); await expect.poll(() => p.getByRole("checkbox", { name: box }).isChecked()).toBe(true) } await expect.poll(() => look()).toEqual({ sell: true, store: true, countries: ["GH", "NG", "KE", "ZA", "CI"] }); await checked(p, "joining-1-off")
   // One seller in the other shop, so nobody can sell there, whatever was ticked.
   expect((await act(platform, "takes", { sell: true, store: false }, south)).status).toBe(200); expect(await look("south")).toEqual({ sell: false, store: false, countries: [] }); expect((await keep({}, "south")).status).toBe(404)
   expect((await read(plain, "/admin")).html).not.toContain("/admin/joining"); expect((await read(clerk, "/admin")).html).toContain("/admin/joining")
@@ -67,7 +69,7 @@ it("leads a yes for a seller into the invitation that exists, and leaves the req
 it("lets only the platform's owner approve a store of their own, and never makes one company twice", async () => {
   await keep({ kind: "store", business: "Kwame Paints", email: "kwame@example.test" }); const id = last(), before = await brands()
   expect((await act(clerk, "yes", { id })).status).toBe(404); expect((await read(clerk, `/admin/joining?shop=north&request=${id}`)).words).not.toContain("Kwame"); expect((await read(clerk, "/admin/joining?shop=north")).words).not.toContain("Kwame")
-  const p = await as(platform); await p.goto(`${ORIGIN}/admin/joining?shop=south`); await p.getByRole("link", { name: "Kwame Paints" }).click(); await p.getByText("may open shops by itself and take money there").waitFor(); await checked(p, "joining-5-store")
+  const p = await as(platform); await p.goto(`${ORIGIN}/admin/joining?shop=south`); await p.getByRole("link", { name: "Kwame Paints" }).click(); await p.getByText("may open shops by itself and take money there").waitFor(); await checked(p, "joining-5-store"); await p.getByRole("button", { name: "Yes, make a link" }).hover(); await checked(p, "joining-5-under-the-mouse")
   // Two presses at the same moment: one company, and the older link is replaced.
   const two = await Promise.all([act(platform, "yes", { id }), act(platform, "yes", { id })]); expect(two.map((x) => x.status)).toEqual([200, 200])
   const made = (await brands()).filter((b) => !before.some((x) => x.id === b.id)); expect(made).toEqual([expect.objectContaining({ name: "Kwame Paints", opens: true, status: "active", country: "GH" })]); expect(sql(`select state, brand from joining.requests where id = ${id}`)).toEqual([`yes|${made[0]!.id}`])

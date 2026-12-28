@@ -1,6 +1,7 @@
 // Disputes with sellers and ratings of them: the shop's server opens the door for a customer, the seller answers, staff decide, each on their own pages.
 import { createServer } from "node:http"
 import type { AddressInfo } from "node:net"
+import sharp from "sharp"
 import { type Browser, type BrowserContext, chromium, type Page } from "playwright-core"
 import { afterAll, beforeAll, expect, it, vi } from "vitest"
 import { KEY, ORIGIN, startDashboard } from "./start"
@@ -30,7 +31,7 @@ beforeAll(async () => {
   app = id("app", 1)
   sql(`insert into sellers.stores (store, business, trial) values ('${sto}', '${host}', true)`)
   sql(`insert into sellers.applications (id, store, business, number, status, seller, place, approved_at, name, person, person_name) values ('${app}', '${sto}', '${host}', 1, 'approved', '${id("biz", 2)}', '${id("plc", 1)}', now(), 'Ama Pots', '${ama.id}', 'Ama Pots'); insert into registry.people (business, place, person, name, owner, given_by) values ('${id("biz", 2)}', '${id("plc", 1)}', '${ama.id}', 'Ama Pots', true, 'test')`)
-  for (const n of [1, 2, 3]) sql(`insert into parts.orders (id, number, business, store, currency, total, test, placed_at, paid_at) values ('order_${n}', ${100 + n}, '${host}', '${sto}', 'GHS', 12050, true, now(), now()); insert into parts.parts (id, order_id, number, business, host, store, place, currency, placed_at, test, goods, goods_tax, delivery, delivery_tax, state, paid_at, sent_at, delivered_at, return_days) values ('${id("prt", n)}', 'order_${n}', ${100 + n}, '${id("biz", 2)}', '${host}', '${sto}', '${id("plc", 1)}', 'GHS', now(), true, 10000, 0, 2050, 0, 'delivered', now(), now(), now(), 14)`)
+  for (const n of [1, 2, 3, 4]) sql(`insert into parts.orders (id, number, business, store, currency, total, test, placed_at, paid_at) values ('order_${n}', ${100 + n}, '${host}', '${sto}', 'GHS', 12050, true, now(), now()); insert into parts.parts (id, order_id, number, business, host, store, place, currency, placed_at, test, goods, goods_tax, delivery, delivery_tax, state, paid_at, sent_at, delivered_at, return_days) values ('${id("prt", n)}', 'order_${n}', ${100 + n}, '${id("biz", 2)}', '${host}', '${sto}', '${id("plc", 1)}', 'GHS', now(), true, 10000, 0, 2050, 0, 'delivered', now(), now(), now(), 14)`)
   seller = await page(await board.signIn(ama)); staff = await page(await board.signIn(clerk)); boss = await page(platform)
 })
 afterAll(async () => { for (const c of contexts) await c.close(); await browser?.close(); await board?.stop(); medusa.close() })
@@ -71,6 +72,31 @@ it("lets staff decide, both ask the platform again, and the platform end it", as
   // Whoever judges needn't see a seller's papers, nor change what new ones are offered.
   for (const name of ["Sellers", "Terms and settings"]) expect(await staff.locator(".work-picks").getByRole("link", { name, exact: true }).count(), name).toBe(0)
   await staff.goto(`${ORIGIN}/admin/sellers?shop=north&see=terms`); expect(await staff.getByText("Who decides").count()).toBe(0); await staff.goto(`${ORIGIN}/admin/sellers?shop=north&seller=${app}`); expect(await staff.getByText("What they agreed").count() + await staff.getByText("Who works for them").count()).toBe(0)
+})
+
+it("shows pictures of what is wrong to the three who need them, drawn again without where they were taken, and to nobody else", async () => {
+  // A photo as a phone makes it: turned on its side, with the place in it.
+  const photo = await sharp({ create: { width: 3000, height: 2000, channels: 3, background: "#8a5a3c" } }).withExif({ IFD0: { Make: "Secret phone" }, IFD3: { GPSLatitudeRef: "N", GPSLatitude: "5/1 33/1 0/1" } }).jpeg().toBuffer(), dispute = await open(4), mine = `${ORIGIN}/selling/${app}?see=disputes&dispute=${dispute}`
+  expect((await sharp(photo).metadata()).exif?.toString("latin1")).toContain("Secret phone")
+  const added = await ask({ do: "picture-add", dispute, data: photo.toString("base64") }); expect(added.status).toBe(200)
+  expect((await ask({ do: "picture-add", dispute, data: Buffer.from("<svg/>").toString("base64") })).status).toBe(400); expect((await ask({ do: "picture-add", dispute, data: photo.toString("base64"), email: "else@example.test" })).status).toBe(404)
+  const back = Buffer.from((await ask({ do: "picture", dispute, picture: added.body.id })).body.data, "base64"), kept = await sharp(back).metadata(); expect([kept.format, kept.width, kept.exif]).toEqual(["webp", 1600, undefined])
+
+  await seller.goto(mine); await seller.getByAltText("Picture 1, from the customer").waitFor(); expect(await seller.getByRole("button", { name: "Take away" }).count()).toBe(0)
+  await seller.getByLabel("Add a picture").setInputFiles({ name: "note.jpg", mimeType: "image/jpeg", buffer: Buffer.from("not a picture") }); await sees(seller, "This file is not a picture we can use")
+  await seller.getByLabel("Add a picture").setInputFiles({ name: "packed.jpg", mimeType: "image/jpeg", buffer: photo }); const own = seller.getByAltText("Picture 2, from the seller"); await own.scrollIntoViewIfNeeded(); await vi.waitFor(async () => expect(await own.evaluate((x: HTMLImageElement) => x.naturalWidth)).toBe(1600), { timeout: 10_000 }); await picture(seller, "seller-pictures")
+  const address = `${ORIGIN}/api/selling/${app}/disputes/${dispute}/pictures/${added.body.id}`, got = await seller.request.get(address); expect(got.headers()).toMatchObject({ "content-type": "image/webp", "x-content-type-options": "nosniff" }); expect(got.headers()["cache-control"]).toContain("no-store")
+
+  // Staff who judge. Staff who don't, strangers and a door left open get nothing.
+  await staff.goto(`${ORIGIN}/admin/sellers?shop=north&see=disputes&dispute=${dispute}`); const first = staff.getByAltText("Picture 1, from the customer"); await first.waitFor(); const staffAt = ORIGIN + await first.getAttribute("src"); expect((await staff.request.get(staffAt)).status()).toBe(200); await picture(staff, "staff-pictures")
+  const stranger = await page(await board.signIn(board.lobby.person("Yaw Stranger"))), nobody = await browser.newContext(); contexts.push(nobody)
+  for (const p of [stranger.request, nobody.request]) for (const a of [address, staffAt]) expect((await p.get(a)).status(), a).toBeGreaterThanOrEqual(401)
+  const upload = { headers: { "content-type": "application/octet-stream", origin: ORIGIN, "sec-fetch-site": "same-origin" }, data: photo }; expect((await stranger.request.post(address.replace(/\/pic_.*/, ""), upload)).status()).toBe(404)
+  expect((await seller.request.post(address.replace(/\/pic_.*/, ""), { ...upload, headers: { ...upload.headers, origin: "https://evil.test" } })).status()).toBeGreaterThanOrEqual(400)
+
+  await seller.getByRole("button", { name: "Take away" }).click(); await own.waitFor({ state: "detached" })
+  await staff.reload(); await staff.getByRole("button", { name: "Delete", exact: true }).click(); await first.waitFor({ state: "detached" }); expect((await seller.request.get(address)).status()).toBe(404)
+  await seller.reload(); await sees(seller, "Took a picture away"); expect(board.back!.sql("select count(*) from sellers.dispute_pictures")).toEqual(["0"])
 })
 
 it("shows a buyer's words only after staff have read them, and then the seller's answer", async () => {

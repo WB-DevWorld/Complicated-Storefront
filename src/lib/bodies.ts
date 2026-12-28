@@ -12,8 +12,9 @@ import { visitorOf } from "./visitor-address"
  */
 /** The longest form is a customer's words in a few boxes, or a long list of goods. */
 export const FORM = 100_000
-/** The one form with a picture: "I have sent the money" (order/[link]/pay/sent). With room for its other boxes. */
-const PICTURE = LARGEST + 100_000, WITH_PICTURE = /^[^?]*\/order\/[^/?]+\/pay\/sent\/?(\?|$)/
+/** The two forms with a picture: "I have sent the money" (order/[link]/pay/sent), and what is wrong with goods of a seller (account/orders/[id]/seller/[part]/pictures). With room for their other boxes. */
+const PICTURE = LARGEST + 100_000, PAID = /^[^?]*\/order\/[^/?]+\/pay\/sent\/?(\?|$)/, WRONG = /^[^?]*\/account\/orders\/[^/?]+\/seller\/[^/?]+\/pictures\/?(\?|$)/
+const withPicture = (url: string) => PAID.test(url) || WRONG.test(url)
 /** What all visitors together may be sending or waiting for at one time. */
 export const ALL = 48_000_000
 /** Pictures together get only this much of it, so that a form without one always finds room beside them. */
@@ -34,7 +35,7 @@ export function room({ method, url = "", headers }: Asked, held: Held): { bytes:
   if (!bytes) return { bytes: 0 }
   // Nothing here reads what comes with a question for a page.
   if (method === "GET" || method === "HEAD") return { status: 413 }
-  if (bytes > (WITH_PICTURE.test(url) ? PICTURE : FORM)) return { status: 413 }
+  if (bytes > (withPicture(url) ? PICTURE : FORM)) return { status: 413 }
   const full = held.all + bytes > ALL || held.theirs + bytes > EACH || (bytes > FORM && held.pictures + bytes > PICTURES)
   return full ? { status: 503 } : { bytes }
 }
@@ -56,7 +57,7 @@ const WORDS = { 411: "Say how long it is", 413: "This is more than the shop take
 /** So much of what is refused is still taken from the line and thrown away: a browser reads the answer only after it has sent everything. */
 const DROPPED = 15_000_000
 /** Whoever sends too large a picture goes back to the page of the form, which says so. One slash in front, or it would name another website. */
-export const backTo = (url: string) => (WITH_PICTURE.test(url) ? `${url.replace(/^[/\\]+/, "/").replace(/\/sent\/?(\?.*)?$/, "")}?error=momo_large` : undefined)
+export const backTo = (url: string) => (withPicture(url) ? `${url.replace(/^[/\\]+/, "/").replace(/\/(sent|pictures)\/?(\?.*)?$/, "")}?error=${PAID.test(url) ? "momo_large" : "to_seller_picture"}` : undefined)
 
 type Heard = { request: IncomingMessage; response: ServerResponse; server: Server }
 // Next.js may load this file more than once in a process.

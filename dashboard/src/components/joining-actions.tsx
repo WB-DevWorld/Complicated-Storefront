@@ -8,7 +8,9 @@ import { dayOf } from "./when"
 
 /** What staff press on the page of businesses that ask to join. The server decides about each (joining.ts). */
 export function Takes({ path, now, sell, store }: { path: string; now: { sell: boolean; store: boolean }; /** Why it can't be used in this shop, or nothing. */ sell?: string; store?: string }) {
-  const { go, busy, bad } = useDo(path), tick = (key: "sell" | "store", name: string, not?: string) => <label><input type="checkbox" checked={now[key]} disabled={busy || (Boolean(not) && !now[key])} onChange={(e) => void go({ ...now, [key]: e.target.checked })} /> <span>{name}{not && <><br /><small className="soft">{not}</small></>}</span></label>
+  // What was ticked last, and not what the page was opened with: until it is loaded again, a second tick would undo the first.
+  const { go, busy, bad } = useDo(path), [is, setIs] = useState(now), change = async (next: typeof now) => { setIs(next); if (!await go(next)) setIs(is) }
+  const tick = (key: "sell" | "store", name: string, not?: string) => <label><input type="checkbox" checked={is[key]} disabled={busy || (Boolean(not) && !is[key])} onChange={(e) => void change({ ...is, [key]: e.target.checked })} /> <span>{name}{not && <><br /><small className="soft">{not}</small></>}</span></label>
   return <div className="people-form"><fieldset><legend>Businesses may ask</legend>{tick("sell", "To sell in this shop", sell)}{tick("store", "To open a store of their own", store)}</fieldset>{bad}</div>
 }
 
