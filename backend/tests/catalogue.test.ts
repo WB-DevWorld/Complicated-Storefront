@@ -4,7 +4,9 @@ import { afterAll, beforeAll, expect, it } from "vitest"
 import { isBarcode } from "../src/catalogue/codes.js"
 import { offerChanged, Offers, type Shown } from "../src/catalogue/index.js"
 import { Database, Events, type StoreId, type Whom } from "../src/platform/index.js"
+import { Engine } from "../src/engine/index.js"
 import { type Place, Registry } from "../src/registry/index.js"
+import { pretendAdmin } from "./medusa-admin.js"
 import { BACKEND_KEY, startBackend } from "./start.js"
 
 let on: Awaited<ReturnType<typeof startBackend>>, db: Database, offers: Offers, registry: Registry
@@ -160,4 +162,28 @@ it("tells the history without a price or a word of the seller", async () => {
   // A draft that nobody of the store has seen says nothing there.
   await save(ama, await make(ama, { name: "Secret plan" }), { brand: "Asanka" }); expect(JSON.stringify((await ask("history", {})).body)).not.toContain("secret-plan")
   expect((await ask("history/taken", { ids: lines.map((l: { id: string }) => l.id) })).status).toBe(204)
+})
+
+it("puts in Medusa what the store let through and nothing else, and knows its number there", async () => {
+  const events = on.app.get(Events), engine = on.app.get(Engine), admin = await pretendAdmin(), work = async () => { await db.pool.query("update platform.jobs set run_after = now() where done_at is null"); while (await events.runOne()); }
+  const read = async (offer: string) => (await (await fetch(`${admin.url}/admin/products?handle=${(await one(ama, offer)).handle}`, { headers: { authorization: `Basic ${Buffer.from(`${admin.key}:`).toString("base64")}` } })).json() as { products: any[] }).products[0]
+  Object.assign(process.env, { MEDUSA_URL: admin.url, MEDUSA_ADMIN_KEY: admin.key })
+  try {
+    await db.as("sales", async (tx) => { for (const [kind, facts] of [["channel", { name: "North", kind: "marketplace", pay: null }], ["stock-place", { name: "North", country: "gh", city: null }]] as const) await engine.want(tx, { kind, id: store, business: host, facts, about: "" }) })
+    const offer = await make(ama, { ...whole, versions: [{ price: "12.50", stock: "3" }] }); await work(); expect(await read(offer)).toBeUndefined()
+    await move(ama, offer, "ask"); await decide(ama, offer); expect((await shown(offer))!.item).toBeNull(); await work(); await work()
+    const there = await read(offer), { versions: [v] } = await one(ama, offer), count = async () => (await read(offer)).variants[0].inventory_items[0].inventory.location_levels[0]
+    expect(there).toMatchObject({ title: "Clay Pot", status: "published", variants: [{ sku: v.id, prices: [{ currency_code: "ghs", amount: 12.5 }] }] }); expect(await count()).toMatchObject({ stocked_quantity: 3 }); expect((await shown(offer))!.item).toBe(there.id)
+    // New words wait for the store, a price doesn't. A count is set when somebody counted again, also when the number is the same.
+    admin.sell(v.id, 2); await save(ama, offer, { name: "Miracle pot", versions: [{ id: v.id, price: "11" }] }); await work()
+    expect(await read(offer)).toMatchObject({ title: "Clay Pot", variants: [{ prices: [{ amount: 11 }] }] }); expect(await count()).toMatchObject({ stocked_quantity: 1 })
+    await save(ama, offer, { versions: [{ id: v.id, stock: "3" }] }); await work(); expect(await count()).toMatchObject({ stocked_quantity: 3 })
+    await move(ama, offer, "pause"); await work(); expect((await read(offer)).status).toBe("draft"); await move(ama, offer, "resume"); await work(); expect((await read(offer)).status).toBe("published")
+    // "Sold by" follows the name of the place.
+    const { name } = (await registry.place(ama.id))!, by = async () => (await read(offer)).metadata.core.seller
+    expect(await by()).toBe(name); await registry.changePlace(ama.id, { name: "Ama and Daughters", by: "test" }); await work(); expect(await by()).toBe("Ama and Daughters"); await registry.changePlace(ama.id, { name, by: "test" })
+    await registry.changePlace(ama.id, { status: "suspended", by: "test" }); await work(); expect((await read(offer)).status).toBe("draft"); await registry.changePlace(ama.id, { status: "active", by: "test" }); await work()
+    // Somebody took the product out of Medusa. The platform sees that it is stuck, and the seller no reason that isn't theirs.
+    admin.lose(there.id); await save(ama, offer, { versions: [{ id: v.id, price: "10" }] }); await work(); expect(await one(ama, offer)).toMatchObject({ stuck: true }); expect(JSON.stringify(await one(ama, offer))).not.toContain("not found")
+  } finally { delete process.env.MEDUSA_URL; delete process.env.MEDUSA_ADMIN_KEY; await admin.stop() }
 })
