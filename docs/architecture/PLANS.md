@@ -13,7 +13,7 @@ A plan is a price for each month, a share of each sale, free days to try it, and
 | `feeFor(store, moment)` answers with the share of a sale, or with null | Null means that nothing was agreed, so nobody can pay there. Whoever takes the fee keeps it with the payment |
 | `limitOf(store, what)` answers how many `products`, `people` or `domains`; null is no limit | Whoever adds one asks first. A store without a plan, such as ours, has no limit |
 | A change counts at once. When the running month is already charged, it counts from the next one | Nobody pays twice for a month |
-| A business tries a paid plan **once**, not once for each store | Otherwise every new store would be free again |
+| A business has the beginning **once**, not once for each store: some free days, and after them some months at a lower price. Both are part of a plan's terms, and either can be left out | Otherwise every new store would be free again. Whoever changes the plan in the cheap months keeps those that are left |
 | A month runs from the first paying day to the same day of the next month, or that month's last day | `months.ts` |
 | Each store owes a month once. Only stores that are open or paused owe anything, and never for months gone by | The database refuses a second charge |
 

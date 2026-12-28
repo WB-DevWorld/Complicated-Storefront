@@ -23,6 +23,9 @@ create table plans.terms (
   percent int not null check (percent between 0 and 10000),
   fixed bigint not null check (fixed >= 0),
   trial_days int not null check (trial_days between 0 and 366),
+  -- After the free days, so many months cost only this. Once for each business, like the free days.
+  intro_months int not null default 0 check (intro_months between 0 and 12),
+  intro_price bigint not null default 0 check (intro_price between 0 and price),
   marketplace boolean not null,
   -- {"products": 100, "people": null, …}: null is no limit.
   limits jsonb not null,
@@ -40,7 +43,9 @@ create table plans.held (
   counts_from timestamptz(3) not null,
   -- The first day of the first month to pay. Later than counts_from while the store tries it.
   pays_from date not null,
-  -- It used up the free days that a business has once.
+  -- So many months from pays_from cost the plan's lower first price.
+  intro_months int not null default 0 check (intro_months between 0 and 12),
+  -- It used up the free days and the lower first price that a business has once.
   trial boolean not null,
   chosen_by text not null,
   chosen_at timestamptz(3) not null default now(),

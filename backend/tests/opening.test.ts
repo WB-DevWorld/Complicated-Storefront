@@ -19,7 +19,7 @@ beforeAll(async () => {
 beforeEach(() => { admin.away = false; admin.cutAfter = null; delete process.env.OPENING_STORES })
 afterAll(async () => { for (const k of ["RECEIVING_KEY", "RECEIVING_URL", "OPENING_STORES"]) delete process.env[k]; await on.stop(); await pay.stop(); await admin.stop() })
 
-const offer = async (x: object) => { const p = await plans.make({ name: "Try", words: "", by, terms: { currency: "GHS", price: 0, percent: 250, fixed: 50, trialDays: 0, marketplace: false, limits, ...x } }); await plans.change(p.id, { offered: true, by }); return p.id }
+const offer = async (x: object) => { const p = await plans.make({ name: "Try", words: "", by, terms: { currency: "GHS", price: 0, percent: 250, fixed: 50, trialDays: 0, introMonths: 0, introPrice: 0, marketplace: false, limits, ...x } }); await plans.change(p.id, { offered: true, by }); return p.id }
 const post = (what: string, body: object, key = BACKEND_KEY) => fetch(`${on.address}/opening/${what}`, { method: "POST", headers: { authorization: `Bearer ${key}`, "content-type": "application/json" }, body: JSON.stringify(body) })
 const ask = async (what: string, body: object) => { const a = await post(what, body); return { status: a.status, body: JSON.parse(await a.text()) } }
 const work = async () => { const e = on.app.get(Events); for (let i = 0; i < 3; i++) { await db.pool.query("update platform.jobs set run_after = now() where done_at is null"); while (await e.runOne()); } }

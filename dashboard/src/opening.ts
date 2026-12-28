@@ -16,13 +16,13 @@ export const openingOn = () => (process.env.BACKEND_PARTS ?? "").split(/\s+/).in
 const AWAY = "The part of the platform that opens shops doesn't answer now. Nothing was changed. Try again in a minute."
 const all = { depth: 0, overrideAccess: true } as const
 
-export type PlanTerms = { currency: string; price: number; percent: number; fixed: number; trialDays: number; marketplace: boolean; limits: { products: number | null; people: number | null; domains: number | null } }
+export type PlanTerms = { currency: string; price: number; percent: number; fixed: number; trialDays: number; introMonths: number; introPrice: number; marketplace: boolean; limits: { products: number | null; people: number | null; domains: number | null } }
 export type Plan = { id: string; name: string; words: string; offered: boolean; terms: PlanTerms }
 /** How a shop pays for its plan. A business chooses this first, and then a plan of that way. */
 export type Way = "month" | "share" | "both"
 /** Null: it costs nothing, so it stands under every way. */
 export const wayOf = (t: Pick<PlanTerms, "price" | "percent" | "fixed">): Way | null => (t.price ? (t.percent || t.fixed ? "both" : "month") : t.percent || t.fixed ? "share" : null)
-export type Held = PlanTerms & { plan: string; name: string; countsFrom: string; paysFrom: string }
+export type Held = PlanTerms & { plan: string; name: string; countsFrom: string; paysFrom: string; /** Until then each month costs only introPrice. */ introUntil: string | null }
 export type Charge = { id: string; firstDay: string; until: string; amount: number; currency: string; test: boolean; status: "open" | "paid" | "waived" }
 export type Account = { id: string; service: "paystack" | "main"; way: "bank" | "mobile_money" | null; bank: string | null; last: string | null; nameThere: string | null; currency: string; test: boolean; status: "look" | "usable" | "stopped" }
 export type Missing = "plan" | "account" | "look" | "stopped" | "currency"
@@ -192,9 +192,11 @@ const writePlans: Endpoint = { path: "/opening/plans", method: "post", handler: 
   const name = text(x.name, 80) ?? refuse("Write the plan's name, with at most 80 letters", 400), words = typeof x.words === "string" && x.words.trim().length <= 500 ? x.words.trim() : refuse("The words about it may have at most 500 letters", 400)
   const currency = typeof x.currency === "string" && /^[A-Z]{3}$/.test(x.currency) ? x.currency : refuse("Write the currency with three capital letters, such as GHS", 400), digits = digitsOf(currency)
   const terms: PlanTerms = {
-    currency, price: amount(x.price, digits, 1e12, "Price for each month"), percent: amount(x.percent, 2, 10_000, "Share of each sale"), fixed: amount(x.fixed, digits, 1e12, "Fixed amount of each sale"), trialDays: whole(x.trialDays, 366, "Days without paying"), marketplace: x.marketplace === true,
+    currency, price: amount(x.price, digits, 1e12, "Price for each month"), percent: amount(x.percent, 2, 10_000, "Share of each sale"), fixed: amount(x.fixed, digits, 1e12, "Fixed amount of each sale"), trialDays: whole(x.trialDays, 366, "Days without paying"), introMonths: whole(x.introMonths, 12, "Months at a lower price"), introPrice: amount(x.introPrice, digits, 1e12, "Lower price"), marketplace: x.marketplace === true,
     limits: { products: limit(x.products, "Products"), people: limit(x.people, "People"), domains: limit(x.domains, "Domains") },
   }
+  if (terms.introPrice > terms.price) refuse("The lower price is above the price for each month.", 400)
+  if (terms.introPrice && !terms.introMonths) refuse("Write for how many months the lower price counts.", 400)
   const p = await askOpening<Plan>(x.plan ? "plans/change" : "plans/make", { by: who, name, words, terms, ...(x.plan ? { plan: known(x.plan) } : {}) })
   await note(req, { what: "money", words: `${x.plan ? "Changed" : "Wrote"} the plan ${p.name}` })
   return Response.json({ done: true })

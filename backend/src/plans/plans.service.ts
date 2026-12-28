@@ -2,21 +2,21 @@ import { Inject, Injectable, type OnModuleInit } from "@nestjs/common"
 import { type BusinessId, Database, Events, newId, refuse, Rounds, type StoreId, type Tx } from "../platform/index.js"
 import { Registry, type Store } from "../registry/index.js"
 import { chargeMade, chargeSettled, planChanged } from "./events.js"
-import { dayOf, monthAround, plusDays } from "./months.js"
+import { dayOf, monthAround, plusDays, plusMonths } from "./months.js"
 
 /** What a plan can limit. Null: no limit. Whoever adds one of these asks `limitOf` first. */
 export type Limits = { products: number | null; people: number | null; domains: number | null }
-/** `percent` in hundredths of a percent, amounts in whole minor units. `price` is for each month. */
-export type PlanTerms = { currency: string; price: number; percent: number; fixed: number; trialDays: number; marketplace: boolean; limits: Limits }
+/** `percent` in hundredths of a percent, amounts in whole minor units. `price` is for each month. After the free days, `introMonths` months cost only `introPrice`. */
+export type PlanTerms = { currency: string; price: number; percent: number; fixed: number; trialDays: number; introMonths: number; introPrice: number; marketplace: boolean; limits: Limits }
 export type Plan = { id: string; name: string; words: string; offered: boolean; sort: number; terms: PlanTerms }
 export type Fee = { percent: number; fixed: number; currency: string }
-type Held = PlanTerms & { id: string; terms: string; plan: string; name: string; countsFrom: Date; paysFrom: string; trial: boolean }
+type Held = PlanTerms & { id: string; terms: string; plan: string; name: string; countsFrom: Date; paysFrom: string; trial: boolean; /** So many months from paysFrom at the lower price. */ intro: number }
 type Charge = { id: string; store: StoreId; business: BusinessId; firstDay: string; until: string; amount: number; currency: string; test: boolean; status: "open" | "paid" | "waived"; why: string | null; madeAt: Date }
 
-const TERMS = `t.currency, t.price::float8 as price, t.percent, t.fixed::float8 as fixed, t.trial_days as "trialDays", t.marketplace, t.limits`
-const PLANS = `select p.id, p.name, p.words, p.offered, p.sort, json_build_object('currency', t.currency, 'price', t.price, 'percent', t.percent, 'fixed', t.fixed, 'trialDays', t.trial_days, 'marketplace', t.marketplace, 'limits', t.limits) as terms, t.id::text as "termsId"
+const TERMS = `t.currency, t.price::float8 as price, t.percent, t.fixed::float8 as fixed, t.trial_days as "trialDays", t.intro_months as "introMonths", t.intro_price::float8 as "introPrice", t.marketplace, t.limits`
+const PLANS = `select p.id, p.name, p.words, p.offered, p.sort, json_build_object('currency', t.currency, 'price', t.price, 'percent', t.percent, 'fixed', t.fixed, 'trialDays', t.trial_days, 'introMonths', t.intro_months, 'introPrice', t.intro_price, 'marketplace', t.marketplace, 'limits', t.limits) as terms, t.id::text as "termsId"
   from plans.plans p join lateral (select * from plans.terms where plan = p.id order by id desc limit 1) t on true`
-const HELD = `select h.id::text, h.terms::text, t.plan, p.name, h.counts_from as "countsFrom", h.pays_from::text as "paysFrom", h.trial, ${TERMS} from plans.held h join plans.terms t on t.id = h.terms join plans.plans p on p.id = t.plan`
+const HELD = `select h.id::text, h.terms::text, t.plan, p.name, h.counts_from as "countsFrom", h.pays_from::text as "paysFrom", h.trial, h.intro_months as intro, ${TERMS} from plans.held h join plans.terms t on t.id = h.terms join plans.plans p on p.id = t.plan`
 const CHARGE = `id, store, business, first_day::text as "firstDay", until::text, amount::float8 as amount, currency, test, status, settled_why as why, made_at as "madeAt"`
 /** PLANS_CHARGING: "test" writes what stores would owe, "yes" what they do owe. Off otherwise. */
 const charging = () => { const x = process.env.PLANS_CHARGING; return x === "yes" || x === "test" ? x : null }
@@ -62,14 +62,14 @@ export class Plans implements OnModuleInit {
   async of(business: BusinessId, store: StoreId) {
     const { kind } = await this.storeOf(business, store), offered = await this.offered(kind)
     return this.db.within({ business }, "plans", async (tx) => ({
-      now: (await this.at(tx, store)) ?? null, next: (await this.waiting(tx, store)) ?? null, offered, trialUsed: await this.trialUsed(tx, business),
+      now: withIntro(await this.at(tx, store)), next: withIntro(await this.waiting(tx, store)), offered, trialUsed: await this.trialUsed(tx, business),
       charges: await tx.query<Charge>(`select ${CHARGE} from plans.charges where store = $1 order by first_day desc, made_at desc limit 60`, [store]),
     }))
   }
 
   /**
    * Chooses a plan. When this month is already charged, the change counts from the next one; otherwise at once.
-   * A business tries a paid plan once without paying. `given`: the platform gives one that isn't offered. `tx`: an area's open transaction.
+   * A business has the free days and the lower first price once. `given`: the platform gives one that isn't offered. `tx`: an area's open transaction.
    */
   async choose(business: BusinessId, store: StoreId, x: { plan: string; given?: boolean; by: string }, tx?: Tx): Promise<{ countsFrom: Date; paysFrom: string }> {
     const { kind } = await this.storeOf(business, store, tx)
@@ -84,9 +84,11 @@ export class Plans implements OnModuleInit {
       const [charged] = await t.query<{ until: string }>("select until::text from plans.charges where store = $1 and first_day <= $2::date and until > $2::date and test = $3 order by until desc limit 1", [store, today, charging() === "test"])
       // Two stores of one business, opened in the same moment, would both be tried for nothing.
       await t.query("select pg_advisory_xact_lock(hashtextextended($1, 0))", [`plans trial ${business}`])
-      const trying = now && now.trial && now.paysFrom > today, fresh = !charged && !trying && plan.terms.price > 0 && plan.terms.trialDays > 0 && !(await this.trialUsed(t, business))
+      const trying = now && now.trial && now.paysFrom > today, fresh = !charged && !trying && plan.terms.price > 0 && (plan.terms.trialDays > 0 || plan.terms.introMonths > 0) && !(await this.trialUsed(t, business))
       const countsFrom = charged ? new Date(charged.until) : new Date(), paysFrom = charged ? charged.until : trying ? now.paysFrom : fresh ? plusDays(today, plan.terms.trialDays) : today
-      await t.query("insert into plans.held (business, store, terms, counts_from, pays_from, trial, chosen_by, told_at) values ($1, $2, $3, $4, $5, $6, $7, $8)", [business, store, plan.termsId, countsFrom, paysFrom, Boolean(trying || fresh), x.by, charged ? null : countsFrom])
+      // Whoever changes the plan in the cheap months keeps the ones that are left, at the new plan's lower price.
+      const left = now?.intro ? now.intro - (monthAround(now.paysFrom, paysFrom)?.nth ?? 0) : 0, intro = fresh || trying ? plan.terms.introMonths : Math.min(Math.max(left, 0), plan.terms.introMonths)
+      await t.query("insert into plans.held (business, store, terms, counts_from, pays_from, trial, intro_months, chosen_by, told_at) values ($1, $2, $3, $4, $5, $6, $7, $8, $9)", [business, store, plan.termsId, countsFrom, paysFrom, Boolean(trying || fresh), intro, x.by, charged ? null : countsFrom])
       if (!charged) await this.events.say(t, planChanged, { store, business })
       return { countsFrom, paysFrom }
     }
@@ -121,9 +123,11 @@ export class Plans implements OnModuleInit {
       await this.db.within({ business }, "plans", async (tx) => {
         await this.turn(tx, store)
         const held = await this.at(tx, store), month = held && monthAround(held.paysFrom, today)
-        if (!held || !month || !held.price) return
-        const id = newId("chg"), [made] = await tx.query(`insert into plans.charges (id, business, store, terms, first_day, until, amount, currency, test) values ($1, $2, $3, $4, $5, $6, $7, $8, $9) on conflict (store, first_day, test) do nothing returning id`, [id, business, store, held.terms, month.firstDay, month.until, held.price, held.currency, mode === "test"])
-        if (made) await this.events.say(tx, chargeMade, { id, store, business, amount: held.price, currency: held.currency, ...month, test: mode === "test" })
+        if (!held || !month) return
+        const { nth, ...days } = month, amount = nth < held.intro ? held.introPrice : held.price
+        if (!amount) return
+        const id = newId("chg"), [made] = await tx.query(`insert into plans.charges (id, business, store, terms, first_day, until, amount, currency, test) values ($1, $2, $3, $4, $5, $6, $7, $8, $9) on conflict (store, first_day, test) do nothing returning id`, [id, business, store, held.terms, days.firstDay, days.until, amount, held.currency, mode === "test"])
+        if (made) await this.events.say(tx, chargeMade, { id, store, business, amount, currency: held.currency, ...days, test: mode === "test" })
       })
     }
   }
@@ -135,8 +139,10 @@ export class Plans implements OnModuleInit {
   private async trialUsed(tx: Tx, business: BusinessId) { return (await tx.query("select 1 from plans.held where business = $1 and trial and taken_back_at is null limit 1", [business])).length > 0 }
   private async plan(tx: Tx, id: string) { const [{ termsId: _, ...p }] = await tx.query<Plan & { termsId?: string }>(`${PLANS} where p.id = $1`, [id]) as [Plan & { termsId?: string }]; return p }
   private write(tx: Tx, plan: string, t: PlanTerms, by: string) {
-    return tx.query("insert into plans.terms (plan, currency, price, percent, fixed, trial_days, marketplace, limits, made_by) values ($1, $2, $3, $4, $5, $6, $7, $8, $9)", [plan, t.currency, t.price, t.percent, t.fixed, t.trialDays, t.marketplace, JSON.stringify(t.limits), by])
+    return tx.query("insert into plans.terms (plan, currency, price, percent, fixed, trial_days, intro_months, intro_price, marketplace, limits, made_by) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)", [plan, t.currency, t.price, t.percent, t.fixed, t.trialDays, t.introMonths, t.introPrice, t.marketplace, JSON.stringify(t.limits), by])
   }
   private async storeOf(business: BusinessId, id: StoreId, tx?: Tx) { const s = await this.registry.store(id, tx); return s?.business === business ? s : refuse("This business has no such store.", 404) }
 }
+/** The day from which the full price counts, for people. Null: it always does. */
+const withIntro = (h?: Held) => (h ? { ...h, introUntil: h.intro ? plusMonths(h.paysFrom, h.intro) : null } : null)
 const fits = (t: PlanTerms, kind: Store["kind"]) => kind === "single" || t.marketplace

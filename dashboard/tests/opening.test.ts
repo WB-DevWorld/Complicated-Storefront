@@ -10,7 +10,7 @@ type Caller = Awaited<ReturnType<Awaited<ReturnType<typeof startDashboard>>["sig
 let board: Awaited<ReturnType<typeof startDashboard>>, medusa: Awaited<ReturnType<typeof pretendAdmin>>, bank: Awaited<ReturnType<typeof pretendPaystack>>, platform: Caller, ama: Caller, browser: Browser, brand = 0, plan = ""
 const errors: string[] = [], NUMBER = "0244123456", settings: Record<string, string> = {}
 const back = async (what: string, body: object) => { const a = await fetch(`${board.back!.settings.BACKEND_URL}/${what}`, { method: "POST", headers: { authorization: `Bearer ${board.back!.settings.BACKEND_KEY}`, "content-type": "application/json" }, body: JSON.stringify(body) }); expect(a.ok, what).toBe(true); return a.json() }
-const terms = (x: object = {}) => ({ currency: "GHS", price: 5000, percent: 200, fixed: 0, trialDays: 30, marketplace: false, limits: { products: 100, people: null, domains: null }, ...x })
+const terms = (x: object = {}) => ({ currency: "GHS", price: 5000, percent: 200, fixed: 0, trialDays: 3, introMonths: 3, introPrice: 1200, marketplace: false, limits: { products: 100, people: null, domains: null }, ...x })
 const makePlan = async (name: string, x: object = {}) => { const { id } = await back("plans/make", { by: "test", name, words: "Made up for this test.", terms: terms(x) }); await back("plans/change", { by: "test", plan: id, offered: true }); return id as string }
 const said = (r: { body: { errors?: { message: string }[] } }) => r.body.errors?.[0]?.message ?? ""
 const as = async (who: Caller, width = 1280, scheme: "light" | "dark" = "light") => { const c = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: scheme }); await c.addCookies([...who.jar].map(([name, value]) => ({ name, value, url: ORIGIN }))); const p = await c.newPage(); p.setDefaultTimeout(15_000); p.on("pageerror", (e) => errors.push(e.message)); return p }
@@ -32,7 +32,7 @@ beforeAll(async () => {
     MAIL_SENDERS: JSON.stringify({ platform: { name: "The platform", address: ORIGIN, host: "localhost", port: 1, from: "help@platform.test" } }), MAIL_PASSWORDS: "platform=test-only" })
   board = await startDashboard(settings, true); platform = await board.signIn(board.owner); bank.state.names.set(NUMBER, "AMA CLAY WORKS")
   brand = (await platform.call("POST", "/brands", { name: "Ama Clay Works", status: "active", opens: true, country: "gh" })).body.doc.id
-  plan = await makePlan("Small"); await makePlan("Small", { price: 0, percent: 400, trialDays: 0 }); await makePlan("Small", { price: 7000, percent: 0 })
+  plan = await makePlan("Small"); await makePlan("Small", { price: 0, percent: 400, trialDays: 0, introMonths: 0, introPrice: 0 }); await makePlan("Small", { price: 7000, percent: 0 })
   browser = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: "chrome" }), args: ["--no-sandbox"] })
 }, 120_000)
 afterAll(async () => { await browser?.close(); await board?.stop(); await medusa?.stop(); await bank?.stop() })
@@ -47,7 +47,7 @@ it("leads an invited company from nothing to a public shop where customers can p
   await a.getByLabel("The name customers see").fill("Ama's Clay"); await a.getByText("ama-s-clay.shops.test").waitFor(); await a.getByLabel("Its short name").fill("ama-clay"); await checked(a, "opening-3-new")
   // First how to pay, then the plans of that way only.
   const plans = a.getByRole("group", { name: "Plan" }); await a.getByRole("radio", { name: /^A fixed price each month/ }).check(); expect(await plans.innerText()).toMatch(/70\.00 a month, and nothing of each sale/); expect(await plans.getByRole("radio").count()).toBe(1)
-  await a.getByRole("radio", { name: /^A share of each sale/ }).check(); expect(await plans.innerText()).toMatch(/Nothing each month, and 4% of each sale/); await a.getByRole("radio", { name: /^A lower price each month/ }).check(); expect(await plans.innerText()).toMatch(/50\.00 a month, and 2% of each sale/); await checked(a, "opening-3-way")
+  await a.getByRole("radio", { name: /^A share of each sale/ }).check(); expect(await plans.innerText()).toMatch(/Nothing each month, and 4% of each sale/); await a.getByRole("radio", { name: /^A lower price each month/ }).check(); expect(await plans.innerText()).toMatch(/50\.00 a month, and 2% of each sale/); expect(await plans.innerText()).toMatch(/The first 3 days cost nothing each month, and the next 3 months cost GH₵12\.00 each\./); await checked(a, "opening-3-way")
   await a.getByRole("button", { name: "Make the shop" }).click(); await a.waitForURL(/admin\/setup\?shop=ama-clay/).catch(async (e) => { console.log("SEEN", await a.locator(".work").innerText()); throw e }); await a.goto(`${ORIGIN}/admin/setup?shop=ama-clay&step=address`)
   // Medusa's part comes by itself, while the page is open.
   await a.locator('.setup-tasks li[data-done]', { hasText: "place for products and orders" }).waitFor({ timeout: 30_000 }); await checked(a, "opening-4-address")
@@ -65,7 +65,7 @@ it("leads an invited company from nothing to a public shop where customers can p
   await a.getByRole("button", { name: "Publish the shop" }).click(); await a.getByRole("heading", { name: "Customers see everything you made" }).waitFor()
   expect((await published()).body.storefronts.map((s: { id: string }) => s.id)).toContain("ama-clay")
   await expect.poll(() => medusa.rows.sales_channels![0]!.metadata.core, { timeout: 20_000 }).toMatchObject({ kind: "single", label: "ama-clay", returnTo: "https://ama-clay.shops.test/payment/return", receiving: "ACCT_made1", percent: 200, fixed: 0, currency: "GHS" })
-  await a.goto(`${ORIGIN}/admin/money?shop=ama-clay`); await a.getByText("Customers can pay in this shop.").waitFor(); await checked(a, "opening-9-open")
+  await a.goto(`${ORIGIN}/admin/money?shop=ama-clay`); await a.getByText("Customers can pay in this shop.").waitFor(); await a.getByText(/12\.00 a month until/).waitFor(); await checked(a, "opening-9-open")
   // No number, neither here nor in what the browser holds.
   expect(await a.content()).not.toContain(NUMBER); expect(board.sql("select coalesce(string_agg(words, ' '), '') from history")[0]).not.toContain(NUMBER); expect(errors).toEqual([])
 }, 120_000)
@@ -104,9 +104,9 @@ it("lets the platform owner write the plans, and shows what waits for them", asy
   for (const x of [{ do: "offer", plan, offered: false }, { name: "Mine", words: "", currency: "GHS" }]) expect((await ama.call("POST", "/opening/plans", x)).status).toBe(403)
   const p = await as(platform); await p.goto(`${ORIGIN}/admin/plans`); const form = p.locator("form").last()
   await form.getByLabel("Name", { exact: true }).fill("Growing"); await form.getByLabel("Currency").fill("GHS"); await form.getByLabel("Price for each month").fill("12,50"); await form.getByRole("button", { name: "Write the plan" }).click(); await form.getByRole("alert").filter({ hasText: "without a sign or a comma" }).waitFor()
-  await form.getByLabel("Price for each month").fill("12.50"); await form.getByLabel("Share of each sale").fill("0.07"); await form.getByLabel("Products").fill("40"); await form.getByRole("button", { name: "Write the plan" }).click()
+  await form.getByLabel("Price for each month").fill("12.50"); await form.getByLabel("Share of each sale").fill("0.07"); await form.getByLabel("Products").fill("40"); await form.getByLabel("The lower price").fill("20"); await form.getByLabel("Months at a lower price").fill("3"); await form.getByRole("button", { name: "Write the plan" }).click(); await form.getByRole("alert").filter({ hasText: "above the price" }).waitFor(); await form.getByLabel("The lower price").fill("1.50"); await form.getByRole("button", { name: "Write the plan" }).click()
   const row = p.getByRole("row", { name: /Growing/ }); await row.getByText("Not offered").waitFor(); expect(await row.innerText()).toMatch(/12\.50 a month, and 0\.07% of each sale/); await checked(p, "opening-12-plans")
-  await row.getByRole("button", { name: "Offer it" }).click(); await row.getByRole("button", { name: "Stop offering" }).waitFor(); const id = board.back!.sql("select id from plans.plans where name = 'Growing'").at(-1)!; expect((await back("plans/offered", { kind: "single" })).plans.find((x: { id: string }) => x.id === id).terms).toMatchObject({ price: 1250, percent: 7, fixed: 0, limits: { products: 40, people: null, domains: null } })
+  await row.getByRole("button", { name: "Offer it" }).click(); await row.getByRole("button", { name: "Stop offering" }).waitFor(); const id = board.back!.sql("select id from plans.plans where name = 'Growing'").at(-1)!; expect((await back("plans/offered", { kind: "single" })).plans.find((x: { id: string }) => x.id === id).terms).toMatchObject({ price: 1250, introMonths: 3, introPrice: 150, percent: 7, fixed: 0, limits: { products: 40, people: null, domains: null } })
   // What was written comes back as it was typed.
   await p.getByText("Change Growing").click(); const had = p.locator("details", { hasText: "Change Growing" }); expect(await had.getByLabel("Price for each month").inputValue()).toBe("12.50"); await had.getByLabel("Price for each month").fill("15"); await had.getByRole("button", { name: "Save" }).click(); await p.getByRole("row", { name: /15\.00 a month/ }).waitFor()
 

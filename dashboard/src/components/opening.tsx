@@ -16,7 +16,13 @@ const share = (percent: number) => `${(percent / 100).toLocaleString("en", { max
 /** What a plan costs, in one line. */
 export const costs = (p: Pick<Plan["terms"], "price" | "percent" | "fixed" | "currency">) => [p.price ? `${minor(p.price, p.currency)} a month` : "Nothing each month", p.percent || p.fixed ? `${[p.percent && share(p.percent), p.fixed && minor(p.fixed, p.currency)].filter(Boolean).join(" and ")} of each sale` : "nothing of each sale"].join(", and ")
 const most = (l: Plan["terms"]["limits"]) => ([["products", "products"], ["people", "people who work in it"], ["domains", "web domains of its own"]] as const).flatMap(([k, words]) => (l[k] === null ? [] : [`${l[k].toLocaleString("en")} ${words}`]))
-const shown = (p: Plan) => ({ id: p.id, name: p.name, words: p.words, costs: costs(p.terms), trial: p.terms.price ? p.terms.trialDays : 0, most: most(p.terms.limits), way: wayOf(p.terms) })
+/** Shopify's way: some days for nothing, then some months for little. */
+const begins = (t: Plan["terms"]) => {
+  if (!t.price) return ""
+  const cheap = t.introMonths ? `${t.introMonths === 1 ? "the next month costs" : `the next ${t.introMonths} months cost`} ${minor(t.introPrice, t.currency)}${t.introMonths === 1 ? "" : " each"}` : ""
+  return t.trialDays ? `The first ${t.trialDays} days cost nothing each month${cheap && `, and ${cheap}`}.` : cheap && `${cheap.replace("the next", "The first")}.`
+}
+const shown = (p: Plan) => ({ id: p.id, name: p.name, words: p.words, costs: costs(p.terms), trial: begins(p.terms), most: most(p.terms.limits), way: wayOf(p.terms) })
 const Trouble = ({ error }: { error: unknown }) => { if (!(error instanceof Error && "status" in error)) throw error; return <p role="alert" className="desk-bad">{error.message}</p> }
 
 export async function OpenPage(props: AdminViewServerProps) {
@@ -35,7 +41,7 @@ export async function OpenPage(props: AdminViewServerProps) {
 
 const typed = (amount: number, digits: number) => (amount ? (amount / 10 ** digits).toFixed(digits).replace(/\.0+$/, "") : "")
 const WAY: Record<Way, string> = { month: "Each month", share: "Share of sales", both: "Both" }
-const asTyped = (p: Plan): Written => { const t = p.terms, d = digitsOf(t.currency), n = (x: number | null) => (x === null ? "" : String(x)); return { id: p.id, name: p.name, words: p.words, currency: t.currency, price: typed(t.price, d), percent: typed(t.percent, 2), fixed: typed(t.fixed, d), trialDays: String(t.trialDays), marketplace: t.marketplace, products: n(t.limits.products), people: n(t.limits.people), domains: n(t.limits.domains) } }
+const asTyped = (p: Plan): Written => { const t = p.terms, d = digitsOf(t.currency), n = (x: number | null) => (x === null ? "" : String(x)); return { id: p.id, name: p.name, words: p.words, currency: t.currency, price: typed(t.price, d), percent: typed(t.percent, 2), fixed: typed(t.fixed, d), trialDays: String(t.trialDays), introMonths: t.introMonths ? String(t.introMonths) : "", introPrice: typed(t.introPrice, d), marketplace: t.marketplace, products: n(t.limits.products), people: n(t.limits.people), domains: n(t.limits.domains) } }
 /** The platform owner's: what businesses choose from, and what stands still until somebody of the platform looks. */
 export async function PlansPage(props: AdminViewServerProps) {
   const { user } = props.initPageResult.req, frame = (inside: React.ReactNode) => <Work props={props} title="Plans">{inside}</Work>
@@ -49,7 +55,7 @@ export async function PlansPage(props: AdminViewServerProps) {
       {waits.accounts.map((a) => <li key={a.id}><b>{a.business}</b> added an account at {a.bank} that ends in {a.last}, in the name of <b>{a.nameThere}</b>. {a.stores[0] ? <a href={at(a.stores[0].key)}>Look at it</a> : "It has no shop yet."}</li>)}
       {waits.stores.map((s) => <li key={s.key}><b>{s.key}</b> of {s.business} stands still: {s.why.join(" ")} <a href={at(s.key)}>Look at it</a></li>)}
     </ul></Card>}
-    <Card title="What businesses choose from" icon="setup">{plans.length ? <Table columns={[{ name: "Plan" }, { name: "Way to pay" }, { name: "Costs", label: true }, { name: "State" }, { name: "Do" }]} rows={plans.map((p) => ({ key: p.id, cells: [p.name, ((w) => (w ? WAY[w] : "Free"))(wayOf(p.terms)), `${costs(p.terms)}${p.terms.marketplace ? ". For marketplaces" : ""}`, <Badge key="s" tone={p.offered ? "on" : "part"}>{p.offered ? "Offered" : "Not offered"}</Badge>, <Button key="d" path="/opening/plans" body={{ do: "offer", plan: p.id, offered: !p.offered }} label={p.offered ? "Stop offering" : "Offer it"} />] }))} /> : <p>No plan yet. Nobody can open a shop before there is one.</p>}
+    <Card title="What businesses choose from" icon="setup">{plans.length ? <Table columns={[{ name: "Plan" }, { name: "Way to pay" }, { name: "Costs", label: true }, { name: "State" }, { name: "Do" }]} rows={plans.map((p) => ({ key: p.id, cells: [p.name, ((w) => (w ? WAY[w] : "Free"))(wayOf(p.terms)), `${costs(p.terms)}. ${begins(p.terms)}${p.terms.marketplace ? " For marketplaces." : ""}`, <Badge key="s" tone={p.offered ? "on" : "part"}>{p.offered ? "Offered" : "Not offered"}</Badge>, <Button key="d" path="/opening/plans" body={{ do: "offer", plan: p.id, offered: !p.offered }} label={p.offered ? "Stop offering" : "Offer it"} />] }))} /> : <p>No plan yet. Nobody can open a shop before there is one.</p>}
       <p className="soft">Shops keep the terms they agreed to. A change counts for whoever chooses the plan afterwards.</p>
       {plans.map((p) => <details key={p.id}><summary>Change {p.name}</summary><PlanForm plan={asTyped(p)} /></details>)}
     </Card>
@@ -82,8 +88,8 @@ export async function MoneyPage(props: AdminViewServerProps) {
       {may && (m.plan.now && m.banks.length ? <details open={!m.accounts.length}><summary>{m.accounts.length ? "Add another account" : "Add an account"}</summary><NewAccount path={path} currency={m.plan.now.currency} banks={m.banks} /></details> : <p className="soft">The list of banks can’t be read now, so no account can be added. Try again later.</p>)}
     </Card>
     <Card title="Plan" icon="setup">
-      {m.plan.now ? <Facts list={[["Now", m.plan.now.name], ["Costs", costs(m.plan.now)], ["First month to pay", first(m.plan.now)], ["At most", most(m.plan.now.limits).join(", ")], ["Next", m.plan.next && `${m.plan.next.name}, from ${dayOf(m.plan.next.countsFrom)}`]]} /> : <p>No plan yet.</p>}
-      {may && m.plan.offered.some((p) => p.id !== m.plan.now?.plan || m.plan.next) && <details><summary>Change the plan</summary><PlanChoice path={path} plans={m.plan.offered.map((p) => { const x = shown(p); return { ...x, trial: m.plan.trialUsed ? 0 : x.trial } })} now={m.plan.now?.plan ?? null} /></details>}
+      {m.plan.now ? <Facts list={[["Now", m.plan.now.name], ["Costs", costs(m.plan.now)], ["First month to pay", first(m.plan.now)], ["Lower price", m.plan.now.introUntil && Date.parse(m.plan.now.introUntil) > Date.now() ? `${minor(m.plan.now.introPrice, m.plan.now.currency)} a month until ${dayOf(m.plan.now.introUntil)}` : null], ["At most", most(m.plan.now.limits).join(", ")], ["Next", m.plan.next && `${m.plan.next.name}, from ${dayOf(m.plan.next.countsFrom)}`]]} /> : <p>No plan yet.</p>}
+      {may && m.plan.offered.some((p) => p.id !== m.plan.now?.plan || m.plan.next) && <details><summary>Change the plan</summary><PlanChoice path={path} plans={m.plan.offered.map((p) => { const x = shown(p); return { ...x, trial: m.plan.trialUsed ? "" : x.trial } })} now={m.plan.now?.plan ?? null} /></details>}
       {m.plan.charges.length > 0 && <Table columns={[{ name: "Month from" }, { name: "Amount", num: true }, { name: "State" }, ...(isOwner(user) ? [{ name: "Do" }] : [])]} rows={m.plan.charges.map((c) => ({ key: c.id, cells: [dayOf(c.firstDay), minor(c.amount, c.currency), c.test ? "Only a trial, nothing to pay" : { open: "To pay", paid: "Paid", waived: "Let go" }[c.status], ...(isOwner(user) ? [c.status === "open" && !c.test ? <Settle key="d" path={path} charge={c.id} /> : ""] : [])] }))} />}
     </Card>
   </>)

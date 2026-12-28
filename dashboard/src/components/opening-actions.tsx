@@ -5,14 +5,14 @@ import { useDo } from "./request-actions"
 import { send } from "./send"
 
 const Bad = ({ children }: { children: string }) => (children ? <p role="alert" className="desk-bad">{children}</p> : null)
-type Shown = { id: string; name: string; words: string; costs: string; trial: number; most: string[]; way: "month" | "share" | "both" | null }
+type Shown = { id: string; name: string; words: string; costs: string; /** What the first weeks and months cost, once for each company. */ trial: string; most: string[]; way: "month" | "share" | "both" | null }
 const WAYS = [["month", "A fixed price each month", "The same every month, whatever you sell."], ["share", "A share of each sale", "Nothing to pay until you sell."], ["both", "A lower price each month, and a smaller share of each sale", "Some of each."]] as const
 /** First how to pay, then the plans of that way. Without two ways to choose from, only the plans. */
 function Plans({ plans, now }: { plans: Shown[]; now?: string | null }) {
   const ways = WAYS.filter(([w]) => plans.some((p) => p.way === w)), [way, setWay] = useState(plans.find((p) => p.id === now)?.way ?? ways[0]?.[0] ?? null), these = plans.filter((p) => p.way === way || p.way === null)
   return <>
     {ways.length > 1 && <fieldset className="people-roles"><legend>How do you want to pay?</legend>{ways.map(([w, name, words]) => <label key={w}><input type="radio" name="way" value={w} checked={way === w} onChange={() => setWay(w)} /> <span><b>{name}</b> <small>{words}</small></span></label>)}</fieldset>}
-    <fieldset className="people-roles" key={way}><legend>Plan</legend>{these.map((p, i) => <label key={p.id}><input type="radio" name="plan" value={p.id} required defaultChecked={these.some((x) => x.id === now) ? p.id === now : i === 0} /> <span><b>{p.name}{p.id === now ? ", the one you have" : ""}</b> <small>{p.costs}.{p.trial > 0 && ` The first ${p.trial} days cost nothing each month.`}{p.most.length > 0 && ` At most ${p.most.join(", ")}.`} {p.words}</small></span></label>)}</fieldset>
+    <fieldset className="people-roles" key={way}><legend>Plan</legend>{these.map((p, i) => <label key={p.id}><input type="radio" name="plan" value={p.id} required defaultChecked={these.some((x) => x.id === now) ? p.id === now : i === 0} /> <span><b>{p.name}{p.id === now ? ", the one you have" : ""}</b> <small>{p.costs}.{p.trial && ` ${p.trial}`}{p.most.length > 0 && ` At most ${p.most.join(", ")}.`} {p.words}</small></span></label>)}</fieldset>
   </>
 }
 const keyOf = (name: string) => name.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^[^a-z]+/, "").slice(0, 32).replace(/-+$/, "")
@@ -70,7 +70,7 @@ export function PlanChoice({ path, plans, now }: { path: string; plans: Shown[];
   const { go, busy, bad } = useDo(path)
   return <form className="people-form" onSubmit={(e) => { e.preventDefault(); void go({ do: "plan", plan: new FormData(e.currentTarget).get("plan") }) }}><Plans plans={plans} now={now} /><p className="soft">When this month is charged already, the new plan begins with the next one.</p><button className="btn btn--style-primary btn--size-medium" disabled={busy}>Choose this plan</button>{bad}</form>
 }
-export type Written = { id: string; name: string; words: string; currency: string; price: string; percent: string; fixed: string; trialDays: string; marketplace: boolean; products: string; people: string; domains: string }
+export type Written = { id: string; name: string; words: string; currency: string; price: string; percent: string; fixed: string; trialDays: string; introMonths: string; introPrice: string; marketplace: boolean; products: string; people: string; domains: string }
 /** One plan of the platform's own. The amounts go as they are typed; the server reads them. */
 export function PlanForm({ plan }: { plan?: Written }) {
   const { go, busy, bad } = useDo("/opening/plans"), box = (name: keyof Written, label: string, more: React.InputHTMLAttributes<HTMLInputElement> = {}, small = "") => <label>{label} <input name={name} defaultValue={plan?.[name] as string | undefined} autoComplete="off" {...more} />{small && <small>{small}</small>}</label>
@@ -79,6 +79,7 @@ export function PlanForm({ plan }: { plan?: Written }) {
     {box("currency", "Currency", { required: true, pattern: "[A-Z]{3}", maxLength: 3 }, "Three capital letters, such as GHS.")}
     {box("price", "Price for each month", { inputMode: "decimal" }, "Empty: nothing. With a price only, a share only or both, the plan stands under that way to pay. Write one plan for each way you want to offer.")}{box("percent", "Share of each sale, in percent", { inputMode: "decimal" })}{box("fixed", "Fixed amount of each sale", { inputMode: "decimal" })}
     {box("trialDays", "Days without paying the monthly price", { inputMode: "numeric" }, "Once for each company.")}
+    {box("introMonths", "Months at a lower price after that", { inputMode: "numeric" })}{box("introPrice", "The lower price for each of them", { inputMode: "decimal" })}
     <fieldset><legend>At most</legend>{box("products", "Products", { inputMode: "numeric" })}{box("people", "People who work in it", { inputMode: "numeric" })}{box("domains", "Web domains of its own", { inputMode: "numeric" })}<small>Empty: as many as they like. Nothing holds a shop to these limits yet.</small></fieldset>
     <fieldset><legend>Kind of shop</legend><label><input type="checkbox" name="marketplace" defaultChecked={plan?.marketplace} /> Also for a marketplace, where other businesses sell too</label></fieldset>
     <button className="btn btn--style-primary btn--size-medium" disabled={busy}>{plan ? "Save" : "Write the plan"}</button>{bad}</form>

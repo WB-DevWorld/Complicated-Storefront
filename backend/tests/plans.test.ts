@@ -15,7 +15,7 @@ beforeEach(() => { heard = []; delete process.env.PLANS_CHARGING })
 afterAll(async () => { delete process.env.PLANS_CHARGING; await on.stop() })
 
 const by = "person-1", today = dayOf(new Date()), limits = { products: 50, people: 2, domains: null }
-const terms = (x: object = {}) => ({ currency: "GHS", price: 1000, percent: 250, fixed: 5, trialDays: 14, marketplace: false, limits, ...x })
+const terms = (x: object = {}) => ({ currency: "GHS", price: 1000, percent: 250, fixed: 5, trialDays: 14, introMonths: 0, introPrice: 0, marketplace: false, limits, ...x })
 const post = (what: string, body: object, key = BACKEND_KEY) => fetch(`${on.address}/plans/${what}`, { method: "POST", headers: { authorization: `Bearer ${key}`, "content-type": "application/json" }, body: JSON.stringify(body) })
 const ask = async (what: string, body: object) => { const a = await post(what, body); return { status: a.status, body: JSON.parse(await a.text()) } }
 const plan = async (x: object = {}, offered = true) => { const p = (await ask("make", { by, name: "Try", words: "For a test", terms: terms(x) })).body; expect(p.offered).toBe(false); if (offered) await ask("change", { by, plan: p.id, offered: true }); return p.id as string }
@@ -32,7 +32,7 @@ it("answers only the dashboard", async () => { for (const what of ["offered", "o
 
 it("counts months from the first paying day, also at the end of a month", () => {
   expect([1, 2, 13].map((k) => plusMonths("2028-01-31", k))).toEqual(["2028-02-29", "2028-03-31", "2029-02-28"])
-  expect(monthAround("2028-01-31", "2028-02-28")).toEqual({ firstDay: "2028-01-31", until: "2028-02-29" }); expect(monthAround("2028-01-31", "2028-02-29")).toEqual({ firstDay: "2028-02-29", until: "2028-03-31" }); expect(monthAround("2028-01-31", "2028-01-30")).toBeNull()
+  expect(monthAround("2028-01-31", "2028-02-28")).toEqual({ nth: 0, firstDay: "2028-01-31", until: "2028-02-29" }); expect(monthAround("2028-01-31", "2028-02-29")).toEqual({ nth: 1, firstDay: "2028-02-29", until: "2028-03-31" }); expect(monthAround("2028-01-31", "2028-01-30")).toBeNull()
   // No day is left out and none is paid twice.
   for (let d = "2027-01-31", end = "2027-01-31"; d < "2029-03-05"; d = plusDays(d, 1)) { const m = monthAround("2027-01-31", d)!; expect(m.firstDay <= d && d < m.until, d).toBe(true); if (m.firstDay === d) { expect(m.firstDay).toBe(end); end = m.until } }
 })
@@ -94,4 +94,21 @@ it("settles a charge once, and keeps businesses apart", async () => {
   expect((await ask("settle", settle)).body.status).toBe("paid"); expect((await ask("settle", settle)).status).toBe(200); expect((await ask("settle", { ...settle, how: "waived" })).status).toBe(409)
   await round(); expect(heard).toEqual([{ what: "settled", ...a, id: charge.id, amount: 1000, currency: "GHS", how: "paid", test: false }])
   expect(await db.within({ business: b.business }, "plans", (tx) => tx.query("select id from plans.charges union all select id::text from plans.held"))).toEqual([])
+})
+
+it("takes a lower price for the first months after the free days, once for each business", async () => {
+  const cheap = { trialDays: 3, introMonths: 3, introPrice: 12 }, id = await plan(cheap), big = await plan({ ...cheap, price: 5000, introPrice: 20 }), plain = await plan({ price: 700 }), a = await shop(); process.env.PLANS_CHARGING = "yes"
+  expect((await ask("make", { by, name: "x", words: "", terms: terms({ introMonths: 1, introPrice: 1001 }) })).status).toBe(400)
+  const sums = async (s: { business: string; store: StoreId }) => (await ask("of", s)).body.charges.map((c: { amount: number }) => c.amount).reverse()
+  /** To the first day of the next month that is to be paid. */
+  const next = async (s: { store: StoreId }) => { const { rows: [r] } = await db.pool.query("select (max(until) - current_date)::int days from plans.charges where store = $1", [s.store]); await earlier(s.store, r.days); await round() }
+  expect((await ask("choose", { ...a, by, plan: id })).body.paysFrom).toBe(plusDays(today, 3)); expect((await ask("of", a)).body.now).toMatchObject({ intro: 3, introPrice: 12, introUntil: plusMonths(plusDays(today, 3), 3) })
+  await round(); expect(await sums(a)).toEqual([]); await earlier(a.store, 3); await round(); expect(await sums(a)).toEqual([12])
+  // Another plan in the first cheap month: two are left, at that plan's lower price. There and back gives no more.
+  await ask("choose", { ...a, by, plan: big }); await ask("choose", { ...a, by, plan: id }); await ask("choose", { ...a, by, plan: big }); await next(a); await next(a); await next(a); expect(await sums(a)).toEqual([12, 20, 20, 5000])
+  // Not again, neither here nor in another store of the business.
+  await ask("choose", { ...a, by, plan: id }); await next(a); expect((await sums(a)).at(-1)).toBe(1000)
+  const b = await shop("single", a.business); expect((await ask("choose", { ...b, by, plan: id })).body.paysFrom).toBe(today); await round(); expect(await sums(b)).toEqual([1000])
+  // A plan without cheap months ends them.
+  const c = await shop(); await ask("choose", { ...c, by, plan: id }); await earlier(c.store, 3); await round(); await ask("choose", { ...c, by, plan: plain }); await next(c); await ask("choose", { ...c, by, plan: id }); await next(c); expect(await sums(c)).toEqual([12, 700, 1000])
 })

@@ -4,7 +4,7 @@ import { businessId, FromDashboard, idShape, Shape, storeId } from "../platform/
 import { Plans } from "./plans.service.js"
 
 const by = z.string().min(1).max(200), business = businessId, plan = idShape<string>("pln"), name = z.string().trim().min(1).max(80), words = z.string().trim().max(500), most = z.int().min(0).max(10_000_000).nullable()
-const terms = z.strictObject({ currency: z.string().regex(/^[A-Z]{3}$/), price: z.int().min(0).max(1e12), percent: z.int().min(0).max(10_000), fixed: z.int().min(0).max(1e12), trialDays: z.int().min(0).max(366), marketplace: z.boolean(), limits: z.strictObject({ products: most, people: most, domains: most }) })
+const terms = z.strictObject({ currency: z.string().regex(/^[A-Z]{3}$/), price: z.int().min(0).max(1e12), percent: z.int().min(0).max(10_000), fixed: z.int().min(0).max(1e12), trialDays: z.int().min(0).max(366), introMonths: z.int().min(0).max(12).default(0), introPrice: z.int().min(0).max(1e12).default(0), marketplace: z.boolean(), limits: z.strictObject({ products: most, people: most, domains: most }) }).refine((t) => t.introPrice <= t.price, "The lower price is above the price")
 const shapes = {
   offered: z.strictObject({ kind: z.enum(["single", "marketplace"]) }), of: z.strictObject({ business, store: storeId }), choose: z.strictObject({ business, store: storeId, by, plan }),
   all: z.strictObject({}), make: z.strictObject({ by, name, words, terms }), change: z.strictObject({ by, plan, name: name.optional(), words: words.optional(), offered: z.boolean().optional(), sort: z.int().min(0).max(1000).optional(), terms: terms.optional() }),
