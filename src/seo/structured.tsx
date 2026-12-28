@@ -1,7 +1,7 @@
 import { publicBase } from "@/lib/config"
 import { type Article, articleTail, changedOn, type Topic, topicTail } from "@/lib/articles"
 import { countryName } from "@/lib/countries"
-import { brandOf, inWords, specificationsOf } from "@/lib/catalogue"
+import { brandOf, inWords, skuOf, specificationsOf } from "@/lib/catalogue"
 import { isAvailable, type Product, type Variant } from "@/lib/medusa"
 import type { Rating } from "@/lib/reviews"
 import { sellerFor } from "@/lib/seller"
@@ -95,14 +95,14 @@ export function ProductData({ where: w, product: p, canPay = true, rating = null
     }
   }
   const only = priced[0]!
-  if (p.variants.length === 1) return <Data value={{ "@type": "Product", "@id": `${url}#product`, name: words.title, sku: only.sku ?? undefined, gtin: gtinOf(only), ...about, offers: offer(only, url) }} />
+  if (p.variants.length === 1) return <Data value={{ "@type": "Product", "@id": `${url}#product`, name: words.title, sku: skuOf(only), gtin: gtinOf(only), ...about, offers: offer(only, url) }} />
   const varies = [...new Set(priced.flatMap((v) => choices(p, v)).map(([kind]) => `https://schema.org/${kind}`))]
   return <Data value={{
     "@type": "ProductGroup", "@id": `${url}#product`, name: words.title, url, productGroupID: p.external_id || p.id, ...about,
     ...(varies.length ? { variesBy: varies } : {}),
     hasVariant: priced.map((v) => {
       const at = `${url}?v=${encodeURIComponent(v.id)}`
-      return { "@type": "Product", name: `${words.title}, ${v.title}`, sku: v.sku ?? undefined, gtin: gtinOf(v), image: v.thumbnail ? [v.thumbnail] : images, ...Object.fromEntries(choices(p, v)), offers: offer(v, at) }
+      return { "@type": "Product", name: `${words.title}, ${v.title}`, sku: skuOf(v), gtin: gtinOf(v), image: v.thumbnail ? [v.thumbnail] : images, ...Object.fromEntries(choices(p, v)), offers: offer(v, at) }
     }),
   }} />
 }

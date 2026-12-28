@@ -8,13 +8,13 @@ const core = <T extends z.ZodRawShape>(shape: T) => z.looseObject({ core: z.loos
 const product = z.object({
   id: z.string(), status: z.string(), metadata: core({ offer: z.string() }), thumbnail: z.string().nullish(), images: z.array(z.object({ url: z.string(), rank: z.number().nullish() })).nullish(),
   options: z.array(z.object({ id: z.string(), title: z.string(), values: z.array(z.object({ id: z.string(), value: z.string() })) })),
-  variants: z.array(z.object({ id: z.string(), sku: z.string().nullable(), metadata: core({ counted: z.string() }),
+  variants: z.array(z.object({ id: z.string(), sku: z.string().nullable(), metadata: core({ counted: z.string(), code: z.string().nullish() }),
     inventory_items: z.array(z.object({ inventory_item_id: z.string(), inventory: z.object({ location_levels: z.array(z.object({ location_id: z.string() })) }).nullish() })).nullish() })),
 })
 const FIELDS = "id,status,metadata,thumbnail,images.url,images.rank,options.id,options.title,options.values.id,options.values.value,variants.id,variants.sku,variants.metadata,variants.inventory_items.inventory_item_id,variants.inventory_items.inventory.location_levels.location_id"
 
 const version = z.strictObject({
-  id: z.string(), /** What tells it from the others. Null when there is only one. */ name: z.string().min(1).nullable(),
+  id: z.string(), /** What tells it from the others. Null when there is only one. */ name: z.string().min(1).nullable(), /** The seller's own number of it, which shoppers read. Medusa's `sku` is ours, because two sellers may use the same number. */ code: z.string().nullable(),
   /** Whole minor units. */ price: z.int().positive().nullable(), /** Taken off sale for good. It stays, because paid orders still have to be sent. */ off: z.boolean(),
   /** What the seller counted, and which count this is. The same count is set once: Medusa has sold some since. */ counted: z.strictObject({ which: z.string(), pieces: z.int().min(0) }),
 })
@@ -78,7 +78,8 @@ export const offerKind = kind({
     if (counts.length) await medusa.post("inventory-items/location-levels/batch", { create: counts.filter((c) => !c.has).map((c) => c.level), update: counts.filter((c) => c.has).map((c) => c.level) })
     // Last, so that shoppers never see it half made.
     const status = onSale ? "published" : "draft"
-    if (counts.length || now.status !== status) now = await change(now.id, { status, variants: variants(true, (v) => ({ metadata: { core: { counted: v.counted.which } } })) })
+    const codes = facts.versions.some((v) => (now.variants.find((x) => x.sku === v.id)?.metadata?.core?.code ?? null) !== v.code)
+    if (counts.length || codes || now.status !== status) now = await change(now.id, { status, variants: variants(true, (v) => ({ metadata: { core: { counted: v.counted.which, code: v.code } } })) })
     const old = now.options.find((o) => o.id === option.id)!.values.filter((v) => !wanted.includes(v.value)).map((v) => v.id)
     if (old.length) await choices(now.id, option.id, { remove: old })
     return { medusa: now.id, parts: facts.versions.map((v) => ({ kind: "version", id: v.id, medusa: now.variants.find((x) => x.sku === v.id)!.id })) }
