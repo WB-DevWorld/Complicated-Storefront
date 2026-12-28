@@ -84,7 +84,22 @@ For the dashboard's server, which names the person in `x-person` ([who may do wh
 | `POST /ledger/rules/set` | | The platform's own staff, with `ledger.rules` |
 | `POST /ledger/compared`, `/explain` | The last comparisons and open differences | The platform's own staff, whatever their rights |
 
+## The pages
+
+They are part of [the pages for the people of a business](BACK-END.md#who-may-do-what), not of the dashboard itself, because most who come are no staff there. The back end decides everything; the dashboard's server only says who asks (`dashboard/src/money.ts`).
+
+| Page | For whom | What it does |
+|---|---|---|
+| `/business/<store>/money` | The store's people | What waits for somebody comes first: payouts to approve or to pay, and corrections. Then each seller's money, the store's own, and what is finished. `?seller=<place>` shows one seller, prepares a payout and asks for a correction |
+| `/business/<place>/money` | Those who sell there | Their balance, payouts and every movement. Nothing to press |
+| `/business/compared` | The platform's staff | Where our books and Paystack differ, with a place to write down why |
+
+The page never sends money. After the approval it says whom to pay how much, and a person writes down the bank's reference. Each page says so when only test payments are counted.
+
 ## Switching it on
+
+The pages need `registry` and `ledger` in the dashboard's `BACKEND_PARTS`. Without `ledger` they are 404 and no link shows.
+
 
 Settings are in `backend/.env.example`: `PAYSTACK_SECRET_KEY`, `LEDGER_SOURCES`, `LEDGER_COMPARE`. A live key is ignored unless `LEDGER_LIVE=yes`, which waits for the owner.
 
@@ -94,4 +109,4 @@ Settings are in `backend/.env.example`: `PAYSTACK_SECRET_KEY`, `LEDGER_SOURCES`,
 - **UNKNOWN: does a payment with several receivers follow the same rule for a small share as one with a single receiver?** Only that one is documented. Try both with a test account.
 - **Not built: paying out what a store itself has left.** Payouts are for sellers. With `later`, or without a receiving account, the store's money waits in the main account and its balance says how much.
 - **UNKNOWN: tax on commission.** The ledger books none.
-- **Not built:** pages in the dashboard, sending transfers, what a store's monthly plan costs, and comparing Paystack's settlements to the banks.
+- **Not built:** a page for changing the rules, sending transfers, what a store's monthly plan costs, and comparing Paystack's settlements to the banks.

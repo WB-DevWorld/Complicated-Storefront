@@ -928,3 +928,13 @@ Some lessons stand in the file under another subject than here.
 5. **Outcome.** `tests/live/shared.mjs` passes against the real AccessLobby, with two people and three shops.
 6. **What we learned.** An allowance made for one case was also given to the case it didn't belong to, and there it opened the door.
 7. **Do.** Test a time limit just before and just after it, not only far away from it.
+
+### A change that Medusa took and didn't make
+
+1. **Context.** On 28 December 2026 the back end learned to make sellers' ways of delivery in Medusa ([deliveries](docs/architecture/DELIVERIES.md)).
+2. **Challenge.** All tests with our pretend Medusa passed. On the real 2.24.3 a changed name reached the delivery choice, but not the words that the shopper reads with it.
+3. **Root cause.** Medusa accepts new words for the type of an existing choice, answers 200 and keeps the old ones. They have an address of their own, `/admin/shipping-option-types/{id}`.
+4. **Action.** The engine changes both. The pretend Medusa now ignores what the real one ignores.
+5. **Outcome.** The same test passes against both.
+6. **What we learned.** An answer without an error isn't proof that something changed.
+7. **Do.** After a change through somebody else's interface, read the thing back in the test, and run that test once against the real program.
