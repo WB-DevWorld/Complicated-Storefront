@@ -27,10 +27,10 @@ export function specificationsOf(p: Pick<Product, "metadata">): Specification[] 
   const all = Array.isArray(list) ? list.filter((x): x is Specification => Boolean(x && words(x.name) && (words(x.value) || typeof x.value === "number" || typeof x.value === "boolean"))).map((x) => ({ ...x, value: String(x.value) })) : []
   return all.some((x) => x.code === "warranty_by") ? all : all.filter((x) => x.code !== "warranty")
 }
-/** Who wrote a book, or made music or a film: the specification with the code `author`. `field` is the name it stands under, for a list of everything by the same hand. */
+/** Who wrote a book, or made music or a film: the specification with the code `author`. `field` is what filters call it, for a list of everything by the same hand. */
 export function authorsOf(p: Pick<Product, "metadata">): { field: string; names: string[] } | undefined {
   const said = specificationsOf(p).filter((s) => s.code === "author")
-  return said.length ? { field: said[0]!.name, names: [...new Set(said.map((s) => s.value.trim()))] } : undefined
+  return said.length ? { field: specificationKey(said[0]!), names: [...new Set(said.map((s) => s.value.trim()))] } : undefined
 }
 /** The PIM's code, so that a fact with a new name keeps its filter and every shared address. Its name where there is no code. */
 export const specificationKey = (s: Pick<Specification, "code" | "name">) => words(s.code) ?? s.name
