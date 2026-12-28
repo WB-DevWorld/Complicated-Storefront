@@ -75,6 +75,9 @@ const en = {
   shown: (from: number, to: number, all: number) => `${from}–${to} of ${all}`,
   aboutList: "About this list",
   higher: "Up to",
+  each: "each",
+  pieces: (n: number) => `${n} ${n === 1 ? "item" : "items"}`,
+  lookAround: "Look around the shop, or go on from what you saved.",
 }
 // Written by a machine. A French speaker checks it before a French-speaking country can pay.
 const fr: typeof en = {
@@ -151,6 +154,9 @@ const fr: typeof en = {
   shown: (from, to, all) => `${from} à ${to} sur ${all}`,
   aboutList: "À propos de cette liste",
   higher: "Retour à",
+  each: "l’unité",
+  pieces: (n) => `${n} ${n < 2 ? "article" : "articles"}`,
+  lookAround: "Parcourez la boutique, ou repartez de vos articles enregistrés.",
 }
 const all: Record<Language, typeof en> = { en, fr }
 export const atlasText = (language: Language) => all[language]
