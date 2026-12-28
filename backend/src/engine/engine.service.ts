@@ -27,6 +27,9 @@ export class Engine implements OnModuleInit {
   /** Our id of a thing in Medusa, such as the store of a sales channel. Null when we didn't make it. */
   async ours(kind: string, medusa: string) { return (await this.db.as("engine", (tx) => tx.query<{ id: string; business: string }>("select id, business from engine.links where kind = $1 and medusa = $2", [kind, medusa])))[0] ?? null }
 
+  /** What Medusa calls everything of one kind that this business has there. */
+  async allOf(kind: string, business: string) { return new Set((await this.db.as("engine", (tx) => tx.query<{ medusa: string }>("select medusa from engine.links where kind = $1 and business = $2 and medusa is not null", [kind, business]))).map((r) => r.medusa)) }
+
   private kindOf(name: string) { const k = this.kinds.get(name); if (!k) throw new Error(`The engine knows no kind ${name}`); return k }
 
   private async put(tx: Tx, w: Wish & { version: string }) {
