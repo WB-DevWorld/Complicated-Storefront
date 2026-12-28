@@ -82,7 +82,7 @@ it("waits while Medusa is away or a first thing is missing, and says a refusal o
 
 it("makes a seller's way of delivery in the store's own place, once, and changes it whole", async () => {
   const store = newStore(), place = `plc_${randomUUID()}`, [one, two] = [`dlo_${randomUUID()}`, `dlo_${randomUUID()}`]
-  const facts = { store, place, name: "Next day", description: "Tomorrow", code: "ama-delivery-next-day", pickup: false, country: "gh", regions: ["Greater Accra", "Ashanti"], currency: "ghs", price: 12.5, freeFrom: 200, live: true }
+  const facts = { store, place, name: "Next day", description: "Tomorrow", code: "ama-delivery-next-day", pickup: false, country: "gh", regions: ["Greater Accra", "Ashanti"], currency: "ghs", price: 12.5, freeFrom: 200, before: "17:00", off: ["sunday"], live: true }
   await want("channel", store, { name: "Ways", kind: "marketplace", pay: null }); await want("delivery-option", one!, facts); await work()
   // Neither the store's place nor the seller's goods are there yet.
   expect(heard.map((h) => h.kind)).toEqual(["channel"])
@@ -95,8 +95,11 @@ it("makes a seller's way of delivery in the store's own place, once, and changes
   const [set, ...others] = await sets(); expect(others).toEqual([]); expect(set.name).toBe(`${store} shipping`); expect(set.service_zones.map((z: any) => z.name).sort()).toEqual([one, two].sort())
   const zone = set.service_zones.find((z: any) => z.name === one); expect(zone.geo_zones.map((g: any) => g.province_code).sort()).toEqual(["Ashanti", "Greater Accra"])
   expect((await get(`shipping-options?service_zone_id=${zone.id}&fields=id`)).shipping_options).toEqual([{ id: made(one!) }])
-  await want("delivery-option", one!, { ...facts, name: "Dearer", regions: [], price: 20, freeFrom: null, live: false }); await work()
+  const told = async () => (await get(`shipping-options/${made(one!)}?fields=id,metadata`)).shipping_option.metadata
+  expect(await told()).toEqual({ core: { place }, cetech_delivery: { order_by: "17:00", counted_from: "order", closed_weekdays: ["sunday"] } })
+  await want("delivery-option", one!, { ...facts, name: "Dearer", regions: [], price: 20, freeFrom: null, before: null, off: [], live: false }); await work()
   const { shipping_option: now } = await get(`shipping-options/${made(one!)}?fields=id,name,shipping_profile_id,*type,*prices,*prices.price_rules,*rules`)
+  expect(await told()).toEqual({ core: { place }, cetech_delivery: { order_by: null, counted_from: "order", closed_weekdays: [] } })
   expect(now).toMatchObject({ name: "Dearer", shipping_profile_id: profile, type: { label: "Dearer", code: "ama-delivery-next-day" } }); expect(now.prices.map((p: any) => p.amount)).toEqual([20])
   expect(now.rules.find((r: any) => r.attribute === "enabled_in_store").value).toBe("false"); expect((await sets())[0].service_zones.find((z: any) => z.name === one).geo_zones).toMatchObject([{ type: "country" }])
 })

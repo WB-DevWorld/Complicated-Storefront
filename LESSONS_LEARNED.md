@@ -916,3 +916,13 @@ Some lessons stand in the file under another subject than here.
 5. **Outcome.** The same test passes against both.
 6. **What we learned.** An answer without an error isn't proof that something changed.
 7. **Do.** After a change through somebody else's interface, read the thing back in the test, and run that test once against the real program.
+
+### "Saved." that nobody had time to read
+
+1. **Context.** On 28 December 2026 a browser test of the sellers' settings failed on GitHub, after passing five times.
+2. **Challenge.** It waited 30 seconds for "Saved.", although the settings were saved.
+3. **Root cause.** The form's `key` was made of the figures it shows. After saving, the page loaded the new figures, React made a new form, and that one knew of no saving. The word showed only for the moment in between, for staff as well as for the test. The form for a person's rights had the same fault.
+4. **Action.** The `key` now stands on the boxes inside the form, so they follow the figures and the word stays. Both tests wait for the new figures and then look for the word.
+5. **Outcome.** The two tests fail with the old forms and pass with the new ones.
+6. **What we learned.** The failing test showed what a person would have seen too. Starting it again would have hidden that.
+7. **Do.** Give a `key` that changes only to what has to start afresh, never to the part that tells the outcome.

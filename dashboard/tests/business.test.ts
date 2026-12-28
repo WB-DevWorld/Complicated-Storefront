@@ -55,7 +55,9 @@ it("goes from a business without an owner to a helper of its store, in the brows
   await k.goto(`${ORIGIN}/business/${store}`); await k.getByRole("heading", { name: "Who works here" }).waitFor(); expect(await k.content()).not.toContain("Ama Host")
 
   await v.reload(); await v.getByText("Kofi Help").waitFor(); const his = v.locator("li", { hasText: "Kofi Help" }); await his.locator("summary").click(); await his.getByLabel("Invite sellers").uncheck(); await picture(v, "store"); await his.getByRole("button", { name: "Save" }).click()
-  await expect.poll(() => board.back!.sql(`select rights from registry.people where store = '${store}'`).join()).toBe("{sellers.see}"); await his.getByText("Saved. It counts at once.").waitFor()
+  await expect.poll(() => board.back!.sql(`select rights from registry.people where store = '${store}'`).join()).toBe("{sellers.see}")
+  // The page then shows the new rights, and its word stays.
+  await expect.poll(() => his.locator("p.soft").first().innerText()).not.toContain("Invite sellers"); await v.waitForTimeout(500); expect(await his.getByText("Saved. It counts at once.").count()).toBe(1); expect(await his.getByLabel("Invite sellers").isChecked()).toBe(false)
   await k.goto(`${ORIGIN}/business`); await k.getByText("See the store's sellers").waitFor(); expect(await k.getByText("Invite sellers").count()).toBe(0)
   await v.reload(); await v.locator("li", { hasText: "Kofi Help" }).getByRole("button", { name: "Remove" }).click(); await v.getByText("Nobody has been given anything here.").waitFor()
   await k.reload(); await k.getByText("You don’t work for any business here yet").waitFor()

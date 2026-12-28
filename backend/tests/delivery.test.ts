@@ -172,7 +172,7 @@ it("keeps each seller's options and trips to that seller and the store", async (
   const o = await order(), { id } = await o.trip()
   expect((await trips.list(of(ama), { view: "all", page: 1, part: o.part })).trips).toHaveLength(1); expect((await trips.list(of(kofi), { view: "all", page: 1, part: o.part })).trips).toEqual([])
   for (const go of [() => trips.cancel(of(kofi), id, person), () => trips.again(of(kofi), id, person), () => trips.book(of(kofi), o.part, person)]) await expect(go()).rejects.toMatchObject({ status: 404 })
-  const x = { name: "Rider in Accra", description: null, way: "next-day" as const, country: "GH", regions: ["Greater Accra"], currency: "GHS", price: 1500, freeFrom: null, live: true }
+  const x = { name: "Rider in Accra", description: null, way: "next-day" as const, country: "GH", regions: ["Greater Accra"], currency: "GHS", price: 1500, freeFrom: null, before: null, off: [], live: true }
   const mine = await options.save(of(ama), null, ama.id, person, x)
   expect(mine).toMatchObject({ ...x, place: ama.id, state: "asked" }); expect((await options.list(of(kofi))).options).toEqual([]); expect((await options.list(whole(), ama.id)).options).toHaveLength(1)
   await expect(options.save(of(kofi), mine.id, ama.id, person, x)).rejects.toMatchObject({ status: 404 }); await expect(options.save(of(kofi), mine.id, kofi.id, person, x)).rejects.toMatchObject({ status: 404 })
@@ -184,8 +184,9 @@ it("keeps each seller's options and trips to that seller and the store", async (
 })
 
 it("takes only options that the shop can show truthfully", async () => {
-  const x = { name: "Next day", description: null, way: "next-day" as const, country: "GH", regions: [], currency: "GHS", price: 1500, freeFrom: null, live: true }, save = (more: object) => options.save(of(ama), null, ama.id, person, { ...x, ...more })
-  for (const [more, words] of [[{ freeFrom: 20000 }, "several sellers"], [{ way: "pickup" }, "Pick up"], [{ name: "Pick up here" }, "Pick up"], [{ way: "rider" }, "price here is 0"], [{ name: "Paid to the rider" }, "may say so"]] as const) await expect(save(more)).rejects.toMatchObject({ words: expect.stringContaining(words) })
+  const x = { name: "Next day", description: null, way: "next-day" as const, country: "GH", regions: [], currency: "GHS", price: 1500, freeFrom: null, before: null, off: [], live: true }, save = (more: object) => options.save(of(ama), null, ama.id, person, { ...x, ...more })
+  for (const [more, words] of [[{ freeFrom: 20000 }, "several sellers"], [{ way: "pickup" }, "Pick up"], [{ name: "Pick up here" }, "Pick up"], [{ way: "rider" }, "price here is 0"], [{ name: "Paid to the rider" }, "may say so"], [{ way: "standard", before: "17:00" }, "the same or the next day"]] as const) await expect(save(more)).rejects.toMatchObject({ words: expect.stringContaining(words) })
+  await expect(save({ way: "same-day", name: "Today", before: "12:30", off: ["sunday", "saturday"] })).resolves.toMatchObject({ before: "12:30", off: ["saturday", "sunday"] })
   await expect(save({ way: "rider", price: 0, name: "Delivery, paid to the rider" })).resolves.toMatchObject({ way: "rider" })
 })
 
@@ -194,7 +195,7 @@ it("lets people do what they may at their place, and gives the dashboard the his
   await rights.give(boss, { business: market.business }, { owner: true }, by, undefined, "Efua Boss"); await rights.give(seller, { place: ama.id }, { owner: true }, by, undefined, "Ama Seller"); await rights.give(helper, { place: ama.id }, { rights: ["orders.see"] }, by)
   const ask = (path: string, body: object, who: string | null = boss, key = BACKEND_KEY) => fetch(`${on.address}/delivery/${path}`, { method: "POST", headers: { authorization: `Bearer ${key}`, "content-type": "application/json", ...(who ? { "x-person": who } : {}) }, body: JSON.stringify(body) })
   const store = { store: market.id }, place = { place: ama.id }, way = { id: null, place: ama.id, name: "Slow", description: null, way: "standard", country: "GH", regions: [], currency: "GHS", price: 150, freeFrom: null, live: true }
-  for (const [path, body, who, status] of [["trips", { at: store, view: "open" }, null, 401], ["trips", { at: store, view: "open", more: 1 }, boss, 400], ["options/save", { at: place, ...way, price: 1.5 }, seller, 400], ["options/save", { at: place, ...way }, seller, 200], ["options/save", { at: place, ...way }, helper, 403],
+  for (const [path, body, who, status] of [["trips", { at: store, view: "open" }, null, 401], ["trips", { at: store, view: "open", more: 1 }, boss, 400], ["options/save", { at: place, ...way, price: 1.5 }, seller, 400], ["options/save", { at: place, ...way, way: "same-day", before: "25:00" }, seller, 400], ["options/save", { at: place, ...way }, seller, 200], ["options/save", { at: place, ...way }, helper, 403],
     ["trips", { at: place, view: "all" }, helper, 200], ["trips", { at: store, view: "all" }, helper, 404], ["trips", { at: { place: kofi.id }, view: "all" }, seller, 404], ["carriers/set", { at: store, place: ama.id, channel: null }, seller, 404], ["carriers/set", { at: store, place: ama.id, channel: "market" }, boss, 200]] as const)
     expect((await ask(path, body, who)).status, `${path} ${JSON.stringify(body)}`).toBe(status)
   const { trips: open } = await (await ask("trips", { at: store, view: "open" })).json() as { trips: unknown[] }; expect(open.length).toBeGreaterThan(0)

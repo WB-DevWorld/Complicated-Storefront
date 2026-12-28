@@ -1,5 +1,5 @@
 "use client"
-import { type FormEvent, useState } from "react"
+import { type FormEvent, Fragment, useState } from "react"
 import type { Settings } from "../sellers"
 import { useAwake } from "./awake"
 import { REFUSED } from "./seller-words"
@@ -68,7 +68,8 @@ export function OfferForm({ path, now }: { path: string; now: Settings }) {
   const box = (key: keyof typeof OFFER | keyof typeof LIMITS, name: string) => <label key={key}>{name} <input name={key} inputMode="decimal" autoComplete="off" required defaultValue={key === "commission" ? (now.commission === null ? "" : now.commission / 100) : now[key]} /></label>
   return <form className="people-form" onChange={() => setDone(false)} onSubmit={(e) => { e.preventDefault(); const form = e.currentTarget
     void go({ commission: hundredths(typed(form, "commission")), ...Object.fromEntries([...Object.keys(OFFER).slice(1), ...Object.keys(LIMITS)].map((k) => [k, Number(typed(form, k))])) }).then(setDone) }}>
-    {Object.entries(OFFER).map(([k, name]) => box(k as keyof typeof OFFER, name))}{Object.entries(LIMITS).map(([k, name]) => box(k as keyof typeof LIMITS, name))}
+    {/* New figures give new boxes, and not a new form: that would forget its "Saved." */}
+    <Fragment key={JSON.stringify(now)}>{Object.entries(OFFER).map(([k, name]) => box(k as keyof typeof OFFER, name))}{Object.entries(LIMITS).map(([k, name]) => box(k as keyof typeof LIMITS, name))}</Fragment>
     <span className="people-do"><button className="btn btn--style-primary btn--size-medium" disabled={busy}>Save</button>{done && <span role="status">Saved.</span>}</span>{bad}</form>
 }
 /** Only the platform owner sees this. */
