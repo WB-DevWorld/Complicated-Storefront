@@ -5,7 +5,7 @@ import Link from "next/link"
 import type { ReactNode } from "react"
 import type { Buyer } from "@/lib/buyer"
 import { riderPaid } from "@/lib/delivery"
-import { sums } from "@/lib/discount"
+import { leftOf, sums } from "@/lib/discount"
 import { type Cart, kindOf, type Line } from "@/lib/medusa"
 import { money } from "@/lib/money"
 import type { place } from "@/lib/page"
@@ -61,12 +61,12 @@ export const addressLines = (a: NonNullable<Cart["shipping_address"]>, email?: s
  * that line. It works without scripts: the stylesheet hides the order while the line before it is closed.
  */
 export function Summary({ w, of: c, delivery, delivered, edit, open, by, children }: {
-  w: Where; of: Pick<Cart, "items" | "currency_code" | "total" | "shipping_total" | "original_shipping_total" | "discount_total" | "promotions"> & Partial<Pick<Cart, "shipping_methods">>
+  w: Where; of: Pick<Cart, "items" | "currency_code" | "total" | "shipping_total" | "original_shipping_total" | "discount_total" | "promotions"> & Partial<Pick<Cart, "shipping_methods">> & { refunded?: number }
   /** The name of the delivery, once it is chosen. */
   delivery?: ReactNode; delivered?: boolean; /** Who sells each line, when several do. */ by?: Map<string, string>; edit?: boolean; /** Opened from the start on a narrow screen too. */ open?: boolean; children?: ReactNode
 }) {
   const { t, lang, path } = w
-  const m = (n: number) => money(n, c.currency_code, lang), chosen = Boolean(delivery || delivered), s = sums(c, chosen), rider = riderPaid(c), price = chosen ? s.delivery : undefined
+  const m = (n: number) => money(n, c.currency_code, lang), chosen = Boolean(delivery || delivered), s = sums(c, chosen), rider = riderPaid(c), price = chosen ? s.delivery : undefined, refunded = c.refunded ?? 0
   return <>{edit && <details className="inshort" open={open}><summary>
     <span>{t.yourOrder}<small className="soft">{t.delivery}: {price === undefined ? t.deliveryNext : rider ? t.toRider : price === 0 ? t.free : m(price)}</small></span>
     <span className="price">{m(s.total)}</span><Icon name="next" />
@@ -83,6 +83,7 @@ export function Summary({ w, of: c, delivery, delivered, edit, open, by, childre
       <DeliveryLine t={t} name={delivery} rider={rider} price={price} m={m} />
       <Off t={t} s={s} m={m} />
       <div className="all"><dt>{t.total}</dt><dd className="price">{m(s.total)}</dd></div>
+      {refunded > 0 && <><div className="cut"><dt>{t.paidBack}</dt><dd className="price">−{m(refunded)}</dd></div><div><dt>{t.paidLeft}</dt><dd className="price">{m(leftOf(s.total, refunded))}</dd></div></>}
     </dl>
     {children}
   </section></>

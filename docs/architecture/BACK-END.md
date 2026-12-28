@@ -48,9 +48,9 @@ flowchart LR
 | `receiving` | Where a business's money goes: its accounts at Paystack, and which one counts for which store or seller ([how](RECEIVING-ACCOUNTS.md)) | `registry`, `messages` | Built, tried with a pretend Paystack only |
 | `plans` | What a store may use and pays for, and what it owes for each month ([how](PLANS.md)) | `registry` | Built. No plan exists until the owner types one, and charging is off |
 | `opening` | How far a store is that a business opens by itself, and what Medusa is told about who is paid there ([how](OPENING-A-STORE.md)) | `registry`, `engine`, `receiving`, `plans` | Built. The dashboard's pages for it are switched off |
-| `parts` | Whose the goods, parcels, returns and refunds of an order are, and how a payment is divided ([how](ORDER-PARTS.md)) | `registry`, `engine`, `ledger`, `sales` | Built, switched off. No seller's account is known yet, so no payment can be divided |
+| `parts` | Whose the goods, parcels, returns and refunds of an order are, and how a payment is divided ([how](ORDER-PARTS.md)) | `registry`, `engine`, `receiving`, `plans`, `ledger`, `sales` | Built, switched off |
 | `delivery` | The ways of delivery that sellers offer, and the trips that the Delivery Engine makes with a part's goods ([how](DELIVERIES.md)) | `registry`, `engine`, `parts`, `sales` | Built, switched off. Delivery HQ is on no server yet |
-| `ledger` | What each seller, store and the platform earned, payouts, and the nightly comparison with Paystack ([how](SELLER-LEDGER.md)) | `registry` | Built, switched off. `parts` gives it orders |
+| `ledger` | What each seller, store and the platform earned, payouts, and the nightly comparison with Paystack ([how](SELLER-LEDGER.md)) | `registry`, `plans` | Built, switched off. `parts` gives it orders |
 | `measuring` | Day totals: visits, steps to an order, searches without a result, pieces sold, texts read. No person in them | `registry` | Built, switched off |
 | `service` | What customers ask: questions, returns, wishes, requests for a trade account, and the way of the last two to ERPNext. Names and contacts are in it | `registry`, `messages` | Built, switched off |
 | `messages` | Every email, once each: who may send, what was sent. What bounces later isn't seen yet | `platform` only | Built for staff's answers and for disputes with sellers and [order emails](ORDER-EMAILS.md#sent-by-the-back-end), switched off: until then the shop's server sends them |
@@ -209,7 +209,7 @@ The dashboard's server asks for the person who is signed in (`askBackend` with `
 
 | Figure | How |
 |---|---|
-| Generated | Goods and delivery after discounts, without tax, for as much of the total as was paid and not paid back |
+| Generated | Goods and delivery after discounts, without tax, for as much of the total as was paid and not paid back. The total is what was ordered: Medusa takes refunds off its own, and `sales` puts them back |
 | Attributed | The generated amount of orders credited to a campaign's or partner's link opened in the 30 days before the order. The newer link counts, so an order is credited once |
 | Before marketing | Generated, less the cost of goods, payment fees, packing, delivery and commission |
 | Spent | What staff wrote down for a campaign. An entry for several days is spread evenly over them. Orders of a campaign without an entry have an unknown cost, not none: write 0 for a free one |
@@ -258,7 +258,7 @@ The dashboard's server asks for the person who is signed in (`askBackend` with `
 
 20,000 orders at once with two workers: all done in 579 seconds, 34.6 a second, every count exact, and the other store's order after 2 seconds. With one database for both workers, Postgres did most of the work.
 
-**Seen there, not repaired.** An order was asked 1.5 times on average, and the ledger stood almost still between 300 and 400 seconds. **LIKELY** the round of `parts` that looks for orders nobody told it of (`parts.earlier`, every `PARTS_SECONDS`, 300 there): it began while thousands still waited for their turn, and asked for those a second time. It costs time and changes nothing else.
+**Seen there, repaired afterwards.** An order was asked 1.5 times on average, and the ledger stood almost still between 300 and 400 seconds. **LIKELY** the round of `parts` that looks for orders nobody told it of (`parts.earlier`, every `PARTS_SECONDS`, 300 there): it began while thousands still waited for their turn, and asked for those a second time. Since then that round leaves orders of the last 10 minutes to a later one, longer than those 20,000 took. The load wasn't measured again.
 
 **One question for a new order.** `sales` reads an order that it doesn't know yet with its lines, when `parts` is on, and keeps that answer in `sales.copies` for a day at most, without anything about the customer. `parts` takes it for an order that it has never seen, if the order's facts haven't changed since. For everything that happens later it asks Medusa itself, so an older answer never undoes a newer one.
 

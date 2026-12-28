@@ -17,6 +17,8 @@ export const REFERENCE = "core-"
 export const RETURN_DAYS = 14
 /** Seconds between two rounds. This area does nothing without it. */
 const seconds = () => Number(process.env.PARTS_SECONDS) || 0
+/** Milliseconds in which the news of a new order has surely reached us, however many come at once. */
+const TOLD_WITHIN = 600_000
 
 /**
  * Reads an order from Medusa and brings our rows in line with it. This is the only way in which a payment, a parcel or
@@ -44,16 +46,19 @@ export class See implements OnModuleInit {
     this.rounds.every("parts.close", seconds, () => this.close())
   }
 
-  /** Orders that nobody told us of, such as those from before this area was switched on. */
+  /**
+   * Orders that nobody told us of, such as those from before this area was switched on. The newest wait for a later round:
+   * we are told of them, and when thousands come at once they may still stand in line. Asked for here too, each would be read twice.
+   */
   private async earlier() {
-    const began = new Date()
+    const until = new Date(Date.now() - TOLD_WITHIN)
     for (;;) {
-      const [at] = await this.db.as("parts", (tx) => tx.query<{ placedAt: string; id: string }>(`select placed_at as "placedAt", id from parts.reach where id is not null`)), some = await this.whole.after(at ?? null, 200), last = some.at(-1)
+      const [at] = await this.db.as("parts", (tx) => tx.query<{ placedAt: string; id: string }>(`select placed_at as "placedAt", id from parts.reach where id is not null`)), some = await this.whole.after(at ?? null, until, 200), last = some.at(-1)
       await this.db.as("parts", async (tx) => {
         const had = new Set((await tx.query<{ id: string }>("select id from parts.orders where id = any($1)", [some.map((o) => o.id)])).map((o) => o.id))
         for (const { id } of some) if (!had.has(id)) await this.events.say(tx, lookAgain, { order: id })
         if (last) await tx.query("insert into parts.reach (placed_at, id) values ($1, $2) on conflict (the_one) do update set placed_at = excluded.placed_at, id = excluded.id", [last.placedAt, last.id])
-        else await tx.query("insert into parts.reach (complete_at) values ($1) on conflict (the_one) do update set complete_at = excluded.complete_at", [began])
+        else await tx.query("insert into parts.reach (complete_at) values ($1) on conflict (the_one) do update set complete_at = excluded.complete_at", [until])
       })
       if (!last) return
     }
@@ -82,10 +87,14 @@ export class See implements OnModuleInit {
   }
 
   /** Medusa won't do what was asked. The pieces are free to be sent again, and the money counts as not paid back. */
-  private async refused(tx: Tx, { kind, id, why }: { kind: string; id: string; why: string }) {
+  private async refused(tx: Tx, { kind, id, about, why }: { kind: string; id: string; about: string; why: string }) {
+    if (kind === "refund") await lockOrder(tx, about)
     const [row] = kind === "parcel" ? await tx.query<{ part: string }>("update parts.parcels set problem = $2, cancelled_at = case when medusa is null then coalesce(cancelled_at, now()) else cancelled_at end where id = $1 returning part", [id, why])
       : kind === "refund" ? await tx.query<{ part: string }>("update parts.refunds set problem = $2, state = 'refused' where id = $1 and state = 'asked' returning part", [id, why]) : []
-    if (row) await this.events.say(tx, partChanged, { part: row.part })
+    if (!row) return
+    const [p] = await tx.query<PartRow>("select * from parts.parts where id = $1", [row.part])
+    if (kind === "refund") await this.refunding(tx, p!)
+    await this.events.say(tx, partChanged, { part: row.part })
   }
 
   /** `copy`: what `sales` was just told of a new order. Used only the first time, when there is nothing newer here that it could undo. */
@@ -136,7 +145,7 @@ export class See implements OnModuleInit {
       division = quote.division
       for (const p of parts) p.id = division.parts.find((q) => q.place === p.place)!.part
     } else if (Number(order.total) > 0) {
-      const fees = feesOf((await this.accounts.of(store.id, places)).fee, parts.map((p) => p.total), o.currency)
+      const fees = feesOf((await this.accounts.of(store.id, places, { currency: o.currency, test: order.test, at: new Date(o.placedAt) }, tx)).fee, parts.map((p) => p.total), o.currency)
       // We divided nothing at Paystack, whatever would have been right.
       division = await this.ledger.divide({ store: store.id, business: store.business, currency: o.currency, test: order.test, account: null, parts: parts.map(({ id, place, business, goods, delivery, tax }, i) => ({ part: id, place, business, goods, delivery, tax, terms: facts.get(place)!.terms, fee: fees[i]!, account: null })) })
     }
@@ -164,7 +173,7 @@ export class See implements OnModuleInit {
       for (const p of parts) { p.paid_at = new Date(at); if (p.state === "waiting") p.state = "ready"; news.changed.add(p.id) }
       if (paid > Number(order.total)) news.trouble ??= "The customer paid more than the order costs"
       const [now] = await tx.query<OrderRow>("select * from parts.orders where id = $1", [o.id])
-      if (now?.division) await this.events.say(tx, orderPaid, { order: o.id, reference: by?.reference ?? null, paidAt: new Date(at).toISOString(), division: now.division })
+      if (now?.division) await this.events.say(tx, orderPaid, { order: o.id, number: o.number, reference: by?.reference ?? null, paidAt: new Date(at).toISOString(), division: now.division })
     }
     if (o.cancelled && !order.cancelled_at) {
       await tx.query("update parts.orders set cancelled_at = now() where id = $1", [o.id])
@@ -239,6 +248,7 @@ export class See implements OnModuleInit {
       const [ended] = await tx.query("update parts.returns set state = 'settled', ended_at = now() where id = $1 and state = 'received' returning id", [own.return_id])
       if (ended) await this.returning(tx, p)
     }
+    await this.refunding(tx, p)
     // Everything was paid back before anything was sent: there is nothing left to do.
     if (p.state === "ready") {
       const lines = await linesOf(tx, p.id), never = await neverSent(tx, p.id), parcels = await parcelsOut(tx, p.id)
@@ -249,6 +259,9 @@ export class See implements OnModuleInit {
 
   /** The money waits for as long as goods may be on their way back. */
   async returning(tx: Tx, p: PartRow) { await this.hold(tx, p, "return", (await tx.query("select 1 from parts.returns where part = $1 and state in ('asked', 'agreed', 'received') limit 1", [p.id])).length > 0) }
+
+  /** And for as long as money is on its way back to the customer. */
+  async refunding(tx: Tx, p: PartRow) { await this.hold(tx, p, "refund", (await tx.query("select 1 from parts.refunds where part = $1 and state = 'asked' limit 1", [p.id])).length > 0) }
 
   /** Puts a reason to wait on a part's money, or takes it away. The ledger hears only of the first and the last. */
   async hold(tx: Tx, p: PartRow, why: string, on: boolean) {

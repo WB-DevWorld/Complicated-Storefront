@@ -168,5 +168,9 @@ it("reads the same shapes that the shop writes", async () => {
   const { foundShape, offersShape } = shop as Record<string, z.ZodType>
   await read("shapes", [good("s1", "Shape sander", { seller: "A", picture: "https://pictures.test/s.png" })])
   expect(foundShape!.safeParse(await search(["shapes"], "sander")).error).toBeUndefined()
+  // A seller's picture, which only a shop can open, and nothing else that isn't a web address.
+  const kept = `own:///${"a".repeat(64)}/clay-pot.webp`
+  await read("kept", [good("k1", "Clay pot", { picture: kept })]); expect((await search(["kept"], "pot")).goods[0]).toMatchObject({ picture: kept })
+  for (const bad of ["own:///abc/pot.webp", "data:image/png;base64,AAAA", "javascript:alert(1)", `${kept}?x`]) expect((own.good as z.ZodType).safeParse({ ...good("k2", "Pot"), picture: bad }).success, bad).toBe(false)
   expect(offersShape!.safeParse(await (await call("compare", { stores: ["shapes"], country: "gh", currency: "ghs", store: "shapes", handle: "s1-page" })).json()).error).toBeUndefined()
 })

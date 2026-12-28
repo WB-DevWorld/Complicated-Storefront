@@ -30,7 +30,7 @@ The customer chooses what it is about, and gives a name, a message, and an email
 | "We have your message" | Only when the mail service has said yes. Otherwise the page says that nothing was sent, gives back what was typed, and shows the other ways |
 | What was typed, when it didn't go out | Back to that browser only, in an encrypted cookie, for 15 minutes. A very long message may have no room; the page then says so |
 | The same form twice | Is one email |
-| Limits | 8 messages a day from one email or number, 400 a day for a shop, 2,000 letters. Each copy of the shop counts for itself |
+| Limits | 8 messages a day from one email or number, 400 a day for a shop, 2,000 letters. Counted [over all copies that share a store](../security/SECURITY-AND-PRIVACY.md#whom-a-limit-counts), otherwise by each copy |
 | Programs that fill in forms | A box that people don't see. Whoever fills it in is told "sent", and nothing is sent |
 | Other shops | A message only ever goes to the address of the shop it was written in. A locked order number from one shop means nothing in another |
 

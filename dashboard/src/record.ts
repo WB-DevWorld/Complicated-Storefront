@@ -165,7 +165,7 @@ const inOrder = (menus: Doc[]) => [...menus].sort((a, b) => (a.order ?? 1) - (b.
 export function toRecord(s: Doc, pages: Doc[], articles: Doc[], book: Book = pictureBook([]), keys: Own = {}, topics: Doc[] = [], menus: Doc[] = []) {
   const { look, content, search, address, selling, connection } = s
   // A sign-in key without a sign-in has nothing to do in the record.
-  const itself = connection.signIn?.clientId && !connection.signIn.door, own = itself ? keys : { ...keys, signin: undefined }
+  const own = connection.signIn?.clientId ? keys : { ...keys, signin: undefined }
   const link = (l: Doc) => ({ label: l.label, to: l.to })
   // Not tidied: a line that staff emptied on purpose is a choice, and must not become the design's own line again.
   const themes = look.themeSettings ? { themeSettings: look.themeSettings } : {}
@@ -190,10 +190,10 @@ export function toRecord(s: Doc, pages: Doc[], articles: Doc[], book: Book = pic
     support: s.support?.on ? { answerHours: s.support.answerHours ?? undefined, list: s.support.list ? true : undefined, wanted: s.support.list && s.support.wanted ? true : undefined } : undefined,
     // Left out while there are none, so that the server's file stays in charge.
     search: content.synonyms?.length ? { synonyms: list(content.synonyms, (g) => wordsIn(g.words ?? "")) } : undefined,
-    signIn: connection.signIn?.door ? { door: true } : itself ? { ...connection.signIn, door: undefined, privateKeyEnv: own.signin?.name ?? connection.signIn.privateKeyEnv } : undefined,
+    signIn: connection.signIn?.clientId ? { ...connection.signIn, privateKeyEnv: own.signin?.name ?? connection.signIn.privateKeyEnv } : undefined,
     newsletter: filled(connection.newsletter) ? { ...connection.newsletter } : undefined,
     // Left out while nothing is set, so that the server's file stays in charge.
-    orderEmails: filled(connection.orderEmails) ? { ...connection.orderEmails } : undefined, visitors: filled(connection.visitors) ? { ...connection.visitors } : undefined, discountCodes: selling.discountCodes ? true : undefined,
+    orderEmails: filled(connection.orderEmails) ? { ...connection.orderEmails, news: connection.orderEmails.news ? true : undefined } : undefined, visitors: filled(connection.visitors) ? { ...connection.visitors } : undefined, discountCodes: selling.discountCodes ? true : undefined,
     referrals: selling.referrals?.on ? { days: selling.referrals.days ?? 30 } : undefined, shareBasket: selling.shareBasket ? true : undefined, buyAgain: selling.buyAgain ? true : undefined, returnRequests: selling.returnRequests ? true : undefined,
     quoteRequests: selling.quoteRequests ? true : undefined, buyerDetails: selling.buyerDetails ? true : undefined,
     content: { notice: Object.values(content.notice ?? {}).some(Boolean) ? { text: content.notice, to: content.noticeTo } : undefined, menu: list(content.menu, link), footer: list(content.footer, link), menus: menus.length ? inOrder(menus).map(menuRecord) : undefined, home: list(content.home, (b) => homeRecord(b, book)),

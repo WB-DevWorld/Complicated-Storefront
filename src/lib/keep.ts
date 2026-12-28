@@ -11,6 +11,8 @@ export const LISTS: Life = { fresh: 5 * MINUTE, most: 60 * MINUTE }
 /** Prices and stock on a page may be this old. The basket and the payment always ask Medusa. */
 const seconds = Number(process.env.CATALOGUE_SECONDS || 30)
 export const PRICES: Life = { fresh: seconds * 1000, most: seconds * 2000 }
+/** A shop's products. Whoever has just approved the first goods of an empty shop looks for them now. */
+export const GOODS = { ...LISTS, empty: PRICES }
 
 /**
  * How much is kept, in products of a list: one takes 2.7 KB (docs/quality/LOAD-TESTS.md), and a whole product with its
@@ -33,8 +35,9 @@ function put(key: string, value: unknown) {
   while (kept.size && (kept.size >= ROOM || held + weight > MOST)) drop(kept.keys().next().value!)
   kept.set(key, { at: Date.now(), value, weight, renewing: false }); held += weight
 }
-function look(key: string, life: Life) {
+function look(key: string, usual: Life & { empty?: Life }) {
   const had = kept.get(key)
+  const life = usual.empty && Array.isArray(had?.value) && !had.value.length ? usual.empty : usual
   if (!had || Date.now() - had.at > life.most || life.most <= 0) return null
   // To the end of the line, which is dropped last.
   kept.delete(key); kept.set(key, had)
@@ -43,7 +46,7 @@ function look(key: string, life: Life) {
 const failed = (key: string, error: unknown) => console.error(JSON.stringify({ event: "renew_failed", key, reason: String((error as Error).message) }))
 
 /** `null` is not kept, so made-up addresses can't push the real ones out. */
-export async function remember<T>(key: string, life: Life, read: () => Promise<T>): Promise<T> {
+export async function remember<T>(key: string, life: Life & { empty?: Life }, read: () => Promise<T>): Promise<T> {
   const store = (value: T) => { if (value !== null) put(key, value); else drop(key); return value }
   const found = look(key, life)
   if (found) {

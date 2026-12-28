@@ -11,10 +11,10 @@ export const decides = (whom: For, about: { host: string; store: string }) => wh
 /** Real money only when a person has said so on the server. */
 export const forReal = () => process.env.LEDGER_LIVE === "yes"
 
-export type Kind = "sale" | "share" | "fee" | "refund" | "taken_back" | "set_aside" | "paid_out" | "given_back" | "correction"
+export type Kind = "sale" | "share" | "fee" | "refund" | "taken_back" | "set_aside" | "paid_out" | "given_back" | "correction" | "plan_charge" | "plan_paid" | "plan_waived"
 export type Where = { business: string; host: string; store: string; currency: string; test: boolean }
 export type Entry = Where & { cause: string; kind: Kind; order?: string | null; part?: string | null; note?: string | null; at?: string | Date }
-export type Line = { account: "main" | "cash" | "store" | "platform"; amount: number } | { account: "place" | "on_its_way"; place: string; amount: number }
+export type Line = { account: "main" | "cash" | "store" | "platform" | /** What the store owes for its plan, below nothing. */ "plan"; amount: number } | { account: "place" | "on_its_way"; place: string; amount: number }
 
 /** Writes an entry with its lines. False when this cause is booked already. The database refuses lines that don't add up. */
 export async function book(tx: Tx, e: Entry, lines: Line[]): Promise<boolean> {
@@ -45,7 +45,7 @@ export async function balancesOf(tx: Tx, test: boolean, which: { store: string }
     from mine m left join ledger.parts p on p.part = m.part group by 1, 2, 3 order by 1, 3`, [test, "store" in which ? which.store : which.places])
   return rows.map((r) => ({ place: r.place, business: r.business, currency: r.currency, balance: Number(r.balance), free: Number(r.balance) - Number(r.waiting), onItsWay: Number(r.on_its_way) }))
 }
-/** What belongs to a store itself. Below nothing, it owes the platform. */
-export async function storeBalances(tx: Tx, test: boolean, store: string) {
-  return (await tx.query<{ currency: string; balance: string }>("select currency, sum(amount) balance from ledger.lines where store = $1 and test = $2 and account = 'store' group by 1 order by 1", [store, test])).map((r) => ({ currency: r.currency, balance: Number(r.balance) }))
+/** What belongs to a store itself. Below nothing, it owes the platform. `plan`: only what it owes for its plan, which no sale pays. */
+export async function storeBalances(tx: Tx, test: boolean, store: string, account: "store" | "plan" = "store") {
+  return (await tx.query<{ currency: string; balance: string }>("select currency, sum(amount) balance from ledger.lines where store = $1 and test = $2 and account = $3 group by 1 order by 1", [store, test, account])).map((r) => ({ currency: r.currency, balance: Number(r.balance) }))
 }

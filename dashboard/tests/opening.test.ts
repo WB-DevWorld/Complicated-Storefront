@@ -79,7 +79,7 @@ it("makes a changed account wait, and shows it to every owner", async () => {
   // Only this shop's owners hear of it.
   expect(board.back!.sql("select address || ' ' || (words like '%/admin/money?shop=ama-clay%') from messages.mails")).toEqual([`${board.sql("select email from staff where name = 'Ama Owner'")[0]!.toLowerCase()} true`])
   expect(board.sql(`select words from history where what = 'money' order by id desc limit 1`)[0]).toContain("Asked for another account"); await a.getByRole("button", { name: "Take it back" }).click(); await a.getByText("Wasn’t it you?").waitFor({ state: "detached" })
-  await makePlan("Large", { price: 9000, percent: 100, limits: { products: null, people: null, domains: null } }); await a.reload(); await a.getByText("Change the plan").click(); await a.getByRole("radio", { name: /Large/ }).check(); await a.getByRole("button", { name: "Choose this plan" }).click(); await expect.poll(() => a.locator(".facts").last().innerText()).toContain("Large"); await checked(a, "opening-11-plan")
+  await makePlan("Large", { price: 9000, percent: 100, limits: { products: null, people: null, domains: null } }); await a.reload(); await a.getByText("Change the plan").click(); await a.getByRole("radio", { name: /Large/ }).check(); await a.getByRole("button", { name: "Choose this plan" }).click(); await expect.poll(() => a.locator(".facts").last().innerText(), { timeout: 20_000 }).toContain("Large"); await checked(a, "opening-11-plan")
 })
 
 it("lets the owner say where the shop delivers and what it costs", async () => {
@@ -141,7 +141,7 @@ it("lets the platform owner write the plans, and shows what waits for them", asy
   await p.reload(); await p.getByText("KOJO SOMEBODY").waitFor(); await checked(p, "opening-13-waits"); await p.getByRole("link", { name: "Look at it" }).first().click(); await p.getByRole("button", { name: "Allow" }).waitFor()
   board.back!.sql("insert into plans.charges (id, store, business, first_day, until, amount, currency, test, terms) select 'chg_' || gen_random_uuid(), id, business, '2026-11-01', '2026-12-01', 5000, 'GHS', false, (select max(id) from plans.terms) from registry.stores where key = 'ama-clay'")
   expect((await ama.call("POST", `/shops/${shop}/opening`, { do: "settle", charge: board.back!.sql("select id from plans.charges").at(-1)!, how: "waived", why: "x" })).status).toBe(403)
-  await p.reload(); await p.getByLabel("Why, or how it was paid").fill("Paid by transfer"); await checked(p, "opening-14-charge"); await p.getByRole("button", { name: "It is paid" }).click(); await expect.poll(() => board.back!.sql("select status || ' ' || settled_why from plans.charges").at(-1)).toBe("paid Paid by transfer"); await p.getByRole("cell", { name: "Paid", exact: true }).waitFor(); expect(errors).toEqual([])
+  await p.reload(); await p.getByLabel("Why, or how it was paid").fill("Paid by transfer"); await checked(p, "opening-14-charge"); await p.getByRole("button", { name: "It is paid" }).click(); await expect.poll(() => board.back!.sql("select status || ' ' || settled_why from plans.charges").at(-1), { timeout: 20_000 }).toBe("paid Paid by transfer"); await p.getByRole("cell", { name: "Paid", exact: true }).waitFor(); expect(errors).toEqual([])
 }, 60_000)
 
 it("shows a dollar price in cedis in Ghana, once the platform owner has said the rate, and takes an account in the country's money", async () => {

@@ -66,6 +66,9 @@ services:
       # With a space between: "service" (what customers ask), "partners" (referral partners), "profit" (the page Sales and profit), "orders" (staff's orders are asked through it), "mail" (order emails that a shop hands over), "trade" (requests for a trade account), "registry" (it learns which brands and shops there are). Not before BACK-END.md says so.
       BACKEND_PARTS: ${BACKEND_PARTS:-}
       OPENING_LIKE: ${OPENING_LIKE:-}
+      # Asks AccessLobby for customer accounts of new shops: docs/architecture/SIGN-IN.md. The key is secret.
+      SHOP_ACCOUNTS: ${SHOP_ACCOUNTS:-}
+      SHOP_ACCOUNTS_KEY: ${SHOP_ACCOUNTS_KEY:-}
       # Keys of shops can't be kept here until this is set, the same as on the shop's server: 32 characters or more.
       VAULT_KEY: ${VAULT_KEY:-}
       # Where faults are collected (docs/operations/OPERATIONS.md). Off when empty.
@@ -143,7 +146,7 @@ services:
       PGPASSWORD: ${BACKEND_DATABASE_PASSWORD:-}
       PORT: "3300"
       WORKER: inside
-      # Jobs side by side, 8 when empty: docs/architecture/BACK-END.md.
+      # Jobs side by side, 16 when empty: docs/architecture/BACK-END.md.
       JOBS_AT_ONCE: ${JOBS_AT_ONCE:-}
       BACKEND_KEY: ${BACKEND_KEY:-}
       # The same person as the dashboard's first owner. They may do everything there. Not a secret.
@@ -154,6 +157,30 @@ services:
       MEDUSA_SECONDS: ${MEDUSA_SECONDS:-}
       # With seconds, such as 3600, it reads what each shop has in stock. Off when empty.
       STOCK_SECONDS: ${STOCK_SECONDS:-}
+      # With seconds, such as 300, it keeps each seller's part of an order: docs/architecture/ORDER-PARTS.md. Off when empty.
+      PARTS_SECONDS: ${PARTS_SECONDS:-}
+      # How old a store's goods may be in the search over all stores. 600 when empty.
+      SEARCH_SECONDS: ${SEARCH_SECONDS:-}
+      # Accounts that businesses are paid into, with Paystack's test key. Secret. Nobody can add one without it. RECEIVING_LIVE,
+      # which allows a real key, is left out on purpose: docs/architecture/RECEIVING-ACCOUNTS.md.
+      RECEIVING_KEY: ${RECEIVING_KEY:-}
+      RECEIVING_WAIT_DAYS: ${RECEIVING_WAIT_DAYS:-}
+      # What stores owe for their plan. "test" only tries it. Off when empty: docs/architecture/PLANS.md.
+      PLANS_CHARGING: ${PLANS_CHARGING:-}
+      # How many stores a business opens by itself. 5 when empty.
+      OPENING_STORES: ${OPENING_STORES:-}
+      # Sellers' money compared with Paystack each night, "yes" or off. The key is a test key, and secret. LEDGER_LIVE, which
+      # allows a real one, is left out on purpose: docs/architecture/SELLER-LEDGER.md.
+      LEDGER_COMPARE: ${LEDGER_COMPARE:-}
+      LEDGER_SOURCES: ${LEDGER_SOURCES:-}
+      PAYSTACK_SECRET_KEY: ${PAYSTACK_SECRET_KEY:-}
+      # Goods that the Delivery Engine carries, off without seconds: docs/architecture/DELIVERIES.md. The keys are secret.
+      DELIVERY_SECONDS: ${DELIVERY_SECONDS:-}
+      DELIVERY_HQ_URL: ${DELIVERY_HQ_URL:-}
+      DELIVERY_HQ_SHOP_KEY: ${DELIVERY_HQ_SHOP_KEY:-}
+      DELIVERY_HQ_SHOP_SECRET: ${DELIVERY_HQ_SHOP_SECRET:-}
+      DELIVERY_HQ_BRIDGE_KEY: ${DELIVERY_HQ_BRIDGE_KEY:-}
+      DELIVERY_HQ_BRIDGE_SECRET: ${DELIVERY_HQ_BRIDGE_SECRET:-}
       # Used only for wishes that are kept here (BACKEND_PARTS).
       ERPNEXT_URL: ${ERPNEXT_URL:-}
       ERPNEXT_LOGINS: ${ERPNEXT_LOGINS:-}

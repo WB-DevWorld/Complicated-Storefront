@@ -14,7 +14,7 @@ import { OrderParts } from "@/components/order-parts"
 import { ReturnLink } from "@/components/returns"
 import { buyerOf } from "@/lib/buyer"
 import { riderPaid } from "@/lib/delivery"
-import { sums } from "@/lib/discount"
+import { leftOf, sums } from "@/lib/discount"
 import { kindOf } from "@/lib/medusa"
 import { unpaidMomo } from "@/lib/momo"
 import { money } from "@/lib/money"
@@ -66,6 +66,7 @@ export default async function PastOrder({ params }: Props) {
             <tr><td>{t.delivery}</td><td>{riderPaid(o) ? t.toRider : m(delivery)}</td></tr>
             {off > 0 && <tr><td>{t.discount}{codes.length > 0 && ` (${codes.join(", ")})`}</td><td>−{m(off)}</td></tr>}
             <tr><th scope="row">{t.total}</th><td className="price">{m(o.total)}</td></tr>
+            {o.refunded && <><tr><td>{t.paidBack}</td><td>−{m(o.refunded)}</td></tr><tr><td>{t.paidLeft}</td><td>{m(leftOf(o.total, o.refunded))}</td></tr></>}
           </tbody></table>
         </section>
         <div>

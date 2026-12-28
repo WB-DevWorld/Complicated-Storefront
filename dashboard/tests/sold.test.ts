@@ -21,7 +21,8 @@ async function order(way?: string) {
   const id = `order_${randomUUID().slice(0, 8)}`
   medusa.orders.set(id, orderWith(id, { channel: "sc_market", lines: [{ id: `a_${id}`, variant: "variant_pots", pieces: 2, total: 99.98, tax: 13.04 }, { id: `k_${id}`, variant: "variant_cloth", pieces: 3, total: 37.5, tax: 4.89 }], deliveries: [{ id: `da_${id}`, profile: "sp_pots", total: 30, tax: 3.91 }, { id: `dk_${id}`, profile: "sp_cloth", total: 17, tax: 2.22 }], payment: { data: { paystackTxRef: id, paystackTxData: { domain: "test" } } } }))
   if (way) medusa.orders.get(id)!.shipping_methods[0].name = way
-  sql(`insert into sales.orders (id, channel, placed_at, currency, goods, delivery, tax, discount, total, paid, refunded, cancelled, read_at) values ('${id}', 'sc_market', now(), 'GHS', 0, 0, 0, 0, 18448, 18448, 0, false, now())`)
+  // Nobody tells of it here, so the round finds it, and that leaves the last ten minutes alone.
+  sql(`insert into sales.orders (id, channel, placed_at, currency, goods, delivery, tax, discount, total, paid, refunded, cancelled, read_at) values ('${id}', 'sc_market', now() - interval '11 minutes', 'GHS', 0, 0, 0, 0, 18448, 18448, 0, false, now())`)
   const part = (place: string) => vi.waitFor(() => { const [x] = sql(`select id from parts.parts where order_id = '${id}' and place = '${place}' and state = 'ready'`); expect(x).toMatch(/^prt_/); return x! }, { timeout: 15_000, interval: 200 })
   return { id, number: medusa.orders.get(id)!.display_id as number, ama: await part(pots), kofi: await part(cloth) }
 }
@@ -52,7 +53,7 @@ it("takes one order of two sellers through both hands, in the browser", async ()
   // Ama comes from where they work, packs and sends, on a phone.
   await a.goto(`${ORIGIN}/business/${pots}`); await a.getByRole("link", { name: "Orders" }).click(); await a.getByRole("heading", { name: "Your orders in Host market" }).waitFor(); await a.getByRole("link", { name: /To send \(1\)/ }).waitFor(); await picture(a, "list-phone")
   await a.getByRole("link", { name: `Order ${o.number}` }).click(); await a.getByText("Pack these goods").waitFor(); await a.getByText("Ama Test").waitFor(); await a.getByText("0200000000").waitFor(); await picture(a, "to-send-phone")
-  expect(await a.content()).not.toMatch(/variant_cloth|Fine Cloth|37\.50|184\.48|somebody@example/); expect(await a.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+  expect(await a.content()).not.toMatch(/variant_cloth|Fine Cloth|37\.50|184\.48|somebody@example/); expect(await a.content()).not.toContain(", variant_pots"); expect(await a.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
   await a.emulateMedia({ media: "print" }); expect(await a.getByRole("button", { name: "I have sent this" }).isVisible()).toBe(false); expect(await a.getByText("Ama Test").isVisible()).toBe(true); await picture(a, "slip"); await a.emulateMedia({ media: null })
   await a.getByLabel("Who takes it").fill("Rider Joe"); await a.getByLabel("Tracking number").fill("T-1"); await a.getByRole("button", { name: "I have sent this" }).click()
   await a.getByText("Everything has gone out").waitFor(); await a.getByText(/with Rider Joe, number T-1/).waitFor(); await becomes(o.ama, "sent"); await picture(a, "sent-phone")
@@ -130,6 +131,9 @@ it("shows no address once an order is over, and says so while Medusa or the back
   const o = await order(), path = `/business/${pots}/orders/${o.ama}`
   medusa.away = true; expect((await read(ama, path)).words).toContain("The address can’t be shown right now"); medusa.away = false; expect((await read(ama, path)).words).toContain("1 Road")
   sql(`update parts.parts set state = 'closed', closed_at = now() where id = '${o.ama}'`); const over = await read(ama, path); expect(over.words).toContain("This order is finished"); expect(over.html).not.toMatch(/Ama Test|1 Road/)
+  // The seller's money may be paid out by now, so only the store pays back.
+  expect(over.words).toContain("ask the store to pay it"); expect(over.words).not.toContain("Pay back part of the price"); expect((await act(ama, "refund", { at: pots, part: o.ama, key: randomUUID(), currency: "GHS", goods: "1", delivery: "" })).status).toBe(409)
+  expect((await read(boss, `/business/${store}/orders/${o.ama}`)).words).toContain("Pay back part of the price")
   // An open connection of the browser would keep the servers from stopping.
   await browser.close(); open.length = 0
   await board.back!.away(); expect((await read(ama, path)).words).toContain("be reached right now"); expect((await act(ama, "send", { at: pots, part: o.ama, pieces: { x: 1 } })).status).toBe(503)
