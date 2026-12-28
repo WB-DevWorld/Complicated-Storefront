@@ -164,7 +164,8 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
     await page.waitForSelector(".cut"); found.push(...await faults("basket with a code"))
     await press('a[href$="/checkout"]', "**/checkout")
     found.push(...await faults("checkout"))
-    for (const [name, value] of Object.entries({ email: "ama@example.test", name: "Ama Test", phone: "+233 20 000 0000", address_1: "1 Test Street", city: "Accra", province: "Greater Accra" })) {
+    // In the page's own order: past the last thing on a page, Firefox gives the focus to its own buttons and not back to the page.
+    for (const [name, value] of Object.entries({ name: "Ama Test", phone: "+233 20 000 0000", email: "ama@example.test", address_1: "1 Test Street", city: "Accra", province: "Greater Accra" })) {
       await tabTo(`[name="${name}"]`); await page.keyboard.type(value)
     }
     // For a business: the part opens with the keyboard, and its boxes come next.
