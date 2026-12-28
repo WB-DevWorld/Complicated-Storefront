@@ -189,6 +189,8 @@ pnpm types                                      # after changing a field
 pnpm payload migrate:create <name>              # and commit what it writes
 ```
 
+**A database step only adds.** The release before must still run on the changed database, because going back changes only the image. So when a field goes, take the `DROP COLUMN` lines out of the step that `migrate:create` wrote, and drop the column by hand in a step of a later release ([why](../LESSONS_LEARNED.md#a-removed-field-that-would-have-closed-the-way-back)). Waiting now: `connection_sign_in_door` in `shops` and `version_connection_sign_in_door` in `_shops_v`. Drop them once no server could go back to a release that reads them (4f45faea was one).
+
 **Before it gets a public address,** run `node tests/live/sign-in.mjs settings.json` against AccessLobby staging. What it needs is written at the top of the file.
 
 The first owner: copy the owner's number from their AccessLobby account page into `OWNER_PERSON_ID`, start the dashboard and sign in. If the registration admits only approved people, approve the owner's account there first.

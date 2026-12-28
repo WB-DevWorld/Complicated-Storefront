@@ -91,6 +91,7 @@ Some lessons stand in the file under another subject than here.
 - [A neighbour with the same short name](#a-neighbour-with-the-same-short-name)
 - [Good copies that a new server could not have used](#good-copies-that-a-new-server-could-not-have-used)
 - [A restore that worked, and would have stopped the next release](#a-restore-that-worked-and-would-have-stopped-the-next-release)
+- [A removed field that would have closed the way back](#a-removed-field-that-would-have-closed-the-way-back)
 - [A tool for removing that forgot the way back](#a-tool-for-removing-that-forgot-the-way-back)
 - [The CDN kept a "not found" for a shop that had just opened](#the-cdn-kept-a-not-found-for-a-shop-that-had-just-opened)
 - [After Docker crashed, the containers stayed down](#after-docker-crashed-the-containers-stayed-down)
@@ -693,6 +694,16 @@ Some lessons stand in the file under another subject than here.
 5. **Outcome.** Tried in containers on a small database: the newer table is gone, and making it again works. A cut-off file changes nothing. The dashboard's rehearsal now does the same with the real image, and starts the newer release again afterwards.
 6. **What we learned.** Another team's lesson, tried here, found in minutes what our own passing rehearsal had not.
 7. **Do.** After a restore, rehearse the next release too. Ask of each restore which later decisions it undoes.
+
+### A removed field that would have closed the way back
+
+1. **Context.** On 28 December 2026 we took a setting out of the dashboard. The tool that writes our database steps also wrote the lines that drop its two columns.
+2. **Challenge.** All checks were green and the change was merged. Only while writing the note for whoever makes the release did we see that the dashboard then on staging still read those columns.
+3. **Root cause.** Our tests start the newest dashboard on the newest database. Nobody asked whether the release before still runs on it. Going back by the image alone would have failed, and putting a database copy back needs a person on the server and loses what staff wrote in between.
+4. **Action.** Before any server ran the step, we took the two lines out. The columns stay for one release and go in a later step.
+5. **Outcome.** Tried with both built dashboards on one database: new, then the older one, then new again. Each read and saved shops. With the columns dropped, the older one answered 500 for shops, their settings and its front page.
+6. **What we learned.** A step that removes something is part of going back, not only of going forward.
+7. **Do.** Add in one release, remove in a later one. Read each written step for `DROP` before you commit it. ([Running the dashboard](dashboard/README.md#running-it))
 
 ### A tool for removing that forgot the way back
 
