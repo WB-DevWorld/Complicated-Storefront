@@ -147,7 +147,7 @@ Written 24 December 2026. All of it is **C**: it does not hold up the opening. *
 
 ## 9. Referrals, partners and points
 
-Written 25 December 2026. All of it is **C**, for after the opening: it holds up nothing. No rate, point value or payout is decided, and the owner gives those once this is clear. How the shop follows a link is in [Referrals](../architecture/REFERRALS.md).
+Written 25 December 2026. All of it is **C**, for after the opening: it holds up nothing. No rate, point value or payout is decided, and the owner gives those once this is clear. **Changed on 28 December 2026:** our back end works out what a partner earned and our staff approve it. ERPNext books and pays. So R1 and R3 are no longer needed for that, and of R2 the question is how the approved sum is booked, with the tax you keep back. How the shop follows a link is in [Referrals](../architecture/REFERRALS.md).
 
 | # | Team | Need | Why | Done when |
 |---|---|---|---|---|

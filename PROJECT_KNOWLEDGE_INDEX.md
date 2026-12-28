@@ -52,7 +52,7 @@ The project in one sentence: one installable web shop that serves many brands, w
 | [Architecture](docs/architecture/ARCHITECTURE.md) | Parts, technology, diagrams, and the way of a page, an order, a setting and a release |
 | [Is today's back end good enough?](docs/architecture/BACKEND-ASSESSMENT.md) | What exists, what is strong and weak, point by point, 26 December 2026 |
 | [Stores and sellers](docs/architecture/STORES-AND-SELLERS.md) | What every area of the core builds on, for single-brand stores and marketplaces: records and ids, who owns them, how businesses are kept apart, parts of an order, commission |
-| [The back end](docs/architecture/BACK-END.md) | The NestJS home of our own business logic: areas, who owns which fact, rules and what enforces them, the steps there, what we copy from Matlao |
+| [The back end](docs/architecture/BACK-END.md) | The NestJS home of our own business logic: areas, who owns which fact, who may do what for a business, store or seller, rules and what enforces them, the steps there, what we copy from Matlao |
 | [Each seller's part of an order](docs/architecture/ORDER-PARTS.md) | Orders of several sellers: parcels, returns and refunds of each, how one payment is divided, and what was tried on a real Medusa |
 | [Deliveries](docs/architecture/DELIVERIES.md) | The ways of delivery each seller offers, booking and following a trip, and the contract with the Delivery Engine |
 | [What each seller earned](docs/architecture/SELLER-LEDGER.md) | Dividing a payment between sellers, store and platform, commission, balances, payouts, and the nightly comparison with Paystack |
@@ -81,7 +81,8 @@ The project in one sentence: one installable web shop that serves many brands, w
 | [Delivery choices](docs/architecture/DELIVERY-CHOICES.md) | Before changing how delivery is chosen or paid, or adding a second selling company |
 | [Selling in dollars outside Ghana](docs/architecture/SELLING-ABROAD.md) | Before opening a country abroad: dollar prices, the exact amount charged, import duty, what each team owes, and what the owner still decides |
 | [Campaigns](docs/architecture/CAMPAIGNS.md) | Following a campaign link to its order, and which link is credited |
-| [Referrals, partners, points and memberships](docs/architecture/REFERRALS.md) | Following a referral link to its order, and who owns rates, points and payouts |
+| [Referrals, partners, points and memberships](docs/architecture/REFERRALS.md) | Following a referral link to its order, what a partner earns and who approves it, and who owns rates, points and payouts |
+| [Sellers in a store](docs/architecture/SELLERS.md) | How another business comes to sell in a store: invitation, check, terms, suspension, limits, and who decides |
 | [Points and memberships](docs/architecture/POINTS-AND-MEMBERSHIPS.md) | Design only: points, levels and memberships on one record in ERPNext, who keeps to each benefit, and what the owner decides |
 | [Baskets and orders again](docs/architecture/BASKETS-AND-ORDERS-AGAIN.md) | Sending a basket to somebody else who pays, buying an order again, and asking to return something: what they promise, and switching it on |
 | [Customer support](docs/architecture/CUSTOMER-SUPPORT.md) | A shop's help page, the dashboard's list of customers' questions and returns, answering them, who owns support and returns across the teams, and switching it on |

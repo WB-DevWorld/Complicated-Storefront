@@ -14,7 +14,7 @@ const COLUMNS = `code, name, email, until::text, note, created_at as "createdAt"
 const LENGTH = 8, LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789" // without I, O, 0 and 1, which people mix up
 const newCode = () => Array.from({ length: LENGTH }, () => LETTERS[randomInt(LETTERS.length)]).join("")
 const history = historyOf("partners"), note = (tx: Tx, shop: string, person: Person, words: string) => history.note(tx, shop, person, "referrals", words)
-const NONE = "This shop has no partner with this code."
+export const NONE = "This shop has no partner with this code."
 
 /** What staff typed, or why not. A box that didn't come stays as it was. An empty one is empty. */
 function read(x: Boxes): Boxes {
@@ -61,8 +61,11 @@ export class Partners {
     })
   }
 
+  /** Not once something was decided about their orders: who was paid for what has to stay readable. */
   remove(shop: string, person: Person, code: string) {
     return this.in(shop, async (tx) => {
+      const [p] = await tx.query<{ id: number }>("select id from partners.partners where shop = $1 and code = $2 for update", [shop, code])
+      if (p && (await tx.query("select 1 from partners.lines where partner = $1 limit 1", [p.id])).length) refuse("Something was decided already about what this partner earned, so they stay on the list. Choose a last day to stop them.", 409)
       if (!(await tx.query("delete from partners.partners where shop = $1 and code = $2 returning id", [shop, code])).length) refuse(NONE, 404)
       await note(tx, shop, person, `Deleted the referral code ${code}`)
       return { done: true }

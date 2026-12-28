@@ -52,6 +52,11 @@ export class Sales implements OnModuleInit {
     return this.db.as("sales", async (tx) => (await tx.query<Row>("select * from sales.orders where channel = $1 and placed_at >= $2 and placed_at < $3 order by placed_at, id", [channel, from, before])).map(factsIn))
   }
 
+  /** Orders placed in one sales channel since a moment that carry one of these referral codes, oldest first. */
+  referredIn(channel: string, codes: string[], from: Date): Promise<OrderFacts[]> {
+    return this.db.as("sales", async (tx) => (await tx.query<Row>("select * from sales.orders where channel = $1 and referral_code = any($2) and placed_at >= $3 order by placed_at, id", [channel, codes, from])).map(factsIn))
+  }
+
   /**
    * Up to when the facts are complete: every order placed before this moment is here, with everything that happened to it
    * before this moment. It stands still while Medusa is away or the regular look is off, and is null when no look has ever

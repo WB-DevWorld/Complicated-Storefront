@@ -1,7 +1,7 @@
 // Two shops of two businesses in every area: whose rows are whose, and that work for one reaches none of the other.
 import { randomUUID } from "node:crypto"
 import { afterAll, beforeAll, expect, it } from "vitest"
-import { AREAS, type Area } from "../src/platform/database.js"
+import { AREAS, type Area, roleOf } from "../src/platform/database.js"
 import type { Tx } from "../src/platform/index.js"
 import { Sales } from "../src/sales/index.js"
 import { orderOf } from "./start.js"
@@ -34,10 +34,21 @@ it("changes, deletes and plants nothing in another business's rows, even without
   for (const { area, name } of await walled()) {
     const south = () => db.within(whom.south, area, (tx) => tx.query<{ row: string }>(`select t::text as row from ${area}.${name} t order by 1`)), before = await south()
     // What decides whose the row is: its shop, or its sales channel.
-    const [{ first }] = (await db.pool.query("select split_part(encode(tgargs, 'escape'), '\\', 1) first from pg_trigger where tgrelid = $1::regclass and tgname = 'whose'", [`${area}.${name}`])).rows as [{ first: string }]
+    const [mark] = (await db.pool.query("select split_part(encode(tgargs, 'escape'), '\\', 1) first from pg_trigger where tgrelid = $1::regclass and tgname = 'whose'", [`${area}.${name}`])).rows as { first: string }[], first = mark?.first ?? "store"
+    const [may] = (await db.pool.query("select has_table_privilege($1, $2, 'update') or has_any_column_privilege($1, $2, 'update') or has_table_privilege($1, $2, 'delete') change", [roleOf(area), `${area}.${name}`])).rows as [{ change: boolean }]
+    if (!may.change) {
+      // Rows of this table are only added, so planting is a new row for the other shop.
+      const { rows } = await db.pool.query<{ c: string }>("select quote_ident(attname) c from pg_attribute where attrelid = $1::regclass and attnum > 0 and not attisdropped and attidentity = '' and attgenerated = '' and attname not in ('business', 'store')", [`${area}.${name}`]), list = rows.map((r) => r.c)
+      // Without a shop or a channel the row says its store itself.
+      const own = mark ? [] : ["store", "business"], theirs = mark ? [first === "shop" ? "south" : "sc_south"] : [whom.south.store, whom.south.business]
+      await expect(db.within(whom.north, area, (tx) => tx.query(`insert into ${area}.${name} (${[...list, ...own].join(", ")}) select ${[...list.map((c) => (c === first ? "$1" : c)), ...own.map((_, i) => `$${i + 1}`)].join(", ")} from ${area}.${name}`, theirs)), `${area}.${name}`).rejects.toThrow(/row-level security/)
+      for (const sql of [`update ${area}.${name} set ${first} = ${first}`, `delete from ${area}.${name}`]) await expect(db.within(whom.north, area, (tx) => tx.query(sql)), sql).rejects.toThrow(/permission denied/)
+      expect(await south(), `${area}.${name}`).toEqual(before)
+      continue
+    }
     await db.within(whom.north, area, (tx) => tx.query(`update ${area}.${name} set ${first} = ${first}`))
     // Handing one's own row to the other shop is planting.
-    await expect(db.within(whom.north, area, (tx) => tx.query(`update ${area}.${name} set ${first} = $1`, [first === "shop" ? "south" : "sc_south"])), `${area}.${name}`).rejects.toThrow(/row-level security/)
+    await expect(db.within(whom.north, area, (tx) => tx.query(`update ${area}.${name} set ${first} = $1`, [first === "shop" ? "south" : first === "store" ? whom.south.store : "sc_south"])), `${area}.${name}`).rejects.toThrow(/row-level security/)
     // Taken back each time. Where another table still points to the rows (23503), Postgres refuses the whole delete by itself.
     await db.within(whom.north, area, async (tx) => {
       const gone = await tx.query<{ store: string }>(`delete from ${area}.${name} returning store`)
