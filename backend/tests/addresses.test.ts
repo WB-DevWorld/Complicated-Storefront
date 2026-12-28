@@ -43,6 +43,7 @@ const LINES: Record<string, { with: (x: Theirs) => object } | { plain: object } 
   "POST insight/profit": { with: ({ channel }) => ({ channel, shop, from: "2026-12-01", before: "2026-12-31" }) },
   "POST insight/goods": { with: ({ channel }) => ({ channel, shop, from: "2026-12-01", before: "2026-12-27", asked: [] }) },
   "POST insight/goods/here": { with: ({ store }) => ({ at: { store }, from: "2026-12-01", before: "2026-12-27" }) },
+  "POST privacy/find": { with: ({ helper }) => ({ of: { shop: null, emails: ["kofi@example.com"], phones: [], person: helper } }) }, "POST privacy/erase": { with: ({ helper }) => ({ of: { shop: null, emails: ["kofi@example.com"], phones: [], person: helper }, by: person, prints: Object.fromEntries(["service", "messages", "partners", "sellers", "parts", "registry", "opening"].map((k) => [k, "0".repeat(64)])) }) },
   "POST marketing/spending/write": { taken: ({ entry }) => ({ id: entry, channel: "sc_north", source: "x", medium: null, name: null, firstDay: day, lastDay: day, currency: "GHS", amount: 1, by: "7" }) },
   "POST marketing/spending/take-back": { with: ({ entry }) => ({ channel: "sc_north", id: entry, by: "7" }) }, "POST marketing/spending/list": { plain: { channel: "sc_north" } },
   "POST ledger/balances": { with: ({ store }) => ({ at: { store } }) }, "POST ledger/statement": { with: ({ seller: place }) => ({ at: { place } }) }, "POST ledger/payouts": { with: ({ seller: place }) => ({ at: { place } }) },

@@ -12,6 +12,7 @@ import { PartsModule } from "./parts/index.js"
 import { PartnersModule } from "./partners/index.js"
 import { PlatformModule } from "./platform/index.js"
 import { PlansModule } from "./plans/index.js"
+import { PrivacyModule } from "./privacy/index.js"
 import { ReceivingModule } from "./receiving/index.js"
 import { RegistryModule } from "./registry/index.js"
 import { SalesModule } from "./sales/index.js"
@@ -21,5 +22,5 @@ import { ServiceModule } from "./service/index.js"
 import { StockModule } from "./stock/index.js"
 
 /** One line for each business area. The rules between them: docs/architecture/BACK-END.md. */
-@Module({ imports: [PlatformModule, RegistryModule, EngineModule, ReceivingModule, PlansModule, OpeningModule, LedgerModule, SalesModule, PartsModule, DeliveryModule, MeasuringModule, ServiceModule, MarketingModule, PartnersModule, InsightModule, MessagesModule, CatalogueModule, SearchModule, SellersModule, StockModule] })
+@Module({ imports: [PlatformModule, RegistryModule, EngineModule, ReceivingModule, PlansModule, OpeningModule, LedgerModule, SalesModule, PartsModule, DeliveryModule, MeasuringModule, ServiceModule, MarketingModule, PartnersModule, InsightModule, MessagesModule, CatalogueModule, SearchModule, SellersModule, StockModule, PrivacyModule] })
 export class AppModule {}

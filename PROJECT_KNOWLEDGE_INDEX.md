@@ -129,6 +129,7 @@ The project in one sentence: one installable web shop that serves many brands, w
 | [Copies elsewhere, and a lost server](docs/operations/RECOVERY.md) | Locked copies with a second provider, how long they are kept, bringing one back. Renting a server and the bucket from code. Built, not switched on |
 | [Storage](docs/operations/STORAGE.md) | What may be removed from a server, what the nightly clean-up takes, what to do after a Docker crash |
 | [Security and privacy](docs/security/SECURITY-AND-PRIVACY.md) | Protections, and the personal data held |
+| [One person's data](docs/architecture/ONE-PERSONS-DATA.md) | "What do you keep of me?" and "Delete my data": the page, what goes and what stays, what is done by hand, what a lawyer has to confirm |
 | [SECURITY.md](SECURITY.md) | How to report a weakness |
 
 ## Plans
