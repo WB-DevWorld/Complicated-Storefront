@@ -36,7 +36,7 @@ const table: string[] = []
 it.each(SIZES)("keeps, lists and finds %i products in one shop", { timeout: 900_000 }, async (n) => {
   vi.stubGlobal("fetch", pretend); vi.stubEnv("MEDUSA_URL", "http://medusa.example"); vi.stubEnv("KEY", "pk_test")
   const s = storefrontSchema.parse({ id: "big", name: "Shop", publicOrigin: "http://shop.example", publicPath: "", hosts: ["shop.example"], medusa: { urlEnv: "MEDUSA_URL", publishableKeyEnv: "KEY" }, defaultLanguage: "en", languages: ["en"], brand: { primary: "#111111", accent: "#222222", header: "#333333" } })
-  // The shop keeps its newest 20,000 answers (src/lib/keep.ts), so these make room for the next size.
+  // The shop keeps 20,000 answers at most (src/lib/keep.ts), so these make room for the next size.
   for (let i = 0; i < 20_000; i++) await remember(`other ${n} ${i}`, LISTS, async () => i)
   size = n; making = 0; asked = 0
   const before = held(), began = performance.now(), list = await products(s, region), took = performance.now() - began - making
@@ -71,9 +71,8 @@ it(`opens one shop after the other of ${SHOPS} with ${EACH} products each, in on
     if (!copy!.ended()) second = await on.page(0, "/products")
     console.log([`${machine()}. One copy with ${HEAP} MB for its own objects; ${empty} MB of memory before the first visitor. MEASURED:`, "", "| Shops opened so far | Their products | Memory of the copy, MB | First page of a shop, ms: middle / longest |", "|---|---|---|---|", ...lines, "",
       copy!.ended() ? `This copy had room for ${opened} shops, which is ${(opened * EACH).toLocaleString("en")} products` : `All ${opened} shops opened; ${cpu.shop!.toFixed(0)} processor seconds. The first shop again: ${Math.round(second!.ms)} ms`].join("\n"))
-    // Full is an answer to the question here. Anything else that ends it is a fault.
-    if (copy!.ended()) expect(copy!.log()).toMatch(/out of memory/); else expect(second!.status).toBe(200)
-    expect(opened).toBeGreaterThan(0)
+    // A copy lets lists go before its memory is full, so nothing may end it.
+    expect(copy!.ended(), copy!.log().slice(-500)).toBeNull(); expect(second!.status).toBe(200); expect(opened).toBe(SHOPS)
   } finally { await on.stop() }
 })
 
