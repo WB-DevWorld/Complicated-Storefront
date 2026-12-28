@@ -2,7 +2,7 @@ import { Inject, Injectable, type OnModuleInit } from "@nestjs/common"
 import { Engine, engineDone, engineRefused } from "../engine/index.js"
 import type { By } from "../parts/index.js"
 import { Database, decimalsOf, Events, historyOf, newId, type PlaceId, refuse, type StoreId, type Tx, type Whom } from "../platform/index.js"
-import { type Place, placeChanged, Registry, storeChanged } from "../registry/index.js"
+import { type Place, placeChanged, Registry, Rights, storeChanged } from "../registry/index.js"
 import { named } from "./named.js"
 
 export const WAYS = ["pickup", "standard", "same-day", "next-day", "station", "rider"] as const
@@ -20,7 +20,7 @@ const shown = (r: Row): Option => ({ id: r.id, place: r.place, name: r.name, des
  */
 @Injectable()
 export class Options implements OnModuleInit {
-  constructor(@Inject(Database) private readonly db: Database, @Inject(Events) private readonly events: Events, @Inject(Engine) private readonly engine: Engine, @Inject(Registry) private readonly registry: Registry) {}
+  constructor(@Inject(Database) private readonly db: Database, @Inject(Events) private readonly events: Events, @Inject(Engine) private readonly engine: Engine, @Inject(Registry) private readonly registry: Registry, @Inject(Rights) private readonly rights: Rights) {}
 
   onModuleInit() {
     this.events.on(engineDone, "delivery", "option-there", async (tx, x) => {
@@ -67,7 +67,7 @@ export class Options implements OnModuleInit {
         : await tx.query<Row>("insert into delivery.options (id, place, business, host, store, name, description, way, country, regions, currency, price, free_from, live) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) returning *", [newId("dlo"), place, p.business, p.host, p.store, ...values])
       if (!row) return refuse("There is no such way of delivery", 404)
       await this.want(tx, p, row)
-      await history.note(tx, store.key, named(person), "delivery", `${id ? "Changed" : "Added"} the way of delivery "${x.name}" of ${p.name}${x.live ? "" : ", switched off"}`)
+      await history.note(tx, store.key, await named(this.rights, tx, person), "delivery", `${id ? "Changed" : "Added"} the way of delivery "${x.name}" of ${p.name}${x.live ? "" : ", switched off"}`)
       return shown(row)
     })
   }

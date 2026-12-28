@@ -191,7 +191,7 @@ it("takes only options that the shop can show truthfully", async () => {
 
 it("lets people do what they may at their place, and gives the dashboard the history once", async () => {
   const [boss, seller, helper] = [randomUUID(), randomUUID(), randomUUID()], rights = on.app.get(Rights, { strict: false })
-  await rights.give(boss, { business: market.business }, { owner: true }, by); await rights.give(seller, { place: ama.id }, { owner: true }, by); await rights.give(helper, { place: ama.id }, { rights: ["orders.see"] }, by)
+  await rights.give(boss, { business: market.business }, { owner: true }, by, undefined, "Efua Boss"); await rights.give(seller, { place: ama.id }, { owner: true }, by, undefined, "Ama Seller"); await rights.give(helper, { place: ama.id }, { rights: ["orders.see"] }, by)
   const ask = (path: string, body: object, who: string | null = boss, key = BACKEND_KEY) => fetch(`${on.address}/delivery/${path}`, { method: "POST", headers: { authorization: `Bearer ${key}`, "content-type": "application/json", ...(who ? { "x-person": who } : {}) }, body: JSON.stringify(body) })
   const store = { store: market.id }, place = { place: ama.id }, way = { id: null, place: ama.id, name: "Slow", description: null, way: "standard", country: "GH", regions: [], currency: "GHS", price: 150, freeFrom: null, live: true }
   for (const [path, body, who, status] of [["trips", { at: store, view: "open" }, null, 401], ["trips", { at: store, view: "open", more: 1 }, boss, 400], ["options/save", { at: place, ...way, price: 1.5 }, seller, 400], ["options/save", { at: place, ...way }, seller, 200], ["options/save", { at: place, ...way }, helper, 403],
@@ -199,6 +199,6 @@ it("lets people do what they may at their place, and gives the dashboard the his
     expect((await ask(path, body, who)).status, `${path} ${JSON.stringify(body)}`).toBe(status)
   const { trips: open } = await (await ask("trips", { at: store, view: "open" })).json() as { trips: unknown[] }; expect(open.length).toBeGreaterThan(0)
   const { lines } = await (await ask("history", {}, null)).json() as { lines: { id: string; who: string; words: string }[] }
-  expect(lines.map((l) => l.words)).toContain("The Delivery Engine carries the goods of ama"); expect(lines.map((l) => l.who)).toEqual(expect.arrayContaining(["Esi", seller, boss]))
+  expect(lines.map((l) => l.words)).toContain("The Delivery Engine carries the goods of ama"); expect(lines.map((l) => l.who)).toEqual(expect.arrayContaining(["Esi", "Ama Seller", "Efua Boss"]))
   expect((await ask("history/taken", { ids: lines.map((l) => l.id) }, null)).status).toBe(204); expect((await (await ask("history", {}, null)).json() as { lines: [] }).lines).toEqual([])
 })

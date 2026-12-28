@@ -56,3 +56,12 @@ export function DaysForm({ at, days }: { at: string; days: number }) {
 }
 
 export const Print = ({ children }: { children: ReactNode }) => <button type="button" className="btn btn--style-secondary btn--size-small" onClick={() => window.print()}>{children}</button>
+
+/** The store says whose goods the Delivery Engine carries. */
+export function CarrierForm({ at, sellers }: { at: string; sellers: { id: string; name: string }[] }) {
+  const { go, busy, bad } = useDo("/trips/carrier")
+  return <form className="people-form" onSubmit={(e) => { e.preventDefault(); void go({ at, ...typed(e.currentTarget) }) }}>
+    <label>Seller <select name="seller" required defaultValue=""><option value="" disabled>Choose one</option>{sellers.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
+    <label>What the Delivery Engine calls this store <input name="channel" required maxLength={100} autoComplete="off" /><small>Its channel there, written exactly the same.</small></label>
+    <span className="people-do"><button className="btn btn--size-small" disabled={busy}>Let it carry these goods</button></span>{bad}</form>
+}

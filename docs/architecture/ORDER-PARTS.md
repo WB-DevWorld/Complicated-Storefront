@@ -78,9 +78,18 @@ They are part of [the pages for the people of a business](BACK-END.md#who-may-do
 - **Pressing again never sends or pays twice.** The form makes a number for each thing that is done and keeps it while no answer came. The back end does the same number once.
 - **"Being written down"** shows until Medusa has it. The page looks again by itself.
 - **Who did it** comes into the store's history in the dashboard, with the person's name and the order's number, and nothing about the customer.
-- **Missing:** goods that the [Delivery Engine](DELIVERIES.md) carries. Their trips have no page yet, so nobody should write down by hand what it carries.
 
 **Switched on** by the word `parts` in the dashboard's `BACKEND_PARTS`, beside `registry`, once `PARTS_SECONDS` is set on the back end. **Go back** by taking the word out: the pages are gone, and nothing is lost.
+
+### Goods that the Delivery Engine carries
+
+With the word `delivery` as well (once `DELIVERY_SECONDS` is set on the back end), the same pages show [its trips](DELIVERIES.md) (`dashboard/src/trips.ts`). **VERIFIED** by `dashboard/tests/trips.test.ts` in a real browser, with stand-ins for Medusa and the Delivery Engine. Never tried with the real Delivery Engine.
+
+- **On an order:** each trip, what the carrier says of each load, what is wrong in words, and the buttons "Try again", "Call it off" (while something hasn't been fetched) and "Book it" (when goods are on no trip). They need `orders.send`.
+- **On the store's list of orders:** the deliveries that need a person, and for those with `sellers.decide` whose goods the Delivery Engine carries. A seller for whom nothing is chosen sends the goods themselves, as before.
+- **Nothing goes out twice:** goods on an open trip aren't offered for sending by hand. Whoever wants to send them alone calls the trip off first.
+- **The carrier says that a parcel arrived or came back,** so there is no button for it, unless its trip is in trouble.
+- Without the word `delivery` the pages know nothing of trips, and would offer goods that a carrier takes. So give the dashboard the word **before** the first seller's goods are carried.
 
 ## What was tried on a real Medusa
 

@@ -9,6 +9,7 @@ import { Brands, Closings } from "./brands"
 import { businessEndpoint } from "./businesses"
 import { moneyEndpoint } from "./money"
 import { soldEndpoint } from "./sold"
+import { tripsEndpoint } from "./trips"
 import { History } from "./history"
 import { ownLocks } from "./locks"
 import { Keys } from "./keys"
@@ -38,7 +39,7 @@ export default buildConfig({
   serverURL: process.env.DASHBOARD_ORIGIN ?? "",
   // New ones go last: the database numbers its indexes in this order.
   collections: [Shops, Domains, Pages, Articles, Pictures, Reviews, Staff, Keys, PictureFiles, TotalRows, TotalBatches, Brands, History, Closings, Invitations, Roles, Topics, Visiting, Menus, Referrers, Requests, RequestMessages, ReadyAnswers, Wants, WantLines],
-  endpoints: [...peopleEndpoints, startShop, sellingEndpoint, businessEndpoint, moneyEndpoint, soldEndpoint],
+  endpoints: [...peopleEndpoints, startShop, sellingEndpoint, businessEndpoint, moneyEndpoint, soldEndpoint, tripsEndpoint],
   upload: { limits: { fileSize: 15_000_000 }, abortOnLimit: true, responseOnLimit: "This picture is larger than 15 MB. Make it smaller first." },
   localization: { locales: [{ code: "en", label: "English" }, { code: "fr", label: "French" }], defaultLocale: "en", fallback: false },
   editor: lexicalEditor(),

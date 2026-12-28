@@ -4,11 +4,12 @@ import { notFound } from "next/navigation"
 import { atOf, type Here, hereOf, type Now, personNow } from "../../../../../businesses"
 import { amountOf } from "../../../../../components/money-words"
 import { Button } from "../../../../../components/request-actions"
-import { DaysForm } from "../../../../../components/sold-actions"
+import { CarrierForm, DaysForm } from "../../../../../components/sold-actions"
 import { orderOf, piecesOf, STATE, STATE_TONE, VIEW } from "../../../../../components/sold-words"
 import { dayOf } from "../../../../../components/when"
 import { Badge } from "../../../../../components/work"
 import { listOf, type Loose, soldOn, troublesIn, type View, VIEWS } from "../../../../../sold"
+import { carriersIn, tripsInTrouble, tripsOn } from "../../../../../trips"
 import { Box, missing, reached, SignIn } from "../../parts"
 
 export const metadata: Metadata = { title: "Orders" }
@@ -30,6 +31,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     return <>
       <div className="head"><h1>{inStore ? `Orders in ${here.names.store}` : `Your orders in ${here.names.store}`}</h1></div>{!inStore && <p className="soft">{here.names.place}</p>}
       {inStore && page === 1 && !find && <Troubles person={person} at={at} id={id} here={here} />}
+      {tripsOn() && page === 1 && !find && <Lost person={person} at={at} id={id} here={here} />}
       <nav className="tabs" aria-label="Which orders">{VIEWS.map((v) => <a key={v} href={`?view=${v}`} aria-current={v === view && !find ? "page" : undefined}>{VIEW[v]}{waits[v] ? ` (${waits[v]})` : ""}</a>)}</nav>
       <form className="find" action={`/business/${id}/orders`}><label>Order number <input type="search" name="find" defaultValue={find} maxLength={100} /></label><button className="btn btn--style-secondary">Find</button></form>
       <Box title={find ? `Order ${find}` : VIEW[view]}>{list.parts.length ? <ul className="plain money">{list.parts.map((p) => <li key={p.id}>
@@ -38,6 +40,16 @@ export default async function Page({ params, searchParams }: { params: Promise<{
         {list.pages > 1 && <p className="people-do">{page > 1 && <a href={to(page - 1)}>Newer ones</a>}<span className="soft">Page {page} of {list.pages}</span>{page < list.pages && <a href={to(page + 1)}>Older ones</a>}</p>}</Box>
       <p><a href="/business">Where you work</a></p></>
   })
+}
+
+/** Trips of the Delivery Engine that go on only when somebody helps. */
+async function Lost({ person, at, id, here }: { person: Now; at: object; id: string; here: Here }) {
+  const { trips, count } = await tripsInTrouble(person, at), decides = "store" in at && here.may.includes("sellers.decide"), carried = decides ? await carriersIn(person, at) : null
+  return <>
+    {trips.length > 0 && <Box title="Deliveries that need a person" tone="bad"><ul className="plain">{trips.map((t) => <li key={t.id}><span><a href={`/business/${id}/orders/${t.part}`}>{orderOf(t)}</a><br />{t.trouble ?? "The carrier says something that doesn’t fit. Ask it where the goods are."}</span></li>)}</ul>{count > trips.length && <p className="soft">And {count - trips.length} more, once these are done.</p>}</Box>}
+    {carried && <Box title="Who carries the goods"><p>{carried.size ? "The Delivery Engine carries the goods of these sellers. All others send theirs themselves." : "Every seller sends the goods themselves."}</p>
+      {carried.size > 0 && <ul className="plain">{[...carried].map(([place, channel]) => { const name = here.places.find((p) => p.id === place)?.name ?? "A seller"; return <li key={place}><b>{name}</b> <span className="soft">as {channel}</span> <Button path="/trips/carrier" body={{ at: id, seller: place, channel: null }} label="They send it themselves" ask={`From now on ${name} sends the goods themselves? What is booked already goes on.`} /></li> })}</ul>}
+      {here.places.length > carried.size && <details><summary>Let the Delivery Engine carry a seller’s goods</summary><CarrierForm key={carried.size} at={id} sellers={here.places.filter((p) => !carried.has(p.id))} /></details>}</Box>}</>
 }
 
 /** For the store's people: what no program can decide, and the rule for returns. */
