@@ -5,7 +5,6 @@ import { z } from "zod"
 import { keepOwn } from "@/media/own"
 import { type Address, addressesOf, fromFile, live, lostHosts, MOMO, type Storefront, storefrontSchema } from "./config"
 import { ALONE, namesAlone, namesIn, ownName, type Role, rolesOf } from "./key-names"
-import { needsDoor } from "./door"
 import { previewId } from "./preview"
 import { open } from "./vault"
 
@@ -97,7 +96,6 @@ function hold(published: Storefront, raw: object, ours: Storefront | undefined):
 
 /** A shop whose keys this server doesn't have would answer every visitor with an error. A key counts when it was typed here, or came locked with the record and opens. */
 function needsKeys(s: Storefront, id: string, ours: Storefront | undefined) {
-  needsDoor(s)
   const theirs = namesIn(ours), missing: string[] = []
   for (const [role, name] of rolesOf(s)) {
     if (!name || process.env[name]) continue

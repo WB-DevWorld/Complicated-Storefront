@@ -10,8 +10,12 @@ const item = z.string().regex(/^[\w-]{1,64}$/), words = z.string().min(1).max(50
 /** As Medusa writes it: 12.5 for 12.50. */
 const amount = z.number().positive().max(1e12)
 
+/** A picture that staff or a seller gave the dashboard, as Medusa holds it. Only a shop can open it (KEPT in its src/settings/picture.ts). */
+const KEPT = /^own:\/\/\/([0-9a-f]{64})(?:\/[1-9]\d{0,4}x[1-9]\d{0,4})?\/[a-z0-9]+(?:-[a-z0-9]+)*\.webp$/
+const picture = z.union([z.url({ protocol: /^https?$/ }).max(2000), z.string().regex(KEPT).max(2000)])
+
 export const good = z.strictObject({
-  item, handle: z.string().min(1).max(300), title: words, brand: words.optional(), picture: z.url({ protocol: /^https?$/ }).max(2000).optional(),
+  item, handle: z.string().min(1).max(300), title: words, brand: words.optional(), picture: picture.optional(),
   /** Codes and the numbers under the bars, of every size. */
   codes: z.array(z.string().min(1).max(100)).max(200), /** Categories, sizes and facts, only to be found by. */ more: z.array(words).max(200),
   /** The company that sells it, or the seller place of another business. */
