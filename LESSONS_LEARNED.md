@@ -88,6 +88,7 @@ Some lessons stand in the file under another subject than here.
 
 **[Releasing](#releasing)**
 
+- [A neighbour with the same short name](#a-neighbour-with-the-same-short-name)
 - [Good copies that a new server could not have used](#good-copies-that-a-new-server-could-not-have-used)
 - [A restore that worked, and would have stopped the next release](#a-restore-that-worked-and-would-have-stopped-the-next-release)
 - [A tool for removing that forgot the way back](#a-tool-for-removing-that-forgot-the-way-back)
@@ -670,6 +671,16 @@ Some lessons stand in the file under another subject than here.
 7. **Do.** Put state that a form changes and a page reads on `globalThis` or outside the process, and test it with the built app.
 
 ## Releasing
+
+### A neighbour with the same short name
+
+1. **Context.** The newsletter's program stands on two Docker networks: its own, with its database, and the one that all teams' containers share with the router. It asked for its database by the service's short name, `database`.
+2. **Challenge.** On 28 December 2026 that name led another project of ours to a different team's container, on the shared server. The thread that looks after hosting saw the same pattern in the newsletter's file, which no server runs yet.
+3. **Root cause.** Docker gives every container its service's name on each network that it joins. On a shared network two containers can have the same one, and either may answer.
+4. **Action.** The database has a name of its own, `newsletter-database`, on the private network only, and the program asks for that.
+5. **Outcome.** `recovery/practise-files.mjs` now puts a neighbour called `database` on the shared network. With the old name the newsletter never started there ("connection refused" from the neighbour). With the new one it runs, and comes back after a loss.
+6. **What we learned.** Our start test had passed since the first day, because it was alone on its network.
+7. **Do.** A container that joins a shared network asks for its own parts by names that nobody else would choose. Test it beside a neighbour that has the obvious ones.
 
 ### A restore that worked, and would have stopped the next release
 

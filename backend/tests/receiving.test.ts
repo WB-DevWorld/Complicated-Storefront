@@ -17,7 +17,7 @@ beforeEach(() => { heard = []; pay.state.away = false; pay.state.refuses = false
 afterAll(async () => { for (const k of ["OWNER_PERSON_ID", "RECEIVING_KEY", "RECEIVING_URL", "RECEIVING_LIVE"]) delete process.env[k]; await on.stop(); await pay.stop() })
 
 const by = "test", boss = "00000000-0000-4000-8000-000000000001", NUMBER = "0123456047123"
-const post = (what: string, body: object, key = BACKEND_KEY, person = boss) => fetch(`${on.address}/receiving/${what}`, { method: "POST", headers: { "x-person": person, authorization: `Bearer ${key}`, "content-type": "application/json" }, body: JSON.stringify(body) })
+const post = (what: string, body: object, key = BACKEND_KEY, person = boss, proven = new Date().toISOString()) => fetch(`${on.address}/receiving/${what}`, { method: "POST", headers: { "x-person": person, ...(proven ? { "x-person-proven-at": proven } : {}), authorization: `Bearer ${key}`, "content-type": "application/json" }, body: JSON.stringify(body) })
 const ask = async (what: string, body: object) => { const a = await post(what, body), text = await a.text(); return { status: a.status, body: text ? JSON.parse(text) : null } }
 let n = 0
 async function trader(name = "Ama Clay Works", legalName: string | null = null) {
@@ -106,6 +106,14 @@ it("gives our own companies the platform's account once, and does nothing withou
 it("knows a name again only when it is sure", () => {
   for (const [a, b] of [["AMA CLAY WORKS LTD", "Ama Clay Works"], ["Mensah Kofi", "Kofi Mensah"], ["KOFI A. MENSAH", "Kofi Mensah"], ["Zuri Ltd", "Zuri Enterprise"], ["Adjoá Séna", "Adjoa Sena"]]) expect(sameName(a!, [null, b!]), `${a} / ${b}`).toBe(true)
   for (const [a, b] of [["Kofi Mensah", "Kofi Paints"], ["Kofi", "Kofi Paints"], ["Ghana Enterprise", "Ghana Ltd"], ["", ""], ["Ltd", "Ama"]]) expect(sameName(a!, [b!]), `${a} / ${b}`).toBe(false)
+})
+
+it("asks for a fresh password before an account is added or chosen, and never before a change is taken back", async () => {
+  const { place } = await trader(), first = (await add(place)).body.id, second = (await add(place, "0244000222")).body.id, ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString(); await ask("choose", { place, account: first })
+  const as = async (proven: string, what: string, body: object) => { const a = await post(what, body, undefined, undefined, proven); return { status: a.status, text: await a.text() } }, made = pay.state.made.length
+  for (const proven of ["", ago(16), ago(60 * 24)]) for (const [what, body] of [["choose", { place, account: second }], ["add", { place, currency: "GHS", bank: "230100", account: NUMBER, nameThere: "AMA CLAY WORKS LTD" }]] as const) { const a = await as(proven, what, body); expect(a.status, `${what} ${proven}`).toBe(409); expect(a.text).toContain("Confirm first that it is you") }
+  expect(pay.state.made).toHaveLength(made); expect((await as("", "list", { place })).status).toBe(200)
+  expect((await as(ago(14), "choose", { place, account: second })).status).toBe(200); expect((await as("", "take-back", { place })).status).toBe(200)
 })
 
 it("tells every owner by email when a change is asked for, once, and only then", async () => {

@@ -121,10 +121,10 @@ export class Openings implements OnModuleInit {
 
   /** The platform only: what stops until it looks. Stores where Medusa refused something, and accounts under another name. */
   async waiting() {
-    const { stores } = await this.stuck(), { accounts } = await this.accounts.waiting(), of = new Map<BusinessId, { name: string; stores: { key: string; name: string }[] }>()
-    for (const id of new Set([...stores, ...accounts].map((x) => x.business))) of.set(id, { name: (await this.registry.business(id))?.name ?? "", stores: (await this.registry.storesOf(id)).map(({ key, name }) => ({ key, name })) })
+    const { stores } = await this.stuck(), { accounts } = await this.accounts.waiting(), of = new Map<BusinessId, { name: string; stores: { key: string; name: string }[]; sells: { place: PlaceId; name: string }[] }>()
+    for (const id of new Set([...stores, ...accounts].map((x) => x.business))) of.set(id, { name: (await this.registry.business(id))?.name ?? "", stores: (await this.registry.storesOf(id)).map(({ key, name }) => ({ key, name })), sells: (await this.registry.placesOf(id)).filter((p) => p.host !== id).map(({ id: place, name }) => ({ place, name })) })
     const named = await Promise.all(stores.map(async (s) => ({ key: (await this.registry.store(s.store))?.key ?? "", business: of.get(s.business)!.name, why: Object.values(s.why) })))
-    return { stores: named, accounts: accounts.map((a) => ({ id: a.id, bank: a.bank, last: a.last, nameThere: a.nameThere, business: of.get(a.business)!.name, stores: of.get(a.business)!.stores })) }
+    return { stores: named, accounts: accounts.map((a) => ({ id: a.id, bank: a.bank, last: a.last, nameThere: a.nameThere, business: of.get(a.business)!.name, stores: of.get(a.business)!.stores, /** Where it sells in a store of somebody else. */ sells: of.get(a.business)!.sells })) }
   }
   /** The same: only the stores. */
   async stuck() { return { stores: await this.db.as("opening", (tx) => tx.query<{ store: StoreId; business: BusinessId; why: Record<string, string> }>("select store, business, stuck as why from opening.openings where stuck <> '{}' order by begun_at limit 200")) } }

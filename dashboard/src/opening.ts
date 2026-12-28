@@ -232,7 +232,7 @@ const writePlans: Endpoint = { path: "/opening/plans", method: "post", handler: 
   return Response.json({ done: true })
 } }
 export const openingStart = start, openingWork = work, openingPlans = writePlans
-export type Waiting = { stores: { key: string; business: string; why: string[] }[]; accounts: { id: string; bank: string | null; last: string | null; nameThere: string | null; business: string; stores: { key: string; name: string }[] }[] }
+export type Waiting = { stores: { key: string; business: string; why: string[] }[]; accounts: { id: string; bank: string | null; last: string | null; nameThere: string | null; business: string; stores: { key: string; name: string }[]; sells: { place: string; name: string }[] }[] }
 export const plansWritten = async (req: PayloadRequest) => (await askAs<{ plans: Plan[] }>(req, "plans/all", {})).plans
 export const whatWaits = (req: PayloadRequest) => askAs<Waiting>(req, "opening/waiting", {})
 

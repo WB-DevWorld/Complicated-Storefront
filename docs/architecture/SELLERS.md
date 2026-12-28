@@ -106,7 +106,11 @@ A seller's contact person, address, email and phone, registration and tax number
 - **To whom:** the email address of the seller's application. Without one nothing is sent, and `seller_not_told` stands in the log. Someone who helps the seller gets none.
 - **Not told:** goods of the store's own business, and the cancelling of only some pieces. A seller who cancels or writes down a return gets the email too.
 
-[Emails about disputes](DISPUTES-AND-RATINGS.md#emails) don't depend on this setting.
+[Emails about disputes](DISPUTES-AND-RATINGS.md#emails) don't depend on this setting. Neither do the two that protect a seller's money: that [another account](RECEIVING-ACCOUNTS.md) was asked for, and that the seller's email address was changed, which goes to the old address.
+
+## When a seller is paid
+
+That follows [the store's rule](SELLER-LEDGER.md), and the seller's page says it in the words of that rule. With `later` the store pays out after the agreed days. With `divided`, the usual one, Paystack gives the share with each payment. What goes back to a customer is then kept from the next sales, and the agreed days have no effect. A customer who opens a dispute reads nothing about the seller's money, because it waits only under the first rule.
 
 ## Walls
 
