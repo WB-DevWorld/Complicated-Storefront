@@ -12,4 +12,3 @@ create table sellers.dispute_pictures (
 );
 create index on sellers.dispute_pictures (dispute, at);
 select platform.wall('sellers.dispute_pictures');
-revoke update on sellers.dispute_pictures from backend_sellers;
