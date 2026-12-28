@@ -42,7 +42,7 @@ const isImage = (image) => /^[a-z0-9./:_-]+(@sha256:[0-9a-f]{64})?$/.test(image)
 const route = (name, host, service, more = []) => [["rule", `Host(\`${host}\`)`], ["entrypoints", "websecure"], ["tls.certresolver", "letsencrypt"], ["service", service], ...more].map(([k, v]) => [`http.routers.${name}.${k}`, v])
 
 /** The image of recovery/copies, by the digest that the workflow "Copies elsewhere" gave it on main. */
-export const elsewhere = "ghcr.io/wb-devworld/complicated-storefront:copies-16"
+export const elsewhere = "ghcr.io/wb-devworld/complicated-storefront@sha256:bc3472229b1a4635c714f2ffee37c6618547113a6ffdd2337aa2787837d4e180"
 /**
  * Every setting a compose file asks for, by name, to be kept in the copies. COPIES_… itself is left out: whoever starts
  * a new server types those again, so that a practice can't write among the real copies.

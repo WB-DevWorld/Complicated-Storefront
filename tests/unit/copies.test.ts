@@ -44,6 +44,8 @@ test("a copy stops before it fills the disk", () => {
   expect(() => fits(roomFor(GB, false), 2 * GB, 9 * GB)).not.toThrow()
   expect(() => fits(roomFor(GB, true), 2 * GB, 9 * GB)).toThrow("COPIES_SPACE allows 2048 MB")
   expect(() => fits(roomFor(GB, false), 2 * GB, 2.5 * GB)).toThrow("are free")
+})
+
 test("every setting the dashboard's service asks for is in its copies, and nothing waits for them", () => {
   const text = render("dashboard-staging", publish({}, "1".repeat(40), "x/y:1")), [before = "", rest = ""] = text.split("\n  elsewhere:\n"), service = rest.split("\n\n")[0]!
   const asked = new Set([...before.matchAll(/(?<!\$)\$\{([A-Z_]+)/g)].map(([, name]) => name))

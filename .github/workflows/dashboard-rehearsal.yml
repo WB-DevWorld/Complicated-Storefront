@@ -27,5 +27,5 @@ jobs:
       - name: Lose a server and build it again from the copy
         run: |
           copies=$(node -p 'import("./deploy/render.mjs").then((r) => console.log(r.elsewhere)), ""' | tr -d '\n')
-          docker pull -q "$copies"
-          node recovery/practise.mjs dashboard:rehearsal "$copies"
+          docker pull -q "$copies" && docker tag "$copies" copies:published
+          node recovery/practise.mjs dashboard:rehearsal copies:published

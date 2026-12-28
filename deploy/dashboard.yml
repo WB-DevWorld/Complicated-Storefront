@@ -241,7 +241,8 @@ services:
     mem_limit: 384m
     networks: [default]
     environment:
-      DATABASES: dashboard backend
+      # The back end's may not be made yet. Any other that is missing is a fault.
+      DATABASES: dashboard backend?
       PGHOST: database
       PGUSER: dashboard
       PGDATABASE: dashboard
@@ -256,6 +257,8 @@ services:
       COPIES_KEY: ${COPIES_KEY:-}
       COPIES_PING: ${COPIES_PING:-}
       COPIES_MINUTES: ${COPIES_MINUTES:-}
+      # How many MB of this server's disk a copy may take while it is made. It stops before it would take more.
+      COPIES_SPACE: ${COPIES_SPACE:-2000}
       # Every setting that this file asks for, so that a new server can have them all. deploy/render.mjs writes the list.
 @KEPT@
 
