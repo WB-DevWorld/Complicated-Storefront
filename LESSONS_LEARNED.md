@@ -75,6 +75,7 @@ Some lessons stand in the file under another subject than here.
 
 **[Releasing](#releasing)**
 
+- [Good copies that a new server could not have used](#good-copies-that-a-new-server-could-not-have-used)
 - [A restore that worked, and would have stopped the next release](#a-restore-that-worked-and-would-have-stopped-the-next-release)
 - [A tool for removing that forgot the way back](#a-tool-for-removing-that-forgot-the-way-back)
 - [The CDN kept a "not found" for a shop that had just opened](#the-cdn-kept-a-not-found-for-a-shop-that-had-just-opened)

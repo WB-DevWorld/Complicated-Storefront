@@ -196,7 +196,7 @@ Never refund a second time because the first is slow.
 
 ## A seller, in a shop that has them
 
-**Not in use.** No shop takes other sellers yet. Sending, paying back and payouts for each seller are merged and switched off. Joining, suspending and complaints are built, and not merged on 28 December 2026. Look at this part again before the first seller joins.
+**Not in use.** No shop takes other sellers yet. On 28 December 2026 [joining and suspending](../architecture/SELLERS.md), sending, paying back and payouts for each seller are merged and switched off. Complaints are built, and not merged yet. Look at this part again before the first seller joins.
 
 ### A seller doesn't send
 
