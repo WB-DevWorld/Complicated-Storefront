@@ -2,18 +2,18 @@ import { headers } from "next/headers"
 import { notFound } from "next/navigation"
 import { APIError } from "payload"
 import { Button } from "../../../../components/request-actions"
-import { Invite } from "../../../../components/seller-actions"
 import { countryOf, DETAIL, percent, SIDE, STATE, stepOf, TONE } from "../../../../components/seller-words"
 import { Agree, DetailsForm, SendIt } from "../../../../components/selling-actions"
 import { dayOf, timeOf } from "../../../../components/when"
 import { Badge, Facts, n } from "../../../../components/work"
 import { countries } from "countries-list"
+import { businessesOn } from "../../../../businesses"
 import { DETAILS, type ForSeller, myPlace, sellerNow, sellersOn } from "../../../../sellers"
 import { Box, reached, SignIn } from "../place"
 
 const LANDS = Object.entries(countries).map(([code, c]): [string, string] => [code, c.name]).sort((a, b) => a[1].localeCompare(b[1]))
 /** After the approval. Other parts of selling, such as offers, orders and money, add their page here. */
-const TABS = [["", "How it stands"], ["details", "Your details"], ["terms", "Terms"], ["people", "People"]] as const
+const TABS = [["", "How it stands"], ["details", "Your details"], ["terms", "Terms"]] as const
 
 export default async function Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { id } = await params, see = String((await searchParams).see ?? "")
@@ -23,17 +23,18 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   return reached(async () => {
     // Somebody else's looks the same as one that doesn't exist.
     const x = await myPlace(person, id).catch((error: unknown) => { if (error instanceof APIError && error.status === 404) notFound(); throw error }), { seller: a, store } = x
-    const here = ["active", "paused", "suspended"].includes(a.state), tab = TABS.find(([t]) => t === see)?.[0] ?? ""
+    const here = ["active", "paused", "suspended"].includes(a.state), sees = x.may.includes("seller.see"), tab = TABS.find(([t]) => sees && t === see)?.[0] ?? ""
+    // Whoever decides about the people here does it on the page that every business has, also after the end.
+    const people = a.place && x.may.includes("seller.people") && businessesOn() && <a href={`/business/${a.place}`}>People</a>
     return <>
       <div className="head"><h1>{a.name ?? "Your application"}</h1><Badge tone={TONE[a.state]}>{STATE[a.state]}</Badge></div>
       <p className="soft">In {store.name}</p>
-      {here && <nav className="tabs" aria-label="Your place">{TABS.map(([t, name]) => <a key={t} href={t ? `?see=${t}` : `/selling/${id}`} aria-current={t === tab ? "page" : undefined}>{name}</a>)}</nav>}
-      {here ? <Here x={x} tab={tab} me={person.id} /> : a.state === "filling" ? <Filling x={x} /> : <Over x={x} />}
+      {(here || people) && <nav className="tabs" aria-label="Your place">{here && sees && TABS.map(([t, name]) => <a key={t} href={t ? `?see=${t}` : `/selling/${id}`} aria-current={t === tab ? "page" : undefined}>{name}</a>)}{people}</nav>}
+      {!sees ? <Box title="Your part here"><p>The owner lets you do some things for this seller. How it stands and its details aren’t among them.</p><p><a href={businessesOn() ? "/business" : "/selling"}>What you may do</a></p></Box> : here ? <Here x={x} tab={tab} /> : a.state === "filling" ? <Filling x={x} /> : <Over x={x} />}
     </>
   })
 }
 
-const owns = (x: ForSeller) => x.role === "owner"
 const agreedNow = ({ terms, agreed }: ForSeller) => terms !== null && agreed[0]?.terms === terms.id
 const TheTerms = ({ x: { terms } }: { x: ForSeller }) => terms && <>{!terms.lawyer && <p className="desk-bad"><b>This is a draft.</b> No lawyer has checked it. It is only for a trial with sellers the store knows.</p>}
   <div className="words" tabIndex={0} role="region" aria-label="The terms">{terms.words}</div><p className="soft">Version {terms.version}, public since {dayOf(terms.published_at)}</p></>
@@ -43,7 +44,6 @@ const Leave = ({ id, label, ask }: { id: string; label: string; ask: string }) =
 
 function Filling({ x }: { x: ForSeller }) {
   const { seller: a, store, offer } = x
-  if (!owns(x)) return <Box title="Being filled in"><p>The owner of this seller fills this in and sends it to {store.name}.</p><What x={x} /></Box>
   return <>
     {a.reason && <Box title={`${store.name} sent it back`} tone="part"><p>“{a.reason}”</p><p>Change it below and send it again.</p></Box>}
     <Box title="1. Who you are and what you sell"><p className="soft">The store’s staff read this to check you. Customers see only the name at the top.</p><DetailsForm id={a.id} now={a} countries={LANDS} /></Box>
@@ -54,27 +54,24 @@ function Filling({ x }: { x: ForSeller }) {
 function Over({ x }: { x: ForSeller }) {
   const { seller: a, store } = x
   if (a.state === "waiting") return <><Box title="The store is checking" tone="part"><p>You sent this on {dayOf(a.sent_at!)}. There is nothing to do now: come back here for the answer.</p></Box>
-    <Box title="What you sent"><What x={x} /><Money {...a} />{owns(x) && <Leave id={a.id} label="Withdraw the application" ask="Withdraw it? To begin again you need a new invitation." />}</Box></>
+    <Box title="What you sent"><What x={x} /><Money {...a} /><Leave id={a.id} label="Withdraw the application" ask="Withdraw it? To begin again you need a new invitation." /></Box></>
   return <><Box title={a.state === "refused" ? `${store.name} said no` : a.state === "withdrawn" ? "You withdrew it" : a.ended_by === "seller" ? "You left this store" : "Your place is closed"}>
     {a.reason && <p>“{a.reason}”</p>}{a.state === "closed" && <p>Orders already paid are still delivered or paid back.</p>}<p>To sell here you need a new invitation from {store.name}.</p></Box><History x={x} /></>
 }
 const History = ({ x: { steps } }: { x: ForSeller }) => <Box title="What happened"><ul className="plain">{steps.slice(0, 30).map((s, i) => <li key={i}><span><b>{s.who ?? SIDE[s.side]}</b> {stepOf(s.side, s.what)}{s.reason && <>: “{s.reason}”</>}</span><time className="soft" dateTime={s.at}>{timeOf(s.at)} UTC</time></li>)}</ul></Box>
 
-function Here({ x, tab, me }: { x: ForSeller; tab: string; me: string }) {
-  const { seller: a, store, terms, agreed, people, invitations, limits } = x, owner = owns(x), due = terms && !agreedNow(x)
-  if (tab === "details") return <><Box title="Your details"><What x={x} /><p className="soft">{store.name} has checked your name, company, numbers and country. Ask the store to change those.</p></Box>{owner && <Box title="Change the rest"><DetailsForm id={a.id} now={a} countries={LANDS} checked /></Box>}</>
-  if (tab === "terms") return <><Box title={due ? "New terms" : "The terms"} tone={due ? "part" : undefined}><TheTerms x={x} />{due && (owner ? <Agree id={a.id} terms={terms} /> : <p>The owner has to agree to them.</p>)}</Box>
+function Here({ x, tab }: { x: ForSeller; tab: string }) {
+  const { seller: a, store, terms, agreed, limits, owner } = x, closes = x.may.includes("seller.close"), due = terms && !agreedNow(x)
+  if (tab === "details") return <><Box title="Your details"><What x={x} /><p className="soft">{store.name} has checked your name, company, numbers and country. Ask the store to change those.</p></Box>{x.may.includes("seller.profile") && <Box title="Change the rest"><DetailsForm id={a.id} now={a} countries={LANDS} checked /></Box>}</>
+  if (tab === "terms") return <><Box title={due ? "New terms" : "The terms"} tone={due ? "part" : undefined}><TheTerms x={x} />{due && (owner ? <Agree id={a.id} terms={terms} /> : <p>An owner has to agree to them.</p>)}</Box>
     <Box title="Your money"><Money {...a} /></Box><Box title="Agreed so far"><ul className="plain">{agreed.map((g) => <li key={g.terms}>Version {g.version} <span className="soft">by {g.name} on {dayOf(g.at)}</span></li>)}</ul></Box></>
-  if (tab === "people") return <><Box title="Who works here"><ul className="plain">{people.map((p) => <li key={p.person}>{p.name}{p.person === me && " (you)"} <span className="soft">{p.role === "owner" ? "Owner" : "Helper"}</span>{p.role === "helper" && (owner || p.person === me) && <Button path="/selling/remove" body={{ id: a.id, who: p.person }} label={p.person === me ? "Stop helping" : "Remove"} ask={p.person === me ? "Stop helping? Only a new invitation brings you back." : `Remove ${p.name}? It counts at once.`} to={p.person === me ? "/selling" : undefined} />}</li>)}</ul></Box>
-    {owner && <Box title="Ask somebody to help"><p>A helper sees everything about your place here, and can’t change your details, the terms or who works here.</p><Invite path="/selling/invite" body={{ id: a.id }} what="your helper" label="Make a link" /></Box>}
-    {invitations.length > 0 && <Box title="Links nobody has used yet"><ul className="plain">{invitations.map((i) => <li key={i.id}>{i.note ?? "Without a note"} <span className="soft">until {dayOf(i.expires_at)}</span> <Button path="/selling/withdraw" body={{ id: a.id, invitation: i.id }} label="Withdraw" /></li>)}</ul></Box>}</>
   return <>
     {a.stopped_by && <Box title={a.stopped_by === "platform" ? "The platform suspended you" : `${store.name} suspended you`} tone="bad">{a.reason && <p>“{a.reason}”</p>}<p>Nothing new of yours is sold. Orders already paid still have to be delivered or paid back. Talk to the store about it.</p></Box>}
     {a.lapsed && <Box title="Suspended until you agree to the new terms" tone="bad"><p>Nothing new of yours is sold until then.</p><p><a className="btn" href="?see=terms">Read the new terms</a></p></Box>}
     {due && !a.lapsed && <Box title={`New terms: agree by ${dayOf(terms.due_at)}`} tone="part"><p>After that day your place is suspended until you agree.</p><p><a className="btn" href="?see=terms">Read the new terms</a></p></Box>}
     {a.state === "active" && <Box title="You can sell here"><p>{store.name} approved you on {dayOf(a.approved_at!)}.</p>{limits.isNew && <p>While you are new you can have at most {n(limits.offers!)} offers and {n(limits.orders!)} paid orders that you haven’t sent yet.</p>}</Box>}
-    {a.state === "paused" && <Box title="Paused" tone="part"><p>Customers can’t buy from you now. Orders already paid still have to be delivered.</p>{owner && <Button first path="/selling/act" body={{ id: a.id, do: "resume" }} label="Sell again" />}</Box>}
-    {owner && <Box title="Stopping">{a.state === "active" && <><p>Pause for a holiday or when you have no stock. You can come back at any time.</p><Button path="/selling/act" body={{ id: a.id, do: "pause" }} label="Pause" /></>}
+    {a.state === "paused" && <Box title="Paused" tone="part"><p>Customers can’t buy from you now. Orders already paid still have to be delivered.</p>{closes && <Button first path="/selling/act" body={{ id: a.id, do: "resume" }} label="Sell again" />}</Box>}
+    {closes && <Box title="Stopping">{a.state === "active" && <><p>Pause for a holiday or when you have no stock. You can come back at any time.</p><Button path="/selling/act" body={{ id: a.id, do: "pause" }} label="Pause" /></>}
       {a.stopped_by ? <p>While you are suspended, only the store can close your place.</p> : <><p>Leaving closes your place for good. Orders already paid still have to be delivered or paid back.</p><Leave id={a.id} label="Leave this store" ask={`Leave ${store.name} for good? To sell here again you need a new invitation.`} /></>}</Box>}
     <History x={x} /></>
 }

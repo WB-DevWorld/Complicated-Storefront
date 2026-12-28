@@ -11,12 +11,12 @@ const typed = (form: HTMLFormElement, name: string) => String(new FormData(form)
 /** Percent as people write it, in hundredths. What is no number, or too fine, the back end refuses. */
 const hundredths = (x: string) => Number((Number(x.replace(",", ".")) * 100).toFixed(6))
 
-/** The link shows once: nobody can look it up again, only make a new one. For staff and for a seller's owner. */
-export function Invite({ path, body = {}, what, label }: { path: string; body?: object; what: string; label: string }) {
+/** The link shows once: nobody can look it up again, only make a new one. */
+export function Invite({ path, what, label }: { path: string; what: string; label: string }) {
   const [made, setMade] = useState<{ link: string; expiresAt: string } | null>(null), [bad, setBad] = useState(""), [busy, setBusy] = useState(false), [copied, setCopied] = useState(false), awake = useAwake()
   async function go(e: FormEvent<HTMLFormElement>) {
     e.preventDefault(); const note = typed(e.currentTarget, "note"); setBusy(true); setBad("")
-    try { setMade(await send(path, { ...body, note })) } catch (x) { setBad((x as Error).message) } finally { setBusy(false) }
+    try { setMade(await send(path, { note })) } catch (x) { setBad((x as Error).message) } finally { setBusy(false) }
   }
   if (made) return <div className="people-form" role="status">
     <label>Send this link to {what} <input readOnly value={made.link} onFocus={(e) => e.currentTarget.select()} /></label>

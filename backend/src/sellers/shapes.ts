@@ -34,7 +34,4 @@ export const forSeller = {
   agree: z.strictObject({ person: seller, id, terms: z.int().positive() }),
   send: z.strictObject({ person: seller, id, offer: z.strictObject({ commission: z.int(), payout_days: z.int(), new_payout_days: z.int(), new_days: z.int() }) }),
   act: z.strictObject({ person: seller, id, do: z.enum(["pause", "resume", "leave"]) }),
-  invite: z.strictObject({ person: seller, id, note: box.nullish() }),
-  withdraw: z.strictObject({ person: seller, id, invitation: z.int().positive() }),
-  remove: z.strictObject({ person: seller, id, who: z.string().max(100) }),
 }

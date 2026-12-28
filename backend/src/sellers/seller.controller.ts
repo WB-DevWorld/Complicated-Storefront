@@ -31,10 +31,4 @@ export class SellerController {
   send(@Body(new Shape(shapes.send)) { person, id, offer }: Of<"send">) { return this.sellers.send(person, id, offer) }
   @Post("act") @HttpCode(200) @Header("cache-control", "no-store")
   act(@Body(new Shape(shapes.act)) { person, id, do: act }: Of<"act">) { return this.sellers.act(person, id, act) }
-  @Post("invite") @HttpCode(200) @Header("cache-control", "no-store")
-  invite(@Body(new Shape(shapes.invite)) { person, id, note }: Of<"invite">) { return this.sellers.inviteHelper(person, id, note) }
-  @Post("withdraw") @HttpCode(200) @Header("cache-control", "no-store")
-  withdraw(@Body(new Shape(shapes.withdraw)) { person, id, invitation }: Of<"withdraw">) { return this.sellers.withdrawHelper(person, id, invitation) }
-  @Post("remove") @HttpCode(200) @Header("cache-control", "no-store")
-  remove(@Body(new Shape(shapes.remove)) { person, id, who }: Of<"remove">) { return this.sellers.removePerson(person, id, who) }
 }

@@ -1,8 +1,8 @@
 import { Inject, Injectable } from "@nestjs/common"
-import { type BusinessId, Database, type StoreId, type Tx } from "../platform/index.js"
+import { type BusinessId, Database, type PlaceId, type StoreId, type Tx } from "../platform/index.js"
 
 export type Where = { business: BusinessId; store: StoreId }
-export type Mine = Where & { id: string; role: "owner" | "helper" }
+export type Mine = Where & { id: string }
 
 /**
  * Whose work a question is about, before anybody works for that store. A person who sells is of no business here: they
@@ -13,15 +13,16 @@ export type Mine = Where & { id: string; role: "owner" | "helper" }
 export class Whose {
   constructor(@Inject(Database) private readonly db: Database) {}
 
-  /** The applications in which this person works, with their role. */
-  async of(person: string, id?: string): Promise<Mine[]> {
-    return this.db.as("sellers", (tx) => tx.query<Mine>("select application as id, business, store, role from sellers.people where person = $1 and ($2::text is null or application = $2) order by since", [person, id ?? null]))
+  /** Where an application is. Whether the person who asks may see it is asked there. */
+  async one(id: string): Promise<Where | null> { return (await this.db.as("sellers", (tx) => tx.query<Where>("select business, store from sellers.applications where id = $1", [id])))[0] ?? null }
+  /** What this person has applied for, until it is approved. After that, what is in the places and of the businesses that the registry gives them. */
+  async of(person: string, places: string[], sellers: string[]): Promise<Mine[]> {
+    return this.db.as("sellers", (tx) => tx.query<Mine>("select id, business, store from sellers.applications where (place is null and person = $1) or place = any($2::text[]) or seller = any($3::text[]) order by created_at", [person, places, sellers]))
   }
   async link(print: string): Promise<Where | null> { return (await this.db.as("sellers", (tx) => tx.query<Where>("select business, store from sellers.invitations where print = $1", [print])))[0] ?? null }
-  /** The business that this person had approved before, with these very facts, in any store. It is the same one, so it gets no second id. */
-  async known(person: string, facts: { name: string; company: string | null; country: string; registration: string | null }): Promise<BusinessId | null> {
-    return (await this.db.as("sellers", (tx) => tx.query<{ seller: BusinessId }>(`select a.seller from sellers.applications a join sellers.people w on w.application = a.id and w.role = 'owner'
-      where a.status = 'approved' and w.person = $1 and coalesce(a.company, a.name) = $2 and a.country = $3 and a.registration is not distinct from $4 order by a.approved_at limit 1`, [person, facts.company ?? facts.name, facts.country, facts.registration])))[0]?.seller ?? null
+  /** The businesses that this person had approved before, with these very facts, in any store, and their places. */
+  async known(person: string, facts: { name: string; company: string | null; country: string; registration: string | null }): Promise<{ seller: BusinessId; place: PlaceId }[]> {
+    return this.db.as("sellers", (tx) => tx.query<{ seller: BusinessId; place: PlaceId }>(`select a.seller, a.place from sellers.applications a where a.status = 'approved' and a.person = $1 and coalesce(a.company, a.name) = $2 and a.country = $3 and a.registration is not distinct from $4 order by a.approved_at`, [person, facts.company ?? facts.name, facts.country, facts.registration]))
   }
   /** Approved sellers who haven't agreed to terms whose day is past. */
   async late(): Promise<(Where & { id: string })[]> {

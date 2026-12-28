@@ -70,11 +70,21 @@ For the first 90 days a seller may have 50 offers at once and 20 paid orders tha
 
 ## What a seller's people may do
 
-This area keeps who works for a seller, and gives each of them their rights in the registry, from the approval on: the one who joined is the owner, and a helper gets `seller.see`, `seller.disputes`, `offers.see` and `offers.edit`. Money, the seller's details, its people and leaving stay the owner's. Other areas ask only `Rights.must` with the person's number at AccessLobby. Whoever is removed loses the rights in the same moment, and nobody keeps any from an earlier time in the same place.
+Until the approval there is one person: whoever took the invitation. The approval gives that person the place in the registry, as its owner, and changes nothing for anybody else. From then on the registry alone says who may do what, and the owner invites and removes people on the page that every business has, `/business/<place>` ([who may do what](BACK-END.md#who-may-do-what)). The pages at `/selling` ask it at every step:
+
+| To | Somebody needs |
+|---|---|
+| Open the page and read whose place it is | Anything there, or in the whole business that sells |
+| Read the details, the terms and what happened | `seller.see` |
+| Change the details | `seller.profile` |
+| Pause, sell again, leave | `seller.close` |
+| Agree to terms | To be an owner |
+
+Whoever applied is no more than the others afterwards. Once removed, they see nothing here, and applying again with the same facts makes another business instead of opening the old one. After a place is closed its people keep what they have, because orders and money are still to be settled, and it is still there when the seller comes back.
 
 ## What is kept about people
 
-A seller's contact person, address, email and phone, registration and tax number, and the names of those who help. The store's staff and the platform see them, and the seller's own people. **No bank account is kept here.** The history names a seller only by its number in the store, and the seller never reads which person of the staff decided.
+A seller's contact person, address, email and phone, registration and tax number, and the names of those who applied, agreed or changed something. Who works there is the registry's, and the store's staff read their names too. The store's staff and the platform see them, and the seller's own people. **No bank account is kept here.** The history names a seller only by its number in the store, and the seller never reads which person of the staff decided.
 
 ## Walls
 

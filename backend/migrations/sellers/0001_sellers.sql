@@ -53,6 +53,8 @@ create table sellers.applications (
   foreign key (store, business) references registry.stores (id, business) on update cascade,
   -- What staff and the history call it, so that no line of the history holds a name.
   number integer not null,
+  -- Who applied, by AccessLobby's number. From the approval on the registry says who works there, and this only who it was.
+  person text not null, person_name text not null,
   status text not null default 'filling' check (status in ('filling', 'waiting', 'refused', 'withdrawn', 'approved')),
   -- The registry's numbers, from the approval on: the business that sells, and its place in this store.
   seller platform.business_id, place platform.place_id,
@@ -82,28 +84,15 @@ create table sellers.applications (
 
 -- One live application for each place. A closed one stays for the record when the business comes back.
 create unique index on sellers.applications (place) where not closed;
+create index on sellers.applications (person);
+create index on sellers.applications (seller);
 
--- Who works for a seller. The number is AccessLobby's.
-create table sellers.people (
-  store platform.store_id not null default platform.the_store(),
-  business platform.business_id not null default platform.the_business(),
-  foreign key (store, business) references registry.stores (id, business) on update cascade,
-  application text not null references sellers.applications on delete cascade,
-  person text not null,
-  name text not null,
-  role text not null check (role in ('owner', 'helper')),
-  since timestamptz(3) not null default now(),
-  primary key (application, person)
-);
-create index on sellers.people (person);
-
--- The database keeps only the fingerprint of a link. Without an application it invites a new seller, with one a helper of that seller.
+-- The database keeps only the fingerprint of a link.
 create table sellers.invitations (
   id integer generated always as identity primary key,
   store platform.store_id not null default platform.the_store(),
   business platform.business_id not null default platform.the_business(),
   foreign key (store, business) references registry.stores (id, business) on update cascade,
-  application text references sellers.applications on delete cascade,
   print text not null unique,
   -- For whoever wrote it, to tell the open ones apart.
   note text,
@@ -152,7 +141,7 @@ create table sellers.history (
   at timestamptz(3) not null default now()
 );
 
-select platform.wall('sellers.stores'), platform.wall('sellers.terms'), platform.wall('sellers.applications'), platform.wall('sellers.people'),
+select platform.wall('sellers.stores'), platform.wall('sellers.terms'), platform.wall('sellers.applications'),
   platform.wall('sellers.invitations'), platform.wall('sellers.agreed'), platform.wall('sellers.steps'), platform.wall('sellers.history');
 -- What sellers agreed to, and what happened, stays as it was.
 revoke update, delete on sellers.terms, sellers.agreed, sellers.steps from backend_sellers;

@@ -28,12 +28,13 @@ type Seller = Details & { id: string; store: string; seller: string | null; plac
   commission: number | null; payout_days: number | null; new_payout_days: number | null; new_days: number | null; sent_at: string | null; approved_at: string | null; created_at: string }
 type Limits = { isNew: boolean; offers: number | null; orders: number | null }
 type Step = { side: "seller" | "store" | "platform" | "system"; who: string | null; what: string; reason: string | null; at: string }
-type Person = { person: string; name: string; role: "owner" | "helper"; since: string }
-type Known = { terms: Terms | null; limits: Limits; agreed: { terms: number; version: number; name: string; at: string }[]; people: Person[]; steps: Step[] }
+type Person = { person: string; /** Empty until they were here themselves. */ name: string | null; owner: boolean }
+type Known = { terms: Terms | null; limits: Limits; agreed: { terms: number; version: number; name: string; at: string }[]; steps: Step[] }
 export type Invited = { id: number; note: string | null; by_name?: string; expires_at: string }
 type Listed = { settings: Settings; terms: Terms | null; invitations: Invited[]; sellers: { id: string; number: number; name: string | null; state: State; lapsed: boolean; goods: string | null; sentAt: string | null; approvedAt: string | null; createdAt: string }[] }
-export type ForStore = Known & { settings: Settings; seller: Seller & { limits: "lifted" | "kept" | null } }
-export type ForSeller = Known & { role: "owner" | "helper"; seller: Seller; store: { key: string; name: string }; offer: Offer; invitations: Invited[] }
+export type ForStore = Known & { people: Person[]; settings: Settings; seller: Seller & { limits: "lifted" | "kept" | null } }
+/** `may`: what the person has here, by the names of backend/src/registry/rights.ts. An owner has all of them. */
+export type ForSeller = Known & { owner: boolean; may: string[]; seller: Seller; store: { key: string; name: string }; offer: Offer }
 
 // ---- Which shops are marketplaces
 
@@ -65,7 +66,7 @@ export const sellerOf = (shop: string, id: string) => ask<ForStore>("store/one",
 
 /** The part of a link after # never reaches a server by itself, so it stands in no log. */
 const linked = (made: { token: string; expiresAt: string }) => ({ link: `${process.env.DASHBOARD_ORIGIN}/selling/invitation#${made.token}`, expiresAt: made.expiresAt })
-const STAFF = ["settings", "terms", "invite", "withdraw", "decide", "limits"], MINE = ["accept", "save", "agree", "send", "act", "invite", "withdraw", "remove"]
+const STAFF = ["settings", "terms", "invite", "withdraw", "decide", "limits"], MINE = ["accept", "save", "agree", "send", "act"]
 export const sellerEndpoints: Endpoint[] = [{ path: "/:id/sellers/:what", method: "post", handler: async (req) => {
   if (!req.user) return new Response(null, { status: 401 })
   const shop = Number(req.routeParams?.id), { shop: _, person: __, ...body } = await sent(req), what = STAFF.find((x) => x === req.routeParams?.what) ?? refuse("Nothing we can do came with this", 404)
@@ -82,7 +83,7 @@ const as = (person: { id: string; name: string | null }) => ({ id: person.id, na
 /** Who asks, from their own session. */
 export async function sellerNow(headers: Headers) { const session = await sessionOf(headers); return session.state === "active" ? { state: session.state, person: as(session.person) } : { state: session.state, person: null } }
 export type Selling = NonNullable<Awaited<ReturnType<typeof sellerNow>>["person"]>
-export const mineOf = async (person: Selling) => (await ask<{ sellers: { id: string; store: string; storeName: string; name: string | null; state: State; role: "owner" | "helper" }[] }>("mine/list", { person })).sellers
+export const mineOf = async (person: Selling) => (await ask<{ sellers: { id: string; store: string; storeName: string; name: string | null; state: State }[] }>("mine/list", { person })).sellers
 export const myPlace = (person: Selling, id: string) => ask<ForSeller>("mine/one", { person, id })
 
 /** All that somebody who sells can press. `req.user` is empty for most of them, and never asked here. */
@@ -94,6 +95,5 @@ export const sellingEndpoint: Endpoint = { path: "/selling/:what", method: "post
   const act = MINE.find((x) => x === what) ?? refuse("Nothing we can do came with this", 404)
   if (now.state === "unavailable") refuse("We can't check your sign-in right now. Please try again in a minute.", 503)
   if (!now.person) refuse("Sign in first", 401)
-  const done = await ask<object>(`mine/${act}`, { ...body, person: now.person })
-  return Response.json(act === "invite" ? linked(done as never) : done, { headers: PRIVATE })
+  return Response.json(await ask<object>(`mine/${act}`, { ...body, person: now.person }), { headers: PRIVATE })
 } }

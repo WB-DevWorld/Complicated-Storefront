@@ -1,10 +1,10 @@
 // Sellers in a marketplace store: staff invite and check them, they apply and agree on pages of their own, and nobody reaches what isn't theirs. A store with one seller reads nothing of it.
 import { type Browser, type BrowserContext, chromium, type Page } from "playwright-core"
-import { afterAll, beforeAll, expect, it } from "vitest"
+import { afterAll, beforeAll, expect, it, vi } from "vitest"
 import { ORIGIN, startDashboard } from "./start"
 
 type Caller = Awaited<ReturnType<Awaited<ReturnType<typeof startDashboard>>["signIn"]>>
-const settings: Record<string, string> = { BACKEND_PARTS: "sellers" }
+const settings: Record<string, string> = { BACKEND_PARTS: "registry sellers", REGISTRY_SECONDS: "1" }
 let board: Awaited<ReturnType<typeof startDashboard>>, platform: Caller, clerk: Caller, other: Caller, plain: Caller, north: number, south: number, browser: Browser, n = 0
 const add = async (shop: number, permissions: string[]) => {
   const name = `Person ${++n}`, person = board.lobby.person(name), role = await platform.call("POST", "/roles/save", { shop, name: `Role ${n}`, permissions }); expect(role.status).toBe(200)
@@ -24,11 +24,9 @@ beforeAll(async () => {
   board = await startDashboard(settings, true); platform = await board.signIn(board.owner); browser = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: "chrome" }), args: ["--no-sandbox"] })
   const { docs } = (await platform.call("GET", "/shops?draft=true&depth=0")).body, find = (key: string) => docs.find((s: { key: string }) => s.key === key).id
   north = find("north"); south = find("south")
-  // The registry's own work, which the dashboard doesn't do yet: north takes other sellers, south is of one business.
-  for (const [i, key, kind] of [[1, "north", "marketplace"], [2, "south", "single"]] as const) {
-    const id = `00000000-0000-4000-8000-00000000000${i}`
-    board.back!.sql(`insert into registry.businesses (id, name, country) values ('biz_${id}', 'Host of ${key}', 'GH'); insert into registry.stores (id, business, key, name, kind, status) values ('sto_${id}', 'biz_${id}', '${key}', 'The ${key} market', '${kind}', 'open')`)
-  }
+  // The dashboard hands its shops over by itself. That one of them takes other sellers is decided in the registry, which has no page for it yet.
+  await vi.waitFor(() => { if (Number(board.back!.sql("select count(*) from registry.stores where key in ('north', 'south')")[0]) < 2) throw new Error("Nothing was handed over") }, { timeout: 30_000, interval: 300 })
+  board.back!.sql("update registry.stores set kind = 'marketplace', status = 'open' where key = 'north'")
   clerk = await add(north, ["sellers.manage", "staff.manage", "history.see"]); other = await add(south, ["sellers.manage", "staff.manage"]); plain = await add(north, ["orders.see"])
 })
 afterAll(async () => { for (const c of open) await c.close(); await browser?.close(); await board?.stop() })
@@ -55,7 +53,7 @@ it("goes from the first setting to a seller who sells, in the browser", async ()
   const link = await s.getByLabel("Send this link to the seller").inputValue(); expect(link).toMatch(new RegExp(`^${ORIGIN}/selling/invitation#[A-Za-z0-9_-]{43}$`))
 
   // Not signed in yet: the page says what this is, and the secret leaves the address.
-  const v = await visitor.newPage(); await v.goto(link); await v.getByRole("heading", { name: "The north market invites you to sell there" }).waitFor(); expect(v.url()).toBe(`${ORIGIN}/selling/invitation`); await picture(v, "invitation")
+  const v = await visitor.newPage(); await v.goto(link); await v.getByRole("heading", { name: "invites you to sell there" }).waitFor(); expect(v.url()).toBe(`${ORIGIN}/selling/invitation`); await picture(v, "invitation")
   const seller = await board.signIn(ama); await visitor.addCookies([...seller.jar].map(([name, value]) => ({ name, value, url: ORIGIN })))
   await v.reload(); await v.getByRole("button", { name: "Begin" }).click(); await v.getByRole("heading", { name: "1. Who you are" }).waitFor(); await picture(v, "filling")
   await v.getByRole("button", { name: "Send to the store" }).click(); await v.getByText("Still missing").waitFor()
@@ -71,15 +69,19 @@ it("goes from the first setting to a seller who sells, in the browser", async ()
   await v.reload(); await v.getByRole("heading", { name: "You can sell here" }).waitFor(); await picture(v, "sells"); expect(await v.content()).not.toContain("Person 1")
   expect(board.back!.sql("select name, handle, status from registry.places where not own")).toEqual(["Ama Pots|ama-pots|active"])
 
-  // Pausing, a helper, and leaving nothing out on a phone.
+  // Pausing, somebody who helps, and leaving nothing out on a phone.
   await v.getByRole("button", { name: "Pause", exact: true }).click(); await v.getByRole("button", { name: "Sell again" }).click(); await v.getByRole("heading", { name: "You can sell here" }).waitFor()
-  await v.getByRole("link", { name: "People" }).click(); await v.getByRole("button", { name: "Make a link" }).click(); const helper = await board.signIn(board.lobby.person("Kwame Help")), token = tokenOf(await v.getByLabel("Send this link to your helper").inputValue())
-  const id = (await mine(helper, "accept", { token })).body.id as string; expect((await read(helper, `/selling/${id}?see=people`)).words).toContain("Kwame Help (you)"); expect((await read(helper, `/selling/${id}`)).words).not.toContain("Leave this store"); expect((await mine(helper, "act", { id, do: "leave" })).status).toBe(403)
+  const id = v.url().split("/").at(-1)!; await v.getByRole("link", { name: "People" }).click(); await v.getByRole("heading", { name: "Invite somebody" }).waitFor(); const place = v.url().split("/").at(-1)!; expect(place).toMatch(/^plc_/)
+  const joins = async (name: string, rights: string[]) => { const c = await board.signIn(board.lobby.person(name)), made = await seller.call("POST", "/business/invite", { id: place, holds: { rights } }); expect((await c.call("POST", "/business/accept", { token: tokenOf(made.body.link) })).status).toBe(200); return c }
+  const kwame = await joins("Kwame Help", ["seller.see", "offers.see"]), stands = await read(kwame, `/selling/${id}`); expect(stands.words).toContain("You can sell here"); expect(stands.words).not.toContain("Leave this store"); expect(stands.html).not.toContain(`/business/${place}`)
+  expect((await read(kwame, `/selling/${id}?see=details`)).words).not.toContain("Change the rest"); expect((await mine(kwame, "act", { id, do: "leave" })).status).toBe(403)
+  const offers = await read(await joins("Esi Offers", ["offers.edit"]), `/selling/${id}?see=details`); expect(offers.words).toContain("The owner lets you do some things"); expect(offers.html).not.toMatch(/Clay Road|ama@example/)
+  await s.reload(); await s.getByText("Kwame Help").waitFor()
   // On a slow line the page shows before its script runs. A form that is pressed then must not send itself in the address.
   const line = await context(seller); open.push(line); const slow = await line.newPage(); await slow.route("**/*.js*", async (r) => { await new Promise((done) => setTimeout(done, 1500)); await r.continue() })
-  await slow.goto(`${ORIGIN}/selling/${id}?see=people`, { waitUntil: "commit" }); await slow.getByLabel("For whom").fill("My sister"); await slow.getByRole("button", { name: "Make a link" }).click(); await slow.getByLabel("Send this link to your helper").waitFor({ timeout: 10_000 }); expect(slow.url()).not.toContain("sister")
+  await slow.goto(`${ORIGIN}/selling/${id}?see=details`, { waitUntil: "commit" }); await slow.getByLabel("Phone").fill("+233200000002"); await slow.getByRole("button", { name: "Save" }).click(); await slow.getByText("Saved.").waitFor({ timeout: 10_000 }); expect(slow.url()).not.toContain("2332")
   const phone = await context(seller, { viewport: { width: 360, height: 740 } }); open.push(phone); const small = await phone.newPage()
-  for (const see of ["", "details", "terms", "people"]) { await small.goto(`${ORIGIN}/selling/${id}?see=${see}`); expect(await small.evaluate(() => document.documentElement.scrollWidth), see).toBeLessThanOrEqual(360); await picture(small, `phone-${see || "stands"}`) }
+  for (const see of ["", "details", "terms"]) { await small.goto(`${ORIGIN}/selling/${id}?see=${see}`); expect(await small.evaluate(() => document.documentElement.scrollWidth), see).toBeLessThanOrEqual(360); await picture(small, `phone-${see || "stands"}`) }
 
   await s.locator("summary", { hasText: "Suspend" }).click(); await s.getByLabel("Why?").first().fill("Late parcels"); await s.getByRole("button", { name: "Suspend" }).click(); await s.getByRole("button", { name: "End the suspension" }).waitFor()
   await v.goto(`${ORIGIN}/selling`); await v.getByRole("heading", { name: "suspended you" }).waitFor(); expect(await v.content()).toContain("Late parcels"); expect(await v.getByRole("button", { name: "Leave this store" }).count()).toBe(0)
@@ -91,7 +93,7 @@ it("goes from the first setting to a seller who sells, in the browser", async ()
 it("gives somebody else's place to nobody, and nothing to whoever isn't signed in or comes from elsewhere", async () => {
   const id = board.back!.sql("select id from sellers.applications")[0]!, stranger = await board.signIn(board.lobby.person("Kofi Stranger")), nobody = { ...stranger, jar: new Map() }
   expect((await read(stranger, "/selling")).words).toContain("You don’t sell in any store yet"); expect((await read(stranger, `/selling/${id}`)).status).toBe(404); expect((await read(clerk, `/selling/${id}`)).status).toBe(404); expect((await read(stranger, "/selling/app_x")).status).toBe(404)
-  for (const [what, body] of [["save", { details: { phone: "1" } }], ["agree", { terms: 1 }], ["act", { do: "pause" }], ["invite", {}], ["remove", { who: "x" }]] as const) expect((await mine(stranger, what, { id, ...body })).status, what).toBe(404)
+  for (const [what, body] of [["save", { details: { phone: "1" } }], ["agree", { terms: 1 }], ["act", { do: "pause" }], ["send", { offer: { commission: 1, payout_days: 1, new_payout_days: 1, new_days: 1 } }]] as const) expect((await mine(stranger, what, { id, ...body })).status, what).toBe(404)
   // Naming somebody else doesn't make you them.
   expect((await mine(stranger, "act", { id, do: "pause", person: { id: board.lobby.state.person.id, name: "Ama" } })).status).toBe(404); expect((await mine(stranger, "list")).status).toBe(404); expect((await mine(stranger, "one", { id })).status).toBe(404)
   expect((await stranger.call("POST", "/selling/act", { id, do: "pause" }, { origin: "https://evil.test" })).status).toBe(403)
