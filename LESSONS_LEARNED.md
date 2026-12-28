@@ -88,12 +88,15 @@ Some lessons stand in the file under another subject than here.
 
 **[Releasing](#releasing)**
 
+- [A neighbour with the same short name](#a-neighbour-with-the-same-short-name)
 - [Good copies that a new server could not have used](#good-copies-that-a-new-server-could-not-have-used)
 - [A restore that worked, and would have stopped the next release](#a-restore-that-worked-and-would-have-stopped-the-next-release)
+- [A removed field that would have closed the way back](#a-removed-field-that-would-have-closed-the-way-back)
 - [A tool for removing that forgot the way back](#a-tool-for-removing-that-forgot-the-way-back)
 - [The CDN kept a "not found" for a shop that had just opened](#the-cdn-kept-a-not-found-for-a-shop-that-had-just-opened)
 - [After Docker crashed, the containers stayed down](#after-docker-crashed-the-containers-stayed-down)
 - [The newest commit is not always the last to finish](#the-newest-commit-is-not-always-the-last-to-finish)
+- [A lock that would have waited for ever](#a-lock-that-would-have-waited-for-ever)
 - [Many merges in a row kept a finished change off staging](#many-merges-in-a-row-kept-a-finished-change-off-staging)
 - [A plan feature we didn't have](#a-plan-feature-we-didnt-have)
 - [A shop that was published and still not open](#a-shop-that-was-published-and-still-not-open)
@@ -107,6 +110,8 @@ Some lessons stand in the file under another subject than here.
 
 **[Working in parallel, people and AI agents](#working-in-parallel-people-and-ai-agents)**
 
+- ["200" from a place that kept nothing](#200-from-a-place-that-kept-nothing)
+- [Fair turns that made one store wait for itself](#fair-turns-that-made-one-store-wait-for-itself)
 - [A checking script that started itself without end](#a-checking-script-that-started-itself-without-end)
 - ["After the opening" had come to mean a year](#after-the-opening-had-come-to-mean-a-year)
 - [An answer that looked only at what was new](#an-answer-that-looked-only-at-what-was-new)
@@ -196,6 +201,16 @@ Some lessons stand in the file under another subject than here.
 7. **Do.** Before you put another system's id in an address, an email or a log, find out what that system gives to somebody who holds it.
 
 ## Tests that tell the truth
+
+### A page measured before anybody could see it
+
+1. **Context.** A browser test of the staff dashboard writes down where a link stands from the first moment on, so that nothing moves away under a finger.
+2. **Challenge.** On 28 December 2026 it stopped a pull request that hadn't touched the dashboard: the link stood at 8 pixels, then at 43.
+3. **Root cause.** On a slow computer the page's text arrives before its styles. The browser paints nothing until the styles are there, but a script can already measure, and 8 pixels is the margin of a page without styles.
+4. **Action.** The test measures only when every style sheet has loaded.
+5. **Outcome.** With the styles held back by 0.4 seconds, the old test fails every time and the new one passes.
+6. **What we learned.** What a script can measure isn't always what a person can see.
+7. **Do.** A test that watches a page while it loads waits for the styles first. To find out about a failure that comes and goes, slow down the part that you suspect.
 
 ### Every part passed, and five steps had no page
 
@@ -671,6 +686,16 @@ Some lessons stand in the file under another subject than here.
 
 ## Releasing
 
+### A neighbour with the same short name
+
+1. **Context.** The newsletter's program stands on two Docker networks: its own, with its database, and the one that all teams' containers share with the router. It asked for its database by the service's short name, `database`.
+2. **Challenge.** On 28 December 2026 that name led another project of ours to a different team's container, on the shared server. The thread that looks after hosting saw the same pattern in the newsletter's file, which no server runs yet.
+3. **Root cause.** Docker gives every container its service's name on each network that it joins. On a shared network two containers can have the same one, and either may answer.
+4. **Action.** The database has a name of its own, `newsletter-database`, on the private network only, and the program asks for that.
+5. **Outcome.** `recovery/practise-files.mjs` now puts a neighbour called `database` on the shared network. With the old name the newsletter never started there ("connection refused" from the neighbour). With the new one it runs, and comes back after a loss.
+6. **What we learned.** Our start test had passed since the first day, because it was alone on its network.
+7. **Do.** A container that joins a shared network asks for its own parts by names that nobody else would choose. Test it beside a neighbour that has the obvious ones.
+
 ### A restore that worked, and would have stopped the next release
 
 1. **Context.** The dashboard changes its own tables when a new release starts. Going back to an earlier copy of its database had been rehearsed, and passed.
@@ -680,6 +705,16 @@ Some lessons stand in the file under another subject than here.
 5. **Outcome.** Tried in containers on a small database: the newer table is gone, and making it again works. A cut-off file changes nothing. The dashboard's rehearsal now does the same with the real image, and starts the newer release again afterwards.
 6. **What we learned.** Another team's lesson, tried here, found in minutes what our own passing rehearsal had not.
 7. **Do.** After a restore, rehearse the next release too. Ask of each restore which later decisions it undoes.
+
+### A removed field that would have closed the way back
+
+1. **Context.** On 28 December 2026 we took a setting out of the dashboard. The tool that writes our database steps also wrote the lines that drop its two columns.
+2. **Challenge.** All checks were green and the change was merged. Only while writing the note for whoever makes the release did we see that the dashboard then on staging still read those columns.
+3. **Root cause.** Our tests start the newest dashboard on the newest database. Nobody asked whether the release before still runs on it. Going back by the image alone would have failed, and putting a database copy back needs a person on the server and loses what staff wrote in between.
+4. **Action.** Before any server ran the step, we took the two lines out. The columns stay for one release and go in a later step.
+5. **Outcome.** Tried with both built dashboards on one database: new, then the older one, then new again. Each read and saved shops. With the columns dropped, the older one answered 500 for shops, their settings and its front page.
+6. **What we learned.** A step that removes something is part of going back, not only of going forward.
+7. **Do.** Add in one release, remove in a later one. Read each written step for `DROP` before you commit it. ([Running the dashboard](dashboard/README.md#running-it))
 
 ### A tool for removing that forgot the way back
 
@@ -720,6 +755,16 @@ Some lessons stand in the file under another subject than here.
 5. **Outcome.** `deploy-staging` follows the newest green commit, and the staging shop runs what it holds.
 6. **What we learned.** Many small merges in an hour change how a pipeline behaves.
 7. **Do.** Have a release compare ages before it moves anything.
+
+### A lock that would have waited for ever
+
+1. **Context.** On 28 December 2026 we prepared a rule for `main`: only pull requests with five green checks.
+2. **Challenge.** Of the last 60 merged pull requests, 5 changed only documents. The long checks stay out there on purpose, so the five names would never have appeared, and nobody could have merged such a change.
+3. **Root cause.** GitHub counts a job that was skipped as passed. A whole workflow that a filter on paths keeps out it counts as still waiting.
+4. **Action.** `documents.yml` gives the five names a green mark when a pull request changes documents only. A test keeps the names the same in the rule and in both workflows (`tests/test_main_lock.py`).
+5. **Outcome.** The rule is a file in `.github/rulesets/`. The pull request with this lesson was the first to need the marks.
+6. **What we learned.** A check that must be green has to say something for every change, also for one it has nothing to do with.
+7. **Do.** Before you require a check, run the last merged changes through the rule and see which would have been stuck.
 
 ### Many merges in a row kept a finished change off staging
 
@@ -1154,3 +1199,13 @@ Some lessons stand in the file under another subject than here.
 5. **Outcome.** The test that switches the move on finds and erases both copies.
 6. **What we learned.** Work that starts by itself at the first use changes what the first question sees.
 7. **Do.** Whatever reads both sides of a move has to settle first which side counts, and has a test that begins right after the switch.
+
+### The name that went back to "Delivery"
+
+1. **Context.** On 28 December 2026 the walk through a whole order used the sellers' page for ways of delivery for the first time.
+2. **Challenge.** A name typed right after the page opened was lost without a word, and the ready-made name was saved.
+3. **Root cause.** The form shows before its script is there. A box whose words React holds (`value` with `onChange`) goes back to React's words when the script starts. Our button waited for the script, the boxes didn't.
+4. **Action.** In `dashboard/src/components/delivery-actions.tsx` the boxes keep their own words (`defaultValue`, `defaultChecked`), and the script reads once what was chosen before it came.
+5. **Outcome.** `dashboard/tests/selling-ways.test.ts` holds the scripts back, types and chooses, lets them come, and finds everything kept. Without the repair it fails.
+6. **What we learned.** On a fast computer nobody types that early, so tests don't see it. On a slow phone people do.
+7. **Do.** Let boxes in a form keep their own words. Where React has to hold them, keep the box shut until the script is there. Other forms of the dashboard still hold theirs and weren't looked at.

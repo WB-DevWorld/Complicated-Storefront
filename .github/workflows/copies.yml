@@ -4,7 +4,7 @@ name: Copies elsewhere
 # deploy/ to name by its digest. docs/operations/RECOVERY.md.
 on:
   pull_request:
-    paths: ["recovery/**", ".github/workflows/copies.yml"]
+    paths: ["recovery/**", "deploy/newsletter/**", ".github/workflows/copies.yml"]
   push:
     branches: [main]
     paths: ["recovery/copies/**", ".github/workflows/copies.yml"]
@@ -33,6 +33,9 @@ jobs:
         working-directory: recovery/copies
       - run: docker build --build-arg "POSTGRES=$POSTGRES" -t "$IMAGE" recovery/copies
       - run: node recovery/try-copies.mjs "$IMAGE" "$POSTGRES"
+      - name: Lose the newsletter's list, and bring it back
+        if: matrix.postgres == 17
+        run: node recovery/practise-files.mjs newsletter "$IMAGE"
       - name: Publish, and say the digest
         if: github.event_name == 'push'
         env: {GH_TOKEN: "${{ github.token }}"}

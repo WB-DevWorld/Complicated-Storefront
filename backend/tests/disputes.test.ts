@@ -7,8 +7,11 @@ import { Database, Events } from "../src/platform/index.js"
 import { type Place, Registry, type Right, Rights, type Store } from "../src/registry/index.js"
 import { ratingChanged, Ratings, Sellers } from "../src/sellers/index.js"
 import { Disputes } from "../src/sellers/disputes.service.js"
-import { payoutPaid } from "../src/ledger/index.js"
+import { Ledger, payoutPaid } from "../src/ledger/index.js"
+import { rulesShape } from "../src/ledger/shares.js"
+import { changeAsked } from "../src/receiving/index.js"
 import { Letters } from "../src/sellers/letters.js"
+import { Waiting } from "../src/sellers/waiting.js"
 import { orderWith, pretendOrders } from "./medusa-orders.js"
 import { BACKEND_KEY, startBackend } from "./start.js"
 
@@ -218,6 +221,38 @@ it("tells each side by email, once, and lets days begin only when the letter was
   expect((await customer("dispute/open", { ...HERE, part: o.a, about: "damaged", words: "x" })).body.error).toContain("can't take disputes yet"); expect(await held(o.a)).toEqual([]); expect((await good(customer("order", { order: o.id }))).parts.find((p: any) => p.part === o.a).mayOpen).toBe(false); await trial(true)
 })
 
+it("reminds a seller once before their days end, and tells staff once a day how much waits for them", async () => {
+  const letters = on.app.get(Letters, { strict: false }), disputes = on.app.get(Disputes, { strict: false }), waiting = on.app.get(Waiting, { strict: false }), sender = (name: string) => ({ name, address: "https://market.example/shop", host: "127.0.0.1", port: 1, from: "help@market.example" })
+  const told = async () => (await db.pool.query("select shop, address, subject, words, automatic from messages.mails where key like 'staff|%' order by id")).rows, set = (body: object, person = boss) => store("settings", { person, ...body }), yesterday = () => db.pool.query("update sellers.stores set store_told_at = store_told_at - interval '25 hours', platform_told_at = platform_told_at - interval '25 hours'")
+  // What earlier tests left open, so that the numbers below are this test's own.
+  await db.pool.query("delete from sellers.disputes; update sellers.ratings set words_state = 'shown' where words is not null; update sellers.ratings set reply_state = 'shown' where reply is not null; delete from parts.holds where why = 'dispute'")
+  expect((await set({ store_inbox: "team@example.com" }, efua)).body.error).toContain("no sender"); await waiting.due(); expect(await told()).toEqual([])
+  Object.assign(process.env, { DASHBOARD_ORIGIN: "https://desk.example", MAIL_SENDERS: JSON.stringify({ market: sender("The market"), platform: sender("The platform") }), MAIL_PASSWORDS: "market=x platform=x" })
+  try {
+    const { dispute } = await quarrel({ words: "SECRET words" }), reminders = async () => (await db.pool.query("select address, subject, words from messages.mails where key like $1", [`dispute|${dispute}|%|reminder|%`])).rows
+    await db.pool.query("update messages.mails set state = 'sent', began_at = now(), done_at = now() where key like $1", [`dispute|${dispute}|%`]); await letters.due(); expect((await seen(dispute)).answer_by).not.toBeNull()
+    // Three days: nothing yet, and once when a day is left.
+    await disputes.due(); expect(await reminders()).toEqual([]); await db.pool.query("update sellers.disputes set answer_by = now() + interval '23 hours' where id = $1", [dispute])
+    await Promise.all([disputes.due(), disputes.due()]); await disputes.due(); const [r, ...more] = await reminders(); expect(more).toEqual([]); expect(r.address).toBe("ama@example.com"); expect(r.words).toMatch(/Please answer until \d+ \w+ \d{4}.*\d\d:\d\d \(UTC\)/); expect(r.words).not.toContain("SECRET")
+    expect((await seen(dispute)).state).toBe("answering")
+    // Whoever has answered hears nothing.
+    const quick = await quarrel(); await good(mine("kofi", "disputes")); await good(mine("ama", "answer", { dispute: quick.dispute, do: "say", words: "No" })); await db.pool.query("update sellers.disputes set answer_by = now() + interval '1 hour' where id = $1", [quick.dispute]); await disputes.due(); expect((await db.pool.query("select 1 from sellers.dispute_letters where dispute = $1 and what = 'reminder'", [quick.dispute])).rows).toEqual([])
+
+    // Nobody is told before somebody chose an address, and only the platform chooses its own.
+    await waiting.due(); expect(await told()).toEqual([]); expect((await set({ platform_inbox: "boss@example.com" }, efua)).status).toBe(403); expect((await set({ store_inbox: "nowhere" }, efua)).body.error).toContain("no email address")
+    await good(set({ store_inbox: " Team@example.com " }, efua)); await good(set({ platform_inbox: "boss@example.com" })); await Promise.all([waiting.due(), waiting.due()]); const [first, ...rest] = await told(); expect(rest).toEqual([])
+    expect(first).toMatchObject({ shop: "market", address: "team@example.com", subject: "market: something waits for you", automatic: true }); expect(first.words).toContain("- 1 dispute waits for a decision\n"); expect(first.words).toContain("https://desk.example/admin/sellers?shop=market&see=disputes"); expect(first.words).not.toMatch(/SECRET|ama|somebody@/)
+    // Not again today, whatever comes. Tomorrow with the numbers of tomorrow, also a dispute whose email never went out.
+    await good(store("judge", { person: efua, id: quick.dispute, amount: 0, reason: "x" })); await good(customer("dispute/act", { dispute: quick.dispute, do: "appeal", words: "Look again" })); const third = await quarrel(); await db.pool.query("update sellers.dispute_letters set made_at = now() - interval '2 days' where dispute = $1", [third.dispute])
+    await good(customer("rate", { part: third.a, stars: 3, words: "Fine" })); await waiting.due(); const now = await told(); expect(now.filter((m) => m.shop === "market")).toHaveLength(1); expect(now.find((m) => m.shop === "platform")).toMatchObject({ address: "boss@example.com", words: expect.stringContaining("- 1 dispute waits for a decision") })
+    await yesterday(); await waiting.due(); const next = (await told()).filter((m) => m.shop === "market"); expect(next).toHaveLength(2); expect(next[1].words).toContain("- 1 dispute stands still"); expect(next[1].words).toContain("- 1 text of a buyer or a seller waits to be read"); expect(next[1].words).not.toContain("waits for a decision")
+    // Where the platform judges, the store isn't told of it. And another store never hears of this one.
+    await good(set({ judged_by: "platform" })); await good(mine("ama", "answer", { dispute: third.dispute, do: "say", words: "No" })); await yesterday(); await waiting.due(); const last = await told(); expect(last.at(-1)!.words + last.at(-2)!.words).toContain("- 2 disputes wait for a decision"); expect(last.filter((m) => m.shop === "market").at(-1)!.words).not.toContain("wait for a decision"); await good(set({ judged_by: "store" }))
+    // An empty box ends it.
+    const count = last.length; await good(set({ store_inbox: "", platform_inbox: "" })); await yesterday(); await waiting.due(); expect(await told()).toHaveLength(count); expect(last.every((m) => ["team@example.com", "boss@example.com"].includes(m.address))).toBe(true)
+  } finally { for (const x of ["DASHBOARD_ORIGIN", "MAIL_SENDERS", "MAIL_PASSWORDS"]) delete process.env[x] }
+})
+
 it("tells a seller about a new order, its end, a return and a payout, once each, and nothing about the customer", async () => {
   const letters = async (about = "") => (await db.pool.query("select key, shop, address, subject, words, automatic, hours from messages.mails where key like $1 order by id", [`seller|${about}%`])).rows, on_ = (emails: boolean, person = boss) => store("settings", { person, emails })
   const early = await order({ delivered: false })
@@ -248,4 +283,27 @@ it("tells a seller about a new order, its end, a return and a payout, once each,
     await db.pool.query("update sellers.applications set email = null where id = $1", [people.ama.app]); await order({ delivered: false }); expect(await letters("order|")).toHaveLength(3); await db.pool.query("update sellers.applications set email = 'ama@example.com' where id = $1", [people.ama.app])
     await good(on_(false)); await order({ delivered: false }); expect(await letters("order|")).toHaveLength(3)
   } finally { for (const x of ["DASHBOARD_ORIGIN", "MAIL_SENDERS", "MAIL_PASSWORDS"]) delete process.env[x] }
+})
+
+it("tells a seller of another account at once, whatever the store's setting, and the old address when the address changes", async () => {
+  const place = people.ama.place, letters = async (what: string) => (await db.pool.query("select key, shop, address, subject, words, hours from messages.mails where key like $1 order by id", [`seller|${what}|%`])).rows, log = vi.spyOn(console, "error").mockImplementation(() => undefined)
+  const asked = async (from: string) => { await db.as("receiving", (tx) => events.say(tx, changeAsked, { place: place.id, business: place.business, from })); await work() }
+  try {
+    // Without a sender nobody can be told. That stands in the log, and nothing waits to go out weeks later.
+    await asked("2027-01-01T10:00:00.000Z"); expect(await letters("account")).toEqual([]); expect(log.mock.calls.flat().join()).toContain("seller_not_told")
+    const sender = (name: string) => ({ name, address: "https://market.example/shop", host: "smtp.example.com", port: 465, from: "orders@example.com" })
+    Object.assign(process.env, { DASHBOARD_ORIGIN: "https://desk.example", MAIL_SENDERS: JSON.stringify({ market: sender("The Market"), platform: sender("The platform") }), MAIL_PASSWORDS: "market=test-only platform=test-only" })
+    await good(mine("ama", "save", { details: { lang: "fr" } })); for (let i = 0; i < 2; i++) await asked("2027-01-02T10:00:00.000Z")
+    const [l, ...more] = await letters("account"); expect(more).toEqual([]); expect(l).toMatchObject({ shop: "platform", address: "ama@example.com", hours: 72 }); expect(l.subject).toContain("doit aller sur un autre compte"); expect(l.words).toContain("2 janvier 2027"); expect(l.words).toContain(`https://desk.example/business/${place.id}/account`)
+    // The store's own account is told by the area that keeps it.
+    const own = (await registry.place(place.id))!; await db.as("receiving", async (tx) => events.say(tx, changeAsked, { place: (await registry.store(own.store))!.own, business: own.host, from: "2027-01-03T10:00:00.000Z" })); await work(); expect(await letters("account")).toHaveLength(1)
+    // A thief who changes the address first is seen at the old one. Another detail tells nobody.
+    await good(mine("ama", "save", { details: { lang: null, phone: "+233200000099" } })); expect(await letters("address")).toEqual([])
+    await good(mine("ama", "save", { details: { email: "thief@example.com" } })); const [old, ...rest] = await letters("address"); expect(rest).toEqual([]); expect(old).toMatchObject({ address: "ama@example.com", subject: "We write to another address from now on" }); expect(old.words).not.toContain("thief")
+  } finally { log.mockRestore(); await mine("ama", "save", { details: { email: "ama@example.com" } }); for (const x of ["DASHBOARD_ORIGIN", "MAIL_SENDERS", "MAIL_PASSWORDS"]) delete process.env[x] }
+})
+
+it("says to a seller whether the store pays out later or Paystack divides each payment", async () => {
+  expect(await good(mine("kofi", "one"))).toMatchObject({ later: false }); const { store } = (await registry.place(people.kofi.place.id))!, ledger = on.app.get(Ledger, { strict: false })
+  await ledger.setRules(store, rulesShape.parse({ way: "later" }), "test"); expect(await good(mine("kofi", "one"))).toMatchObject({ later: true })
 })

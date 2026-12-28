@@ -96,6 +96,11 @@ describe("the filters of a list", () => {
     expect(groups.map((g) => g.on)).toEqual([false, false, false, true, false, false])
     expect(groups.filter((g) => g.kind === "choices" && g.colours).map((g) => g.name)).toEqual(["Colour"])
   })
+  it("leave out what is a text to read, unless it is in use", () => {
+    const specifications = [["Long", "x".repeat(81)], ["Lines", "a\nb"], ["Fine", "x".repeat(80)]].map(([name, value]) => ({ key: name!, name: name!, values: [{ value: value!, count: 1 }, { value: "Other", count: 1 }] }))
+    const names = (raw = {}) => of(raw, { categoryIds: ["c"] }, { specifications }).filter((g) => g.key.startsWith("s.")).map((g) => g.name)
+    expect(names()).toEqual(["Fine"]); expect(names({ "s.Lines": "Other" })).toEqual(["Lines", "Fine"])
+  })
   it("offer specifications only among products of one kind, and a sale only when there is one", () => {
     expect(of({}).map((g) => g.name)).toEqual(["Price (GHS)", "Brand", "Availability"])
     expect(of({}, {}, { sale: 2 }).at(-1)).toMatchObject({ lines: [{ field: "stock" }, { field: "sale", count: 2 }] })

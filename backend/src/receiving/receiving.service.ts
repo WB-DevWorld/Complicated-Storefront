@@ -122,11 +122,17 @@ export class ReceivingAccounts implements OnModuleInit {
 
   /** For the page of one place: the business's accounts, and what was chosen and done here. Accounts are added for the whole business. */
   list(business: BusinessId, place: PlaceId) {
-    return this.db.within({ business }, "receiving", async (tx) => ({
-      accounts: await tx.query<Account>(`select ${ACCOUNT} from receiving.accounts where business = $1 order by made_at, id`, [business]),
-      choices: (await this.choices(tx, place)).filter((c) => c.counts || c.countsFrom > new Date()),
-      history: await tx.query<{ who: string; what: string; at: Date }>("select who, what, at from receiving.history where business = $1 and (place is null or place = $2) order by id desc limit 100", [business, place]),
-    }))
+    return this.db.within({ business }, "receiving", async (tx) => {
+      const { host } = (await this.registry.place(place, tx))!
+      return {
+        business, own: host === business,
+        // Paystack pays out in the money of the country where the store's own business is, wherever a seller lives.
+        country: (await this.registry.business(host, tx))!.country,
+        accounts: await tx.query<Account>(`select ${ACCOUNT} from receiving.accounts where business = $1 order by made_at, id`, [business]),
+        choices: (await this.choices(tx, place)).filter((c) => c.counts || c.countsFrom > new Date()),
+        history: await tx.query<{ who: string; what: string; at: Date }>("select who, what, at from receiving.history where business = $1 and (place is null or place = $2) order by id desc limit 100", [business, place]),
+      }
+    })
   }
   /** The platform only: what waits for its look, of every business. */
   async waiting() { return { accounts: await this.db.as("receiving", (tx) => tx.query<Account>(`select ${ACCOUNT} from receiving.accounts where status = 'look' order by made_at limit 200`)) } }

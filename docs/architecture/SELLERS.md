@@ -21,7 +21,8 @@ Nobody signs in to Medusa for any of this, and nobody ever will.
 
 | Who | Where | What for |
 |---|---|---|
-| A store's staff with the permission `sellers.manage` | `/admin/sellers` in the dashboard | Invite, check, suspend and close sellers, publish terms, set the commission, days and limits |
+| A store's staff with the permission `sellers.manage` | `/admin/sellers` in the dashboard | Invite, check, suspend and close sellers, publish terms, set the commission, days and limits, choose where staff are told what waits |
+| A store's staff with `sellers.judge` | The same page | [Judge disputes](DISPUTES-AND-RATINGS.md), look after the emails about them, read ratings before others do |
 | The platform owner | The same page | Also: open the store to sellers, call it a trial, choose who checks and who judges |
 | Those who sell | `/selling`, on the dashboard's address | Apply, read and agree to terms, see how they stand, pause, leave, let others help |
 
@@ -106,11 +107,15 @@ A seller's contact person, address, email and phone, registration and tax number
 - **To whom:** the email address of the seller's application. Without one nothing is sent, and `seller_not_told` stands in the log. Someone who helps the seller gets none.
 - **Not told:** goods of the store's own business, and the cancelling of only some pieces. A seller who cancels or writes down a return gets the email too.
 
-[Emails about disputes](DISPUTES-AND-RATINGS.md#emails) don't depend on this setting.
+[Emails about disputes](DISPUTES-AND-RATINGS.md#emails) don't depend on this setting. Neither do the two that protect a seller's money: that [another account](RECEIVING-ACCOUNTS.md) was asked for, and that the seller's email address was changed, which goes to the old address.
+
+## When a seller is paid
+
+That follows [the store's rule](SELLER-LEDGER.md), and the seller's page says it in the words of that rule. With `later` the store pays out after the agreed days. With `divided`, the usual one, Paystack gives the share with each payment. What goes back to a customer is then kept from the next sales, and the agreed days have no effect. A customer who opens a dispute reads nothing about the seller's money, because it waits only under the first rule.
 
 ## Walls
 
-Each table carries the store and the business that owns it, and the database shows an area's work only the rows of the store it works for. Five questions have to look over all stores, because a person, a link or the clock names none: whose application this is, where a link leads, who is late with new terms, which disputes time has decided, and which emails about them are on their way. They are in `whose.ts`, with the fetching of the history, and nowhere else.
+Each table carries the store and the business that owns it, and the database shows an area's work only the rows of the store it works for. Seven questions have to look over all stores, because a person, a link or the clock names none: whose application this is, where a link leads, who is late with new terms, which disputes time has decided, which emails about them are on their way, whose days to answer are nearly over, and which staff to tell what waits. They are in `whose.ts`, with the fetching of the history, and nowhere else.
 
 ## For other areas
 

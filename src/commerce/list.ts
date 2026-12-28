@@ -13,6 +13,8 @@ import { fill, seoText } from "@/text/seo"
 type Where = ReturnType<typeof place>
 /** So many specifications have a filter, those most products carry first. */
 const SPECS = 6
+/** Longer than this it is a text to read, such as ingredients or measures, and nothing to tick. */
+const TEXT = 80
 
 /** Where a link leads. `rel` is for search engines: a filtered list is not worth their time. */
 export type To = { href: string; rel?: string }
@@ -194,7 +196,7 @@ export function groupsOf({ t, lang }: Pick<Where, "t" | "lang">, currency: strin
   const whole = (n: number) => new Intl.NumberFormat(lang, { maximumFractionDigits: 0 }).format(n)
   const total = (s: Facets["specifications"][number]) => s.values.reduce((n, v) => n + v.count, 0)
   // Specifications only make sense among products of one kind, so a list of everything doesn't offer them.
-  const specs = facets.specifications.filter((s) => query.specs[s.key] || (scope.categoryIds && narrows(s.values))).sort((a, b) => total(b) - total(a)).slice(0, SPECS)
+  const specs = facets.specifications.filter((s) => query.specs[s.key] || (scope.categoryIds && narrows(s.values) && s.values.every((v) => v.value.length <= TEXT && !v.value.includes("\n")))).sort((a, b) => total(b) - total(a)).slice(0, SPECS)
   // A value in use stays on the list even when nothing has it any more, so it can be taken off.
   const values = (list: { value: string; count: number }[], on: string[]): Value[] => [...list, ...on.filter((x) => !list.some((v) => v.value === x)).map((value) => ({ value, count: 0 }))]
     .map((v) => ({ ...v, name: inWords(v.value, t), on: on.includes(v.value) }))

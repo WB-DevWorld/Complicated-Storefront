@@ -63,7 +63,7 @@ export function Refuse({ path, body }: Send) {
 
 const OFFER = { commission: "Commission of the store, in percent", payout_days: "Days from delivery until the money is paid out", new_payout_days: "The same while the seller is new" } as const
 const LIMITS = { new_days: "For how many days a seller is new", new_offers: "Offers at the same time while new", new_orders: "Paid orders not sent yet while new", dispute_days: "Days after delivery to open a dispute", answer_days: "Days a seller has to answer a dispute", appeal_days: "Days to ask the platform to look at a decision again" } as const
-export function OfferForm({ path, now }: { path: string; now: Settings }) {
+export function OfferForm({ path, now }: { path: string; now: Omit<Settings, "platform_inbox"> }) {
   const { go, busy, bad } = useDo(path), [done, setDone] = useState(false)
   const box = (key: keyof typeof OFFER | keyof typeof LIMITS, name: string) => <label key={key}>{name} <input name={key} inputMode="decimal" autoComplete="off" required defaultValue={key === "commission" ? (now.commission === null ? "" : now.commission / 100) : now[key]} /></label>
   return <form className="people-form" onChange={() => setDone(false)} onSubmit={(e) => { e.preventDefault(); const form = e.currentTarget
@@ -73,12 +73,19 @@ export function OfferForm({ path, now }: { path: string; now: Settings }) {
     <span className="people-do"><button className="btn btn--style-primary btn--size-medium" disabled={busy}>Save</button>{done && <span role="status">Saved.</span>}</span>{bad}</form>
 }
 /** Only the platform owner sees this. */
-export function PlatformForm({ path, now }: { path: string; now: Settings }) {
+export function PlatformForm({ path, now }: { path: string; now: Omit<Settings, "platform_inbox"> }) {
   const { go, busy, bad } = useDo(path)
   const choose = (key: "checked_by" | "judged_by", name: string) => <label>{name} <select value={now[key]} disabled={busy} onChange={(e) => void go({ [key]: e.target.value })}><option value="store">The store. The platform can overrule it</option><option value="platform">Only the platform</option></select></label>
   const tick = (key: "open" | "trial" | "emails", name: string, more: string) => <label><input type="checkbox" checked={now[key]} disabled={busy} onChange={(e) => void go({ [key]: e.target.checked })} /> <span>{name}<br /><small className="soft">{more}</small></span></label>
   return <div className="people-form"><fieldset><legend>This store</legend>{tick("open", "New sellers can be invited", "Off: whoever sells here stays, and nobody new comes in.")}{tick("trial", "A trial with sellers we know", "Terms that no lawyer has checked are then enough. Never for a store that is open to everybody.")}{tick("emails", "Sellers get emails", "About a new or cancelled order, a return and a payout. What happened before you switch this on is never told.")}</fieldset>
     {choose("checked_by", "Who checks new sellers")}{choose("judged_by", "Who judges disputes")}{bad}</div>
+}
+/** Where staff are told what waits for them. An empty box ends it. */
+export function InboxForm({ path, which, now, name }: { path: string; which: "store_inbox" | "platform_inbox"; now: string | null; name: string }) {
+  const { go, busy, bad } = useDo(path), [done, setDone] = useState(false)
+  return <form className="people-form" onChange={() => setDone(false)} onSubmit={(e) => { e.preventDefault(); void go({ [which]: typed(e.currentTarget, which) }).then(setDone) }}>
+    <label>{name} <input key={now} name={which} type="email" autoComplete="off" maxLength={254} defaultValue={now ?? ""} /><small className="soft">Nobody is told while this is empty.</small></label>
+    <span className="people-do"><button className="btn btn--style-secondary btn--size-medium" disabled={busy}>Use this address</button>{done && <span role="status">Kept.</span>}</span>{bad}</form>
 }
 export function TermsForm({ path, words, trial, first }: { path: string; words: string; trial: boolean; first: boolean }) {
   const { go, busy, bad } = useDo(path), [lawyer, setLawyer] = useState(false), [done, setDone] = useState(false)

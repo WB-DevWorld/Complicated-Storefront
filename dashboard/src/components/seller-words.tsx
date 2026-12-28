@@ -14,7 +14,7 @@ const QUARREL: Record<Dispute["state"], string> = { answering: "Waits for the se
 export const quarrelOf = (d: Dispute) => (d.outcome === "withdrawn" ? "Withdrawn" : d.outcome === "agreed" ? "Agreed" : QUARREL[d.state])
 export const QUARREL_TONE: Record<Dispute["state"], "on" | "part" | "off" | "bad"> = { answering: "part", judging: "bad", decided: "part", appealed: "bad", over: "off" }
 const SAID: Record<string, string> = { opened: "Opened it and asks for", said: "Wrote", offered: "Offered", accepted: "Agreed to", withdrew: "Withdrew it", decided: "Decided that the customer gets", appealed: "Asked the platform to look again", content: "Is content with the decision", carried: "It was carried out. The customer gets", silent: "The seller’s days to answer are over" }
-const LETTER: Record<string, string> = { opened: "a new dispute", said: "a new message", offered: "an offer", accepted: "an agreement", withdrew: "that it was withdrawn", decided: "the store’s decision", final: "the platform’s decision", appealed: "that the platform was asked", over: "that it was carried out" }
+const LETTER: Record<string, string> = { opened: "a new dispute", said: "a new message", offered: "an offer", accepted: "an agreement", reminder: "that the days to answer are nearly over", withdrew: "that it was withdrawn", decided: "the store’s decision", final: "the platform’s decision", appealed: "that the platform was asked", over: "that it was carried out" }
 export const letterOf = (l: Letter) => `${l.side === "seller" ? "To the seller" : "To the customer"}: ${LETTER[l.what] ?? l.what}`
 export const LETTER_STATE: Record<Letter["state"], string> = { asking: "On its way", waiting: "On its way", sending: "On its way", sent: "Sent", told: "Told in another way", nowhere: "Not sent: we have no address", failed: "Not sent: the mail service refused it", unsure: "Nobody knows whether it was sent" }
 export const saidOf = (what: string) => SAID[what] ?? what
@@ -44,7 +44,7 @@ You pack each paid order in the time the store shows, and say when it has left. 
 You answer the store and the customer about returns, faults and disputes. If you and the customer don't agree, the store decides as it has told you, and the platform can decide otherwise.
 
 5. Money
-The store keeps the commission you were shown when you applied. You are paid the rest after the days you were shown, less what was paid back to customers.
+The store keeps the commission you were shown when you applied. The rest is yours, less what was paid back to customers. You were also shown when you get it.
 
 6. Stopping
 You can pause or leave at any time. The store can suspend or close your place and says why. Orders already paid are still delivered or paid back.
