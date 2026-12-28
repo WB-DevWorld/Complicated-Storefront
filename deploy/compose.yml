@@ -46,6 +46,9 @@ x-shop: &shop
     # The platform's sign-in door (docs/architecture/SIGN-IN.md). Off while empty.
     SIGN_IN_DOOR: ${SIGN_IN_DOOR:-}
     SIGN_IN_DOOR_KEY: ${SIGN_IN_DOOR_KEY:-}
+    # Where faults are collected (docs/operations/OPERATIONS.md). Off when empty.
+    ERRORS_DSN: ${ERRORS_DSN:-}
+    ERRORS_ENVIRONMENT: @ENVIRONMENT@
 #end of many-brands
 @SECRETS@
   healthcheck:

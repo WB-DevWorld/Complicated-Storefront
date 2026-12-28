@@ -1,6 +1,7 @@
 export { carryFor, carrySchema } from "./carry.js"
 export { type Area, Database, type Tx } from "./database.js"
 export { FromDashboard, mayEnter } from "./door.js"
+export { Faults, sayFault } from "./faults.js"
 export { type Event, event, Events } from "./events.js"
 export { historyOf, type Person } from "./history.js"
 export { type BusinessId, businessId, idShape, newBusinessId, newId, newPlaceId, newStoreId, type PlaceId, placeId, type StoreId, storeId, type Whom } from "./ids.js"
