@@ -105,6 +105,8 @@ it("gives somebody else's place to nobody, and nothing to whoever isn't signed i
 
 it("says so while the back end is away, and is gone when switched off", async () => {
   const id = board.back!.sql("select id from sellers.applications")[0]!, person = await board.signIn(board.lobby.person("Late Visitor")); await read(clerk, "/admin/sellers?shop=north")
+  // An open page keeps its connection, and a server waits for that before it stops.
+  for (const c of open.splice(0)) await c.close()
   await board.back!.away()
   expect((await read(clerk, "/admin/sellers?shop=north")).words).toContain("The sellers can't be reached right now"); expect((await read(person, "/selling")).words).toContain("The sellers can't be reached right now"); expect((await read(clerk, "/admin")).status).toBe(200); expect((await act(clerk, "invite")).status).toBe(503)
   await board.back!.starts(); settings.BACKEND_PARTS = ""; await board.nextDay()

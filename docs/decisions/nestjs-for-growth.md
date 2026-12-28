@@ -9,7 +9,7 @@
 **Decision.**
 
 1. **Yes to a NestJS modular monolith, for what is new.** One service, one database, clear areas inside. Its shape and rules: [the growth service](../architecture/BACK-END.md).
-2. **No to moving the shop, Medusa, ERPNext, the PIM, the Bridge or the dashboard into it.** Next.js stays the shop. Medusa stays the back end for baskets, checkout, payment, orders and promotions. ERPNext stays the only place for books, stock, points and commission owed.
+2. **No to moving the shop, Medusa, ERPNext, the PIM, the Bridge or the dashboard into it.** Next.js stays the shop. Medusa stays the back end for baskets, checkout, payment, orders and promotions. ERPNext stays the only place for books, stock, points and commission owed. (Since 28 December 2026 the back end works out and staff approve what a partner earned. ERPNext books and pays it: [referrals](../architecture/REFERRALS.md#what-a-partner-earns).)
 3. **Areas are kept apart by the database, not by good intentions.** Each area has its own schema and its own database role, and a test holds the list of who may use whom.
 4. **The launch doesn't wait for it.** It goes to a server after the first paid orders, with its first use: the profit report.
 

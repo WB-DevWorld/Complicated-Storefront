@@ -30,7 +30,7 @@ type Link = (more?: Record<string, string | number | undefined>, page?: string) 
 type Inside = (x: { shop: Shop; asked: Asked; link: Link; props: AdminViewServerProps }) => Promise<React.ReactNode>
 /** The parts of a page that belong together, such as the list of orders and the same day by day. */
 const VIEWS: Record<string, [string, string][]> = { orders: [["", "All orders"], ["days", "Day by day"]], "shop-products": [["", "All products"], ["pages", "What their pages lack"]] }
-export async function frame(props: AdminViewServerProps, page: string, title: string, inside: Inside, need: Permission = "orders.see") {
+export async function frame(props: AdminViewServerProps, page: string, title: string, inside: Inside, need: Permission | readonly Permission[] = "orders.see") {
   const { initPageResult: { req }, searchParams } = props, { payload, user } = req
   const asked: Asked = (name) => String([searchParams?.[name]].flat()[0] ?? "").trim() || undefined
   // The person's own shops and no other. shopOf() asks again for the one that is shown.
