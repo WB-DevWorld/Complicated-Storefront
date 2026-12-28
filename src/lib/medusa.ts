@@ -50,6 +50,8 @@ export const isAvailable = (v: Variant) => !v.manage_inventory || v.allow_backor
 
 /** The longest a customer waits when Medusa asks for patience, in seconds. */
 const PATIENCE = 4
+/** Medusa's type for too many wrong tries at an order's phone number. Waiting a few seconds changes nothing there. */
+const TOO_MANY = '"too_many_tries"'
 /** How long Medusa asks us to wait (its 429 with Retry-After), in seconds. A date is allowed there too. */
 function waitFor(answer: Response) {
   const said = answer.headers.get("retry-after") ?? "", seconds = /^\d+$/.test(said) ? Number(said) : (Date.parse(said) - Date.now()) / 1000
@@ -71,13 +73,14 @@ export async function call<T>(s: Storefront, path: string, init: { method?: stri
       throw new NoAnswer(`Medusa did not answer ${path.split("?")[0]}`, { cause: error })
     }
     // Too many questions at once: nothing was done, so the same one may be asked again. Never a refusal, which would read as "sold out" or "not found".
-    if (answer.status !== 429) break
+    // Its count of wrong tries is another thing: that one is an answer.
+    if (answer.status !== 429 || text.includes(TOO_MANY)) break
     const wait = waitFor(answer)
     if ((waited += wait) > PATIENCE) throw new NoAnswer(`Medusa is too busy for ${path.split("?")[0]}`)
     await new Promise((go) => setTimeout(go, wait * 1000))
   }
   // 429 is "not now", never "sold out" or "not found".
-  if (answer.status >= 500 || answer.status === 429) throw new NoAnswer(`Medusa answered ${answer.status} to ${path.split("?")[0]}`)
+  if (answer.status >= 500 || (answer.status === 429 && !text.includes(TOO_MANY))) throw new NoAnswer(`Medusa answered ${answer.status} to ${path.split("?")[0]}`)
   const body = text ? readAnswer(text) : {}
   if (!answer.ok) throw new Refused(answer.status, body.type ?? "", body.message ?? "", body.code ?? "")
   // For /healthz/shops: a shop whose Medusa stopped answering shows there.
@@ -308,6 +311,8 @@ export async function placedOrder(s: Storefront, id: string, { parcels = false }
 export const customerSignIn = async (s: Storefront, note: string) => (await post<{ token: string }>(s, "/auth/customer/shop", { note })).token
 /** Puts one guest order on the customer whom the shop's signed note names (CETECH_Medusa issue 89). 404 for every order it doesn't give. */
 export const claimOrder = (s: Storefront, note: string) => post<{ order_id: string }>(s, "/store/order-claims", { note })
+/** A guest's order by its number and phone, for a signed note of the shop's server (CETECH_Medusa issue 76). 404 for every pair that doesn't fit, 429 after too many. */
+export const findOrder = (s: Storefront, note: string, display_id: number, phone: string) => post<{ order_id: string }>(s, "/store/orders/lookup", { note, display_id, phone })
 export const makeCustomer = (s: Storefront, customer: string, body: { email: string; first_name?: string; last_name?: string }) => call(s, "/store/customers", { method: "POST", body, customer })
 /**
  * What each shop noted about this customer. The browser never gets the customer's token, so only

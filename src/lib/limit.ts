@@ -3,13 +3,16 @@ const REMEMBER = 50_000
 /** Counts what each key did since its first time, and starts again after `window` milliseconds. */
 export function atMost(window: number) {
   const seen = new Map<string, { since: number; count: number }>()
-  return (key: string, most: number, now = Date.now()) => {
+  const count = (key: string, most: number, now = Date.now()) => {
     const had = seen.get(key)
     if (had && now - had.since < window) return ++had.count <= most
     if (seen.size >= REMEMBER) for (const [k, v] of seen) if (now - v.since >= window || seen.size >= REMEMBER) seen.delete(k)
     seen.set(key, { since: now, count: 1 })
     return true
   }
+  /** Takes one back, for something that turned out not to count. */
+  const undo = (key: string) => { const had = seen.get(key); if (had && had.count > 0) had.count-- }
+  return Object.assign(count, { undo })
 }
 
 /**

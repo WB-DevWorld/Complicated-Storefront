@@ -147,6 +147,8 @@ export const storefrontSchema = z.object({
   buyerDetails: z.boolean().default(false),
   /** A guest's order page offers an account, with the order in it. It needs sign-in, `medusa.customerKeyEnv`, and Medusa's call for it (src/auth/keep-order.tsx). */
   keepOrders: z.boolean().default(false),
+  /** A guest finds an order again by its number and phone. It needs `medusa.customerKeyEnv` and Medusa's call for it (src/auth/find-order.ts). */
+  findOrders: z.boolean().default(false),
   /** Set by the app on a draft that is shown on the preview address. */
   preview: z.boolean().default(false),
 }).superRefine((s, ctx) => {
