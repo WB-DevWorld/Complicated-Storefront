@@ -170,7 +170,7 @@ const where = await this.rights.must(who.id, "offers.edit", { place })
 
 - **Of a business its owner reaches everything, and nothing of another.** A store's owner has no right in the place of an outside seller, and a seller none in the store.
 - **Nobody gives or takes away more than they have,** only an owner decides about owners, and the last owner can't leave. A program that gives a right, such as an area that approves a seller, has to check by itself.
-- **People of a suspended or closed business can look,** which is every right that ends in `.see`, and change nothing.
+- **People of a suspended or closed business can look,** which is every right that ends in `.see`, and change nothing. At a suspended or closed **seller place** they can also finish what is open: send and pay back orders, answer disputes, change the contact details, and leave. New offers, deliveries and people wait.
 - **The platform's owner** is `OWNER_PERSON_ID`, the same setting as the dashboard's. They alone decide about the platform's staff, who reach every business with the rights they were given.
 
 The dashboard's server asks for the person who is signed in (`askBackend` with `who`). All of them are `POST`, and refuse a request that names nobody with 401:
@@ -182,7 +182,7 @@ The dashboard's server asks for the person who is signed in (`askBackend` with `
 | `registry/here` | What a page about one store or place begins with: its names, what this person may do there now, and for the store's people what each seller is called. For anybody who works there. Every other address decides again by itself |
 | `registry/people` | Everybody with something exactly there: a business, a store or a seller place. Beside them who reaches it from above, the open invitations, what whoever asks may give, and what a business has inside. Only for whoever decides about its people |
 | `registry/people/invite`, `registry/people/withdraw` | Makes a link that gives one person something there, or ends it |
-| `registry/ours`, `registry/ours/among` | Whether a business is one of the companies of the platform's owner. Everybody starts as "no", and only the owner (`OWNER_PERSON_ID`) can say so, not the staff and not the business. The second, without a person, takes `stores` and answers those that belong to such a company; a store that isn't in the answer counts as "no". Shared sign-in for customers needs it |
+| `registry/ours`, `registry/ours/among` | Whether a business is one of the companies of the platform's owner. Everybody starts as "no", and only the owner (`OWNER_PERSON_ID`) can say so, not the staff and not the business. The second, without a person, takes stores by their short names (`keys`) and answers those that belong to such a company; a store that isn't in the answer counts as "no". Shared sign-in for customers needs it |
 | `registry/invitation/look`, `registry/invitation/accept` | What a link offers, for whoever has it and without a person; and taking it |
 | `registry/people/give`, `registry/people/take` | Gives a person exactly this in place of what they had there, or takes it away. Anybody may take away their own |
 | `registry/staff` | The platform's staff. Only for its owner |
@@ -228,7 +228,7 @@ The dashboard's server asks for the person who is signed in (`askBackend` with `
 ## How an order arrives
 
 1. Every `MEDUSA_SECONDS` the worker asks Medusa which orders and which payments changed since its last look. Both, because taking a payment doesn't move the order's own time ([what we saw](../../LESSONS_LEARNED.md#an-orders-last-change-didnt-move-when-it-was-paid)). Orders of the last 90 days are read again until their money is settled. The first look reads every order there is, and one that fails goes on where it stopped.
-2. A signed notice from Medusa only makes it quicker. It is kept once, together with a job, and the worker reads that order as it is now, so notices may come late, twice or in the wrong order.
+2. A signed notice from Medusa only makes it quicker. It is kept once, together with a job, and the worker reads that order as it is now, so notices may come late, twice or in the wrong order. The notice's sales channel (`order.sales_channel_id`) says whose turn the reading is; without it we look at what we keep of the order, and an order that nobody knows yet shares one turn with others like it. A channel that no store has claimed takes turns by itself.
 3. When something we keep is new or different, it says `orderChanged`. Each listening area gets a job of its own.
 4. When something fails, the job waits and tries again, 16 times over about 38 hours. Then it waits for a person, and `/healthz` counts it.
 
@@ -238,7 +238,7 @@ The dashboard's server asks for the person who is signed in (`askBackend` with `
 
 - **Turns.** Each job belongs to a business, and the worker goes round the businesses, one job each. `events.say` finds the business itself: from the work it is said in, or from `business` in the event. A fourth argument names it.
 - **Lanes.** `payment` for what a payment waits for, `usual`, and `bulk` for what may take its time. Each has places of its own, so a full lane doesn't stop another. `events.on(…, "bulk")` puts a listener's jobs there.
-- **Places.** One process does `JOBS_AT_ONCE` jobs side by side, 8 when nothing is said: a quarter for `payment`, a quarter for `bulk`, the rest `usual`. One business never takes more than half of a lane.
+- **Places.** One process does `JOBS_AT_ONCE` jobs side by side, 16 when nothing is said: 6 for `payment`, 4 for `bulk`, 6 for `usual`. One business never takes more than half of a lane. So one store has at most three orders read at the same time by each process, and Medusa sees at most six of these questions at once from it.
 - **A job that asks another system** uses `events.onAsking`: `ask` runs with no transaction open, and `keep` writes the answer and finishes the job in one. If the process stops while it asks, another one takes the job up again after its time limit, so what it asks for must be safe to ask twice.
 
 | Measured | Before | Now |
@@ -246,6 +246,21 @@ The dashboard's server asks for the person who is signed in (`askBackend` with `
 | A quick job behind 100 jobs of 0.05 seconds of another business | 5.5 seconds | 4 milliseconds |
 | The same behind 100,000 waiting jobs of another business | Not measured | 42 milliseconds |
 | Empty jobs in a second: of 5,000 businesses, of one | About 4,100, one after the other | About 2,000, about 800 |
+
+**Orders.** 2,000 orders at once for a marketplace with 200 sellers, one worker, a pretend Medusa, measured on 28 December 2026 with `pnpm test:scale orders`:
+
+| | Turns, but none for reading an order | Now |
+|---|---|---|
+| Orders in a second, Medusa answers in 30 ms | 18.9 | 46.3 |
+| The same, Medusa answers in 150 ms | Not measured. 2.8 before there were turns | 16.3 |
+| The order of another store, told of last | Waited 84 seconds | Waited 1 to 2 seconds |
+| Questions to Medusa for one order | 2 | 1 |
+
+20,000 orders at once with two workers: all done in 579 seconds, 34.6 a second, every count exact, and the other store's order after 2 seconds. With one database for both workers, Postgres did most of the work.
+
+**Seen there, not repaired.** An order was asked 1.5 times on average, and the ledger stood almost still between 300 and 400 seconds. **LIKELY** the round of `parts` that looks for orders nobody told it of (`parts.earlier`, every `PARTS_SECONDS`, 300 there): it began while thousands still waited for their turn, and asked for those a second time. It costs time and changes nothing else.
+
+**One question for a new order.** `sales` reads an order that it doesn't know yet with its lines, when `parts` is on, and keeps that answer in `sales.copies` for a day at most, without anything about the customer. `parts` takes it for an order that it has never seen, if the order's facts haven't changed since. For everything that happens later it asks Medusa itself, so an older answer never undoes a newer one.
 
 Many empty jobs in a row are slower than before, because each choice looks whose turn it is. Real jobs take longer than that choice. `/healthz` gives the late jobs, how many businesses wait for one (`lateFor`), the oldest one's age and those given up.
 
@@ -258,6 +273,7 @@ Another area wants a thing there, such as a sales channel for a new store. It ca
 - **Nothing is made twice.** Each kind looks first for what it made before: by the number we kept, else by our id, which it leaves on the thing. So a job may be cut off right after Medusa did its part, and run again.
 - **No transaction is open while Medusa thinks,** so a slow Medusa doesn't use up the database's connections. Who works on which thing stands in `engine.at_work` instead of a lock. A second worker waits up to five seconds, and then its job comes back later. When a worker dies, another may go on after 160 seconds. All questions for one thing together have 120.
 - **An older wish never undoes a newer one,** also when it waited and comes later.
+- **Something else is needed first,** such as a seller's first goods before their way of delivery: the wish waits in `engine.waiting`, without failing and without calling anybody, and goes on by itself when that is made.
 - **Medusa away** means the job waits. **Medusa says no** (400, 404, 422) means that trying again won't help: the asking area is told, and the reason is in `engine.links`.
 - **A sales channel carries `core` in its metadata:** `store`, `kind`, and who gets the money (`receiving`, `percent` in hundredths, `fixed` in minor units, `currency`). Medusa's payment module reads it there, so that a single-brand store sells while the back end is away: built in [their pull request 113](https://github.com/WB-DevWorld/CETECH_Medusa/pull/113), not merged yet. Everybody with an admin key can change a channel, so the engine signs `core` ([how](OPENING-A-STORE.md#who-gets-the-money-is-signed)), and Medusa takes no payment without that signature. No store's key can read it ([what we tried](../../LESSONS_LEARNED.md#what-a-stores-key-can-read-in-medusa)).
 

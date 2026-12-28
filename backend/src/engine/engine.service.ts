@@ -3,14 +3,15 @@ import { Database, Events, type Tx } from "../platform/index.js"
 import { done, refused, wanted } from "./events.js"
 import { signKey } from "./kinds/core.js"
 import { KINDS } from "./kinds/index.js"
-import type { Kind, Made } from "./kinds/kind.js"
+import { type Kind, type Made, NotYet } from "./kinds/kind.js"
 import { MedusaAdmin, NotTaken } from "./medusa.js"
 
 type Link = { medusa: string | null; version: string }
 type Wish = { kind: string; id: string; business: string; about: string; facts: object }
 type Wanted = Wish & { version: string }
-/** `late`: a newer wish is done already. `why`: Medusa understood and refused. */
-type Answer = { made: Made } | { why: string } | { late: true }
+/** `late`: a newer wish is done already. `why`: Medusa understood and refused. `needs`: other things that have to be made first. */
+type Answer = { made: Made } | { why: string } | { late: true } | { needs: string[] }
+const named = (kind: string, id: string) => `${kind} ${id}`
 
 /** All questions for one thing together. An offer with many versions needs the most, and each question ends by itself after 8. */
 const SECONDS = 120
@@ -51,13 +52,15 @@ export class Engine implements OnModuleInit {
   private async ask(w: Wanted, signal: AbortSignal): Promise<Answer> {
     const kind = this.kindOf(w.kind)
     await this.take(w, signal)
+    const missing: string[] = []
     try {
       const link = await this.link(w.kind, w.id)
       if (link && BigInt(link.version) > BigInt(w.version)) return { late: true }
-      const linked = async (k: string, id: string) => (await this.link(k, id))?.medusa ?? null
+      const linked = async (k: string, id: string) => { const medusa = (await this.link(k, id))?.medusa ?? null; if (!medusa) missing.push(named(k, id)); return medusa }
       return { made: await kind.put({ id: w.id, business: w.business, facts: kind.facts.parse(w.facts), had: link?.medusa ?? null, linked, version: Number(w.version), medusa: this.medusa.until(signal) }) }
     } catch (error) {
       if (error instanceof NotTaken) return { why: error.message }
+      if (error instanceof NotYet && missing.length) return { needs: missing }
       // Whatever we asked last has ended by now, so the next one may begin.
       await this.db.as("engine", (tx) => this.leave(tx, w))
       throw error
@@ -66,6 +69,9 @@ export class Engine implements OnModuleInit {
   private async keep(tx: Tx, w: Wanted, answer: Answer) {
     await this.leave(tx, w)
     if ("late" in answer) return
+    if ("needs" in answer) return this.wait(tx, w, answer.needs)
+    // A newer wish that has to wait stays.
+    await tx.query("delete from engine.waiting where kind = $1 and id = $2 and version <= $3", [w.kind, w.id, w.version])
     const of = { kind: w.kind, id: w.id, business: w.business, about: w.about }
     const link = (medusa: string | null, why: string | null, { kind, id }: { kind: string; id: string } = w) => tx.query(`insert into engine.links as l (kind, id, business, medusa, version, refused) values ($1, $2, $3, $4, $5, $6)
       on conflict (kind, id) do update set medusa = coalesce(excluded.medusa, l.medusa), version = excluded.version, refused = excluded.refused, changed_at = now()`, [kind, id, w.business, medusa, w.version, why])
@@ -77,8 +83,24 @@ export class Engine implements OnModuleInit {
     const { made } = answer
     await link(made.medusa, null)
     for (const p of made.parts ?? []) await link(p.medusa, null, p)
+    await this.wake(tx, [w, ...(made.parts ?? [])].map((x) => named(x.kind, x.id)))
     await this.events.say(tx, done, { ...of, medusa: made.medusa, gave: made.gave ?? {} })
   }
+
+  private async wait(tx: Tx, w: Wanted, needs: string[]) {
+    await this.alone(tx, needs)
+    // Made between our look and now: nobody would wake this one any more.
+    const there = await tx.query("select 1 from engine.links where medusa is not null and kind || ' ' || id = any($1) limit 1", [needs])
+    if (there.length) return this.events.say(tx, wanted, w)
+    await tx.query(`insert into engine.waiting as x (kind, id, business, version, wish, needs) values ($1, $2, $3, $4, $5, $6)
+      on conflict (kind, id) do update set version = excluded.version, wish = excluded.wish, needs = excluded.needs, since = now() where x.version <= excluded.version`, [w.kind, w.id, w.business, w.version, JSON.stringify(w), needs])
+  }
+  private async wake(tx: Tx, made: string[]) {
+    await this.alone(tx, made)
+    for (const { wish } of await tx.query<{ wish: Wanted }>("delete from engine.waiting where needs && $1 returning wish", [made])) await this.events.say(tx, wanted, wish)
+  }
+  /** Until the transaction ends, so that a thing is never made while another decides to wait for it. In one order for all, so that two never wait for each other. */
+  private async alone(tx: Tx, things: string[]) { for (const t of [...new Set(things)].sort()) await tx.query("select pg_advisory_xact_lock(hashtextextended('engine ' || $1, 0))", [t]) }
 
   private link(kind: string, id: string) { return this.db.as("engine", async (tx) => (await tx.query<Link>("select medusa, version::text from engine.links where kind = $1 and id = $2", [kind, id]))[0]) }
 

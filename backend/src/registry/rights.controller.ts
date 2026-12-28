@@ -8,7 +8,7 @@ import { ALL_RIGHTS, Rights } from "./rights.js"
 const at = z.union([z.strictObject({ place: placeId }), z.strictObject({ store: storeId }), z.strictObject({ business: businessId })])
 const person = z.string().regex(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/), rights = z.array(z.enum(ALL_RIGHTS)).max(ALL_RIGHTS.length), lastDay = z.iso.date().nullable().default(null)
 const holds = z.union([z.strictObject({ owner: z.literal(true) }), z.strictObject({ rights, lastDay })])
-const ours = z.strictObject({ business: businessId, ours: z.boolean() }), asked = z.strictObject({ stores: z.array(storeId).max(500) })
+const ours = z.strictObject({ business: businessId, ours: z.boolean() }), asked = z.strictObject({ keys: z.array(z.string().max(60)).max(500) })
 /** From the person's own session, which the dashboard's server has read. */
 const name = z.string().max(1000).nullable()
 const mine = z.strictObject({ name }), where = z.strictObject({ at }), whom = z.strictObject({ at, person }), gives = z.strictObject({ at, person, holds }), staff = z.strictObject({ person, rights, lastDay })
@@ -53,7 +53,7 @@ export class RightsController {
   setOurs(@Who() who: Who, @Body(new Shape(ours)) x: z.output<typeof ours>) { return this.people.setOurs({ id: who.id, name: null }, x.business, x.ours) }
   /** For the dashboard's server: which of these stores belong to a company of the platform's owner. */
   @Post("ours/among") @HttpCode(200)
-  async among(@Body(new Shape(asked)) x: z.output<typeof asked>) { return { stores: await this.registry.oursAmong(x.stores) } }
+  async among(@Body(new Shape(asked)) x: z.output<typeof asked>) { return { keys: await this.registry.oursAmong(x.keys) } }
   /** The platform's own staff. Without any rights the person is no longer one of them. */
   @Post("staff") @HttpCode(204)
   staff(@Who() who: Who, @Body(new Shape(staff)) x: z.output<typeof staff>) { return this.rights.staff(x.person, x.rights, who.id, x.lastDay) }

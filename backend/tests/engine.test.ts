@@ -116,6 +116,19 @@ it("waits while Medusa is away or a first thing is missing, and says a refusal o
   await expect(want("channel", id, { name: "" })).rejects.toThrow(); await expect(want("nothing", id, {})).rejects.toThrow("no kind")
 })
 
+it("lets a thing wait without failing for what must be there first, also when that is made in the same moment", async () => {
+  const id = newStore(), open = async () => (await db.pool.query("select 1 from platform.jobs where done_at is null and said->>'id' = $1", [id])).rows.length, waits = async () => (await db.pool.query("select wish->'facts' facts, needs from engine.waiting where id = $1", [id])).rows
+  const place = (name: string) => ({ name, country: "gh", city: null }), last = () => heard.filter((h) => h.id === id).map((h) => h.kind)
+  await want("stock-place", id, place("Old")); await work(); await want("stock-place", id, place("New")); await work()
+  // No job stands open, so nobody is called, and the newest wish is kept.
+  expect(await open()).toBe(0); expect(await waits()).toEqual([{ facts: place("New"), needs: [`channel ${id}`] }]); expect(last()).toEqual([])
+  await want("channel", id, { name: "First", kind: "single", pay: null }); await work(); expect(last()).toEqual(["channel", "stock-place"]); expect(await waits()).toEqual([])
+  expect((await get(`stock-locations?q=${id}&fields=id,name`)).stock_locations).toMatchObject([{ name: expect.stringContaining("New") }])
+  // Made after one looked and before it wrote down that it waits.
+  const same = newStore(); await want("stock-place", same, place("Same")); await want("channel", same, { name: "Same", kind: "single", pay: null })
+  await Promise.all([events.runOne(), events.runOne()]); await work(); expect(heard.filter((h) => h.id === same).map((h) => h.kind)).toEqual(["channel", "stock-place"])
+})
+
 it("makes a seller's way of delivery in the store's own place, once, and changes it whole", async () => {
   const store = newStore(), place = `plc_${randomUUID()}`, [one, two] = [`dlo_${randomUUID()}`, `dlo_${randomUUID()}`]
   const facts = { store, place, name: "Next day", description: "Tomorrow", code: "ama-delivery-next-day", pickup: false, country: "gh", regions: ["Greater Accra", "Ashanti"], currency: "ghs", price: 12.5, freeFrom: 200, before: "17:00", off: ["sunday"], live: true }

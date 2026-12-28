@@ -14,5 +14,5 @@ export type Ask<F> = { id: string; business: string; facts: F; /** Its number in
 export type Kind<S extends z.ZodType = z.ZodType> = { name: string; facts: S; put(ask: Ask<z.output<S>>): Promise<Made> }
 export const kind = <S extends z.ZodType>(k: Kind<S>) => k
 
-/** Needed first, and not there yet. The job waits and tries again. */
+/** Something else is needed in Medusa first: what `linked` answered null to. The wish waits until that is made. */
 export class NotYet extends Error {}
