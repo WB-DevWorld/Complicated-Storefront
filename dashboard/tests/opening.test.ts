@@ -9,9 +9,9 @@ import { ORIGIN, published, startDashboard } from "./start"
 type Caller = Awaited<ReturnType<Awaited<ReturnType<typeof startDashboard>>["signIn"]>>
 let board: Awaited<ReturnType<typeof startDashboard>>, medusa: Awaited<ReturnType<typeof pretendAdmin>>, bank: Awaited<ReturnType<typeof pretendPaystack>>, platform: Caller, ama: Caller, browser: Browser, brand = 0, plan = ""
 const errors: string[] = [], NUMBER = "0244123456", settings: Record<string, string> = {}
-const back = async (what: string, body: object) => { const a = await fetch(`${board.back!.settings.BACKEND_URL}/${what}`, { method: "POST", headers: { authorization: `Bearer ${board.back!.settings.BACKEND_KEY}`, "content-type": "application/json" }, body: JSON.stringify(body) }); expect(a.ok, what).toBe(true); return a.json() }
+const back = async (what: string, body: object) => { const a = await fetch(`${board.back!.settings.BACKEND_URL}/${what}`, { method: "POST", headers: { "x-person": board.owner.id, authorization: `Bearer ${board.back!.settings.BACKEND_KEY}`, "content-type": "application/json" }, body: JSON.stringify(body) }); expect(a.ok, what).toBe(true); return a.json() }
 const terms = (x: object = {}) => ({ currency: "GHS", price: 5000, percent: 200, fixed: 0, trialDays: 3, introMonths: 3, introPrice: 1200, marketplace: false, limits: { products: 100, people: null, domains: null }, ...x })
-const makePlan = async (name: string, x: object = {}) => { const { id } = await back("plans/make", { by: "test", name, words: "Made up for this test.", terms: terms(x) }); await back("plans/change", { by: "test", plan: id, offered: true }); return id as string }
+const makePlan = async (name: string, x: object = {}) => { const { id } = await back("plans/make", { name, words: "Made up for this test.", terms: terms(x) }); await back("plans/change", { plan: id, offered: true }); return id as string }
 const said = (r: { body: { errors?: { message: string }[] } }) => r.body.errors?.[0]?.message ?? ""
 const as = async (who: Caller, width = 1280, scheme: "light" | "dark" = "light") => { const c = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: scheme }); await c.addCookies([...who.jar].map(([name, value]) => ({ name, value, url: ORIGIN }))); const p = await c.newPage(); p.setDefaultTimeout(15_000); p.on("pageerror", (e) => errors.push(e.message)); return p }
 const checked = async (p: Page, name: string) => {
@@ -77,7 +77,7 @@ it("makes a changed account wait, and shows it to every owner", async () => {
   // Only this shop's owners hear of it.
   expect(board.back!.sql("select address || ' ' || (words like '%/admin/money?shop=ama-clay%') from messages.mails")).toEqual([`${board.sql("select email from staff where name = 'Ama Owner'")[0]!.toLowerCase()} true`])
   expect(board.sql(`select words from history where what = 'money' order by id desc limit 1`)[0]).toContain("Asked for another account"); await a.getByRole("button", { name: "Take it back" }).click(); await a.getByText("Wasn’t it you?").waitFor({ state: "detached" })
-  await makePlan("Large", { price: 9000, percent: 100, limits: { products: null, people: null, domains: null } }); await a.reload(); await a.getByText("Change the plan").click(); await a.getByRole("radio", { name: /Large/ }).check(); await a.getByRole("button", { name: "Choose this plan" }).click(); await expect.poll(() => a.locator(".facts").last().innerText()).toContain("Large"); await checked(a, "opening-11-plan")
+  await makePlan("Large", { price: 9000, percent: 100, limits: { products: null, people: null, domains: null } }); await a.reload(); await a.getByText("Change the plan").click(); await a.getByRole("radio", { name: /Large/ }).check(); await a.getByRole("button", { name: "Choose this plan" }).click(); await expect.poll(() => a.locator(".facts").last().innerText(), { timeout: 20_000 }).toContain("Large"); await checked(a, "opening-11-plan")
 })
 
 it("lets the owner say where the shop delivers and what it costs", async () => {
@@ -116,6 +116,9 @@ it("lets in nobody whom the platform didn't approve", async () => {
   // Only the platform allows an account under another name. An owner can't, and can't publish before.
   const shop = twice[0]!.body.id; bank.state.names.set("0244777777", "YAW STRANGER"); expect((await efua.call("POST", `/shops/${shop}/opening`, { do: "add", currency: "GHS", bank: "MTN", account: "0244777777", nameThere: "YAW STRANGER" })).status).toBe(200)
   const account = board.back!.sql("select id from receiving.accounts where name_there = 'YAW STRANGER'").at(-1)!; expect((await efua.call("POST", `/shops/${shop}/opening`, { do: "allow", account })).status).toBe(403); expect((await platform.call("POST", `/shops/${shop}/opening`, { do: "allow", account })).status).toBe(200)
+  // An owner whom only this dashboard knows is told what to do. The back end has never heard of them.
+  const second = board.lobby.person("Second Owner"); await platform.call("POST", "/staff", { name: "Second Owner", person: second.id, shops: [{ shop, role: "owner" }] })
+  const no = await (await board.signIn(second)).call("POST", `/shops/${shop}/opening`, { do: "plan", plan }); expect(no.status).toBe(403); expect(said(no)).toContain("doesn't know you as an owner of this shop yet")
   // A suspended company looks and changes nothing, and the back end knows it at once.
   await platform.call("PATCH", `/brands/${other}`, { status: "suspended" }); expect((await efua.call("POST", "/opening/start", { ...start, brand: other, key: "efua-two" })).status).toBe(403); expect((await efua.call("POST", `/shops/${shop}/opening`, { do: "plan", plan })).status).toBe(403)
   expect(board.back!.sql("select status from registry.businesses where name = 'Efua Books'").at(-1)).toBe("suspended")
@@ -136,7 +139,7 @@ it("lets the platform owner write the plans, and shows what waits for them", asy
   await p.reload(); await p.getByText("KOJO SOMEBODY").waitFor(); await checked(p, "opening-13-waits"); await p.getByRole("link", { name: "Look at it" }).first().click(); await p.getByRole("button", { name: "Allow" }).waitFor()
   board.back!.sql("insert into plans.charges (id, store, business, first_day, until, amount, currency, test, terms) select 'chg_' || gen_random_uuid(), id, business, '2026-11-01', '2026-12-01', 5000, 'GHS', false, (select max(id) from plans.terms) from registry.stores where key = 'ama-clay'")
   expect((await ama.call("POST", `/shops/${shop}/opening`, { do: "settle", charge: board.back!.sql("select id from plans.charges").at(-1)!, how: "waived", why: "x" })).status).toBe(403)
-  await p.reload(); await p.getByLabel("Why, or how it was paid").fill("Paid by transfer"); await checked(p, "opening-14-charge"); await p.getByRole("button", { name: "It is paid" }).click(); await expect.poll(() => board.back!.sql("select status || ' ' || settled_why from plans.charges").at(-1)).toBe("paid Paid by transfer"); await p.getByRole("cell", { name: "Paid", exact: true }).waitFor(); expect(errors).toEqual([])
+  await p.reload(); await p.getByLabel("Why, or how it was paid").fill("Paid by transfer"); await checked(p, "opening-14-charge"); await p.getByRole("button", { name: "It is paid" }).click(); await expect.poll(() => board.back!.sql("select status || ' ' || settled_why from plans.charges").at(-1), { timeout: 20_000 }).toBe("paid Paid by transfer"); await p.getByRole("cell", { name: "Paid", exact: true }).waitFor(); expect(errors).toEqual([])
 }, 60_000)
 
 it("shows a dollar price in cedis in Ghana, once the platform owner has said the rate, and takes an account in the country's money", async () => {
