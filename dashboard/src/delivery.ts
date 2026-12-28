@@ -13,7 +13,7 @@ import { sent } from "./together"
  */
 export const deliveryOn = () => openingOn() && (process.env.BACKEND_PARTS ?? "").split(/\s+/).includes("delivery")
 /** The back end writes who changed what, and this brings it into the history here. */
-export const { follow: followDelivery } = partOf("delivery", { own: [], away: "The part of the platform that keeps deliveries doesn't answer now. Try again in a minute." })
+export const { follow: followDelivery, fetchNow } = partOf("delivery", { own: [], away: "The part of the platform that keeps deliveries doesn't answer now. Try again in a minute." })
 
 export const WAYS = ["standard", "same-day", "next-day", "station", "rider", "pickup"] as const
 export type Way = (typeof WAYS)[number]
@@ -53,6 +53,7 @@ const work: Endpoint = { path: "/:id/delivery", method: "post", handler: async (
     now = { name, description: line(x.words, 1000, "The words about it") || null, way, country, regions: x.where === "some" ? (chosen as string[]) : [], currency, price, freeFrom: free || null, live: had?.live ?? true }
   }
   await askOpening("delivery/options/save", { at: { store: of.store }, id: had?.id ?? null, ...now, place: of.place }, undefined, await asker(req))
+  await fetchNow(req.payload)
   return Response.json({ done: true })
 } }
 export const deliveryWork = work

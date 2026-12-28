@@ -113,5 +113,7 @@ export function partOf(name: string, { own, away, seconds = () => 60 }: { own: O
     }, seconds() * 1000).unref()
     next()
   }
-  return { elsewhere, ask, change, follow }
+  /** Right after a change that went there another way. What fails now, the next round brings. */
+  const fetchNow = (payload: Payload) => takeHistory(payload).catch(late)
+  return { elsewhere, ask, change, follow, fetchNow }
 }

@@ -56,7 +56,7 @@ it("leads an invited company from nothing to a public shop where customers can p
   // Not without an account, whichever way somebody tries.
   await c.call("PATCH", `/shops/${shop.id}?draft=true`, { look: { primary: "#1246ab", accent: "#f2a516", header: "#ffffff" } })
   const early = await c.call("PATCH", `/shops/${shop.id}`, { _status: "published" }); expect(early.status).toBe(409); expect(said(early)).toContain("Say where your money goes")
-  await a.getByRole("link", { name: "Do this" }).click(); await a.getByText("Nobody can pay in your shop before").waitFor(); await checked(a, "opening-5-money")
+  await a.getByRole("link", { name: /^Do this.*Add the account/ }).click(); await a.getByText("Nobody can pay in your shop before").waitFor(); await checked(a, "opening-5-money")
   await a.getByLabel("Network").selectOption("MTN"); await a.getByLabel("Phone number of the wallet").fill("024 412 3456"); await a.getByRole("button", { name: "Show the name on it" }).click()
   await a.getByText("AMA CLAY WORKS").waitFor(); await checked(a, "opening-6-name"); await a.getByRole("button", { name: "Yes, add this account" }).click(); await a.getByText("Everything is there.").waitFor(); await checked(a, "opening-7-ready")
   await a.getByRole("link", { name: "Publish it" }).click(); await a.getByText("Checked: nothing stands in the way.").waitFor(); await checked(a, "opening-8-publish")
@@ -87,10 +87,12 @@ it("lets the owner say where the shop delivers and what it costs", async () => {
   await a.getByLabel("Price in GHS").fill("30,5"); await a.getByRole("button", { name: "Add it" }).click(); await a.getByRole("alert").filter({ hasText: "without a sign or a comma" }).waitFor(); await a.getByLabel("Price in GHS").fill("30.50"); await a.getByLabel("Free for orders from").fill("500"); await checked(a, "delivery-1-first")
   await a.getByRole("button", { name: "Add it" }).click(); await a.getByRole("heading", { name: "Add another way" }).waitFor(); expect(kept()).toEqual(["Next-day delivery|next-day|Ashanti,Greater Accra|3050|50000|GHS|true"])
   // The rider is paid at the door, so there is no price to write.
-  const more = a.locator("form").last(); await more.getByRole("radio", { name: /A rider brings it/ }).check(); expect(await more.getByLabel("Price in GHS").count()).toBe(0); await more.getByRole("button", { name: "Add it" }).click(); await a.getByText("The customer pays the rider").waitFor()
+  const more = a.locator("form").last(); await more.getByRole("radio", { name: /A rider brings it/ }).check(); expect(await more.getByLabel("Price in GHS").count()).toBe(0); await more.getByRole("button", { name: "Add it" }).click(); await a.getByRole("cell", { name: "The customer pays the rider" }).waitFor()
   const row = a.getByRole("row", { name: /Next-day delivery/ }); await row.getByRole("button", { name: "Switch off" }).click(); await row.getByText("Switched off").waitFor(); await a.getByText("Change “Next-day delivery”").click(); const had = a.locator("details", { hasText: "Change “Next-day delivery”" }); expect(await had.getByLabel("Price in GHS").inputValue()).toBe("30.50")
   // A change of the price leaves it switched off.
   await had.getByLabel("Price in GHS").fill("35"); await had.getByRole("button", { name: "Save" }).click(); await row.getByText("35.00").waitFor(); await checked(a, "delivery-2-list"); expect(kept()).toEqual(["By rider, paid to the rider|rider||0||GHS|true", "Next-day delivery|next-day|Ashanti,Greater Accra|3500|50000|GHS|false"])
+  // The back end knows the person only by a number. The history names them.
+  expect(board.sql("select who || ': ' || words from history where what = 'delivery' order by id limit 1")[0]).toBe("Ama Owner: Added the way of delivery \"Next-day delivery\" of Ama's Clay")
   await a.goto(`${ORIGIN}/admin/setup?shop=ama-clay&step=address`); await a.locator(".setup-tasks li[data-done]", { hasText: "Say where you deliver" }).waitFor()
 
   const way = { do: "save", way: "standard", name: "Delivery", words: "", where: "all", regions: [], price: "10", freeFrom: "" }
