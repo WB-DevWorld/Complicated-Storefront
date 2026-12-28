@@ -21,6 +21,7 @@ Some lessons stand in the file under another subject than here.
 **[Tests that tell the truth](#tests-that-tell-the-truth)**
 
 - [Every part passed, and five steps had no page](#every-part-passed-and-five-steps-had-no-page)
+- [A test that passed only before three in the afternoon](#a-test-that-passed-only-before-three-in-the-afternoon)
 - ["Saved." that nobody had time to read](#saved-that-nobody-had-time-to-read)
 - [A database step that only worked where everything had run before](#a-database-step-that-only-worked-where-everything-had-run-before)
 - [Fifteen settings that no server would ever have received](#fifteen-settings-that-no-server-would-ever-have-received)
@@ -312,9 +313,9 @@ Some lessons stand in the file under another subject than here.
 2. **Problem.** The email must not say how much a customer asks for, so the test looks for "500" in it. This time "500" was there.
 3. **Cause.** The test read the whole email, also the line `Message-ID`, which the mail program fills with random figures and letters. Now and then these hold "500".
 4. **Solution.** The test leaves that one line out and still reads all the rest.
-5. **Outcome.** Nothing was wrong with the email or with the change.
+5. **Outcome.** Nothing was wrong with the email or with the change. The same day the number 903 stood in a page's random `nonce` and failed a test of the help page; it now looks for the number standing alone.
 6. **Do.** When a test looks for something that must not be there, choose words that random numbers can't make, or leave the random part out by name. Read what a test found before you run it again.
-7. **Evidence.** `dashboard/tests/support.test.ts`, "a request for a price stands in the same list".
+7. **Evidence.** `dashboard/tests/support.test.ts`, "a request for a price stands in the same list". `tests/web/help.test.ts`, "keeps two shops apart".
 
 ### A name on the order that the customer could write
 
@@ -1063,6 +1064,16 @@ Some lessons stand in the file under another subject than here.
 5. **Outcome.** The try passes on a new server, and it also checks that a role still sees only its own rows.
 6. **What we learned.** A restore on the same server proves the file, not the recovery.
 7. **Do.** Practise with the old machine gone. Whatever you miss then was not in the copy.
+
+### A test that passed only before three in the afternoon
+
+1. **Context.** On 28 December 2026 our tests ran against the real code of Medusa's January release for the first time.
+2. **Challenge.** One failed: the product page and the basket no longer told of same-day delivery.
+3. **Root cause.** The new Medusa leaves same-day delivery out by itself after its hour, and the test ran at about five. It asked that the shop always tells of same-day delivery, if only as "too late".
+4. **Action.** The test now compares both sides at that moment: the checkout offers same-day delivery exactly when the pages tell of it and don't call it too late.
+5. **Outcome.** Written to hold before and after the hour. Run so far in the evening only.
+6. **What we learned.** A morning run would have been green, and the next evening's red would have looked like somebody else's fault.
+7. **Do.** Where a rule depends on the hour, let the test work out what is right now, or set the clock. When another system's release is tried, try it past its hours too.
 
 ### "Saved." that nobody had time to read
 

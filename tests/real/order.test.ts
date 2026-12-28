@@ -11,9 +11,11 @@ import { aPhone, admin, seed } from "./seed.mjs"
 
 const url = process.env.MEDUSA_URL ?? "http://localhost:9000"
 let shop: Awaited<ReturnType<typeof startShop>>, call: Awaited<ReturnType<typeof admin>>
-/** Medusa's signed notices, which it sends to the Bridge for now, come to the shop here (BRIDGE_WEBHOOK_URL). */
+/** Medusa's signed notices to this shop (CETECH_ORDER_WEBHOOK_URL, with every topic in CETECH_ORDER_WEBHOOK_TOPICS). */
 const FROM = "orders@shop.test", PASSWORD = "test-only-mail-password", DESK = "help@shop.test", mail = mailbox(9465, FROM, PASSWORD)
 const mailsTo = (email: string) => mail.state.mails.filter((m) => m.to.includes(email))
+/** The same emails, readable. */
+const toldTo = (email: string) => mailsTo(email).map((m) => words(m.raw.replace(/=\r?\n/g, "").replace(/(?:=[0-9A-F]{2})+/g, (x) => Buffer.from(x.replace(/=/g, ""), "hex").toString())))
 const MOMO = "pp_momo_momo"
 const bank = paystack(9922, url, process.env.PAYSTACK_SECRET_KEY ?? "sk_test_ci_never_charges")
 
@@ -27,8 +29,8 @@ beforeAll(async () => {
   const [north] = JSON.parse(readFileSync("config/test.json", "utf8"))
   shop = await startShop({
     real: { url, key: process.env.MEDUSA_KEY! },
-    record: { payments: [...north.payments, { provider: MOMO, label: { en: "Send it yourself", fr: "Envoyer soi-même" } }], medusa: { ...north.medusa, salesChannelId: channel.id }, discountCodes: true, delivery: { riderRegions: ["Greater Accra"], mixedBy: "cb" }, orderEmails: { host: "localhost", port: 9465, from: FROM, passwordEnv: "MAIL_PASSWORD", noticeKeyEnv: "NOTICE_KEY" }, shareBasket: true, buyAgain: true, returnRequests: true, campaigns: { days: 30 }, referrals: { days: 30 }, brand: { ...north.brand, email: DESK } },
-    env: { MAIL_PASSWORD: PASSWORD, NOTICE_KEY: process.env.BRIDGE_WEBHOOK_SECRET!, NODE_EXTRA_CA_CERTS: mail.ca },
+    record: { payments: [...north.payments, { provider: MOMO, label: { en: "Send it yourself", fr: "Envoyer soi-même" } }], medusa: { ...north.medusa, salesChannelId: channel.id }, discountCodes: true, delivery: { riderRegions: ["Greater Accra"], mixedBy: "cb" }, orderEmails: { host: "localhost", port: 9465, from: FROM, passwordEnv: "MAIL_PASSWORD", noticeKeyEnv: "NOTICE_KEY", news: true }, shareBasket: true, buyAgain: true, returnRequests: true, campaigns: { days: 30 }, referrals: { days: 30 }, brand: { ...north.brand, email: DESK } },
+    env: { MAIL_PASSWORD: PASSWORD, NOTICE_KEY: process.env.CETECH_ORDER_WEBHOOK_SECRET!, NODE_EXTRA_CA_CERTS: mail.ca },
   })
 }, 60_000)
 afterAll(() => { shop?.stop(); bank.server.close(); mail.server.close() })
@@ -218,6 +220,22 @@ it("keeps VAT, NHIL and GETFund apart when more of the same goods are added, up 
   const [order] = await ordersOf(email), taxed = (await call(`/admin/orders/${order!.id}?fields=id,*items,*items.tax_lines`)).order as Taxed
   expect(codes(taxed)).toEqual([right])
 }, 60_000)
+
+it("writes when a paid order is sent, with its tracking, and when money goes back", async () => {
+  const go = visitor(), email = someone()
+  await add(go, "work-gloves", 2); await toPay(go, email, "VIP, Circle")
+  const p = await pay(go); bank.pay(p.reference); await go(`/shop/payment/return?reference=${p.reference}`)
+  const told = () => toldTo(email), count = (n: number) => expect.poll(() => told().length, { timeout: 20_000, interval: 500 }).toBe(n)
+  await count(1)
+  const [{ id }] = await ordersOf(email) as [Order], whole = async () => (await call(`/admin/orders/${id}?fields=id,*items,*fulfillments,*payment_collections.payments`)).order
+  const items = (await whole()).items.map((i: { id: string; quantity: number }) => ({ id: i.id, quantity: i.quantity }))
+  await call(`/admin/orders/${id}/fulfillments`, "POST", { items }); const [parcel] = (await whole()).fulfillments
+  expect(told()).toHaveLength(1) // Packed is not sent.
+  await call(`/admin/orders/${id}/fulfillments/${parcel.id}/shipments`, "POST", { items, labels: [{ tracking_number: "BUS-77", tracking_url: "https://courier.example.test/BUS-77", label_url: "" }] })
+  await count(2); expect(told()[1]).toContain("Your order is on its way"); expect(told()[1]).toContain("BUS-77")
+  await call(`/admin/payments/${(await whole()).payment_collections[0].payments[0].id}/refund`, "POST", { amount: 5 })
+  await count(3); expect(told()[2]).toContain("GH₵5.00")
+}, 90_000)
 
 it("does not sell more than there is", async () => {
   const go = visitor()
@@ -415,7 +433,7 @@ it("makes an order that waits for Mobile Money sent by hand, and calls it paid o
   await call(`/admin/momo/${payments.find((p) => p.order_id === id)!.id}/confirm`, "POST", {})
   expect(await says()).toContain("Your payment is confirmed"); expect(await order()).toContain("Payment: Paid"); expect((await status()).payment_status).toBe("captured")
   expect((await go(`${page}/order`)).body).toContain("Thank you. We have your order.")
-  expect(mailsTo(email)).toHaveLength(1)
+  await expect.poll(() => mailsTo(email).length, { timeout: 20_000, interval: 500 }).toBe(2); expect(mailsTo(email)[1]!.raw).toContain("Your payment is confirmed")
   // An order was confirmed with this ID, so it pays no other. (Before that, Medusa's January release takes it and warns the staff.)
   const other = await byHand()
   expect((await other.go(`${other.here}/sent`, proof(ID))).to).toBe(`${other.here}?error=momo_used`)
@@ -427,6 +445,7 @@ it("says when staff could not confirm the money, and when the time is over, and 
   await call(`/admin/momo/${payments.find((p) => p.order_id === no.id)!.id}/reject`, "POST", { reason: "No money came with this ID" })
   const said = await no.says(); expect(said).toContain("We could not confirm your payment"); expect(said).toContain("No money came with this ID"); expect(said).not.toMatch(UNPAID)
   expect((await no.status()).status).toBe("canceled")
+  await expect.poll(() => mailsTo(no.email).length, { timeout: 20_000, interval: 500 }).toBe(2); expect(toldTo(no.email)[1]).toMatch(/Your order is cancelled[\s\S]*If you sent money, please tell us/)
   const late = await byHand()
   sql(`update momo_payment set expires_at = now() - interval '1 second' where order_id = '${late.id}'`)
   // At once, before Medusa's own clock has cancelled it, and after.

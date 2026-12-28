@@ -240,7 +240,7 @@ it("shows a person their own orders, and nobody else's", async () => {
   expect(placed.email).toBe("typed@example.test")
   buyers.state.foreign = { ...placed, id: "order_foreign", display_id: 9977, created_at: "2026-12-24T10:00:00Z", metadata: { storefront: "north" } }
   const list = (await ama.go("/shop/gh/en/account/orders")).body
-  expect(list).toContain(`/account/orders/${placed.id}`); expect(list).toContain("GH₵1,150.00"); expect(list).toContain("Paid"); expect(list).not.toContain("9977")
+  expect(list).toContain(`/account/orders/${placed.id}`); expect(list).toContain("GH₵1,150.00"); expect(list).toContain("Paid"); expect(list).not.toMatch(/(?<![\w-])9977(?![\w-])/)
   const one = (await ama.go(`/shop/gh/en/account/orders/${placed.id}`)).body
   // Nobody tells the shop at once when an order leaves, so it says what is known and no more.
   expect(one).toMatch(/aria-current="step"[^>]*>Order placed/); expect(one).not.toContain("Not sent yet")
@@ -259,7 +259,7 @@ it("shows a person their own orders, and nobody else's", async () => {
     expect((await ama.go("/shop/gh/en/account/orders")).body).toContain("GH₵1,150.00")
   } finally { buyers.state.more = {} }
   const front = (await ama.go("/shop/gh/en/account")).body
-  expect(front).toContain("Your latest order"); expect(front).toContain(`/account/orders/${placed.id}`); expect(front).not.toContain("9977")
+  expect(front).toContain("Your latest order"); expect(front).toContain(`/account/orders/${placed.id}`); expect(front).not.toMatch(/(?<![\w-])9977(?![\w-])/)
   expect((await ama.go("/shop/gh/en/account/orders/order_foreign")).status).toBe(404)
   buyers.state.foreign = null
   lobby.state.person = lobby.person("Kofi Test")

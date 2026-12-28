@@ -10,7 +10,7 @@ What the shop has for somebody who buys a lot or buys for a business, who decide
 | Many products at once: [quick order](DESIGNS.md), sizes in one table | Built, on | |
 | [Where wholesale begins](#where-wholesale-begins), as the last row of the price steps | Built. Shows nothing until ERPNext sends the number (T14) | ERPNext |
 | Asking for a trade account | Built, off. [How](SIGN-IN.md#asking-for-trade-prices). Waits for the Bridge's side on staging | CETECH's sales team, in ERPNext |
-| Trade prices for an approved business | Built, off. Waits for Medusa's addresses, after the opening ([T1 to T8](../plan/REQUESTS-TO-TEAMS.md#8-trade-prices-for-business-customers)). A table of the business's own quantity prices waits for T6 | ERPNext; Medusa works it out |
+| Trade prices for an approved business | Built, off. Waits for Medusa's addresses, after the opening ([T1 to T8](../plan/REQUESTS-TO-TEAMS.md#8-trade-prices-for-business-customers)). The business's own quantity prices show on the product page too, where Medusa has its January release (T6; on staging since 28 December 2026) | ERPNext; Medusa works it out |
 | [Asking for a price](#asking-for-a-price) | Built, off | The shop's sales team |
 | Buying an order again, sending a basket to whoever pays | Built, off. [How](BASKETS-AND-ORDERS-AGAIN.md) | |
 | [Business name and tax number on an order](#the-business-on-an-order) | Built, off. Waits for the Bridge to read it (T12) | ERPNext makes the invoice, never the shop |
@@ -34,7 +34,7 @@ The basket, the quick order and each product's page get a link to `/quote`; the 
 |---|---|
 | Who may ask | Anybody, also without an account and in a country where nobody can pay online |
 | How many | Up to 100,000 of each and 50 different products. Stock is no limit: large buyers ask for more than there is. Something sold out or without a price can be asked for too |
-| The email to staff | Each product with its code, how many, the shop's price for that many and the stock at that moment. For an approved business its own price for one piece, because Medusa doesn't tell the shop its quantity prices (T6). The customer's name, business, tax number, email, phone, town and note. Whether the email address is confirmed by a sign-in, or only typed. An answer goes to the customer |
+| The email to staff | Each product with its code, how many, the shop's price for that many and the stock at that moment. For an approved business its own price for that many, or for one piece where Medusa doesn't tell the shop its quantity prices (before its January release). The customer's name, business, tax number, email, phone, town and note. Whether the email address is confirmed by a sign-in, or only typed. An answer goes to the customer |
 | "We have your request" | Only when the dashboard or the mail service has said yes. From the dashboard, the customer comes to their private page. With an email it has a number such as `Q-401ACFAF` that is also in the email. Otherwise the page says that nothing was sent and keeps what was typed |
 | What was typed, after a request that didn't go out | Goes back to that browser only, in an encrypted cookie, for 15 minutes |
 | The same form twice on one day | Is one email with one number |
