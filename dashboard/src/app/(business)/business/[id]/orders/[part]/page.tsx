@@ -57,12 +57,11 @@ function Next({ p, trips }: Of) {
   return <Box title="What to do now" tone={["ready"].includes(p.state) || asked || coming ? "part" : undefined}><p>{says}</p>{p.held.length > 0 && <p className="soft">The seller’s money for this order waits until {p.held.includes("return") ? "the return" : "what is open about it"} is settled.</p>}</Box>
 }
 
-const nameOf = (l: Full["lines"][number]) => (l.variant && l.variant !== "Default variant" ? `${l.title}, ${l.variant}` : l.title)
 /** "2 × Pot, 1 × Cup" */
-const What = ({ p, lines }: { p: Full; lines: Pieces[] }) => <>{lines.map((x) => { const l = p.lines.find((y) => y.id === x.line); return `${x.pieces} × ${l ? nameOf(l) : "?"}` }).join(", ")}</>
+const What = ({ p, lines }: { p: Full; lines: Pieces[] }) => <>{lines.map((x) => { const l = p.lines.find((y) => y.id === x.line); return `${x.pieces} × ${l ? l.title : "?"}` }).join(", ")}</>
 function Goods({ p }: { p: Full }) {
   return <Box title="The goods"><ul className="plain money">
-    {p.lines.map((l) => <li key={l.id}><span><b>{l.pieces} ×</b> {nameOf(l)}{l.left > 0 && l.left < l.pieces && p.state === "ready" && <><br /><small>{piecesOf(l.left)} to send still</small></>}</span><span className="sum">{amountOf(l.total, p.currency)}</span></li>)}
+    {p.lines.map((l) => <li key={l.id}><span><b>{l.pieces} ×</b> {l.title}{l.left > 0 && l.left < l.pieces && p.state === "ready" && <><br /><small>{piecesOf(l.left)} to send still</small></>}</span><span className="sum">{amountOf(l.total, p.currency)}</span></li>)}
     {(p.delivery > 0 || p.deliveryBy) && <li><span>{p.deliveryBy ?? "Delivery"}</span><span className="sum">{amountOf(p.delivery, p.currency)}</span></li>}
     <li><b>{p.paidAt ? `Paid on ${dayOf(p.paidAt)}` : "Together"}</b><b className="sum">{amountOf(p.goods + p.delivery, p.currency)}</b></li>
     {p.refunded > 0 && <li><span>Paid back</span><span className="sum">{amountOf(p.refunded, p.currency)}</span></li>}</ul></Box>
@@ -84,7 +83,7 @@ const waiting = (trips: Trip[]) => trips.filter((t) => t.state !== "ended").flat
 /** The carrier says itself what becomes of this parcel, unless something went wrong there. */
 const carries = (trips: Trip[], x: Parcel) => trips.some((t) => !t.trouble && t.groups.some((g) => g.parcel === x.id) && !t.groups.some((g) => g.attention))
 /** What came back goes out as the same parcel, so it isn't offered for a new one. */
-const fresh = (p: Full, trips: Trip[]) => { const back = total([...p.parcels.filter((x) => x.state === "back"), ...waiting(trips)]); return p.lines.map((l) => ({ id: l.id, name: nameOf(l), most: l.left - (back.get(l.id) ?? 0) })).filter((l) => l.most > 0) }
+const fresh = (p: Full, trips: Trip[]) => { const back = total([...p.parcels.filter((x) => x.state === "back"), ...waiting(trips)]); return p.lines.map((l) => ({ id: l.id, name: l.title, most: l.left - (back.get(l.id) ?? 0) })).filter((l) => l.most > 0) }
 function Send({ p, at, may, trips, carried }: Of) {
   const lines = fresh(p, trips)
   if (p.state !== "ready" || !lines.length) return null
@@ -129,7 +128,7 @@ function Returns(x: Of) {
   const { p, at, may } = x
   // What was never sent can't come back, and what is coming already doesn't twice.
   const gone = total(p.refunds.filter((r) => r.why === "not-sent" && r.state !== "refused")), back = total(p.returns.filter((r) => r.state !== "refused" && r.state !== "withdrawn"))
-  const lines = p.lines.map((l) => ({ id: l.id, name: nameOf(l), most: l.pieces - (gone.get(l.id) ?? 0) - (back.get(l.id) ?? 0) })).filter((l) => l.most > 0), open = may.refund && ["sent", "delivered"].includes(p.state) && lines.length > 0
+  const lines = p.lines.map((l) => ({ id: l.id, name: l.title, most: l.pieces - (gone.get(l.id) ?? 0) - (back.get(l.id) ?? 0) })).filter((l) => l.most > 0), open = may.refund && ["sent", "delivered"].includes(p.state) && lines.length > 0
   return (p.returns.length > 0 || open) && <div className="no-print"><Box title="Goods that come back">
     {p.returns.length > 0 && <ul className="plain people">{p.returns.map((r) => <li key={r.id}><OneReturn {...x} r={r} /></li>)}</ul>}
     {open && <details><summary>Write down that a customer sends something back</summary><p>Nothing is paid back before the goods are here.</p><PiecesForm key={lines.map((l) => `${l.id} ${l.most}`).join()} path="/sold/return" body={{ at, part: p.id }} lines={lines} start="none" about="return" label="Write it down" /></details>}</Box></div>
@@ -152,7 +151,7 @@ function Refunds({ p, at, may }: Of) {
 }
 
 function Cancel({ p, at, may }: Of) {
-  const lines = p.lines.filter((l) => l.left > 0).map((l) => ({ id: l.id, name: nameOf(l), most: l.left }))
+  const lines = p.lines.filter((l) => l.left > 0).map((l) => ({ id: l.id, name: l.title, most: l.left }))
   if (!may.refund || p.state !== "ready" || !lines.length) return null
   return <div className="no-print"><Box title="Can’t send it?"><details><summary>Cancel goods</summary><p>Choose what the customer won’t get. They get its price back, and the delivery too if nothing of this order was sent.</p><PiecesForm key={lines.map((l) => `${l.id} ${l.most}`).join()} path="/sold/cancel" body={{ at, part: p.id }} lines={lines} start="none" label="Cancel and pay back" ask="Cancel these pieces? The customer gets the money back, and it can’t be undone." /></details></Box></div>
 }

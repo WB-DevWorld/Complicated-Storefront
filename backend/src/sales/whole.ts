@@ -39,7 +39,7 @@ export function wholeOf(sent: unknown): WholeOrder | null {
   if (!o.sales_channel_id) return null
   return {
     id: o.id, number: Number(o.display_id) || null, channel: o.sales_channel_id, shop: said(o.metadata?.storefront), basket: o.cart?.id ?? null, placedAt: o.created_at, currency, cancelled: o.status === "canceled",
-    lines: o.items.map((i) => ({ id: i.id, product: i.product_id ?? null, variant: i.variant_id ?? null, title: [i.product_title || i.title, i.variant_title === "Default variant" ? null : i.variant_title].filter(Boolean).join(", ") || i.id, pieces: i.quantity, total: i.total, tax: i.tax_total })),
+    lines: o.items.map((i) => ({ id: i.id, product: i.product_id ?? null, variant: i.variant_id ?? null, title: [i.product_title || i.title, ["Default variant", i.product_title].includes(i.variant_title) ? null : i.variant_title].filter(Boolean).join(", ") || i.id, pieces: i.quantity, total: i.total, tax: i.tax_total })),
     deliveries: o.shipping_methods.map((m) => ({ id: m.id, name: m.name ?? "", option: m.shipping_option_id ?? null, profile: m.shipping_option?.shipping_profile_id ?? null, total: m.total, tax: m.tax_total })),
     payments: o.payment_collections.flatMap((c) => c.payments).map((p) => {
       const tx = p.data?.paystackTxData as { domain?: unknown } | undefined, mode = tx?.domain ?? p.data?.matlaoMode

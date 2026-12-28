@@ -9,6 +9,7 @@ import { type BusinessId, Database, Events, type PlaceId, Rounds, type StoreId }
 import { type Place, Registry, Rights, type Store } from "../src/registry/index.js"
 import { orderWith, pretendOrders } from "./medusa-orders.js"
 import { Whole } from "../src/sales/index.js"
+import { wholeOf } from "../src/sales/whole.js"
 import { BACKEND_KEY, startBackend } from "./start.js"
 
 const QUOTE_KEY = "test-only-quotes-test-only-quotes-test-only", by = "test", person = { id: 1, name: "Esi" }
@@ -364,4 +365,10 @@ it("shows a customer each seller's part, and takes a return for it", async () =>
   // The customer's own words go half a year after the return ended.
   await parts.decideReturn(of(kofi), made.body.return, person, { to: "refuse", answer: "It is meant to hum" }); expect((await seen()).kofi.returns).toMatchObject([{ state: "refused", answer: "It is meant to hum" }])
   await db.pool.query("update parts.returns set ended_at = now() - interval '181 days'"); await db.pool.query("delete from platform.rounds"); await on.app.get(Rounds).due("parts.close"); expect((await parts.one(of(kofi), k.id)).returns).toMatchObject([{ note: null, condition: "opened" }])
+})
+
+it("names goods once, and their version only when it says more", () => {
+  const sent = orderWith("order_names", { channel: "sc", lines: ["Default variant", "Clay pot", "Large"].map((_, i) => ({ id: `i${i}`, variant: "v", pieces: 1, total: 1 })), deliveries: [] })
+  sent.items.forEach((x: Record<string, unknown>, i: number) => Object.assign(x, { product_title: "Clay pot", variant_title: ["Default variant", "Clay pot", "Large"][i] }))
+  expect(wholeOf(sent)!.lines.map((l) => l.title)).toEqual(["Clay pot", "Clay pot", "Clay pot, Large"])
 })

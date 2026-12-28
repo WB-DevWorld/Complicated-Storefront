@@ -120,6 +120,7 @@ The project in one sentence: one installable web shop that serves many brands, w
 | Document | What it holds |
 |---|---|
 | [Hosting](docs/runbooks/HOSTING.md) | Set-up, releases, the path switch, the dashboard, going back |
+| [Switching everything on](docs/runbooks/SWITCHING-ON.md) | The order in which the back end's parts go on in staging, what each step needs, and the way back |
 | [Sending an order](docs/runbooks/SENDING-ORDERS.md) | Steps for staff and riders, for each delivery choice, and when something goes wrong |
 | [Operations](docs/operations/OPERATIONS.md) | Watching, logs, copies, recovery, incidents |
 | [Support and night duty](docs/operations/SUPPORT-AND-NIGHT-DUTY.md) | The jobs that need a person before a shop opens, who is woken for what, a week on duty, and what the owner decides |
@@ -186,6 +187,7 @@ Facts that cost somebody time to find. The page on the right explains each.
 |---|---|
 | Start the shop on your own computer | [Development](docs/engineering/DEVELOPMENT.md#start-the-shop) |
 | Release to staging and production, and go back | [Hosting](docs/runbooks/HOSTING.md#how-a-change-reaches-customers) |
+| Switch the parts of the back end on or off in staging | [Switching everything on](docs/runbooks/SWITCHING-ON.md) |
 | Rehearse a release | [Hosting](docs/runbooks/HOSTING.md#rehearse-it-on-your-own-computer) |
 | Switch `/intl` on or off | [Hosting](docs/runbooks/HOSTING.md#cetechbpacomintl) |
 | Stop payment at once | [Opening the shop](docs/plan/OPENING-THE-CETECH-SHOP.md#before-ghana-can-pay) |
