@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { branch, type Entry, facetsOf, matches, narrows, sorted, specificationLines, specificationsOf, specificationValue } from "@/lib/catalogue"
-import { allow } from "@/lib/limit"
+import { allow } from "@/lib/visitor-limits"
 import { inOrder } from "@/lib/medusa"
 
 const entry = (id: string, more: Partial<Entry> = {}): Entry => ({ id, title: id, created: "2026-01-01", categories: [], collection: null, brand: null, specifications: [], price: 10, inStock: true, words: { name: [], brand: [], more: [], codes: [] }, ...more })
@@ -61,10 +61,10 @@ describe("lists", () => {
     expect(branch([c("1", "3"), c("2", "1"), c("3", "2"), c("9", null)], "1").sort()).toEqual(["1", "2", "3"])
   })
 })
-it("lets a visitor through again after a minute", () => {
-  for (let i = 0; i < 60; i++) expect(allow("v", 0)).toBe(true)
-  expect(allow("v", 1)).toBe(false)
-  expect(allow("v", 60_000)).toBe(true)
+it("lets a visitor through again after a minute", async () => {
+  for (let i = 0; i < 60; i++) expect(await allow("v", 0)).toBe(true)
+  expect(await allow("v", 1)).toBe(false)
+  expect(await allow("v", 60_000)).toBe(true)
 })
 
 it("shows sizes in one order, whatever order Medusa gives them in", () => {

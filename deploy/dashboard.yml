@@ -66,6 +66,9 @@ services:
       # With a space between: "service" (what customers ask), "partners" (referral partners), "profit" (the page Sales and profit), "orders" (staff's orders are asked through it), "mail" (order emails that a shop hands over), "trade" (requests for a trade account), "registry" (it learns which brands and shops there are). Not before BACK-END.md says so.
       BACKEND_PARTS: ${BACKEND_PARTS:-}
       OPENING_LIKE: ${OPENING_LIKE:-}
+      # Asks AccessLobby for customer accounts of new shops: docs/architecture/SIGN-IN.md. The key is secret.
+      SHOP_ACCOUNTS: ${SHOP_ACCOUNTS:-}
+      SHOP_ACCOUNTS_KEY: ${SHOP_ACCOUNTS_KEY:-}
       # Keys of shops can't be kept here until this is set, the same as on the shop's server: 32 characters or more.
       VAULT_KEY: ${VAULT_KEY:-}
       # Where faults are collected (docs/operations/OPERATIONS.md). Off when empty.

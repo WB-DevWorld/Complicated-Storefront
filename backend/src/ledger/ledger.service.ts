@@ -122,6 +122,35 @@ export class Ledger implements OnModuleInit {
     }
   }
 
+  /** From here to the end of the caller's change no payout to this seller is proposed, and nobody else pays back their money. */
+  async still(tx: Tx, place: string) { await tx.query("select pg_advisory_xact_lock(hashtextextended($1, 0))", [`ledger.place ${place}`]) }
+  /**
+   * Whether a seller's balance bears what they want to pay back, apart from what Paystack gave them with the payment.
+   * `wanted`: for each of their parts with a refund that isn't done, all that goes back of it, with what went back
+   * before. Ask for `still` first. False too when a payment isn't booked yet: nobody knows the balance then.
+   */
+  bears(tx: Tx, place: string, wanted: ({ part: string } & Sold)[]): Promise<boolean> {
+    return this.db.inside(tx, "ledger", async (t) => {
+      const needs = new Map<string, number>()
+      for (const { part, ...back } of wanted) {
+        const [pay] = await t.query<Payment>("select y.* from ledger.parts p join ledger.payments y using (order_id) where p.part = $1", [part])
+        if (!pay) return false
+        const d = pay.said.division, p = d.parts.find((x) => x.part === part)!, rest = { goods: p.goods - back.goods, delivery: p.delivery - back.delivery, tax: p.tax - back.tax }
+        const costs = back.goods + back.delivery + back.tax - (d.rules.commissionBack ? takenOf(p.terms, p) - takenOf(p.terms, rest) : 0)
+        const [had] = await t.query<{ booked: string; given: string }>(`select coalesce(-sum(l.amount) filter (where y.kind = 'refund'), 0) booked, coalesce(-sum(l.amount) filter (where y.kind = 'share'), 0) given
+          from ledger.lines l join ledger.entries y on y.id = l.entry where y.part = $1 and l.account = 'place'`, [part])
+        const key = `${pay.currency} ${pay.test}`
+        // What Paystack gave them with the payment they owe after a refund, and it is kept back from later baskets (`recover`).
+        needs.set(key, (needs.get(key) ?? 0) + Math.max(0, costs - Math.max(Number(had!.booked), Number(had!.given))))
+      }
+      for (const [key, need] of needs) {
+        const [currency, test] = key.split(" "), has = (await balancesOf(t, test === "true", { places: [place] })).find((b) => b.currency === currency)?.balance ?? 0
+        if (need > 0 && need > has) return false
+      }
+      return true
+    })
+  }
+
   private async freed(tx: Tx, x: { part: string; at: string }, what: "delivered" | "closed") {
     const { pay, p } = await this.part(tx, x.part), frees = pay.said.division.rules.freeWhen === what
     await tx.query(`update ledger.parts set ${what}_at = coalesce(${what}_at, $2), free_at = coalesce(free_at, $3) where part = $1`, [x.part, x.at, frees ? new Date(Date.parse(x.at) + p.terms.payoutDays * DAY) : null])

@@ -1,5 +1,4 @@
 import type { Storefront } from "@/lib/config"
-import { signInPlaces } from "@/lib/door"
 import { type Source, searchWords } from "@/settings/measure"
 
 /**
@@ -42,7 +41,7 @@ const PAID = /^(cpc|ppc|cpm|paid|ads?$|display)/, PAID_LINK = ["gclid", "gbraid"
 export function sourceOf(shop: Storefront, asked: URLSearchParams, h: Head): Source | null {
   const from = cameFrom(h)
   if (from ? inside(shop, from) : h.get("sec-fetch-site") === "same-origin") return null
-  if (from && [...shop.payments.flatMap((p) => p.hosts), ...signInPlaces(shop).map((x) => new URL(x).host)].includes(from.host)) return null
+  if (from && [...shop.payments.flatMap((p) => p.hosts), ...(shop.signIn ? [new URL(shop.signIn.issuer).host] : [])].includes(from.host)) return null
   const medium = (asked.get("utm_medium") ?? "").toLowerCase(), marked = (asked.get("utm_source") ?? "").toLowerCase()
   if (PAID.test(medium) || PAID_LINK.some((k) => asked.has(k))) return "ad"
   if (medium || marked) return named(medium) ?? named(marked) ?? "other"

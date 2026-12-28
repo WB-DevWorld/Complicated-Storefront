@@ -41,7 +41,7 @@ The shop has no database.
 | `payments` | Medusa's provider, its label in each language of the shop, the hosts of its payment page. `currencies` it takes, and the currency it is really `chargedIn`: [only the server's file](SELLING-ABROAD.md#the-settings) sets these two | same |
 | `tryCheckout` | For a test shop with no way to pay: basket and checkout open all the same, and the last step says that nobody can pay. Off by default; only the server's file sets it | same |
 | `marketplace` | Several businesses sell here, each with its own deliveries ([what changes](BUYING-FROM-SEVERAL-SELLERS.md)). Off by default; only the server's file sets it | same |
-| `delivery` | `ways`: the fee with the order (`order`), the rider directly (`rider`), or both; at least one. `riderRegions`: where the rider may be paid. `mixedBy`: whose choices a basket of several sellers gets. `days`: the days on which orders are delivered, said beside the choices. `closed`: dates without delivery. Only the server's file sets these three | same, see [DELIVERY-CHOICES.md](DELIVERY-CHOICES.md) |
+| `delivery` | `ways`: the fee with the order (`order`), the rider directly (`rider`), or both; at least one. `riderRegions`: where the rider may be paid. `mixedBy`: whose choices a basket of several sellers gets. `days`: the days on which orders are delivered, said beside the choices. `closed`: dates without delivery. `fromMedusa`: whether Medusa's own words and extra days count, off. Only the server's file sets these four | same, see [DELIVERY-CHOICES.md](DELIVERY-CHOICES.md) |
 | `ratesUrl`, `redirects`, `earlierShop` | Rates for "about" amounts, moved addresses, an older shop | same |
 | `tradeRequests` | Names of the variables for where a business's request for trade prices goes | same |
 | `reviews` | Whether customers may review what they bought. Off when left out | same |
@@ -79,8 +79,6 @@ A record that breaks a rule stops the start (from a file) or is refused alone (f
 | `sf_<shop>_order_<country>` | The last order's number | same | same |
 | `sf_<shop>_pay` | Country, language and basket that went to payment | same | same |
 | `__Secure-sf_<shop>_signin`, `…_signin-flow` | The session, and a sign-in that is under way | Encrypted by AccessLobby's kit, HttpOnly | `src/auth/service.ts` |
-| The same two in a shop that uses [the door](SIGN-IN.md#the-door-for-shops-on-any-domain) | The session, marked with the shop's id. Of a sign-in under way: a random half of a secret, and the page to return to; 30 minutes | The first encrypted and signed. HttpOnly, SameSite=Lax, Secure on https | same |
-| `__Secure-door_<number>`, at the door only | One sign-in under way, 30 minutes, at most four | Encrypted by the kit, with a signed question. HttpOnly, SameSite=Lax | `src/auth/door.ts` |
 | `sf_<shop>_place`, `sf_<shop>_who` | Where to return to; whether this browser has signed in before | HttpOnly, SameSite=Lax | same |
 | `sf_<shop>_typed_<country>`, `sf_<shop>_return` | What somebody typed in an address with a wrong box, for 10 minutes, or in a request to return goods that didn't go out, for 15. A note with no room is left out | Encrypted, HttpOnly, SameSite=Lax, Secure on https | `src/lib/typed.ts`, `src/lib/returns.ts` |
 | `sf_<shop>_countries` | That this browser opened the list of countries, so the shop's address shows the list again. For 30 days, and only in a shop that opens in one country | HttpOnly, SameSite=Lax, Secure on https | `src/proxy.ts` |
@@ -121,6 +119,7 @@ erDiagram
 | `want-lines` | What ERPNext has of each wish: its reference, the numbers it took last, how far it is, and why it refused one. No names. Closed to the ordinary API | `dashboard/src/want-lines.ts` |
 | `ready-answers` | Answers a shop gives often | same |
 | `total-rows`, `total-batches` | [Day totals](MEASURING.md): a number for each shop, day, country and name; and the batches that were added. Closed to everybody but the page that shows them. [The back end](BACK-END.md#how-the-day-totals-move) keeps them instead once it is switched on | `dashboard/src/totals.ts` |
+| `shop-accounts` | [Requests to AccessLobby](SIGN-IN.md#asking-for-accounts-of-a-new-shop) for customer accounts of a new shop: what was asked and where it stands. Nothing about a customer | `dashboard/src/shop-accounts.ts` |
 | `shop-access` | A shop's [rules for customers of other shops](CUSTOMERS-ACROSS-SHOPS.md), one line for each shop | `dashboard/src/visiting.ts` |
 | `referrers` | A shop's [referral partners](REFERRALS.md): code, name, email, last day. No reward and no order | `dashboard/src/referrers.ts` |
 | `staff` | Name, AccessLobby number, shops and roles | `dashboard/src/staff.ts` |
@@ -201,7 +200,7 @@ The dashboard asks Medusa's **admin** API for a brand's [orders, products and st
 | `cetech_key_features`, `cetech_model`, `cetech_applications`, `cetech_questions`, `cetech_related`, `cetech_picture_words` | Short points by language, the maker's model, what it is for, questions with answers, codes of what goes with it, what each picture shows. Read already, **not sent yet** ([issue 121](https://github.com/WB-DevWorld/Complicated-Storefront/issues/121)). `subtitle`, Medusa's own field, is the short text |
 | `erpnext_item`, on a variant | The shop's own number, which staff and customers use on the phone. Pages, cards, quick view, quick order and the WhatsApp question print it (`shownCode`), without a `-WEB` at the end; a kind without it shows Medusa's `sku`, and no number at all when that is only the PIM's own count, such as `PIM-000016`. Search and quick order find both, and the variant's `barcode`, `ean` and `upc` (`numbersOf`), so somebody can type the number under the bars. Two products can share a number apart from `-WEB`: then quick order asks which one. Links and the data for search engines keep the `sku` |
 | `cetech_unit`, `cetech_sale_ends`, on a variant | How it is sold, and when its lower price ends. Read already by the theme `atlas`, **not sent yet** |
-| `cetech_delivery`, on a delivery choice | The region it is for, the hour to order by, the dates without delivery, and the time zone. Read already, **not sent yet** |
+| `cetech_delivery`, on a delivery choice | The region it is for, the hour to order by, the dates without delivery, and the time zone. Medusa's staging sends them, its production doesn't yet. Its [short names, French and extra days](DELIVERY-CHOICES.md#medusas-own-words-and-extra-days) are read only with `delivery.fromMedusa` |
 | `cetech_local_texts`, `cetech_search` | Approved texts for a country; title and description for search. A row with `channels` is for those shops alone (**Send Each Shop's Own Words** in the Bridge, off): `ownWords` in `src/lib/medusa.ts` takes another shop's out as a product is read. `cetech_words_by_channel` repeats the same words, so we don't read it |
 | `cetech_sellers`, `cetech_seller` | Who sells it, for each channel and currency; who sells this line of a basket |
 | `cetech_handling` | Whether it may be sent abroad |
@@ -262,11 +261,11 @@ Values are typed on the server and never stored here. Examples: `.env.example` a
 | `<SHOP>_MAIL_PASSWORD`, `<SHOP>_NOTICE_KEY` | The password of the order emails' sender, and the secret of Medusa's notices | When a record from the dashboard names them |
 | `<SHOP>_CUSTOMER_KEY` | Proves a signed-in customer to Medusa | When the record names it |
 | The two names in `tradeRequests` | The ERPNext server's address, and a key that can only receive these requests | When the record names them |
-| `SIGN_IN_DOOR`, `SIGN_IN_DOOR_KEY` | [The platform's sign-in door](SIGN-IN.md#the-door-for-shops-on-any-domain), and its private key if one was registered | When a record says `"door": true` |
 | `NEWSLETTER_URL`, `NEWSLETTER_KEY` | The list software's address, and the shops' key to it | When the record names them |
 | `VISITS_URL` | The address of the company's Umami | When the record names it |
 | `SETTINGS_URL`, `SETTINGS_KEY`, `SETTINGS_COPY`, `SETTINGS_MAY_SELL`, `PREVIEW_ORIGIN` | The dashboard | No |
 | `ADDRESS_FROM` | `router`: every request comes through a router that adds the caller to `x-forwarded-for`. Left out, a shop without an edge key has no limits ([why](../security/SECURITY-AND-PRIVACY.md#whom-a-limit-counts)) | Set in `deploy/compose.yml` |
+| `LIMITS_URL` | A Redis in which all copies of the shop [count visitors together](../security/SECURITY-AND-PRIVACY.md#whom-a-limit-counts). Left out, each copy counts for itself | No. Needed with more than two copies |
 | `ORDER_EMAIL_MARKS` | The folder of marks for [order emails](ORDER-EMAILS.md#where-the-marks-are) | Set by `deploy/render.mjs` when a shop sends them |
 | `ORDER_EMAILS_BY_BACKEND`, `ORDER_EMAILS_AGAIN_SECONDS` | The shops whose [order emails the back end sends](ORDER-EMAILS.md#sent-by-the-back-end), with commas; and the seconds between two tries of what couldn't be handed over, 60 when left out | No |
 | `SETTINGS_ON_DEMAND`, `SETTINGS_CACHE_URL` | `1`: [a shop is loaded when somebody opens it](PUBLISHED-SETTINGS.md), and the cache that several servers share | No |
@@ -281,6 +280,7 @@ Values are typed on the server and never stored here. Examples: `.env.example` a
 | `OWNER_PERSON_ID` | The first platform owner |
 | `SETTINGS_KEY`, `PREVIEW_ORIGIN` | The same as on the shop's server |
 | `IMPORT_FILE` | Records to copy as drafts on the first start, with their menus, home page, pages, articles and topics, and without pictures. Their addresses count as the platform's own |
+| `SHOP_ACCOUNTS`, `SHOP_ACCOUNTS_KEY` | [Asking for customer accounts of a new shop](SIGN-IN.md#asking-for-accounts-of-a-new-shop). Optional. The key is secret |
 | `PLATFORM_DOMAIN`, `PLATFORM_TARGET`, `CLOUDFLARE_ZONE_ID`, `CLOUDFLARE_API_TOKEN`, `DNS_SERVERS`, `DOMAIN_SECONDS` | [Brands' own domains](DOMAINS.md#switching-it-on). All optional |
 | `MEDUSA_URL`, `MEDUSA_ADMIN_KEY` | Medusa's address and a secret admin key, to show [each brand its own orders](BRAND-ORDERS.md). Off without them. The address alone also lets the dashboard check a shop before it opens |
 | `ERPNEXT_URL`, `ERPNEXT_LOGINS`, `ERPNEXT_SECONDS` | ERPNext's address with https, each shop's own login to send [what customers ask for](ASKED-FOR.md#sent-to-erpnext-by-itself), and the seconds between rounds, 300 when left out. Off without the first two |

@@ -5,7 +5,7 @@ const version = (id: string, colour: string, size: string, price: number, inStoc
 const entry = (id: string, more: Partial<Entry>): Entry => ({ id, title: id, created: "", categories: [], collection: null, brand: null, specifications: [], price: 10, inStock: true, words: {} as Entry["words"], ...more })
 const shirt = entry("shirt", { price: 10, versions: [version("rm", "Red", "M", 10, false), version("rl", "Red", "L", 12), version("bm", "Blue", "M", 30)] })
 const mug = entry("mug", { price: 5, specifications: [{ code: "colour", name: "colour", value: "Red" }] })
-const list = withCodes([shirt, mug]), found = (f: Parameters<typeof matches>[1]) => list.filter((e) => matches(e, f)).map((e) => e.id)
+const list = withCodes(structuredClone([shirt, mug])), found = (f: Parameters<typeof matches>[1]) => list.filter((e) => matches(e, f)).map((e) => e.id)
 const counts = (f: Parameters<typeof matches>[1], key: string) => Object.fromEntries(facetsOf(list, f).specifications.find((s) => s.key === key)!.values.map((v) => [v.value, v.count]))
 
 it("asks one version for everything, so nothing is found in a size that is sold out", () => {
@@ -25,7 +25,7 @@ it("has one filter for a colour that is a choice here and a detail there", () =>
   expect(facetsOf(list, {}).specifications.map((s) => s.key)).toEqual(["Size", "colour"].reverse())
   expect(counts({}, "colour")).toEqual({ Red: 2, Blue: 1 })
   // Two details of one name: nobody can say which of them is meant, so the choice keeps its own name.
-  const two = withCodes([shirt, mug, entry("lamp", { specifications: [{ code: "light_colour", name: "Colour", value: "White" }] })])
+  const two = withCodes([structuredClone(shirt), mug, entry("lamp", { specifications: [{ code: "light_colour", name: "Colour", value: "White" }] })])
   expect(two[0]!.versions![0]!.facts[0]).toEqual({ name: "Colour", value: "Red" })
 })
 it("counts a choice only where a version has it with every other filter", () => {

@@ -126,6 +126,10 @@ Under Domains: add it, copy the TXT record to where the domain was bought, and t
 
 Under Address, the platform owner can still type any address. One that is new, not the platform's and not proven needs the tick "I checked that this address is ours", once for each publish.
 
+## Customer accounts of new shops
+
+Only the platform owner sees this list. It prepares a request to AccessLobby for each shop of the owner's own companies, sends it when the owner says so, and shows where it stands. The steps, and switching it on: [asking for accounts](../docs/architecture/SIGN-IN.md#asking-for-accounts-of-a-new-shop).
+
 ## Customers of other shops
 
 Under "Customers of other shops", each shop's owner says whether other shops may name it, whether it names others, whether a sign-in from another shop is enough, and what such a customer may do. What is saved counts within about 15 seconds. How it works: [one account, many shops](../docs/architecture/CUSTOMERS-ACROSS-SHOPS.md).

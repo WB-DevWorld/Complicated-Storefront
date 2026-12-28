@@ -8,11 +8,11 @@ import { MESSAGE, SHORT, type Topic, TOPICS } from "@/settings/support"
 import { fill } from "@/text/seo"
 import { articlesOf } from "./articles"
 import { secret, type Storefront } from "./config"
-import { atMost } from "./limit"
 import { goTo, type place } from "./page"
 import { pagesOf } from "./pages"
 import { begin, markOf, notice, openTalk, rate, samePrint, talkLink, writeOn } from "./requests"
 import { seal, unseal } from "./session"
+import { togetherAtMost } from "./shared-count"
 import { text } from "./text"
 import { lock, ROOM, unlock } from "./typed"
 
@@ -83,9 +83,9 @@ export function helpLetter(w: Pick<Where, "shop" | "lang" | "url">, m: Message, 
   }
 }
 
-/** How many messages one person, one internet address and everybody together may send to a shop in a day. Many people of one phone network share an address, but none of them can use up the shop's whole day. Each copy of the shop counts for itself. */
+/** How many messages one person, one internet address and everybody together may send to a shop in a day. Many people of one phone network share an address, but none of them can use up the shop's whole day. Counted over all copies of the shop (shared-count.ts). */
 const DAY = 86_400_000, PERSON = 8, VISITOR = 100, SHOP = 400
-const byPerson = atMost(DAY), byVisitor = atMost(DAY), byShop = atMost(DAY)
+const byPerson = togetherAtMost("help-person", DAY), byVisitor = togetherAtMost("help-visitor", DAY), byShop = togetherAtMost("help-shop", DAY)
 type Outcome = "sent" | "busy" | "failed" | "enough"
 /** Sends it once, however often the same form comes. "sent" is a clear yes of the dashboard, which then gives a number, or else of the mail service. */
 async function tell(w: Where, m: Message, title: string | undefined, visitor: string | null): Promise<{ how: Outcome; ref?: string | null }> {
@@ -97,7 +97,7 @@ async function tell(w: Where, m: Message, title: string | undefined, visitor: st
   let full = false, ref: string | null = null
   try {
     const answer = await once(key, async () => {
-      if (!byPerson(`${shop.id}|${(m.email ?? m.phone!).toLowerCase()}`, PERSON) || (visitor && !byVisitor(`${shop.id}|${visitor}`, VISITOR)) || !byShop(shop.id, SHOP)) { full = true; return false }
+      if (!await byPerson(`${shop.id}|${(m.email ?? m.phone!).toLowerCase()}`, PERSON) || (visitor && !await byVisitor(`${shop.id}|${visitor}`, VISITOR)) || !await byShop(shop.id, SHOP)) { full = true; return false }
       ref = await list()
       if (ref) await tellStaff(shop, ref, title ?? text(shop.defaultLanguage)[`topic_${m.topic}`])
       else await post(shop, to.by, key, to.address, helpLetter(w, m, title), { answerTo: m.email, person: true })
@@ -152,13 +152,13 @@ export async function takeMessage(w: Where, form: FormData, titleOf: (handle: st
 }
 
 // ---- Going on with a conversation ----
-const byTalk = atMost(DAY), TALK = 20
+const byTalk = togetherAtMost("help-talk", DAY), TALK = 20
 /** Answers the form on a conversation's own page. `link` opened it, so whoever sends this may write there. */
 export async function takeMore(w: Where, link: string, form: FormData) {
   const { shop } = w, here = `${w.url}/help/talk/${link}`, ref = openTalk(shop, link), words = String(form.get("message") ?? "").replace(/\r\n?/g, "\n").trim()
   if (!ref) return goTo(`${w.url}/help`)
   if (!words || words.length > MESSAGE) return goTo(`${here}?error=talk_empty#write`)
-  if (!byTalk(`${shop.id}|${ref}`, TALK)) return goTo(`${here}?error=talk_enough#write`)
+  if (!await byTalk(`${shop.id}|${ref}`, TALK)) return goTo(`${here}?error=talk_enough#write`)
   try {
     if (!await writeOn(shop, ref, words)) return goTo(`${w.url}/help`)
   } catch (error) {
