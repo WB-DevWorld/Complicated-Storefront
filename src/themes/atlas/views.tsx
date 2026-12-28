@@ -13,6 +13,6 @@ export default function Views({ shop, first, label, names }: { shop: string; fir
   const now = WAYS.find((x) => x === kept) ?? first
   useEffect(() => { const list = me.current?.closest<HTMLElement>(".goods"); if (list) list.dataset.view = now }, [now])
   const choose = (x: Way) => { try { localStorage.setItem(key, x) } catch { /* A private window may refuse. */ } dispatchEvent(new Event(CHANGED)) }
-  return <div className="views" ref={me} role="group" aria-label={label}>{WAYS.map((x) => <button key={x} type="button" className="plain" aria-pressed={x === now} aria-label={names[x]} title={names[x]} onClick={() => choose(x)}>
+  return <div className="layouts" ref={me} role="group" aria-label={label}>{WAYS.map((x) => <button key={x} type="button" className="plain" aria-pressed={x === now} aria-label={names[x]} title={names[x]} onClick={() => choose(x)}>
     <svg className="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d={DRAWN[x]} /></svg></button>)}</div>
 }

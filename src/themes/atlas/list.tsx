@@ -52,7 +52,7 @@ async function Top({ facts: { w, name, note, intro, up, category, kind } }: { fa
 /** What is under a category: each with a product and how many there are. */
 function Under({ w, kinds }: { w: Where; kinds: Awaited<ReturnType<ListFacts["belowSeen"]>> }) {
   const words = atlasText(w.lang)
-  return <nav className="under" aria-label={w.t.categories}><ul>{kinds.map((c) => <li key={c.id}><Link href={c.href} prefetch={false}>
+  return <nav className="subkinds" aria-label={w.t.categories}><ul>{kinds.map((c) => <li key={c.id}><Link href={c.href} prefetch={false}>
     <Picture picture={pictureFor(w.shop, w.lang, "category", c.handle, c.example)} alt="" sizes="4rem" /><span><strong>{c.name}</strong>{c.count !== undefined && <small>{words.products(c.count)}</small>}</span><Pending />
   </Link></li>)}</ul></nav>
 }
