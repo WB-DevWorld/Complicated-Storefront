@@ -46,9 +46,9 @@ function Info({ label, children }: { label: string; children: ReactNode }) {
 }
 
 /** What goes for people near the shop, for those farther away, and for those who come. The list to choose from works without scripts (product.css). */
-export async function Sending({ w, region, company, collect, seller, more }: { w: Where; region: ProductFacts["region"]; company: ProductFacts["company"]; collect: boolean; /** Its name stands in the card above, so a delivery needn't say it again. */ seller?: string; more?: string }) {
+export async function Sending({ w, region, company, place, collect, seller, more }: { w: Where; region: ProductFacts["region"]; company: ProductFacts["company"]; place: ProductFacts["place"]; collect: boolean; /** Its name stands in the card above, so a delivery needn't say it again. */ seller?: string; more?: string }) {
   const { shop, country, lang, t } = w, words = atlasText(lang)
-  const list = offeredFor(shop, { companies: company ? [company] : [], collect }, await deliveryAhead(shop, region.id, country), "any"), day = collect ? undefined : sameDayOf(w), areas = day && said(shop, day.areas, lang), spot = placeOf(w), nearby = clockNearby(shop, t, lang), sent = daysLine(w, list)
+  const list = offeredFor(shop, { place, companies: company ? [company] : [], collect }, await deliveryAhead(shop, region.id, country), "any"), day = collect ? undefined : sameDayOf(w), areas = day && said(shop, day.areas, lang), spot = placeOf(w), nearby = clockNearby(shop, t, lang), sent = daysLine(w, list)
   // Medusa names the region once it sends it. Until then staff do.
   const area = list.map((o) => termsOf(o).province).find(Boolean) ?? (shop.signals.area && said(shop, shop.signals.area, lang)?.words)
   const rows = list.map((o) => ({ id: o.id, to: byPickup(o) ? "collect" : (termsOf(o).inside ?? !byBus(o)) ? "near" : "far", ...shortFor(o, t, lang, seller ? [seller] : []), clock: clockOf(shop, o, t, lang, list), price: byRider(o) ? t.toRider : priceOf(o) === 0 ? t.free : money(priceOf(o)!, region.currency_code, lang) }))

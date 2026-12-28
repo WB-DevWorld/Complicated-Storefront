@@ -2,7 +2,7 @@
 import http from "node:http"
 export const KEY = "test-only-settings"
 export function board(port) {
-  const state = { down: false, reviews: /** @type {any[]} */ ([]), asks: /** @type {any[]} */ ([]), /** Keeps a batch and says nothing. */ deaf: false, batches: /** @type {any[]} */ ([]), /** Pieces of each product, by shop. */ sold: {} }
+  const state = { down: false, reviews: /** @type {any[]} */ ([]), asks: /** @type {any[]} */ ([]), /** Keeps a batch and says nothing. */ deaf: false, batches: /** @type {any[]} */ ([]), /** Pieces of each product, by shop. */ sold: {}, /** What the back end says of each order. */ parts: /** @type {Record<string, any[]>} */ ({}), /** What customers asked to send back. */ back: /** @type {any[]} */ ([]), /** The back end refuses. */ over: false, /** It answers with a fault, after writing it down. */ lost: false }
   const server = http.createServer(async (req, res) => {
     let raw = ""; for await (const x of req) raw += x
     const send = (o, code = 200) => { res.writeHead(code, { "content-type": "application/json" }); res.end(JSON.stringify(o)) }
@@ -15,6 +15,8 @@ export function board(port) {
       if (!state.batches.some((b) => b.batch === batch.batch)) state.batches.push(batch)
       return state.deaf ? req.socket.destroy() : send({})
     }
+    if (req.url === "/order-parts/look") return send({ parts: state.parts[JSON.parse(raw).order] ?? [] })
+    if (req.url === "/order-parts/return") { const x = JSON.parse(raw); if (state.over) return send({ error: "The days are over" }, 409); if (!state.back.some((b) => b.key === x.key)) state.back.push(x); if (state.lost) return send({}, 502); return send({ return: "rtn_1" }) }
     if (req.url !== "/reviews") return send({}, 404)
     if (req.method === "GET") {
       const shops = {}

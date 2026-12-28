@@ -53,7 +53,7 @@ export function VoltProduct({ facts: x, settings }: { facts: ProductFacts; setti
   // Without tiles the points fill the room under the pictures. With them they get a panel of their own, with a picture.
   const ticks = points.length > 0 && <ul className="ticks">{points.map((f, i) => <li key={i}>{f}</li>)}</ul>, panel = glance.length > 0 && ticks, seen = panel ? spare[0] : undefined, second = panel ? spare[1] : spare[0]
   const uses = extra.applications.length > 0 && <div className="uses"><h3>{words.uses}</h3><ul>{extra.applications.map((use, i) => <li key={i}>{use}</li>)}</ul></div>, told = plain(text), read = told !== "", form = shapeOf(text, told)
-  const sending = x.canBuy && stock && price && <Sending w={w} region={x.region} company={x.company} collect={x.collect} seller={stock.seller} />
+  const sending = x.canBuy && stock && price && <Sending w={w} region={x.region} company={x.company} place={x.place} collect={x.collect} seller={stock.seller} />
   const links = (list: typeof files) => <ul className="files">{list.map((f) => <li key={f.url}><a href={f.url} rel="noopener" target="_blank"><Icon name="file" />{f.title}</a></li>)}</ul>
   const parts = [
     panel && { id: "features", title: words.features, inside: <div className={seen ? "points pictured" : "points"}>{seen && <Picture picture={seen} alt="" sizes="(min-width: 900px) 36rem, 100vw" />}<div>{panel}{uses}</div></div> },

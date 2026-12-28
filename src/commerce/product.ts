@@ -11,7 +11,7 @@ import { money, quantitySteps } from "@/lib/money"
 import { about, one, type Search, where } from "@/lib/page"
 import { dated, ratesFor } from "@/lib/rates"
 import { mayWrite, ratingOf } from "@/lib/reviews"
-import { collected, sellerFor, sendTo } from "@/lib/seller"
+import { placeOn, collected, sellerFor, sendTo } from "@/lib/seller"
 import { picturesOf } from "@/media/pictures"
 import { productWords } from "@/seo/words"
 import { noticesOf } from "./notices"
@@ -114,6 +114,8 @@ export async function productFacts(params: Params, search: Search) {
     stepWords: { pieces: pieces ? t.packs : t.pieces, priceEach: pieces ? t.pricePack : t.priceEach },
     /** Who sells it, as Medusa writes it: the delivery panel shows only what that company offers. */
     company: seller.code,
+    /** The place of another business that sells it here, null for the shop's own goods. Undefined where only one sells. */
+    place: placeOn(shop, p),
     /** Nobody brings it: the customer comes for it. */
     collect: collected(shop, p),
     stock: v && { yes: inStock, left: inStock && left !== undefined && left <= FEW ? left : undefined, seller: seller.name ?? undefined },

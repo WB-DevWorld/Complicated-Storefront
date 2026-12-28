@@ -13,6 +13,7 @@ import { noticesOf } from "@/commerce/notices"
 import { toldAbroad } from "@/lib/abroad"
 import { listing, productsById } from "@/lib/catalogue"
 import { paymentsClosed } from "@/lib/config"
+import { stillToChoose } from "@/lib/basket"
 import { riderPaid, shortFor } from "@/lib/delivery"
 import { deliveryInBasket } from "@/lib/delivery-ahead"
 import { sums } from "@/lib/discount"
@@ -23,7 +24,8 @@ import { quoteLink } from "@/lib/quotes"
 import { ratesFor } from "@/lib/rates"
 import { soldLine } from "@/lib/seller"
 import { read } from "@/lib/session"
-import { soldBy } from "@/lib/sold-by"
+import { soldEach } from "@/lib/sold-by"
+import { fill } from "@/text/seo"
 
 /** As many as fit in one row on a wide screen. */
 const MORE = 6
@@ -39,9 +41,10 @@ export default async function Basket({ params, searchParams }: { params: Params;
   const notice = <Notice t={t} code={one((await searchParams).error)} />
   if (!c || c.completed_at || !c.items.length) return <><Way w={w} at={0} />{notice}<div className="nothing"><Icon name="basket" /><h1>{t.basketEmpty}</h1><p><Link className="button" href={path}>{t.keepShopping}</Link></p></div>
     <Suspense><AlsoLike w={w} rates={rates} /></Suspense></>
-  const [sellers, sending, known] = await Promise.all([soldBy(shop, c), deliveryInBasket(shop, country, c), productsIn(shop, country, c)])
+  const [by, sending, known] = await Promise.all([soldEach(shop, c), deliveryInBasket(shop, country, c), productsIn(shop, country, c)])
   // Chosen in the checkout before, and still on offer. Without an answer about what is on offer, the basket's own word counts.
-  const method = c.shipping_methods[0], way = sending.find((o) => o.id === method?.shipping_option_id), chosen = Boolean(method && (way || !sending.length))
+  const sellers = [...new Set(by.values())], several = shop.marketplace && sellers.length > 1, offers = sending.some((x) => x.options.length)
+  const chosen = c.shipping_methods.length > 0 && (!offers || !stillToChoose(shop, c, sending)), way = sending.length === 1 ? sending[0]!.chosen : undefined
   const m = (n: number) => money(n, c.currency_code, lang), s = sums(c, chosen), local = about(rates, s.total, c.currency_code, country, lang)
   const quote = quoteLink(w, c.items), told = toldAbroad(w, c.currency_code)
   const line = (id: string, name: string) => ({ action: `${path}/basket/update`, line: id, name, words: { quantity: t.quantity, fewer: t.fewer, more: t.more, update: t.update, remove: t.remove, failed: t.e_no_answer } })
@@ -54,7 +57,7 @@ export default async function Basket({ params, searchParams }: { params: Params;
         <ul>{c.items.map((i) => <li key={i.id}>
           <LineRemove {...line(i.id, i.product_title)} />
           <LinePicture w={w} line={i} sizes="6rem" />
-          <div className="what"><h2><Link href={`${path}/products/${i.product_handle}`}>{i.product_title}</Link></h2>{kindOf(i) && <p className="soft">{kindOf(i)}</p>}<Heed small title={t.heed} notices={noticesOf(known.get(i.product_id) ?? { metadata: null }, t)} /></div>
+          <div className="what"><h2><Link href={`${path}/products/${i.product_handle}`}>{i.product_title}</Link></h2>{kindOf(i) && <p className="soft">{kindOf(i)}</p>}{several && by.has(i.id) && <p className="soft">{t.soldBy} {by.get(i.id)}</p>}<Heed small title={t.heed} notices={noticesOf(known.get(i.product_id) ?? { metadata: null }, t)} /></div>
           <p><span className="label">{t.price}</span>{m(i.unit_price)}</p>
           <div><span className="label" aria-hidden>{t.quantity}</span><LineQuantity {...line(i.id, i.product_title)} quantity={i.quantity} /></div>
           <p><span className="label">{t.subtotal}</span><span className="price">{m(i.original_total ?? i.total)}</span></p>
@@ -65,14 +68,14 @@ export default async function Basket({ params, searchParams }: { params: Params;
       </section>
       <section className="panel sum"><h2>{t.basketTotal}</h2>
         <dl><div><dt>{t.subtotal}</dt><dd>{m(s.goods)}</dd></div>
-          <DeliveryLine t={t} name={way && shortFor(way, t, lang, sellers).name} rider={riderPaid(c)} price={chosen ? s.delivery : undefined} m={m} />
+          <DeliveryLine t={t} name={way ? shortFor(way, t, lang, sellers).name : sending.length > 1 && fill(t.sellersCount, { count: String(sending.length) })} rider={riderPaid(c)} price={chosen ? s.delivery : undefined} m={m} />
           <Off t={t} s={s} m={m} />
           <div className="all"><dt>{t.total}</dt><dd className="price">{m(s.total)}</dd></div></dl>
         {local && <p className="soft">{t.about} {local}</p>}
         {sellers.length > 0 && <p className="soft">{soldLine(w, sellers)}</p>}
         {told.length > 0 && <p className="soft">{told.join(" ")}</p>}
         {paymentsClosed() ? <p className="notice" role="status">{t.paymentsClosed}</p> : <p><Link className="button" href={`${path}/checkout`} prefetch={false}>{t.checkout}</Link></p>}<p><Link href={path}>{t.keepShopping}</Link></p>
-        <SendingBasket w={w} list={sending} currency={c.currency_code} goods={s.goods} sellers={sellers} />
+        <SendingBasket w={w} choices={sending} currency={c.currency_code} goods={s.goods} sellers={sellers} />
         <PageLinks w={w} of={["delivery", "returns"]} />
       </section>
     </div>

@@ -1,5 +1,5 @@
 import { originalId } from "@/lib/preview"
-import { money } from "@/lib/money"
+import { fromMinor, money } from "@/lib/money"
 import { neighbours } from "@/lib/neighbours"
 import type { place } from "@/lib/page"
 import { show } from "@/media/pictures"
@@ -14,10 +14,9 @@ export function storesFor(w: Where) {
 export type Stores = ReturnType<typeof storesFor>
 
 /** 1250 in a money with two decimals is 12.50. */
-const whole = (minor: number, currency: string) => minor / 10 ** new Intl.NumberFormat("en", { style: "currency", currency }).resolvedOptions().maximumFractionDigits!
 export function Price({ w: { t, lang }, x }: { w: Where; x: Pick<Offer, "price" | "was" | "from" | "currency"> }) {
   if (x.price === null) return <span className="soft">{t.noPrice}</span>
-  return <span className="price">{x.from && <span className="soft">{t.from} </span>}{x.was !== null && <><s className="was"><span className="unseen">{t.priceBefore}: </span>{money(whole(x.was, x.currency), x.currency, lang)}</s> </>}{money(whole(x.price, x.currency), x.currency, lang)}</span>
+  return <span className="price">{x.from && <span className="soft">{t.from} </span>}{x.was !== null && <><s className="was"><span className="unseen">{t.priceBefore}: </span>{money(fromMinor(x.was, x.currency), x.currency, lang)}</s> </>}{money(fromMinor(x.price, x.currency), x.currency, lang)}</span>
 }
 /** The picture as the store that sells it shows it. */
 export const pictureOf = (stores: Stores, x: Pick<Offer, "store" | "picture">) => { const s = stores.get(x.store); return s && x.picture ? show(s.shop, x.picture) : undefined }
