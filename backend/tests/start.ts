@@ -72,8 +72,8 @@ export async function startBackend() {
   const address = await app.getUrl()
 
   /** Sends a notice the way Medusa does. */
-  const notice = (topic: string, order: string, o: { id?: string; key?: string; at?: number } = {}) => {
-    const body = JSON.stringify({ id: o.id ?? randomUUID(), topic, occurred_at: new Date().toISOString(), order: { id: order } }), time = String(Math.floor((o.at ?? Date.now()) / 1000))
+  const notice = (topic: string, order: string, o: { id?: string; key?: string; at?: number; channel?: string } = {}) => {
+    const body = JSON.stringify({ id: o.id ?? randomUUID(), topic, occurred_at: new Date().toISOString(), order: { id: order, sales_channel_id: o.channel } }), time = String(Math.floor((o.at ?? Date.now()) / 1000))
     return fetch(`${address}/medusa/notices`, { method: "POST", body, headers: { "content-type": "application/json", "x-medusa-timestamp": time, "x-medusa-signature": createHmac("sha256", o.key ?? NOTICE_KEY).update(`${time}.${body}`).digest("base64") } })
   }
   const stop = async () => { await app.close(); pretend.close(); await database.drop() }
