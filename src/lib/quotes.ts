@@ -8,7 +8,6 @@ import { productWords } from "@/seo/words"
 import { SHORT, WORDS } from "@/settings/support"
 import { productsById, shownCode } from "./catalogue"
 import { secret, type Storefront } from "./config"
-import { atMost } from "./limit"
 import { market, NoAnswer, type Product, productsOf, Refused, type Region, type Variant } from "./medusa"
 import { money, quantitySteps } from "./money"
 import { tellStaff } from "./help"
@@ -16,6 +15,7 @@ import { goTo, type place } from "./page"
 import { begin, markOf, samePrint, talkLink } from "./requests"
 import { sellerFor } from "./seller"
 import { seal, unseal } from "./session"
+import { togetherAtMost } from "./shared-count"
 import { MOST_PIECES, MOST_SHARED, readShared, writeShared } from "./shared-basket"
 import { text } from "./text"
 import { lock, ROOM, unlock } from "./typed"
@@ -32,7 +32,7 @@ export type Wanted = { p: Product; v: Variant; quantity: number; name: string; /
 export const LONGEST_NOTE = 1000
 /** In a day: from one email address, from one visitor, and to one shop. Many customers of a phone network share one address. */
 const DAY = 86_400_000, MOST = { address: 5, visitor: 20, shop: 200 }
-const perVisitor = atMost(DAY), perShop = atMost(DAY)
+const perVisitor = togetherAtMost("quote-visitor", DAY), perShop = togetherAtMost("quote-shop", DAY)
 
 /** Where a request goes. Null when it is off, or when no email could leave. */
 export function quotesTo(shop: Storefront): { by: OrderEmail; address: string } | null {
@@ -124,7 +124,7 @@ async function tell(w: Where, currency: string, list: Wanted[], who: Contact, pr
   let full = false, ref: string | null = null
   try {
     const how = await once(`quote|${same}`, async () => {
-      if ((visitor && !perVisitor(`${shop.id}|${visitor}`, MOST.visitor, now)) || !perShop(shop.id, MOST.shop, now)) { full = true; return false }
+      if ((visitor && !await perVisitor(`${shop.id}|${visitor}`, MOST.visitor, now)) || !await perShop(shop.id, MOST.shop, now)) { full = true; return false }
       for (let i = 1; i <= MOST.address; i++) {
         let mine = false
         const place = await once(`quote|${fingerprint(inbox)}|${i}`, async () => {

@@ -20,6 +20,7 @@ Some lessons stand in the file under another subject than here.
 
 **[Tests that tell the truth](#tests-that-tell-the-truth)**
 
+- [Every part passed, and five steps had no page](#every-part-passed-and-five-steps-had-no-page)
 - ["Saved." that nobody had time to read](#saved-that-nobody-had-time-to-read)
 - [A database step that only worked where everything had run before](#a-database-step-that-only-worked-where-everything-had-run-before)
 - [Due now, and yet half a millisecond away](#due-now-and-yet-half-a-millisecond-away)
@@ -98,6 +99,7 @@ Some lessons stand in the file under another subject than here.
 
 **[Public repository and secrets](#public-repository-and-secrets)**
 
+- [A limit in our code came after the reading](#a-limit-in-our-code-came-after-the-reading)
 - [A database file was committed, and the safety check never looked at it](#a-database-file-was-committed-and-the-safety-check-never-looked-at-it)
 - [A secret scanner stopped sentences and placeholders](#a-secret-scanner-stopped-sentences-and-placeholders)
 
@@ -193,12 +195,22 @@ Some lessons stand in the file under another subject than here.
 
 ## Tests that tell the truth
 
+### Every part passed, and five steps had no page
+
+1. **Context.** Opening a store, sellers, offers, the checkout, disputes and payouts were built side by side in a day, each with its own tests.
+2. **Challenge.** The first walk through all of them found five steps that a person could not do. A seller, for example, could not say where their money goes, and without that nobody can pay for their goods.
+3. **Root cause.** Each test prepared what the part before it should have made, straight in the back end or the database. So each part was right, and nobody saw that no page made it.
+4. **Action.** One test goes the whole way in a browser ([how](docs/engineering/TESTING.md#everything-switched-on-together)). Where it has to call the back end because a page is missing, it writes that down and says it at the end.
+5. **Outcome.** The amounts agreed to the last pesewa, and each missing page has an owner.
+6. **What we learned.** What a test prepares by hand is a list of things that somebody has to be able to do.
+7. **Do.** When several parts are built at once, walk through all of them early, and let the test name every step that it did for a person.
+
 ### An answer that was there, and a time limit that ran out all the same
 
 1. **Context.** While one shop is loaded at a time, the shop's server asks a shared cache and gives up after a short while.
 2. **Challenge.** Under load it gave up on answers that had already arrived.
 3. **Root cause.** The server itself was busy. When it came back to its work, the time limit's turn came before the reading of the answer.
-4. **Action.** When the time is up, it first reads what has arrived (`setImmediate` in `src/lib/shared-cache.ts`), and gives up only then.
+4. **Action.** When the time is up, it first reads what has arrived (`setImmediate` in `src/lib/shared-store.ts`), and gives up only then.
 5. **Outcome.** The test with thousands of shops passes, and a cache that is really away is still left quickly.
 6. **What we learned.** A time limit measures the one who waits too, not only the other side.
 7. **Do.** Let a program read what has arrived before it calls the other side slow.
@@ -738,6 +750,16 @@ Some lessons stand in the file under another subject than here.
 7. **Do.** Read each emergency step as somebody alone at 3 in the morning: which login, which yes and which other person does it need?
 
 ## Public repository and secrets
+
+### A limit in our code came after the reading
+
+1. **Context.** On 28 December 2026 we reviewed the shop and the dashboard before the work for January 2028.
+2. **Challenge.** Three protections stood in the right file and still came too late, or were never asked.
+3. **Root cause.** Next.js reads a form of up to 10 MB before `proxy.ts` runs. Payload checks which entries may be chosen only when something is published, not for a draft. And Payload calls a preview function with the record the browser sent, not the saved one.
+4. **Action.** A form's length is checked before Next.js hears of it (`src/lib/bodies.ts`). The dashboard's own hooks check what a draft points at (`dashboard/src/same-shop.ts`), and a preview link is made only after the person's rights are checked.
+5. **Outcome.** `tests/unit/bodies.test.ts` and `dashboard/tests/same-shop.test.ts` pass on the built apps.
+6. **What we learned.** A framework decides when our check runs. Reading our own code can't show that.
+7. **Do.** For each check, ask what has already happened when it runs, and who filled in the record it is given. Then try it from outside, on the built app.
 
 ### A database file was committed, and the safety check never looked at it
 

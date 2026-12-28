@@ -143,7 +143,7 @@ Then start the workflow **"Alarm"**, first for staging. Within about two minutes
 
 ## Too many requests
 
-**One visitor who asks too much** is stopped by the shop itself ([`src/lib/limit.ts`](../../src/lib/limit.ts)). **Very many visitors at once,** such as robots that open pages from thousands of addresses, stay under that limit, each by itself. For them the shop decides whom to serve first ([`src/lib/pressure.ts`](../../src/lib/pressure.ts)). Nothing of it is felt while there is time for everybody:
+**One visitor who asks too much** is stopped by the shop itself ([`src/lib/visitor-limits.ts`](../../src/lib/visitor-limits.ts); with more than two copies set [`LIMITS_URL`](../security/SECURITY-AND-PRIVACY.md#whom-a-limit-counts)). **Very many visitors at once,** such as robots that open pages from thousands of addresses, stay under that limit, each by itself. For them the shop decides whom to serve first ([`src/lib/pressure.ts`](../../src/lib/pressure.ts)). Nothing of it is felt while there is time for everybody:
 
 | Who | When there isn't time for everybody |
 |---|---|

@@ -17,11 +17,11 @@ This page is public, so it describes protections and not the state of any runnin
 | Forms sent from another site | Refused unless they come from the shop's own address. SameSite cookies | `src/proxy.ts` |
 | The page shown inside another site | Refused by two headers | `next.config.ts` |
 | Going around the website in front | A secret header, compared in constant time | `src/proxy.ts` |
-| Floods of forms | A limit for each visitor and shop, in each copy, with or without a website in front | `src/lib/limit.ts`, [whom it counts](#whom-a-limit-counts) |
+| Floods of forms | A limit for each visitor and shop, over all copies when they share a store, with or without a website in front | `src/lib/visitor-limits.ts`, [whom it counts](#whom-a-limit-counts) |
 | Forms too large for memory, or never finished | Each request's stated length is checked before Next.js hears of it: 100,000 bytes for a form, the picture's limit where a customer sends one, 48 MB for all visitors together, of which pictures get 32 MB, 12 MB for one visitor (three pictures at once), 30 seconds for a form without a picture to arrive | `src/lib/bodies.ts` |
 | One visitor using up a shop's daily messages | A daily limit for each visitor on help messages and wishes, below the shop's own | `src/lib/help.ts`, `src/lib/wanted.ts` |
 | The same words sent twice opening somebody else's conversation | Each form carries a mark that chance made. The same form sent twice is one message; two people with the same words are two | `src/lib/requests.ts` |
-| Floods of searches, suggestions and quick orders | The same, with a higher limit and counts of their own. No other page has a limit for each visitor | `src/lib/limit.ts` |
+| Floods of searches, suggestions and quick orders | The same, with a higher limit and counts of their own. No other page has a limit for each visitor | `src/lib/visitor-limits.ts` |
 | Floods of pages from very many addresses | When there isn't time for everybody, baskets, checkouts and customers come first, and visitors without a cookie wait a few seconds | `src/lib/pressure.ts`, [what was measured](../runbooks/HOSTING.md#too-many-requests) |
 | A brand's key read from the dashboard's database or a copy of the settings | Kept locked, for one shop and one name. The shop opens it in memory only | `src/lib/vault.ts` |
 | One brand's record that names another brand's key | Refused | `src/lib/published.ts` |
@@ -52,8 +52,11 @@ Only an address that the visitor can't write counts (`src/lib/visitor-address.ts
 | Neither, or the router can't see who called | Nobody. Then nobody is limited, because all customers would share one count and stop each other. The log says `visitor_unknown` |
 
 - `deploy/compose.yml` sets `ADDRESS_FROM`. Set it only where every request comes through a router that adds the caller to `x-forwarded-for`, and no port of the shop is open beside it.
-- **The limits are high on purpose.** Phone networks in Ghana put very many customers behind one address, so a limit made for one person would stop them all. The numbers and their reasons are in `src/lib/limit.ts`.
-- **Each copy counts for itself,** in memory. Two copies can let through twice as much, and a restart starts again. It is a brake on a flood and not a wall. A shared count would need a store that every copy asks; we have none, and it isn't worth one for two copies.
+- **The limits are high on purpose.** Phone networks in Ghana put very many customers behind one address, so a limit made for one person would stop them all. The numbers and their reasons are in `src/lib/visitor-limits.ts`.
+- **All copies count together when they share a store:** `LIMITS_URL=redis://…` names a Redis, or a program that speaks its language (`src/lib/shared-count.ts`). It holds for forms, searches, the newsletter, questions to the shop, wishes, requests for a price, and the tries with a phone number at an old order. **Without it each copy counts for itself,** in memory: right for one or two copies, and a restart starts again. Set it before more than two copies answer at the same time.
+- **The store never decides whether the shop is open.** Every copy goes on counting by itself, and the stricter count holds. When the store is away, hangs (over 0.2 seconds) or answers nonsense, each copy uses its own count, asks again after 5 seconds, and says `limits_store_failed` in the log. `limits_shared` says that the connection stands.
+- **What is in the store:** a number under a name that nobody can read back (HMAC with `SESSION_SECRET`), for a minute, an hour or a day. No internet address, no email, nothing about a shop. Every copy needs the same `SESSION_SECRET`; staging and production have different ones and so never meet. Nothing there needs a backup. Give the store a password or a network of its own, a limit of memory, and no open port.
+- **Counted in each copy on purpose:** how much is being sent to it at once and how many pages it draws at once, because they protect that copy's own memory and processor.
 - Cloudflare's networks are written in the code. Compare them with [its list](https://www.cloudflare.com/ips/) at each review of the documents.
 - An edge key is the stronger proof. A shop behind a Worker needs one.
 

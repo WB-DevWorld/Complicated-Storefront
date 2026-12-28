@@ -107,7 +107,7 @@ An account shows an order's address and phone number, and the private link hides
 | Later or on another device: the confirmed AccessLobby email is the order's | Types the phone number of the order | The email is the order's |
 
 - The phone number is there for a mistyped email at the checkout. Then a stranger has the link and that email address, but not the number. It is also there for a shared phone or an internet café, where somebody else signs in after the guest (AccessLobby asked for this, [issue 397](https://github.com/WB-DevWorld/AccessLobby/issues/397)). The button names the account for the same reason.
-- Five tries with a phone number for each order and hour, in each copy of the shop (a new release starts the count again). Only somebody with one of the other proofs uses them up.
+- Five tries with a phone number for each order and hour, [over all copies that share a store](../security/SECURITY-AND-PRIVACY.md#whom-a-limit-counts), otherwise in each copy (then a new release starts the count again). Only somebody with one of the other proofs uses them up.
 - Every refusal reads the same, so nobody learns whose order it is. An order that is in an account stays there.
 - Medusa changes only whose order it is. Its email, price, payment and address stay.
 - A shop with rules for customers of other shops asks its question first.
