@@ -27,7 +27,7 @@ Nobody signs in to Medusa for any of this, and nobody ever will.
 
 - **Sellers are no staff.** They sign in with AccessLobby, and the page knows them only by that session. The back end checks at each question whether they work for the seller they name. Somebody else's place is answered like one that doesn't exist.
 - **A store with one seller shows no word of this:** no menu entry, no page, and no permission in its list of roles.
-- **Another part of selling adds its page** (offers, orders, money) as one line in `TABS` in `dashboard/src/app/(selling)/selling/[id]/page.tsx`.
+- **Another part of selling adds its page** (offers, [delivery](DELIVERIES.md#the-ways-of-delivery-that-a-seller-offers), orders, money) as one line in `TABS` in `dashboard/src/app/(selling)/selling/[id]/page.tsx`.
 - **The terms start with a draft** (`DRAFT` in `dashboard/src/components/seller-words.tsx`) that says about itself that no lawyer has checked it. The pages are in English only.
 
 **Switch on:** the back end runs with the registry, the store is a marketplace there, and `BACKEND_PARTS` on the dashboard names `sellers`. Then the platform owner opens the store under Sellers, Terms and settings. **Go back:** take the word out. The pages are gone, and what was written stays in the back end.
