@@ -12,6 +12,7 @@ import { pictureFor, picturesOf } from "@/media/pictures"
 import { plain, productWords } from "@/seo/words"
 import { designText } from "@/text/designs"
 import { Brand, Icon, Pending } from ".."
+import { PayNames } from "@/components/catalogue/pay-marks"
 import { BasketCount } from "../basket-count"
 import { Products, WaitingRail } from "../catalogue/product-card"
 import { KeptCount } from "../catalogue/keep"
@@ -249,7 +250,6 @@ export function MarketFooter({ w, categories }: { w: Where; categories: Branch[]
   const { shop, country, lang, t, path } = w
   const { phone, whatsapp, email, tagline } = shop.brand
   const { foot } = navOf(w, categories), words = designText(lang), reach = Boolean(phone || whatsapp), spot = placeOf(w, "short")
-  const pays = [...new Set(shop.payments.flatMap((p) => p.label[lang] ?? []))]
   return <footer className="foot">
     {reach && <div className="askus"><div className="wrap">
       <div><h2>{words.help}</h2><p>{words.helpMore}</p></div>
@@ -269,6 +269,6 @@ export function MarketFooter({ w, categories }: { w: Where; categories: Branch[]
         {email && <li><Icon name="mail" /><Email to={email} /></li>}
       </ul>{spot && <Hours spot={spot} t={t} />}</div>}
     </div>
-    <div className="last"><div className="wrap"><p>© {new Date().getFullYear()} {shop.name}</p>{pays.length > 0 && <ul>{pays.map((p) => <li key={p}>{p}</li>)}</ul>}</div></div>
+    <div className="last"><div className="wrap"><p>© {new Date().getFullYear()} {shop.name}</p><PayNames w={w} /></div></div>
   </footer>
 }
