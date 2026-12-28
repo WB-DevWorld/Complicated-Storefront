@@ -2,6 +2,7 @@ import { Body, Controller, Header, HttpCode, Inject, Post, UseGuards } from "@ne
 import type { z } from "zod"
 import { FromDashboard, Shape } from "../platform/index.js"
 import { Disputes } from "./disputes.service.js"
+import { DisputePictures } from "./pictures.service.js"
 import { Ratings } from "./ratings.service.js"
 import { Sellers } from "./sellers.service.js"
 import { forStore as shapes } from "./shapes.js"
@@ -12,7 +13,7 @@ type Of<K extends keyof typeof shapes> = z.infer<(typeof shapes)[K]>
 @Controller("sellers")
 @UseGuards(FromDashboard)
 export class StoreController {
-  constructor(@Inject(Sellers) private readonly sellers: Sellers, @Inject(Disputes) private readonly disputes: Disputes, @Inject(Ratings) private readonly ratings: Ratings) {}
+  constructor(@Inject(Sellers) private readonly sellers: Sellers, @Inject(Disputes) private readonly disputes: Disputes, @Inject(DisputePictures) private readonly pictures: DisputePictures, @Inject(Ratings) private readonly ratings: Ratings) {}
 
   @Post("store/which") @HttpCode(200) @Header("cache-control", "no-store")
   which(@Body(new Shape(shapes.which)) { shops }: Of<"which">) { return this.sellers.which(shops) }
@@ -43,6 +44,10 @@ export class StoreController {
   say(@Body(new Shape(shapes.say)) { shop, person, id, words }: Of<"say">) { return this.disputes.sayFor(shop, person, id, words) }
   @Post("store/letter") @HttpCode(200) @Header("cache-control", "no-store")
   letter(@Body(new Shape(shapes.letter)) { shop, person, id, key, do: how }: Of<"letter">) { return this.disputes.letterFor(shop, person, id, key, how) }
+  @Post("store/picture") @HttpCode(200) @Header("cache-control", "no-store")
+  picture(@Body(new Shape(shapes.picture)) { shop, id, picture }: Of<"picture">) { return this.pictures.forStore(shop, id, picture) }
+  @Post("store/picture-drop") @HttpCode(200) @Header("cache-control", "no-store")
+  drop(@Body(new Shape(shapes.drop)) { shop, person, id, picture }: Of<"drop">) { return this.pictures.dropByStore(shop, person, id, picture) }
   @Post("store/ratings") @HttpCode(200) @Header("cache-control", "no-store")
   rated(@Body(new Shape(shapes.shop)) { shop }: Of<"shop">) { return this.ratings.forStore(shop) }
   @Post("store/read") @HttpCode(200) @Header("cache-control", "no-store")

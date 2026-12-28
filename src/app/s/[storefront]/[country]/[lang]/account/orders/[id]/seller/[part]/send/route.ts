@@ -11,6 +11,7 @@ const typed = z.discriminatedUnion("do", [
   z.object({ do: z.enum(["say", "appeal"]), dispute, words }),
   z.object({ do: z.literal("accept"), dispute, minor: z.coerce.number().int().min(1).optional() }),
   z.object({ do: z.literal("withdraw"), dispute }),
+  z.object({ do: z.literal("picture-drop"), dispute, picture: z.string().regex(/^pic_[0-9a-f-]{36}$/) }),
   z.object({ do: z.literal("rate"), stars: z.coerce.number().int().min(1).max(5), words: z.string().trim().max(RATING_WORDS) }),
   z.object({ do: z.literal("unrate") }),
 ])
@@ -34,6 +35,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ sto
     } else if (x.do === "rate") await tellSeller(w.shop, o, { do: "rate", part, stars: x.stars, words: x.words || null })
     else if (x.do === "unrate") await tellSeller(w.shop, o, { do: "unrate", part })
     else if (!p.disputes.some((d) => d.id === x.dispute)) return new Response("Page not found", { status: 404 })
+    else if (x.do === "picture-drop") await tellSeller(w.shop, o, x)
     else await tellSeller(w.shop, o, { do: "act", dispute: x.dispute, act: x.do, ...("words" in x ? { words: x.words } : {}), ...("minor" in x ? { amount: x.minor } : {}) })
     return goTo(here)
   } catch (error) {
