@@ -26,7 +26,7 @@ const version = z.strictObject({
 export const offerKind = kind({
   name: "offer",
   facts: z.strictObject({
-    store: z.string(), place: z.string(), handle: z.string(), language: z.string(), title: z.string(), description: z.string().nullable(), /** The dashboard's pictures, by their content. */ pictures: z.array(z.string()),
+    store: z.string(), place: z.string(), /** The name of the place, for "Sold by". */ seller: z.string(), handle: z.string(), language: z.string(), title: z.string(), description: z.string().nullable(), /** The dashboard's pictures, by their content. */ pictures: z.array(z.string()),
     currency: z.string().regex(/^[A-Z]{3}$/), onSale: z.boolean(), versions: z.array(version).min(1),
   }),
   async put({ id, facts, had, linked, medusa }) {
@@ -60,7 +60,7 @@ export const offerKind = kind({
     })
     // Nothing without a price can be put in a basket.
     const prices = (v: z.infer<typeof version>) => ({ prices: v.off || v.price === null ? [] : [{ currency_code: currency.toLowerCase(), amount: Number(`${v.price}e-${decimals}`) }] })
-    now = await change(now.id, { title, description, ...(onSale ? {} : { status: "draft" }), metadata: { core: { offer: id, store, place, language: facts.language, pictures: facts.pictures } }, variants: variants(true, prices) })
+    now = await change(now.id, { title, description, ...(onSale ? {} : { status: "draft" }), metadata: { core: { offer: id, store, place, seller: facts.seller, language: facts.language, pictures: facts.pictures } }, variants: variants(true, prices) })
     // Only this way does Medusa begin to count the pieces of a new one. The names it needs are free by now.
     const fresh = variants(false, prices)
     if (fresh.length) { await medusa.post(`products/${encodeURIComponent(now.id)}/variants/batch`, { create: fresh }); now = await look(now.id) }

@@ -53,6 +53,7 @@ A taken-off version stays, because orders name it. Its code is free again. Two p
 Each change that shoppers can notice asks the [engine](BACK-END.md#how-something-is-made-in-medusa) to bring Medusa to what the store let through (`backend/src/engine/kinds/offer.ts`). The offer is a product of its own in the store's sales channel, and each place has one shipping profile, so that every seller's delivery is chosen and paid.
 
 - **Not on sale is a draft there:** paused, ended, or a place that may not sell. It is published last, when prices and counts are set.
+- **Who sells it** is in the product's `metadata.core`: `place` is the id of the seller's place, `seller` its name, for "Sold by" in the shop. A place that gets another name has its offers sent again.
 - **A version that is taken off stays there without a price**, so nobody can buy it. Without it Medusa couldn't send an order that names it.
 - **A count is set once.** A seller says how many pieces lie on the shelf, those sold and not yet sent included. Medusa takes off what is sent. A new price must not put sold pieces back, so Medusa's version remembers which count it has. Typing the same number again is a new count.
 - **When Medusa refuses it**, the offer is `stuck`, and the reason is in `catalogue.offers.refused` for the platform's staff.

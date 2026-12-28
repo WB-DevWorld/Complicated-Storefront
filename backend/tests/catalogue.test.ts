@@ -179,6 +179,9 @@ it("puts in Medusa what the store let through and nothing else, and knows its nu
     expect(await read(offer)).toMatchObject({ title: "Clay Pot", variants: [{ prices: [{ amount: 11 }] }] }); expect(await count()).toMatchObject({ stocked_quantity: 1 })
     await save(ama, offer, { versions: [{ id: v.id, stock: "3" }] }); await work(); expect(await count()).toMatchObject({ stocked_quantity: 3 })
     await move(ama, offer, "pause"); await work(); expect((await read(offer)).status).toBe("draft"); await move(ama, offer, "resume"); await work(); expect((await read(offer)).status).toBe("published")
+    // "Sold by" follows the name of the place.
+    const { name } = (await registry.place(ama.id))!, by = async () => (await read(offer)).metadata.core.seller
+    expect(await by()).toBe(name); await registry.changePlace(ama.id, { name: "Ama and Daughters", by: "test" }); await work(); expect(await by()).toBe("Ama and Daughters"); await registry.changePlace(ama.id, { name, by: "test" })
     await registry.changePlace(ama.id, { status: "suspended", by: "test" }); await work(); expect((await read(offer)).status).toBe("draft"); await registry.changePlace(ama.id, { status: "active", by: "test" }); await work()
     // Somebody took the product out of Medusa. The platform sees that it is stuck, and the seller no reason that isn't theirs.
     admin.lose(there.id); await save(ama, offer, { versions: [{ id: v.id, price: "10" }] }); await work(); expect(await one(ama, offer)).toMatchObject({ stuck: true }); expect(JSON.stringify(await one(ama, offer))).not.toContain("not found")

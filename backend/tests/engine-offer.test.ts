@@ -25,7 +25,7 @@ afterAll(async () => { await admin.stop(); await on.stop() })
 
 type V = { id: string; name: string | null; price: number | null; off: boolean; counted: { which: string; pieces: number } }
 const version = (name: string | null, price: number | null, pieces: number, more: Partial<V> = {}): V => ({ id: `ver_${randomUUID()}`, name, price, off: false, counted: { which: "1", pieces }, ...more })
-const offer = (versions: V[], more: object = {}) => { const id = `off_${randomUUID()}`; return { id, facts: { store, place, handle: `pot-${id.slice(-10)}`, language: "en", title: "Clay Pot", description: "Fired twice.", pictures: ["a".repeat(64)], currency: "GHS", onSale: true, versions, ...more } } }
+const offer = (versions: V[], more: object = {}) => { const id = `off_${randomUUID()}`; return { id, facts: { store, place, seller: "Kofi Pots", handle: `pot-${id.slice(-10)}`, language: "en", title: "Clay Pot", description: "Fired twice.", pictures: ["a".repeat(64)], currency: "GHS", onSale: true, versions, ...more } } }
 const FIELDS = "id,title,status,metadata,sales_channels.id,shipping_profile.id,options.values.value,variants.id,variants.sku,variants.title,variants.variant_rank,variants.options.value,variants.prices.amount,variants.prices.currency_code,variants.inventory_items.inventory_item_id,variants.inventory_items.inventory.location_levels.stocked_quantity"
 const inMedusa = async (handle: string) => {
   const { products } = await get(`products?handle=${handle}&fields=${FIELDS}`); expect(products.length).toBeLessThan(2)
@@ -38,7 +38,7 @@ it("waits for the store and the seller's place, then puts the whole offer on sal
   await want("offer", id, facts); await work(); expect(heard).toEqual([]); expect(await inMedusa(facts.handle)).toBeNull()
   await want("channel", store, { name: "North", kind: "marketplace", pay: null }); await work(); await want("stock-place", store, { name: "North", country: "gh", city: null }); await want("shipping-profile", place, {}); await work(); await work()
   const made = Object.fromEntries(heard.map((h) => [h.kind, h.medusa])), there = await inMedusa(facts.handle)
-  expect(there).toMatchObject({ id: made.offer, title: "Clay Pot", status: "published", sales_channels: [{ id: made.channel }], shipping_profile: { id: made["shipping-profile"] }, metadata: { core: { offer: id, store, place, language: "en", pictures: facts.pictures } }, choices: ["Large", "Small"] })
+  expect(there).toMatchObject({ id: made.offer, title: "Clay Pot", status: "published", sales_channels: [{ id: made.channel }], shipping_profile: { id: made["shipping-profile"] }, metadata: { core: { offer: id, store, place, seller: "Kofi Pots", language: "en", pictures: facts.pictures } }, choices: ["Large", "Small"] })
   expect(there.variants).toMatchObject([{ sku: small.id, title: "Small", choice: "Small", prices: ["12.5 ghs"], stock: [3] }, { sku: large.id, choice: "Large", prices: ["2000 ghs"], stock: [0] }])
   expect(await engine.ours("offer", there.id)).toEqual({ id, business }); expect(await engine.ours("version", there.variants[1].id)).toEqual({ id: large.id, business })
 })

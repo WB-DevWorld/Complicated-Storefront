@@ -1,7 +1,7 @@
 import { Inject, Injectable, type OnModuleInit } from "@nestjs/common"
 import { Database, decimalsOf, Events, historyOf, newId, type PlaceId, refuse, type StoreId, type Tx } from "../platform/index.js"
 import { Engine, engineDone, engineRefused } from "../engine/index.js"
-import { type Place, Registry, selling } from "../registry/index.js"
+import { type Place, placeChanged, Registry, selling } from "../registry/index.js"
 import { type Code, CODES } from "./codes.js"
 import { offerChanged } from "./events.js"
 import type { Of, Seller, What } from "./shapes.js"
@@ -50,6 +50,10 @@ export class Offers implements OnModuleInit {
     this.events.on(selling, "catalogue", "place", async (tx, { place }) => {
       for (const { id } of await tx.query<{ id: string }>("select id from catalogue.offers where place = $1 and state = 'live' order by id", [place])) await this.events.say(tx, offerChanged, { offer: id })
     })
+    // Its name stands beside each offer in Medusa, also of one that is paused.
+    this.events.on(placeChanged, "catalogue", "place-name", async (tx, { place }) => {
+      for (const { id } of await tx.query<{ id: string }>("select id from catalogue.offers where place = $1 and released is not null order by id", [place])) await this.send(tx, id)
+    })
     this.events.on(offerChanged, "catalogue", "to-medusa", (tx, { offer }) => this.send(tx, offer))
     this.events.on(engineDone, "catalogue", "in-medusa", async (tx, { kind, id, medusa }) => {
       if (kind !== "offer") return
@@ -68,10 +72,10 @@ export class Offers implements OnModuleInit {
     if (!o?.released) return
     const said = await this.values(tx, [id], true), x = said(id), versions = ((await this.versions(tx, [id])).get(id) ?? []).filter((v) => v.released)
     const counts = new Map((await tx.query<{ version: string; which: string; pieces: string | null }>("select distinct on (version) version, id::text which, amount::text pieces from catalogue.figures where offer = $1 and what = 'stock' order by version, id desc", [id])).map((c) => [c.version, c]))
-    const open = versions.some((v) => !v.off && v.price !== null), sells = (await this.registry.place(o.place))?.sells ?? false, of = { business: o.business, about: "" }
+    const open = versions.some((v) => !v.off && v.price !== null), at = (await this.registry.place(o.place))!, of = { business: o.business, about: "" }
     if (!o.item) await this.engine.want(tx, { ...of, kind: "shipping-profile", id: o.place, facts: {} })
     await this.engine.want(tx, { ...of, kind: "offer", id, facts: {
-      store: o.store, place: o.place, handle: o.handle, language: o.language, title: x.name!, description: x.description ?? null, pictures: x.pictures ?? [], currency: o.currency, onSale: o.state === "live" && sells && open,
+      store: o.store, place: o.place, seller: at.name, handle: o.handle, language: o.language, title: x.name!, description: x.description ?? null, pictures: x.pictures ?? [], currency: o.currency, onSale: o.state === "live" && at.sells && open,
       versions: versions.map((v) => ({ id: v.id, name: said(id, v.id).choice ?? null, price: v.price === null ? null : Number(v.price), off: v.off, counted: { which: counts.get(v.id)?.which ?? "0", pieces: Number(counts.get(v.id)?.pieces ?? 0) } })),
     } })
   }
