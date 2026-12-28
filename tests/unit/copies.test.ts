@@ -1,7 +1,8 @@
+import { readFileSync } from "node:fs"
 import { expect, test } from "vitest"
 import { choose, fits, foldersOf, places, present, roomFor, settingsOf, stamp } from "../../recovery/copies/plan.mjs"
 import { publish } from "../../deploy/release.mjs"
-import { render } from "../../deploy/render.mjs"
+import { keptOf, render, shopsOf } from "../../deploy/render.mjs"
 
 // The rest of the copies is tried with a real database and a real bucket: recovery/try-copies.mjs.
 test("the first copy of a day and of a month is kept longer", () => {
@@ -49,6 +50,20 @@ test("a copy stops before it fills the disk", () => {
   expect(() => fits(roomFor(GB, false), 2 * GB, 9 * GB)).not.toThrow()
   expect(() => fits(roomFor(GB, true), 2 * GB, 9 * GB)).toThrow("COPIES_SPACE allows 2048 MB")
   expect(() => fits(roomFor(GB, false), 2 * GB, 2.5 * GB)).toThrow("are free")
+})
+
+test("the shops and the newsletter have the same, with their folders read-only and named as their volumes", () => {
+  const shops = shopsOf("staging").map((s: object) => ({ ...s, orderEmails: {} })), copies = publish({}, "1".repeat(40), "x/y:1")
+  for (const [text, volume] of [[render("staging", copies, shops), "order-email-marks"], [readFileSync("deploy/newsletter/compose.yml", "utf8"), "uploads"]] as const) {
+    const [before = "", rest = ""] = text.split("\n  elsewhere:\n"), service = rest.split("\n\n")[0]!
+    for (const name of keptOf(before)) expect(service).toContain(`\n      KEEP_${name}: \${${name}:-}`)
+    expect(service).toMatch(new RegExp(`source: ${volume}, target: (/\\w+), read_only: true, volume: \\{nocopy: true\\}[^]*FOLDERS: ${volume}=\\1\\n`))
+    expect(service).not.toContain("KEEP_COPIES_"); expect(service).toContain("profiles: [elsewhere]"); expect(service).toMatch(/image: \S+@sha256:[0-9a-f]{64}\n/)
+    expect(before).not.toMatch(/^\s+elsewhere: \{condition/m)
+  }
+  // A shop that sends no emails has no such folder, and production's file has none of this yet.
+  expect(render("staging", copies, shops.map((s: object) => ({ ...s, orderEmails: undefined })))).not.toMatch(/FOLDERS|order-email-marks/)
+  expect(render("production", copies)).not.toContain("elsewhere")
 })
 
 test("every setting the dashboard's service asks for is in its copies, and nothing waits for them", () => {

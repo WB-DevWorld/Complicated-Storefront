@@ -42,10 +42,10 @@ What must be in the copies then, and what is missing today:
 | What lives on our servers | In the copies? |
 |---|---|
 | The dashboard's database, pictures included, and the back end's: shops, staff's work, questions, requests, partners, sellers | Yes, with the roles and the typed settings. `deploy/dashboard.yml` holds the service |
-| The dashboard's compose file for production | **Missing.** `deploy/render.mjs` makes only the one for staging, so its copies would come with it |
-| The shop's typed settings | **Missing.** The program keeps settings and files without a database too, and no service in `deploy/compose.yml` uses it yet. Until then the owner keeps them in the password manager |
-| The shop's marks of order emails: sent, and still owed | **Missing**, in the same way. Without them a customer could get one email twice, or never. No order is lost |
-| The newsletter's list and its pictures | **Missing.** It runs on Postgres 17, for which the workflow "Copies elsewhere" makes an image of its own. The service is missing in `deploy/newsletter/compose.yml` |
+| The dashboard's compose file for production | **Missing.** `deploy/render.mjs` makes only the one for staging. Its copies come with it. It needs the public names and the sign-in's registration for production first |
+| The shop's typed settings | Yes, once production's compose file has the parts for many brands (`manyBrands` in `deploy/render.mjs`). `deploy/compose.yml` holds the service. Until then the owner keeps them in the password manager |
+| The shop's marks of order emails: sent, and still owed | Yes, in the same way. Without them a customer could get one email twice, or never. No order is lost |
+| The newsletter's list and its pictures | Yes. `deploy/newsletter/compose.yml` holds the service. It runs on Postgres 17, so it has an image of its own |
 | Orders, customers and payments, prices and stock | Not ours: the teams of Medusa and ERPNext copy them. Ask both before the opening how often, and when they last brought one back |
 
 **Before the first real order,** in this order: the server; the owner's yes to the bucket and the keys; the missing parts above; copies on; the log says `"proven":true`; one copy brought back on another machine; and somebody is told when copies stop (`COPIES_PING`).
@@ -69,15 +69,15 @@ The full list is at the top of `recovery/copies/keep.mjs`.
 
 What it says in the log, one JSON line each: `copy_sent`; `copy_failed` with the reason and never a row of data; `copy_slow` when a copy takes more than half the time between two. `copy_slow` that stays means that whole dumps no longer fit, and that it is time for the database's own log of changes. The container is unhealthy after an hour without a good copy.
 
-## Switch it on for the dashboard
+## Switch it on
 
 Not before [the plan](#the-plan-for-production) says so, and not on staging either.
 
-The service `elsewhere` stands in [`deploy/dashboard.yml`](../../deploy/dashboard.yml), behind the Compose profile of that name. Without the setting it isn't there. Nothing waits for it, and when the bucket is away the dashboard and its releases go on.
+The service `elsewhere` stands in the compose files of [the dashboard](../../deploy/dashboard.yml), [the shops](../../deploy/compose.yml) and [the newsletter](../../deploy/newsletter/compose.yml), behind the Compose profile of that name. Without the setting it isn't there. Nothing waits for it, and when the bucket is away the services and their releases go on. Each is switched on by itself, with the same bucket and keys. Their copies lie apart, as `staging/dashboard`, `staging/shop` and `production/newsletter`.
 
 1. The owner opens an account with a provider that is not the server's, and makes the bucket with its rules and its two keys [from code](#servers-in-code). By hand it must become the same: private, `recent/` hidden after 3 days, `daily/` after 35 and `monthly/` after 180, what is hidden deleted 14 days later, one key that may only write and one that may only list and read.
 2. The owner makes the private key on their own computer and keeps it in the password manager and once on paper: `age-keygen -o key.txt`, or without that tool `docker run --rm <image> node -e "import('age-encryption').then(async a => { const k = await a.generateIdentity(); console.log(k, await a.identityToRecipient(k)) })"`. The first is private. The second, `age1…`, is `COPIES_TO`.
-3. In the Environment tab: the `COPIES_` settings with the writing key, and `COMPOSE_PROFILES` as `elsewhere`, or `backend,elsewhere` with the back end. Then Deploy.
+3. In the Environment tab: the `COPIES_` settings with the writing key, and `COMPOSE_PROFILES` as `elsewhere`, or `backend,elsewhere` for a dashboard with the back end. Then Deploy.
 4. The log says `copy_sent` with `"proven":true` within a few minutes. Then bring that copy back once, as below.
 
 The copy holds every setting that the compose file asks for, so a new server gets them all. Only the `COPIES_` settings themselves are left out: a server that is only practising must not be able to write among the real copies.
@@ -90,7 +90,11 @@ The copy holds every setting that the compose file asks for, so a new server get
 4. Paste `settings.env` into the Environment tab, type the `COPIES_` settings again, and point the address at the new server.
 5. Remove `key.txt`, `bucket.env`, `settings.env` and the folder `copy`.
 
-**Practised on 28 December 2026** between two throwaway machines with a Docker of their own, with made-up data (`recovery/practise.mjs`): 43 seconds from the loss until the new one answered with the same release, the same shops and the same numbers. That is without renting a server, downloading images and changing the address, and the databases were small. The workflow "Dashboard rehearsal" repeats it every month and for every change that could break it. **Not practised:** on a real server, from a real provider, or for the shop's own server and the newsletter.
+**Practised on 28 December 2026** between two throwaway machines with a Docker of their own, with made-up data (`recovery/practise.mjs`): 43 seconds from the loss until the new one answered with the same release, the same shops and the same numbers. That is without renting a server, downloading images and changing the address, and the databases were small. The workflow "Dashboard rehearsal" repeats it every month and for every change that could break it.
+
+**The shops and the newsletter** come back in the same way, with their own compose file and the names `staging/shop` and `production/newsletter`. The newsletter needs `setup.sql` beside its file. The script fills the volume that has the archive's name, and stops when something is in it already. Practised the same day on one machine, under another project name (`recovery/practise-files.mjs`): the shop's settings and its notes about order emails were back in 3 seconds, the newsletter's list and pictures in 31. "Release rehearsal" and "Copies elsewhere" repeat them.
+
+**Not practised:** on a real server, or from a real provider.
 
 ## Servers in code
 

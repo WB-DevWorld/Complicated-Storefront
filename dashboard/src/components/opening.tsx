@@ -2,13 +2,16 @@ import type { AdminViewServerProps } from "payload"
 import { isOwner, isStopped, owns } from "../access"
 import { forStaff } from "../called"
 import { platformDomain } from "../hosts"
-import { type Account, brandsToOpen, digitsOf, type Held, type Money, moneyOf, openingOn, type Plan, plansOffered, plansWritten, type Rates, ratesSaid, SAYS, type Waiting, type Way, wayOf, whatWaits } from "../opening"
+import { brandsToOpen, digitsOf, type Held, type Money, moneyOf, openingOn, type Plan, plansOffered, plansWritten, type Rates, ratesSaid, SAYS, type Waiting, type Way, wayOf, whatWaits } from "../opening"
+import { accountsOn, justProven } from "../receiving"
+import { whoAsks } from "../auth"
 import { setupLink } from "../setup"
+import { ACCOUNT, Confirm, nameOf } from "./accounts"
 import { InviteOpener, NewAccount, NewShop, PlanChoice, PlanForm, RateForm, Settle, type Written } from "./opening-actions"
 import { price } from "./orders"
 import { Button } from "./request-actions"
 import { dayOf } from "./when"
-import { Badge, Card, Facts, PickShop, Table, type Tone, Work } from "./work"
+import { Badge, Card, Facts, PickShop, Table, Work } from "./work"
 
 /** Opening a shop without the platform owner, and a shop's money and plan. What happens is in src/opening.ts and the back end. */
 export const minor = (amount: number, currency: string) => price(amount / 10 ** digitsOf(currency), currency)
@@ -52,7 +55,7 @@ export async function PlansPage(props: AdminViewServerProps) {
   const at = (key: string) => `/admin/money?shop=${encodeURIComponent(key)}`
   return frame(<>
     {(waits.stores.length > 0 || waits.accounts.length > 0) && <Card title="Waits for you" icon="setup"><ul>
-      {waits.accounts.map((a) => <li key={a.id}><b>{a.business}</b> added an account at {a.bank} that ends in {a.last}, in the name of <b>{a.nameThere}</b>. {a.stores[0] ? <a href={at(a.stores[0].key)}>Look at it</a> : "It has no shop yet."}</li>)}
+      {waits.accounts.map((a) => <li key={a.id}><b>{a.business}</b> added an account at {a.bank} that ends in {a.last}, in the name of <b>{a.nameThere}</b>. {a.stores[0] ? <a href={at(a.stores[0].key)}>Look at it</a> : a.sells[0] && accountsOn() ? <><a href={`/business/${a.sells[0].place}/account`}>Look at it</a>. It sells in a store of somebody else.</> : "It has no shop yet."}</li>)}
       {waits.stores.map((s) => <li key={s.key}><b>{s.key}</b> of {s.business} stands still: {s.why.join(" ")} <a href={at(s.key)}>Look at it</a></li>)}
     </ul></Card>}
     <Card title="What businesses choose from" icon="setup">{plans.length ? <Table columns={[{ name: "Plan" }, { name: "Way to pay" }, { name: "Costs", label: true }, { name: "State" }, { name: "Do" }]} rows={plans.map((p) => ({ key: p.id, cells: [p.name, ((w) => (w ? WAY[w] : "Free"))(wayOf(p.terms)), `${costs(p.terms)}. ${begins(p.terms)}${p.terms.marketplace ? " For marketplaces." : ""}`, <Badge key="s" tone={p.offered ? "on" : "part"}>{p.offered ? "Offered" : "Not offered"}</Badge>, <Button key="d" path="/opening/plans" body={{ do: "offer", plan: p.id, offered: !p.offered }} label={p.offered ? "Stop offering" : "Offer it"} />] }))} /> : <p>No plan yet. Nobody can open a shop before there is one.</p>}
@@ -66,9 +69,6 @@ export async function PlansPage(props: AdminViewServerProps) {
     <Card title="A new plan" icon="setup"><p>Nobody sees it until you offer it.</p><PlanForm /></Card>
   </>)
 }
-
-const ACCOUNT: Record<Account["status"], [string, Tone]> = { usable: ["Ready", "on"], look: ["The platform looks at it", "part"], stopped: ["Stopped", "bad"] }
-const nameOf = (a: Account) => (a.service === "main" ? "The platform’s own account" : `${a.bank}, ends in ${a.last}`)
 
 /** The shop that a page of its owner is about, and the frame with the others to choose from. */
 export async function ownShop(props: AdminViewServerProps, title: string, page: string) {
@@ -85,7 +85,7 @@ export async function MoneyPage(props: AdminViewServerProps) {
   let m: Money | null
   try { m = await moneyOf(req, shop) } catch (error) { return frame(<Trouble error={error} />) }
   if (!m) return frame(<p>This shop was set up by the platform owner, who looks after its money.</p>)
-  const path = `/shops/${shop.id}/opening`, stopped = isStopped(user, shop.id), may = !stopped, now = m.choices.find((c) => c.counts), next = m.choices.find((c) => !c.counts), account = (id?: string) => m.accounts.find((a) => a.id === id), at = account(now?.account), then = account(next?.account)
+  const path = `/shops/${shop.id}/opening`, stopped = isStopped(user, shop.id), may = !stopped, fresh = justProven(await whoAsks(req.headers)), now = m.choices.find((c) => c.counts), next = m.choices.find((c) => !c.counts), account = (id?: string) => m.accounts.find((a) => a.id === id), at = account(now?.account), then = account(next?.account)
   return frame(<>
     {stopped && <p className="desk-bad">The platform has suspended this company. You can look at everything here, and change nothing.</p>}
     {m.state.stuck && <p role="alert" className="desk-bad">Something couldn’t be made for this shop. {isOwner(user) ? <Button path={path} body={{ do: "again" }} label="Try again" /> : "The platform sees it and looks at it. You have nothing to do."}</p>}
@@ -94,8 +94,8 @@ export async function MoneyPage(props: AdminViewServerProps) {
       {at ? <Facts list={[["Now", `${nameOf(at)}`], ["Name on it", at.nameThere], ["State", <Badge key="s" tone={ACCOUNT[at.status][1]}>{ACCOUNT[at.status][0]}</Badge>], ["", at.test ? "Made for trying: no real money goes there." : null]]} /> : <p>Nobody can pay in your shop before you say where the money goes.</p>}
       {then && next && <div className="people-says"><p><b>From {dayOf(next.countsFrom)} your money goes to {nameOf(then)}.</b> It waits, so that you notice when somebody else did this. Wasn’t it you? Take it back, and tell the platform owner.</p>{may && <Button path={path} body={{ do: "take-back" }} label="Take it back" />}</div>}
       {m.accounts.length > 0 && (m.accounts.length > 1 || isOwner(user)) && <Table columns={[{ name: "Account" }, { name: "Name on it", label: true }, { name: "State" }, { name: "Do" }]} rows={m.accounts.map((a) => ({ key: a.id, cells: [nameOf(a), a.nameThere ?? "–", <Badge key="s" tone={ACCOUNT[a.status][1]}>{ACCOUNT[a.status][0]}</Badge>,
-        <span key="d" className="people-do">{may && !next && a.id !== now?.account && a.status !== "stopped" && <Button path={path} body={{ do: "choose", account: a.id }} label="Use this one" ask={now ? "Your money goes there in a few days, and until then to the account of now. Go on?" : undefined} />}{isOwner(user) && a.status !== "usable" && <Button path={path} body={{ do: "allow", account: a.id }} label="Allow" ask={`Did you check that “${a.nameThere}” belongs to this company?`} />}{isOwner(user) && a.status !== "stopped" && <Button path={path} body={{ do: "stop", account: a.id }} label="Stop" ask="Nobody can pay in shops with this account from now on. Stop it?" />}</span>] }))} />}
-      {may && (m.currency && m.banks.length ? <details open={!m.accounts.length}><summary>{m.accounts.length ? "Add another account" : "Add an account"}</summary><NewAccount path={path} currency={m.currency} banks={m.banks} /></details> : <p className="soft">{m.currency ? "The list of banks can’t be read now, so no account can be added. Try again later." : "The payment service doesn’t pay out in your company’s country yet, so no account can be added. The platform owner can help."}</p>)}
+        <span key="d" className="people-do">{may && fresh && !next && a.id !== now?.account && a.status !== "stopped" && <Button path={path} body={{ do: "choose", account: a.id }} label="Use this one" ask={now ? "Your money goes there in a few days, and until then to the account of now. Go on?" : undefined} />}{isOwner(user) && a.status !== "usable" && <Button path={path} body={{ do: "allow", account: a.id }} label="Allow" ask={`Did you check that “${a.nameThere}” belongs to this company?`} />}{isOwner(user) && a.status !== "stopped" && <Button path={path} body={{ do: "stop", account: a.id }} label="Stop" ask="Nobody can pay in shops with this account from now on. Stop it?" />}</span>] }))} />}
+      {may && (!fresh ? <Confirm to={`/admin/money?shop=${shop.key}`} /> : m.currency && m.banks.length ? <details open={!m.accounts.length}><summary>{m.accounts.length ? "Add another account" : "Add an account"}</summary><NewAccount path={path} currency={m.currency} banks={m.banks} /></details> : <p className="soft">{m.currency ? "The list of banks can’t be read now, so no account can be added. Try again later." : "The payment service doesn’t pay out in your company’s country yet, so no account can be added. The platform owner can help."}</p>)}
     </Card>
     <Card title="Plan" icon="setup">
       {m.plan.now ? <Facts list={[["Now", m.plan.now.name], ["Costs", costs(m.plan.now)], ["First month to pay", first(m.plan.now)], ["Lower price", m.plan.now.introUntil && Date.parse(m.plan.now.introUntil) > Date.now() ? `${minor(m.plan.now.introPrice, m.plan.now.currency)} a month until ${dayOf(m.plan.now.introUntil)}` : null], ["At most", most(m.plan.now.limits).join(", ")], ["Next", m.plan.next && `${m.plan.next.name}, from ${dayOf(m.plan.next.countsFrom)}`]]} /> : <p>No plan yet.</p>}

@@ -122,3 +122,13 @@ it("leads a brand from a name to an open shop, without anybody's help", async ()
   await a.getByRole("button", { name: "Publish this" }).click(); await a.getByRole("heading", { name: "Customers see everything you made" }).waitFor()
   expect(errors).toEqual([])
 }, 120_000)
+
+it("counts every text that waits in a shop, also behind many newer ones of another", async () => {
+  const write = async (shop: number, name: string) => expect((await platform.call("POST", "/articles?draft=true&depth=0", { shop, name, title: name, body: text("Words.") })).status).toBe(201)
+  await write(south, "older"); for (let n = 0; n < 12; n++) await write(north, `newer-${n}`)
+  const waits = async (kind: string, shop: number) => (await platform.call("GET", `/${kind}?draft=true&depth=0&limit=1&where[shop][equals]=${shop}&where[_status][not_equals]=published`)).body.totalDocs as number
+  const home = (await (await platform.go("/admin")).text()).replaceAll("<!-- -->", "").replace(/<script.*?<\/script>/gs, ""), cards = home.split('class="desk-shop"').slice(1)
+  for (const [shop, least] of [[north, 12], [south, 1]] as const) {
+    const n = await waits("articles", shop), card = cards.find((c) => c.includes(`/admin/collections/shops/${shop}"`)); expect(n).toBeGreaterThanOrEqual(least); expect(card).toContain(`${n} ${n === 1 ? "article" : "articles"}`); expect(card).toContain("not public yet")
+  }
+})
