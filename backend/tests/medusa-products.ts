@@ -46,7 +46,7 @@ export function products(number: (begin: string) => string) {
     } else if (more === "variants") {
       for (const v of body.create) { const wrong = add(p, v, number("iitem")); if (wrong) return wrong }
     } else {
-      const { variants, metadata, options, ...rest } = body
+      const { variants, metadata, options, images, ...rest } = body
       if (options) return no(400, "Invalid request: The 'options' property was removed in version 2.16.0.")
       if (variants) {
         // It loses every variant that isn't named, breaks on one without its options, and counts nothing of one made this way.
@@ -56,6 +56,7 @@ export function products(number: (begin: string) => string) {
         for (const { id, options, metadata, ...v } of kept) { const had = p.variants.find((x: Row) => x.id === id)!; Object.assign(had, v, { options: valued(p, options), metadata: metadata ? { ...had.metadata, ...metadata } : had.metadata }) }
         for (const v of variants) if (!v.id) { const wrong = add(p, v, null); if (wrong) return wrong }
       }
+      if (images) p.images = images.map((i: Row, rank: number) => ({ id: number("img"), url: i.url, rank }))
       Object.assign(p, rest, metadata ? { metadata: { ...p.metadata, ...metadata } } : {})
     }
     return [200, { product: see(p) }]

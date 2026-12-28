@@ -1,5 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common"
 import { Database } from "./database.js"
+import { sayFault } from "./faults.js"
 
 type Round = { name: string; seconds: () => number; run: () => Promise<void> }
 
@@ -26,7 +27,7 @@ export class Rounds {
           try {
             const { rowCount } = await client.query(`insert into platform.rounds as r (name, began_at) values ($1, now())
               on conflict (name) do update set began_at = now() where r.began_at <= now() - make_interval(secs => $2)`, [name, seconds()])
-            if (rowCount) await run().catch((error: Error) => console.error(JSON.stringify({ event: "round_failed", round: name, reason: error.name })))
+            if (rowCount) await run().catch((error: Error) => { console.error(JSON.stringify({ event: "round_failed", round: name, reason: error.name })); sayFault("round_failed", error, { round: name }) })
           } finally { await client.query("select pg_advisory_unlock(hashtextextended($1, 0))", [`round ${name}`]) }
         }
         fine = true

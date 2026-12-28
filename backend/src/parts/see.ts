@@ -30,7 +30,11 @@ export class See implements OnModuleInit {
 
   onModuleInit() {
     const look = async (tx: Tx, order: string) => { if (seconds() > 0) await this.see(tx, order) }
-    this.events.on(orderChanged, "parts", "see-order", (tx, { order }) => look(tx, order))
+    this.whole.wanted = () => seconds() > 0
+    this.events.onAsking(orderChanged, "parts", "see-order", {
+      ask: async ({ order }) => (seconds() > 0 ? this.whole.copy(order) : null),
+      keep: async (tx, { order }, copy) => { if (seconds() > 0) await this.see(tx, order, copy) },
+    })
     this.events.on(lookAgain, "parts", "look-again", (tx, { order }) => look(tx, order))
     // The answer to a wish only says that it is time to read the order again.
     this.events.on(engineDone, "parts", "engine-done", async (tx, { kind, about }) => { if (kind === "parcel" || kind === "refund") await look(tx, about) })
@@ -84,10 +88,11 @@ export class See implements OnModuleInit {
     if (row) await this.events.say(tx, partChanged, { part: row.part })
   }
 
-  async see(tx: Tx, id: string): Promise<void> {
+  /** `copy`: what `sales` was just told of a new order. Used only the first time, when there is nothing newer here that it could undo. */
+  async see(tx: Tx, id: string, copy: WholeOrder | null = null): Promise<void> {
     // The lock first, so that the newer answer of Medusa is always written last.
     await lockOrder(tx, id)
-    const o = await this.whole.order(id)
+    const o = copy && !(await tx.query("select 1 from parts.orders where id = $1", [id])).length ? copy : await this.whole.order(id)
     if (!o) return
     const store = await this.whose.store(o.channel, o.shop, tx)
     if (!store || !o.lines.length) return

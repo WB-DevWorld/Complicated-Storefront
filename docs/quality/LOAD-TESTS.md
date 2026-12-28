@@ -1,0 +1,87 @@
+# Load tests
+
+How much of the platform one computer carried, with made-up shops, products, orders and offers. The targets for January 2028: 1,000 stores, one of them with 200 sellers; 500,000 products; 500 pages a second; 20,000 orders in one hour, which is 5.6 a second.
+
+**Read the numbers as one computer's.** A server is slower or faster. The Medusa here is a pretend one that always answers after 30 ms, so its own limits are **not** in any number. Nothing was measured on a server, or with a real Medusa.
+
+## Run them
+
+By hand, one at a time, on a computer that does nothing else. GitHub's checks never run them. They start everything they need on this computer, and stop it again. **Never point them at a real address.**
+
+| Command | Build first | What it does |
+|---|---|---|
+| `pnpm test:scale pages` | the shop | One copy of the shop with 1,000 shops in its settings. Visitors come at a fixed rate that rises step by step, and don't wait for each other: of 100 pages 15 home pages, 35 lists, 40 products, 10 searches. A page counts from when it should have been asked for. `COPIES=2` measures two copies |
+| `pnpm test:scale products` | the shop | 50,000 to 200,000 products in one shop. Then 1,000 shops with 500 each, opened one after the other in one copy |
+| `pnpm test:scale orders` | `backend/` | Notices of orders into the built back end with its worker and a real Postgres: at a steady rate, and all at once. One marketplace has 200 sellers. At the end every order, part, amount and ledger entry is counted |
+| `pnpm test:scale search` | `backend/` | 500,000 offers of 1,000 stores in [the search over all stores](../architecture/SEARCH-ALL-STORES.md), typical questions alone and 20 at once, and Postgres' plan for the slowest |
+
+Each file begins with its settings, such as `RATES` or `ORDERS`. The last two need Postgres' programs on the computer (tried with those of Debian's folder, `/usr/lib/postgresql`). They fail on a wrong count, an error, or another shop's goods on a page, and never because a computer is slow. The one exception: `pages` fails when not even its first step passes.
+
+## Results
+
+**VERIFIED** on 28 December 2026, code of the shop and the back end as in commit `1ab76d8`, and the rows with 1,000 shops visited again with the pull request that added this page, Node 22.24, 4 cores of an Intel Xeon at 2.10 GHz, 16 GB. Other work on the computer took about 0.1 core. The asking program and the pretend Medusa ran on the same 4 cores.
+
+| Target | Measured | Calculated from it | Reached? |
+|---|---|---|---|
+| 500 pages a second | One copy: **35 a second**, in both tries. At 40 it passed in one of two tries, at 45 not. Repeated on the same day: 30 passed in all five tries, 35 in two of four. Two copies: 65 a second, and 70 in neither of two tries. 42 to 47 ms of processor time for a page | About 15 copies and 21 to 23 cores for the pages alone, without Medusa, and with nothing to spare | **Not on one computer like this.** More copies help: two made nearly twice as much. More than two were not tried |
+| 1,000 stores | All 1,000 in the settings of every test. With 50 of them visited, as above. With all of them visited, one copy with the image's memory made 10 pages a second, not 20 (97 ms of processor time for a page, because lists are read again). With 2,500 MB, before this change: 20, not 30 | | **Yes** |
+| 500,000 products over 1,000 shops | One copy with the image's memory (256 MB for its own objects) showed the list of all 1,000 shops, one after the other, and never took more than 339 MB. The first page of a shop took 0.2 seconds. It keeps about 58,000 products and reads the others again when somebody asks. To keep all 500,000 a copy needs 2,500 MB and takes 2.0 GB | | **Yes** |
+| 500,000 products in one shop | The list takes 1.4 GB. Reading it takes 18 seconds and 2,500 questions to Medusa. A page of all products takes 3.3 seconds, a search 1.1 | | **No.** See below |
+| 20,000 orders in an hour | All 20,000 in **24 minutes** with two workers, 13.7 a second, every count exact. One worker: 8.9 a second (500 orders). At a steady 5.6 a second one worker was done with an order after 0.8 seconds, 95% within 1.7. With a Medusa that takes 150 ms for an answer, one worker made 2.8 a second, which is too few, and three made 8.0 | | **Yes**, with a quick Medusa or several workers |
+| One store with 200 sellers | Orders of two sellers each, and one order with goods of all 200. No order was lost or doubled, also when a notice came twice | | **Yes** |
+| Search over 500,000 offers | A usual word 33 to 44 ms, the most common one 206, ten words 395. With 20 people asking at once: 67 mixed answers a second, 95% within 0.7 seconds | | **Yes** for usual words |
+
+"Passed" for pages means: 95 of 100 visitors had their page within a second and nothing went wrong. Visitors whom the shop [asked to come back in a moment](../runbooks/HOSTING.md#too-many-requests) count as not served.
+
+### Pages
+
+One run each, with the image's memory, 50 of the shops visited, and three in ten visitors new.
+
+| Pages a second | Copies | Served within a second | Middle / 95% / 99%, ms | Turned away | Memory of a copy, MB |
+|---|---|---|---|---|---|
+| 20 | 1 | 100% | 81 / 124 / 148 | 0 of 300 | 322 |
+| 30 | 1 | 100% | 87 / 183 / 282 | 0 of 450 | 339 |
+| 35 | 1 | 99.4% | 89 / 221 / 286 | 3 of 525 | 329 |
+| 45 | 1 | 84.3% | 192 / 600 / 745 | 106 of 675 | 347 |
+| 65 | 2 | 96.3% | 135 / 401 / 482 | 36 of 975 | 338 each |
+| 70 | 2 | 89.7% | 173 / 450 / 590 | 108 of 1,050 | 347 each |
+
+A copy with more memory for its own objects spends less time on tidying up: at 30 pages a second, a page took 41 to 44 ms of processor time with 256 MB, 37 to 39 with 512 and 33 to 36 with 1,024 (each tried twice). The highest rate stayed about the same.
+
+### Many products in one shop
+
+Times in ms, without drawing the page. In a copy of the shop, one with 10,000 products passed at 10 pages a second and not at 20, one with 20,000 at 5 and not at 10, and one with 50,000 (and 1,024 MB) at 2 and not at 4.
+
+| Products | Memory of the list, MB | Reading it, s | All products, by name | One category | Search, one common word |
+|---|---|---|---|---|---|
+| 50,000 | 137 | 1.6 | 174 | 16 | 78 |
+| 100,000 | 274 | 3.1 | 406 | 41 | 184 |
+| 200,000 | 548 | 6.3 | 935 | 107 | 405 |
+| 500,000 | 1,374 | 17.9 | 3,290 | 341 | 1,095 |
+
+**How much a copy keeps:** `src/lib/keep.ts` gives lists and products half of what the process may use for its own objects, counted in products, and lets go first what nobody asked for longest. Since the filter by size and colour (28 December), a product in a list takes about 3.3 KB instead of 2.7, so a copy with 256 MB keeps about a sixth fewer products than the 58,000 above. That number is worked out from `pnpm test:scale`; the test with 1,000 shops was not run again. More memory for a copy means fewer questions to Medusa, and nothing else has to be set.
+
+**Where it stops:** `src/lib/catalogue.ts` keeps every product of a visited shop in the memory of each copy, and goes through all of them for each list, while everybody else waits. That is quick up to about 10,000 products in a shop ([more on this](../architecture/PHONES-SPEED-PICTURES.md#with-many-products)).
+
+### Orders
+
+- **An order's money comes last.** Each order is three jobs or four, and new jobs stand behind all that wait. After 1,300 of the 1,463 seconds every order was read, and none was in the ledger yet.
+- **All stores stand in one line.** One order of another store, told of last, waited until the end like the rest.
+- **What limits it is waiting for Medusa,** two or three questions for each order, one after the other in each worker. The workers used 18 ms of processor time for an order, Postgres 36.
+- The oldest job waited 935 seconds. The back end took in about 1,000 notices a second.
+
+### Search over all stores
+
+500,000 offers came in within 52 to 57 seconds through the back end's own address, and the database had 628 MB. Three things to know:
+
+- **Right after the first filling** the most common word took 11 seconds, until Postgres had counted the small table of countries. It does that by itself within about a minute, and `analyze` does it at once.
+- The made-up words are few, about 1,000, so a slip of the finger is easier to understand here than in a real shop.
+- The slowest question that a page asks has ten words. Postgres' plan shows why: 53,000 offers have one of them, and all are read, sorted and counted to show 24.
+
+## Not tested
+
+- A server, the real Medusa, Cloudflare, pictures and files.
+- More than two copies of the shop, or more than three workers.
+- A steady rate for longer than a minute.
+- Orders that customers place through the checkout at this rate. These tests begin with Medusa's notice.
+- The links from Medusa's products to sellers are written into the database by the test, because no function makes them yet.

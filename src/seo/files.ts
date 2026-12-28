@@ -5,6 +5,7 @@ import type { Product } from "@/lib/medusa"
 import { pageLanguages, pagesOf } from "@/lib/pages"
 import { contentText } from "@/text/content"
 import { fill, seoText } from "@/text/seo"
+import { outside } from "@/media/address"
 import { listedVersions, productTail, versionUrl, type Version, type Where } from "./addresses"
 import { clip, writtenIn } from "./words"
 
@@ -55,7 +56,7 @@ export function sitemap(shop: Storefront, v: Version, products: Listed[], tails:
   const rows = [
     ...tails.map((t) => (typeof t === "string" ? { tail: t, changed: undefined, image: undefined } : t)).map(({ tail, changed, image }) => `<url><loc>${xml(versionUrl(shop, v, tail))}</loc>${w3cDate(changed)}${image ? `<image:image><image:loc>${xml(image)}</image:loc></image:image>` : ""}</url>`),
     ...products.filter((p) => writtenIn(shop, p, v.country, v.lang)).map((p) =>
-      `<url><loc>${xml(versionUrl(shop, v, productTail(p)))}</loc>${w3cDate(p.updated_at)}${p.thumbnail ? `<image:image><image:loc>${xml(p.thumbnail)}</image:loc></image:image>` : ""}</url>`),
+      `<url><loc>${xml(versionUrl(shop, v, productTail(p)))}</loc>${w3cDate(p.updated_at)}${p.thumbnail ? `<image:image><image:loc>${xml(outside(shop, p.thumbnail)!)}</image:loc></image:image>` : ""}</url>`),
   ]
   return `${HEAD}<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">${rows.join("")}</urlset>`
 }

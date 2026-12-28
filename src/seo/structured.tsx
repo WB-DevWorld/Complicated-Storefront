@@ -74,7 +74,7 @@ export function ProductData({ where: w, product: p, canPay = true, rating = null
   if (!priced.length) return null
   const words = productWords(p, w.country, w.lang), url = w.url + productTail(p)
   const brand = brandOf(p)
-  const images = p.images?.length ? p.images.map((i) => i.url) : p.thumbnail ? [p.thumbnail] : undefined
+  const images = p.images?.length ? p.images.map((i) => outside(w.shop, i.url)!) : p.thumbnail ? [outside(w.shop, p.thumbnail)!] : undefined
   const facts = specificationsOf(p), state = stateOf(p)?.schema ?? (saidNew(p) ? "NewCondition" : undefined)
   const about = {
     description: clip(plain(words.description), 5000) || undefined, image: images,

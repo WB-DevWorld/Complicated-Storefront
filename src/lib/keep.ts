@@ -1,3 +1,5 @@
+import { getHeapStatistics } from "node:v8"
+
 /**
  * Answers for everybody, kept in this process for a short while: product pages and lists, never a
  * basket, an order or a person. A kept answer is renewed while people still get the old one, and
@@ -10,24 +12,39 @@ export const LISTS: Life = { fresh: 5 * MINUTE, most: 60 * MINUTE }
 const seconds = Number(process.env.CATALOGUE_SECONDS || 30)
 export const PRICES: Life = { fresh: seconds * 1000, most: seconds * 2000 }
 
-type Kept = { at: number; value: unknown; renewing: boolean }
-const kept = new Map<string, Kept>(), first = new Map<string, Promise<unknown>>()
+/**
+ * How much is kept, in products of a list: one with two or three choices takes 3.3 KB (docs/quality/LOAD-TESTS.md), one with 180 sizes as much as fifteen others, and a whole product with its
+ * pictures and texts about four times that. Half of what this process may use for its own objects, because a renewed
+ * list stands beside the old one for a while, and pages need room too.
+ */
+const WHOLE = 4
+export const MOST = Math.floor(getHeapStatistics().heap_size_limit / 2 / 3_300)
+const weigh = (value: unknown) => (Array.isArray(value) ? Math.max(1, value.length) + value.reduce<number>((n, x: { versions?: unknown[] } | null) => n + Math.floor((x?.versions?.length ?? 0) / 12), 0) : WHOLE)
 
+type Kept = { at: number; value: unknown; weight: number; renewing: boolean }
+const kept = new Map<string, Kept>(), first = new Map<string, Promise<unknown>>()
+let held = 0
+
+function drop(key: string) { held -= kept.get(key)?.weight ?? 0; kept.delete(key) }
 function put(key: string, value: unknown) {
-  // The one put here longest ago makes room.
-  kept.delete(key)
-  if (kept.size >= ROOM) kept.delete(kept.keys().next().value!)
-  kept.set(key, { at: Date.now(), value, renewing: false })
+  const weight = weigh(value)
+  drop(key)
+  // The one that nobody asked for longest makes room. A list that is larger than everything allowed still stays, alone: without it, every page would read it again.
+  while (kept.size && (kept.size >= ROOM || held + weight > MOST)) drop(kept.keys().next().value!)
+  kept.set(key, { at: Date.now(), value, weight, renewing: false }); held += weight
 }
 function look(key: string, life: Life) {
   const had = kept.get(key)
-  return had && Date.now() - had.at <= life.most && life.most > 0 ? { had, old: Date.now() - had.at > life.fresh } : null
+  if (!had || Date.now() - had.at > life.most || life.most <= 0) return null
+  // To the end of the line, which is dropped last.
+  kept.delete(key); kept.set(key, had)
+  return { had, old: Date.now() - had.at > life.fresh }
 }
 const failed = (key: string, error: unknown) => console.error(JSON.stringify({ event: "renew_failed", key, reason: String((error as Error).message) }))
 
 /** `null` is not kept, so made-up addresses can't push the real ones out. */
 export async function remember<T>(key: string, life: Life, read: () => Promise<T>): Promise<T> {
-  const store = (value: T) => { if (value !== null) put(key, value); else kept.delete(key); return value }
+  const store = (value: T) => { if (value !== null) put(key, value); else drop(key); return value }
   const found = look(key, life)
   if (found) {
     const { had, old } = found
@@ -53,7 +70,7 @@ export async function rememberEach<T extends { id: string }>(prefix: string, lif
   }
   const ask = async (some: string[]) => {
     const list = await read(some)
-    for (const id of some) { const x = list.find((y) => y.id === id); if (x) put(prefix + id, x); else kept.delete(prefix + id) }
+    for (const id of some) { const x = list.find((y) => y.id === id); if (x) put(prefix + id, x); else drop(prefix + id) }
     return list
   }
   if (renew.length) ask(renew.map(([id]) => id)).catch((error) => { for (const [, had] of renew) had.renewing = false; failed(prefix, error) })
