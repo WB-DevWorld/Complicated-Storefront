@@ -2,7 +2,7 @@
 import http from "node:http"
 export const KEY = "test-only-settings"
 export function board(port) {
-  const state = { down: false, reviews: /** @type {any[]} */ ([]), asks: /** @type {any[]} */ ([]), /** Keeps a batch and says nothing. */ deaf: false, batches: /** @type {any[]} */ ([]), /** Pieces of each product, by shop. */ sold: {} }
+  const state = { down: false, reviews: /** @type {any[]} */ ([]), asks: /** @type {any[]} */ ([]), /** Keeps a batch or an email and says nothing. */ deaf: false, batches: /** @type {any[]} */ ([]), /** Order emails handed over, by shop and key. */ mails: new Map(), /** Refuses them with this status. */ noMails: 0, /** Pieces of each product, by shop. */ sold: {} }
   const server = http.createServer(async (req, res) => {
     let raw = ""; for await (const x of req) raw += x
     const send = (o, code = 200) => { res.writeHead(code, { "content-type": "application/json" }); res.end(JSON.stringify(o)) }
@@ -14,6 +14,12 @@ export function board(port) {
       const batch = JSON.parse(raw)
       if (!state.batches.some((b) => b.batch === batch.batch)) state.batches.push(batch)
       return state.deaf ? req.socket.destroy() : send({})
+    }
+    if (req.url === "/mails") {
+      const m = JSON.parse(raw), key = `${m.shop}|${m.key}`
+      if (state.noMails) return send({ error: "No sender" }, state.noMails)
+      if (!state.mails.has(key)) state.mails.set(key, m)
+      return state.deaf ? req.socket.destroy() : send({ kept: true })
     }
     if (req.url !== "/reviews") return send({}, 404)
     if (req.method === "GET") {

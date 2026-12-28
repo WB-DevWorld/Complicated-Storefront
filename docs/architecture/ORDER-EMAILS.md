@@ -62,9 +62,40 @@ In a folder on the server, a volume that both copies share. It outlives a restar
 
 Somebody who has lost the link needs help from staff. Finding an order by its number and phone waits for Medusa's team ([request M10](../plan/REQUESTS-TO-TEAMS.md)).
 
+## Sent by the back end
+
+**Built and tested on one computer with a pretend mail service and made-up orders. Off everywhere.** It waits for the first paid test order and the owner's yes. The shop still writes both emails, word for word the same. It then gives them to [the back end](BACK-END.md), which sends them, tries again later and never sends one twice.
+
+1. The shop hands the finished email to the dashboard at `/mails`, with `SETTINGS_KEY`. The dashboard passes it to the back end and keeps nothing.
+2. The back end answers `kept` once the email is in its database. Only then does Medusa hear that its notice was dealt with. The same email may come again: it is kept once and sent once.
+3. The worker sends it from the shop's own address, within seconds.
+
+| When | What happens |
+|---|---|
+| The dashboard or the back end is away, or refuses | The shop **never** sends the email itself, because two could go out. Medusa is told to ask again, as today, and the shop then hands it over again |
+| The mail service says "later", or doesn't take the password | The back end tries again after 2, 4, 8 … minutes, and at least once an hour |
+| It is 12 hours old and still not sent | It never goes out (`message_too_old`) |
+| The mail service says "never" | It is not tried again |
+| Nobody knows whether it went out | It is not sent again |
+| The back end has no sender for the shop | It refuses and keeps nothing. The shop's log says so |
+
+**What is kept.** Address, subject and words, with the private link in them, are deleted in the same step that notes that the email went out, was refused or is unsure. After a crash or at 12 hours that takes up to another hour. What stays is the order's number in Medusa, the times and how it ended. No log holds an address or words.
+
+**The weak spot.** Medusa asks only three times within seconds, and nobody asks again for a customer who comes back from paying. So an order placed while the dashboard or the back end restarts can stay without its email. Without the back end only the mail service itself had to answer. Settle this before switching it on: Medusa would have to ask for longer.
+
+**Switch on,** in this order:
+
+1. **The back end:** a sender for the shop in `MAIL_SENDERS` and `MAIL_PASSWORDS` ([how](CUSTOMER-SUPPORT.md)). `HELP_LINK_KEY` isn't needed for this; with it, staff's answers go out from there too. Copy name, sender, reply address and mail service from the shop's record exactly, or the emails look different.
+2. **The way in:** `mail` in the dashboard's `BACKEND_PARTS`, beside `BACKEND_URL` and `BACKEND_KEY`.
+3. **The shop:** its id in `ORDER_EMAILS_BY_BACKEND` on the shop's server, several with commas. Its `orderEmails` stays as it is: the notice's key is in it, and the emails to staff still go out from the shop. Look for `order_email_handed_over` in the shop's log.
+
+**Go back** the other way round: take the shop out of `ORDER_EMAILS_BY_BACKEND` first, and leave the sender on the back end for 12 hours, so that what waits there still goes out. An email that was handed over without an answer isn't sent by the shop afterwards either (`order_email_unsure`). That holds for a day, as long as the marks do. An older release of the shop doesn't know this.
+
+Emails to staff about a customer's form (help, returns, prices) still go out from the shop itself.
+
 ## What the log says
 
-`order_email_sent`, `order_email_failed` (surely not sent, Medusa may try again), `order_email_refused` (the address does not exist), `order_email_unsure` (perhaps sent, never tried again), `order_email_skipped` (not this shop's order). Each names the shop and the order, and `"kind":"ready"` when it is about collecting.
+`order_email_sent`, `order_email_handed_over` (the back end keeps it and sends it), `order_email_failed` (not sent by the shop, Medusa may try again), `order_email_refused` (the address does not exist), `order_email_unsure` (perhaps sent, never tried again), `order_email_skipped` (not this shop's order). Each names the shop and the order, and `"kind":"ready"` when it is about collecting.
 
 ## Switching it on
 
@@ -88,4 +119,4 @@ To switch it off, remove the part.
 
 The [request to return something](BASKETS-AND-ORDERS-AGAIN.md#asking-to-return-something), the [help page](CUSTOMER-SUPPORT.md) and [asking for a price](BUYING-AS-A-BUSINESS.md#asking-for-a-price) use `post.ts`, `once.ts` and the settings here. Keep those, or take them out too.
 
-Once Medusa sends its own messages: delete `src/order-email/`, `src/settings/order-email.ts`, `src/app/s/[storefront]/order-placed/`, the lines that name `orderEmails` or `order-placed`, the lines about the marks in `deploy/render.mjs`, `deploy/compose.yml` and the `Dockerfile`, `placedOrder` in `src/lib/medusa.ts` (`src/lib/order-link.ts` and its page stay: the order page uses them), two lines in `src/lib/settle.ts`, the two tests' parts and `tests/web/mail.mjs`, the package `nodemailer`, and this page.
+Once Medusa sends its own messages: delete `src/order-email/`, `dashboard/src/app/mails/`, `src/settings/order-email.ts`, `src/app/s/[storefront]/order-placed/`, the lines that name `orderEmails` or `order-placed`, the lines about the marks in `deploy/render.mjs`, `deploy/compose.yml` and the `Dockerfile`, `placedOrder` in `src/lib/medusa.ts` (`src/lib/order-link.ts` and its page stay: the order page uses them), two lines in `src/lib/settle.ts`, the two tests' parts and `tests/web/mail.mjs`, the package `nodemailer`, and this page.
