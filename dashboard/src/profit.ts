@@ -29,7 +29,7 @@ export type Written = Named & { id: string; firstDay: string; lastDay: string; c
 
 const DAY = 86_400_000, day = (ago: number) => new Date(Date.now() - ago * DAY).toISOString().slice(0, 10)
 const AWAY = "The numbers can't be reached right now. Try again in a few minutes, and look first whether your last change is there."
-async function ask<T>(what: string, body: object): Promise<T> {
+export async function ask<T>(what: string, body: object): Promise<T> {
   try { return await askBackend<T>(what, body) } catch (error) {
     if (!(error instanceof Away)) throw error
     if (error.words) throw new Say(error.status, error.words)

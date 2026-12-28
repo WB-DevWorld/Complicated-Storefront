@@ -45,6 +45,7 @@ import { MenuTop as MenuTop_e63ff62df4b8f082dbf4c191f7a5c844 } from '../../../co
 import { Names as Names_3c657cfb548fdcb882edb767d6c274de } from '../../../components/names'
 import { Home as Home_dbe44dff484b6340339af101ebe15f1e } from '../../../components/home'
 import { TotalsPage as TotalsPage_affeff22336c0fc19ed635553d6a041b } from '../../../components/totals'
+import { GoodsPage as GoodsPage_bf8ddf43fc7fa77c0fbcbe46506df3bd } from '../../../components/goods'
 import { ProfitPage as ProfitPage_a36aadcfb519fb5684a50f83a8f74502 } from '../../../components/profit'
 import { OverviewPage as OverviewPage_faf47323f9722fc33e9dd46e0dfb5ec9 } from '../../../components/overview'
 import { OpenPage as OpenPage_47a1c03bd0cdd943d5aeb9f784bf9e71 } from '../../../components/opening'
@@ -113,6 +114,7 @@ export const importMap = {
   "/components/names#Names": Names_3c657cfb548fdcb882edb767d6c274de,
   "/components/home#Home": Home_dbe44dff484b6340339af101ebe15f1e,
   "/components/totals#TotalsPage": TotalsPage_affeff22336c0fc19ed635553d6a041b,
+  "/components/goods#GoodsPage": GoodsPage_bf8ddf43fc7fa77c0fbcbe46506df3bd,
   "/components/profit#ProfitPage": ProfitPage_a36aadcfb519fb5684a50f83a8f74502,
   "/components/overview#OverviewPage": OverviewPage_faf47323f9722fc33e9dd46e0dfb5ec9,
   "/components/opening#OpenPage": OpenPage_47a1c03bd0cdd943d5aeb9f784bf9e71,
