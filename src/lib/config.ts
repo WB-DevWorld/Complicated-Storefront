@@ -15,7 +15,6 @@ import { seoSettings } from "@/settings/seo"
 import { days, signalSettings } from "@/settings/signals"
 import { supportSettings } from "@/settings/support"
 import { visitorSettings } from "@/settings/visitors"
-import { door, needsDoor } from "./door"
 import { open } from "./vault"
 
 /**
@@ -226,10 +225,7 @@ export const live = ((globalThis as { __storefronts?: Live }).__storefronts ??= 
 export function fromFile(): Storefront[] {
   const file = process.env.STOREFRONTS_FILE
   if (!file) throw new Error("STOREFRONTS_FILE is not set")
-  const list = parseStorefronts(JSON.parse(readFileSync(file, "utf8")))
-  door() // A server whose door is set wrongly must not start: every page asks for it.
-  list.forEach(needsDoor)
-  return list
+  return parseStorefronts(JSON.parse(readFileSync(file, "utf8")))
 }
 /** All shops, or while they are loaded one at a time, only those in memory: then ask `live.each` for one that has to be there. */
 export const storefronts = (): Storefront[] => live.each?.held() ?? (live.list ??= fromFile())

@@ -1,7 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest"
 import { signIn } from "@/auth/service"
 import { type Storefront, storefronts } from "@/lib/config"
-import { signInOf } from "@/lib/door"
 import { accessSettings } from "@/settings/access"
 
 afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs() })
@@ -12,7 +11,7 @@ it("uses a shop's new sign-in settings without a restart", async () => {
     const issuer = String(url).split("/.well-known")[0]
     return Response.json({ issuer, authorization_endpoint: `${issuer}/auth`, token_endpoint: `${issuer}/token`, jwks_uri: `${issuer}/certs`, end_session_endpoint: `${issuer}/logout` })
   })
-  const shop = storefronts().find((s) => s.id === "east") as Storefront, auth = signInOf(shop)!
+  const shop = storefronts().find((s) => s.id === "east") as Storefront, auth = shop.signIn!
   const client = async (a: typeof auth) => new URL((await signIn(shop, a, new Request(`${shop.publicOrigin}/shop/account/sign-in`))).headers.get("location")!).searchParams.get("client_id")
   expect(await client(auth)).toBe("east-shop")
   expect(await client({ ...auth, clientId: "east-shop-new" })).toBe("east-shop-new")

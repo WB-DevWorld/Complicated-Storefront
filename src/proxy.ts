@@ -2,7 +2,6 @@ import { type NextRequest, NextResponse } from "next/server"
 import { busy } from "./lib/busy"
 import { closedPage, stillOpen } from "./lib/closed"
 import { live, secret, type Storefront, storefronts } from "./lib/config"
-import { doorStep, signInPlaces } from "./lib/door"
 import { isCountry, languagesFor, listOfCountries, onlyCountry } from "./lib/countries"
 import { allow, atMost, costly, mayRead } from "./lib/limit"
 import { askerOf, roomFor } from "./lib/pressure"
@@ -23,7 +22,7 @@ export function policy(shop: Storefront, nonce: string, worker = false) {
   const assets = process.env.BUILT_ASSET_ORIGIN ?? ""
   const pages = [...new Set(shop.payments.flatMap((p) => p.hosts))].map((h) => `${shop.publicOrigin.startsWith("https:") ? "https" : "http"}://${h}`)
   // Signing out everywhere is a form that ends at AccessLobby.
-  pages.push(...signInPlaces(shop))
+  if (shop.signIn) pages.push(new URL(shop.signIn.issuer).origin)
   // The offline worker's own policy: it fetches the shop's files, and follows a picture to its own site.
   const connect = worker ? `${assets} https:` : ""
   const dev = process.env.NODE_ENV === "development" ? "'unsafe-eval'" : ""
@@ -77,15 +76,6 @@ export async function proxy(request: NextRequest) {
   if (pathname === "/healthz" || pathname === "/healthz/shops" || pathname === "/health/alerts") return NextResponse.next()
 
   const host = request.headers.get("host") ?? ""
-  const step = doorStep(host, pathname)
-  if (step) {
-    if (request.method !== "GET") return new NextResponse("Method not allowed", { status: 405, headers: { allow: "GET" } })
-    const to = request.nextUrl.clone()
-    to.pathname = `/door/${step}`
-    const answer = NextResponse.rewrite(to)
-    answer.headers.set("content-security-policy", "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'")
-    return answer
-  }
   // Whoever has no pass learns nothing about a draft, and nobody asks the dashboard for them.
   if (live.each && strangerTo(host, request.nextUrl, (name) => request.cookies.get(name)?.value)) return new NextResponse(ENDED, { status: 403, headers: { ...PLAIN, "content-security-policy": `frame-ancestors ${live.dashboard ?? "'none'"}` } })
   const look = async () => resolve(live.each ? await live.each.at(host, pathname) : storefronts(), host, pathname)

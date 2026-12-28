@@ -29,6 +29,7 @@ import { WantLines } from "./want-lines"
 import { Wants } from "./wants"
 import { Roles } from "./roles"
 import { sellingEndpoint } from "./sellers"
+import { ShopAccounts } from "./shop-accounts"
 import { sellingOfferEndpoints } from "./selling-offers"
 import { Shops } from "./shops"
 import { Staff } from "./staff"
@@ -41,7 +42,7 @@ export default buildConfig({
   secret: process.env.DASHBOARD_SECRET ?? "",
   serverURL: process.env.DASHBOARD_ORIGIN ?? "",
   // New ones go last: the database numbers its indexes in this order.
-  collections: [Shops, Domains, Pages, Articles, Pictures, Reviews, Staff, Keys, PictureFiles, TotalRows, TotalBatches, Brands, History, Closings, Invitations, Roles, Topics, Visiting, Menus, Referrers, Requests, RequestMessages, ReadyAnswers, Wants, WantLines],
+  collections: [Shops, Domains, Pages, Articles, Pictures, Reviews, Staff, Keys, PictureFiles, TotalRows, TotalBatches, Brands, History, Closings, Invitations, Roles, Topics, Visiting, Menus, Referrers, Requests, RequestMessages, ReadyAnswers, Wants, WantLines, ShopAccounts],
   endpoints: [...peopleEndpoints, startShop, openingStart, openingPlans, sellingEndpoint, businessEndpoint, moneyEndpoint, soldEndpoint, tripsEndpoint, privacyEndpoint, ...sellingOfferEndpoints],
   upload: { limits: { fileSize: 15_000_000 }, abortOnLimit: true, responseOnLimit: "This picture is larger than 15 MB. Make it smaller first." },
   localization: { locales: [{ code: "en", label: "English" }, { code: "fr", label: "French" }], defaultLocale: "en", fallback: false },
