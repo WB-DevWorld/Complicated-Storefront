@@ -1057,3 +1057,13 @@ Some lessons stand in the file under another subject than here.
 5. **Outcome.** 16.3 orders a second with the slow Medusa and 46.3 with a quick one, and the other store still waits only a second or two.
 6. **What we learned.** A fair share of very little is very little. Fairness and speed have to be measured together, with one busy store, a quiet one and a slow partner.
 7. **Do.** After a change to lanes or places run `pnpm test:scale orders` twice, the second time with `MEDUSA_MS=150`.
+
+### The question that moved the lists while it was answered
+
+1. **Context.** On 28 December 2026 we built [one person's data](docs/architecture/ONE-PERSONS-DATA.md), which asks the back end first and then the dashboard's own lists.
+2. **Challenge.** Straight after a move to the back end was switched on, a customer's question was found only as "the old copy", and the back end said that it had nothing.
+3. **Root cause.** The dashboard moves its lists when somebody first needs them. That was our own question, one step after the back end had answered. In real use an erasure would have left the moved copy behind and said "Done".
+4. **Action.** `dashboard/src/privacy.ts` lets a move finish before it asks anybody.
+5. **Outcome.** The test that switches the move on finds and erases both copies.
+6. **What we learned.** Work that starts by itself at the first use changes what the first question sees.
+7. **Do.** Whatever reads both sides of a move has to settle first which side counts, and has a test that begins right after the switch.

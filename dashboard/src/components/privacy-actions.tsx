@@ -47,7 +47,7 @@ export function AskPerson({ shops }: { shops: { key: string; name: string }[] })
         {goes.length > 0 && <><h3>Can go now</h3><Things list={goes} names={names} /></>}
         {later.length > 0 && <><h3>Can go later</h3><Things list={later} names={names} /></>}
         {stays.length > 0 && <><h3>Stays for the books</h3><Things list={stays} names={names} /></>}</>}
-      {found.is.orders.length > 0 && <p>Medusa has {found.is.orders.length === 1 ? "1 order" : `${found.is.orders.length} orders`} with this email: {found.is.orders.map((o) => (o.number ? `#${o.number}` : "one without a number")).join(", ")}. They hold name, phone and address, and stay there.</p>}
+      {found.is.orders.length > 0 && <p>Medusa has {found.is.orders.length === 1 ? "1 order" : `${found.is.orders.length} orders`} with this email: {found.is.orders.map((o) => (o.number ? `#${o.number}` : "one without a number")).join(", ")}. An order holds name, phone and address, and stays there.</p>}
       <span className="people-do"><button type="button" className="btn btn--style-secondary btn--size-medium" disabled={busy} onClick={copy}>Download a copy for them</button>{goes.length > 0 && <button type="button" className="btn btn--style-secondary btn--size-medium" disabled={busy || !awake} onClick={erase}>Erase what can go now</button>}</span>
       <p className="soft">Read the copy before you send it: notes and answers can name somebody else.</p></section>}
     {done && <section className="panel" role="status"><h2>{failed.length ? "Not everything went" : "Done"}</h2><p>{gone === 1 ? "1 thing was erased." : `${gone} things were erased.`}</p>

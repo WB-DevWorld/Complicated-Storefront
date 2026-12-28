@@ -364,4 +364,7 @@ it("shows a customer each seller's part, and takes a return for it", async () =>
   // The customer's own words go half a year after the return ended.
   await parts.decideReturn(of(kofi), made.body.return, person, { to: "refuse", answer: "It is meant to hum" }); expect((await seen()).kofi.returns).toMatchObject([{ state: "refused", answer: "It is meant to hum" }])
   await db.pool.query("update parts.returns set ended_at = now() - interval '181 days'"); await db.pool.query("delete from platform.rounds"); await on.app.get(Rounds).due("parts.close"); expect((await parts.one(of(kofi), k.id)).returns).toMatchObject([{ note: null, condition: "opened" }])
+  // What was emptied for the customer (privacy.ts) stays empty when the order is read from Medusa again.
+  await db.pool.query("update parts.returns set note = null, answer = null"); await db.pool.query("update parts.parcels set carrier = null, tracking = null"); await look(id)
+  expect(await parts.one(of(kofi), k.id)).toMatchObject({ returns: [{ note: null, answer: null }], parcels: [{ carrier: null, tracking: null }] })
 })
