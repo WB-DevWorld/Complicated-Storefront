@@ -88,6 +88,7 @@ export async function twoShops() {
       await tx.query("insert into parts.parts (id, business, host, store, place, order_id, currency, placed_at, test, goods, goods_tax, delivery, delivery_tax, state, return_days) values ($1, $2, $3, $4, $5, $6, 'GHS', now(), true, 1000, 0, 0, 0, 'ready', 14)", [...of, `order-${shop}`])
       await tx.query(`insert into parts.lines (id, ${five}, title, pieces, total, tax) values ($6, $1, $2, $3, $4, $5, $7, 2, 1000, 0)`, [...of, `line-${shop}`, words])
       await tx.query(`insert into parts.parcels (id, ${five}, lines, tracking) values ($6, $1, $2, $3, $4, $5, $7, $8)`, [...of, parcel, lines, words]); await tx.query(`insert into parts.returns (id, ${five}, lines, reason) values ($6, $1, $2, $3, $4, $5, $7, 'mind')`, [...of, back, lines])
+      await tx.query(`insert into parts.presses (${five}, key, print, answer) values ($1, $2, $3, $4, $5, $6, 'print', $7)`, [...of, randomUUID(), JSON.stringify({ words })])
       await tx.query("insert into parts.loose_refunds (id, order_id, business, store, amount, at) values ($1, $2, $3, $4, 100, now())", [loose, `order-${shop}`, business, store])
     })
     // What it offers for delivery, and a trip of that parcel.
