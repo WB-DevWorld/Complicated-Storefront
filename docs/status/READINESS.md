@@ -128,7 +128,7 @@ What opens on Monday is a simple shop: single pieces, card and Mobile Money thro
 
 ## What "after the opening" means now
 
-Written 27 December 2026, 20:09 UTC. Our documents say in 36 places that something waits until after the opening. That meant a few days, so as not to disturb 28 December. With the opening in January 2028 it would mean a year. This is our proposal, sorted from the documents. **The other teams have not been asked yet:** they are busy with the two WooCommerce shops until Monday 28 December, 11:00 UTC, and nobody installs on the shared staging server before 12:00. We ask them after that.
+Written 27 December 2026, 20:09 UTC. Our documents say in 36 places that something waits until after the opening. That meant a few days, so as not to disturb 28 December. With the opening in January 2028 it would mean a year. This is our proposal, sorted from the documents. **The other teams have not been asked yet:** they are busy with the two WooCommerce shops until Monday 28 December, 15:00 UTC, and nobody installs on the shared staging server before 16:00. We ask them after that.
 
 **1. No longer needs to wait.** It was held back only to keep the opening quiet. To staging first, each with its own tests.
 
@@ -140,7 +140,7 @@ Written 27 December 2026, 20:09 UTC. Our documents say in 36 places that somethi
 | Hour and town checked by the system; single open days | Medusa | Review of their draft; then we read the open days |
 | Categories sent to the shop; shared stock of packs and loose pieces | Bridge, Medusa | Ask for a date. Packs stay off until it is repaired. First settle with Medusa how two shops can use the same category address: in a local trial a second shop could not, and each shop's key saw all categories |
 | Pictures that stay in our copies after they were taken down | This shop, later the PIM and Bridge | **Merged 27 Dec** ([328](https://github.com/WB-DevWorld/Complicated-Storefront/pull/328)), not on staging: copies are kept a day, not a year. Still open: a message from the Bridge when a picture is taken down |
-| A copy of the dashboard's database before each release, made from outside | This project, hosting | **Merged 27 Dec** ([327](https://github.com/WB-DevWorld/Complicated-Storefront/pull/327)), not on staging. It protects from the second dashboard release after Monday, 12:00 UTC |
+| A copy of the dashboard's database before each release, made from outside | This project, hosting | **Merged 27 Dec** ([327](https://github.com/WB-DevWorld/Complicated-Storefront/pull/327)), not on staging. It protects from the second dashboard release after Monday, 16:00 UTC |
 | Names and values of facts in each language | PIM, Bridge | Ask for a date |
 
 **2. Waits for a decision or a person, whatever the date.** Paying the rider, delivery abroad and a dollar shop, trade prices, commission and points, reviews, support, the newsletter and visitor counting on a live shop. Each needs the owner's word, a named person or approved page texts.
