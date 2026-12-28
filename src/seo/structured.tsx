@@ -2,6 +2,7 @@ import { publicBase } from "@/lib/config"
 import { type Article, articleTail, changedOn, type Topic, topicTail } from "@/lib/articles"
 import { countryName } from "@/lib/countries"
 import { brandOf, inWords, skuOf, specificationsOf } from "@/lib/catalogue"
+import { saidNew, stateOf } from "@/lib/condition"
 import { isAvailable, type Product, type Variant } from "@/lib/medusa"
 import type { Rating } from "@/lib/reviews"
 import { sellerFor } from "@/lib/seller"
@@ -74,7 +75,7 @@ export function ProductData({ where: w, product: p, canPay = true, rating = null
   const words = productWords(p, w.country, w.lang), url = w.url + productTail(p)
   const brand = brandOf(p)
   const images = p.images?.length ? p.images.map((i) => outside(w.shop, i.url)!) : p.thumbnail ? [outside(w.shop, p.thumbnail)!] : undefined
-  const facts = specificationsOf(p)
+  const facts = specificationsOf(p), state = stateOf(p)?.schema ?? (saidNew(p) ? "NewCondition" : undefined)
   const about = {
     description: clip(plain(words.description), 5000) || undefined, image: images,
     ...(kinds.length ? { category: kinds.join(" > ") } : {}),
@@ -91,6 +92,7 @@ export function ProductData({ where: w, product: p, canPay = true, rating = null
     return {
       "@type": "Offer", url: at, price: v.calculated_price!.calculated_amount, priceCurrency: v.calculated_price!.currency_code.toUpperCase(),
       ...(canPay ? { availability: `https://schema.org/${isAvailable(v) && sold ? "InStock" : "OutOfStock"}` } : {}),
+      ...(state ? { itemCondition: `https://schema.org/${state}` } : {}),
       ...(name ?? seller ? { seller: { "@type": "Organization", name: name ?? seller } } : {}),
     }
   }

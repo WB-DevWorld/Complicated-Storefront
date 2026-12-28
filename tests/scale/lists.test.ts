@@ -14,7 +14,7 @@ import { brandsIn, byCode, countOfEach, type Entry, firstOfEach, inUse, listFact
 import { storefrontSchema } from "@/lib/config"
 import { find } from "@/lib/find"
 import type { Region } from "@/lib/medusa"
-import { categories, product } from "./goods.mjs"
+import { categories, KINDS, product } from "./goods.mjs"
 
 const SIZES = (process.env.SIZES ?? "3800,10000,50000").split(",").map(Number), TIMES = 15
 setFlagsFromString("--expose-gc")
@@ -73,6 +73,7 @@ it.each(SIZES)("lists and search with %i products", { timeout: 600_000 }, async 
   await time("All products, by price", () => listing(s, region, { sort: "price-asc", ...page }))
   await time("All products, newest in stock, as on a home page", () => listing(s, region, { sort: "newest", filters: { inStock: true }, ...page }))
   await time("All products, one brand and one detail chosen", () => listing(s, region, { filters: { brands: [brand], specifications: { Colour: some.specifications.filter((x) => x.name === "Colour").map((x) => x.value) } }, ...page }))
+  await time("One category, a size and a shade chosen, in stock", () => listing(s, region, { categoryIds: [category], filters: { inStock: true, specifications: { Size: ["1 L", "2 L"], Shade: KINDS.slice(0, 6) } }, ...page }))
   await time("One category, by name", () => listing(s, region, { categoryIds: [category], ...page }))
   await time("Facts about one category", () => listFacts(s, region, { categoryIds: [category] }))
   await time("A picture for each of 20 categories", () => firstOfEach(s, region, groups, true))

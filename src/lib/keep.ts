@@ -15,13 +15,13 @@ export const PRICES: Life = { fresh: seconds * 1000, most: seconds * 2000 }
 export const GOODS = { ...LISTS, empty: PRICES }
 
 /**
- * How much is kept, in products of a list: one takes 2.7 KB (docs/quality/LOAD-TESTS.md), and a whole product with its
+ * How much is kept, in products of a list: one with two or three choices takes 3.4 KB (docs/quality/LOAD-TESTS.md), one with 180 sizes as much as fifteen others, and a whole product with its
  * pictures and texts about four times that. Half of what this process may use for its own objects, because a renewed
  * list stands beside the old one for a while, and pages need room too.
  */
 const WHOLE = 4
-export const MOST = Math.floor(getHeapStatistics().heap_size_limit / 2 / 2_750)
-const weigh = (value: unknown) => (Array.isArray(value) ? Math.max(1, value.length) : WHOLE)
+export const MOST = Math.floor(getHeapStatistics().heap_size_limit / 2 / 3_400)
+const weigh = (value: unknown) => (Array.isArray(value) ? Math.max(1, value.length) + value.reduce<number>((n, x: { versions?: unknown[] } | null) => n + Math.floor((x?.versions?.length ?? 0) / 12), 0) : WHOLE)
 
 type Kept = { at: number; value: unknown; weight: number; renewing: boolean }
 const kept = new Map<string, Kept>(), first = new Map<string, Promise<unknown>>()
