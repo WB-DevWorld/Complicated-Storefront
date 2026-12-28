@@ -30,7 +30,7 @@ The three numbers of days are settings of the store, under Sellers, Terms and se
 Code: `backend/src/sellers/letters.ts`. The area `messages` sends them, each once.
 
 - **Who gets one:** the seller about a new dispute and when it is withdrawn, the customer about an offer, both about a decision and its end, and each about what the other side or staff wrote. Many remarks within an hour make one email.
-- **What is in it:** the order, the step, an amount and a link. Never what somebody wrote, and never how to reach the other side. Customers read English or French, as they used the shop. Sellers read English, like their screens.
+- **What is in it:** the order, the step, an amount and a link. Never what somebody wrote, and never how to reach the other side. Customers read English or French, as they used the shop. Sellers read the language they chose under Your details, or that of their country.
 - **Nobody's days run without a word to them.** The seller's 3 days begin when the mail service has taken the email, and the days to ask the platform when both emails were taken. Until then the date is empty, and the pages say so.
 - **When an email doesn't go out,** the days don't begin. The dispute's page in the dashboard shows each email and what became of it. Staff can send it again, or say that they have told the person in another way, and then the days begin. An email that bounces later isn't seen.
 - **The customer's address isn't kept.** A round asks Medusa for it each minute, through `parts`, just before the email goes into the queue. While Medusa is away it tries again, and `dispute_letter_waits` stands in the log.

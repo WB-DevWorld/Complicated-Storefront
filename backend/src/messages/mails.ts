@@ -10,6 +10,8 @@ export type MailState = "waiting" | "sending" | "sent" | "failed" | "unsure"
 export const mails = {
   /** Kept once, however often it comes. */
   add: (tx: Tx, m: { key: string; shop: string; address: string; subject: string; words: string }) => tx.query("select messages.add_mail($1, $2, $3, $4, $5)", [m.key, m.shop, m.address, m.subject, m.words]),
+  /** Nobody typed it and nobody looks after it: tried again by itself, for so many `hours`. Kept once too. */
+  notice: (tx: Tx, m: { key: string; shop: string; address: string; subject: string; words: string; hours: number }) => tx.query("select messages.add_notice($1, $2, $3, $4, $5, $6)", [m.key, m.shop, m.address, m.subject, m.words, m.hours]),
   states: async (tx: Tx, keys: string[]) => new Map(keys.length ? (await tx.query<{ key: string; state: MailState }>("select key, state from messages.mail_states($1)", [keys])).map((r) => [r.key, r.state]) : []),
   /** True when this message may be added again. False: it waits, is on its way, or was sent. */
   letGo: async (tx: Tx, key: string) => (await tx.query<{ gone: boolean }>("select messages.let_go($1) gone", [key]))[0]!.gone,

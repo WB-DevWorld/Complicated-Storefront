@@ -76,8 +76,8 @@ export function OfferForm({ path, now }: { path: string; now: Settings }) {
 export function PlatformForm({ path, now }: { path: string; now: Settings }) {
   const { go, busy, bad } = useDo(path)
   const choose = (key: "checked_by" | "judged_by", name: string) => <label>{name} <select value={now[key]} disabled={busy} onChange={(e) => void go({ [key]: e.target.value })}><option value="store">The store. The platform can overrule it</option><option value="platform">Only the platform</option></select></label>
-  const tick = (key: "open" | "trial", name: string, more: string) => <label><input type="checkbox" checked={now[key]} disabled={busy} onChange={(e) => void go({ [key]: e.target.checked })} /> <span>{name}<br /><small className="soft">{more}</small></span></label>
-  return <div className="people-form"><fieldset><legend>This store</legend>{tick("open", "New sellers can be invited", "Off: whoever sells here stays, and nobody new comes in.")}{tick("trial", "A trial with sellers we know", "Terms that no lawyer has checked are then enough. Never for a store that is open to everybody.")}</fieldset>
+  const tick = (key: "open" | "trial" | "emails", name: string, more: string) => <label><input type="checkbox" checked={now[key]} disabled={busy} onChange={(e) => void go({ [key]: e.target.checked })} /> <span>{name}<br /><small className="soft">{more}</small></span></label>
+  return <div className="people-form"><fieldset><legend>This store</legend>{tick("open", "New sellers can be invited", "Off: whoever sells here stays, and nobody new comes in.")}{tick("trial", "A trial with sellers we know", "Terms that no lawyer has checked are then enough. Never for a store that is open to everybody.")}{tick("emails", "Sellers get emails", "About a new or cancelled order, a return and a payout. What happened before you switch this on is never told.")}</fieldset>
     {choose("checked_by", "Who checks new sellers")}{choose("judged_by", "Who judges disputes")}{bad}</div>
 }
 export function TermsForm({ path, words, trial, first }: { path: string; words: string; trial: boolean; first: boolean }) {

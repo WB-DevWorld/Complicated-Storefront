@@ -89,6 +89,25 @@ Whoever applied is no more than the others afterwards. Once removed, they see no
 
 A seller's contact person, address, email and phone, registration and tax number, and the names of those who applied, agreed or changed something. Who works there is the registry's, and the store's staff read their names too. The store's staff and the platform see them, and the seller's own people. **No bank account is kept here.** The history names a seller only by its number in the store, and the seller never reads which person of the staff decided.
 
+## Emails to sellers
+
+**Built, off in every store, never tried with a real mail service.** Code: `backend/src/sellers/notices.ts`. The platform switches them on for each store, under Sellers, Terms and settings. That is refused without a sender for the store in `MAIL_SENDERS` and `DASHBOARD_ORIGIN` on the back end. What happened before that moment is never told.
+
+| About | When | Once for each |
+|---|---|---|
+| A new order | Its part is paid | Part |
+| The order is cancelled | The whole part is, and the seller had the email above | Part |
+| A return | Somebody asked for one | Return |
+| A payout | Staff wrote down that it was paid | Payout |
+
+- **In it:** the order's number, pieces, an amount and a link. Never the customer's name, address or words. In a trial or with test money the subject begins with "[Test]".
+- **Language:** English or French, as the seller chose under Your details, or else French in countries where French is spoken, and English elsewhere. Their screens are in English only.
+- **None is lost:** each begins as a job, written together with the change itself, and is tried again for about a day and a half. Then it lies with `messages`, which tries for 72 hours. **None goes out twice:** its key is there for ever.
+- **To whom:** the email address of the seller's application. Without one nothing is sent, and `seller_not_told` stands in the log. Someone who helps the seller gets none.
+- **Not told:** goods of the store's own business, and the cancelling of only some pieces. A seller who cancels or writes down a return gets the email too.
+
+[Emails about disputes](DISPUTES-AND-RATINGS.md#emails) don't depend on this setting.
+
 ## Walls
 
 Each table carries the store and the business that owns it, and the database shows an area's work only the rows of the store it works for. Five questions have to look over all stores, because a person, a link or the clock names none: whose application this is, where a link leads, who is late with new terms, which disputes time has decided, and which emails about them are on their way. They are in `whose.ts`, with the fetching of the history, and nowhere else.

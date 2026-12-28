@@ -6,19 +6,20 @@ import { Registry } from "../registry/index.js"
 import type { Staff } from "./shapes.js"
 import { type Where, Whose } from "./whose.js"
 
+export type Lang = "en" | "fr"
 type To = "customer" | "seller"
 type Side = To | "store" | "platform" | "system"
 type What = "opened" | "said" | "offered" | "accepted" | "withdrew" | "decided" | "final" | "appealed" | "over"
 type Letter = { key: string; dispute: string; side: To; what: What; amount: number | null; starts: boolean; handed_at: Date | null; told_at: Date | null; problem: string | null }
 /** What a letter needs to know of its dispute. */
-type About = { id: string; number: number; store: StoreId; place: PlaceId; part: string; order_id: string; order_number: number | null; currency: string; country: string; lang: "en" | "fr"; application: string | null; email: string | null }
+type About = { id: string; number: number; store: StoreId; place: PlaceId; part: string; order_id: string; order_number: number | null; currency: string; country: string; lang: "en" | "fr"; application: string | null; email: string | null; seller_lang: Lang | null; seller_country: string | null }
 type Shown = { key: string; side: To; what: What; at: Date; state: "asking" | "nowhere" | "told" | MailState }
 
 const COLUMNS = "key, dispute, side, what, amount::float8, starts, handed_at, told_at, problem", MINUTE = 60, history = historyOf("sellers")
 const NONE = "There is no such letter here."
 
 /** Both must be there: the shop's sender, and the address of the page where a seller answers. */
-const dashboard = () => { const at = process.env.DASHBOARD_ORIGIN?.trim().replace(/\/+$/, ""); return at && /^https?:\/\/[^/]+$/.test(at) ? at : null }
+export const dashboard = () => { const at = process.env.DASHBOARD_ORIGIN?.trim().replace(/\/+$/, ""); return at && /^https?:\/\/[^/]+$/.test(at) ? at : null }
 export const canTell = (shop: string) => dashboard() !== null && sendersNow().has(shop)
 
 /**
@@ -104,9 +105,14 @@ export class Letters implements OnModuleInit {
 export const startDays = (tx: Tx, dispute: string) => tx.query(`update sellers.disputes d set
   answer_by = case when d.state = 'answering' and d.answer_by is null then now() + make_interval(days => coalesce((select s.answer_days from sellers.stores s where s.store = d.store), 3)) else d.answer_by end,
   due_at = case when d.state = 'decided' and d.due_at is null then now() + make_interval(days => coalesce((select s.appeal_days from sellers.stores s where s.store = d.store), 3)) else d.due_at end where d.id = $1`, [dispute])
+/** Countries in whose offices people write French. A seller can choose otherwise. */
+const FRENCH = new Set(["BF", "BI", "BJ", "CD", "CF", "CG", "CI", "CM", "DJ", "FR", "GA", "GN", "KM", "MC", "ML", "NE", "SN", "TD", "TG"])
+export const langOf = (lang: Lang | null, country: string | null): Lang => lang ?? (FRENCH.has(country ?? "") ? "fr" : "en")
+/** Whole minor units as people read them, with the currency's letters. */
+export function moneyIn(lang: Lang, amount: number, currency: string) { const as = new Intl.NumberFormat(lang, { style: "currency", currency, currencyDisplay: "code" }); return as.format(amount / 10 ** (as.resolvedOptions().maximumFractionDigits ?? 2)) }
 const letterOf = async (tx: Tx, key: string): Promise<Letter> => (await tx.query<Letter>(`select ${COLUMNS} from sellers.dispute_letters where key = $1 for update`, [key]))[0] ?? refuse(NONE, 404)
-const aboutOf = async (tx: Tx, id: string): Promise<About> => (await tx.query<About>(`select d.id, d.number, d.store, d.place, d.part, d.order_id, d.order_number, d.currency, d.country, d.lang, a.id application, a.email from sellers.disputes d
-  left join lateral (select id, email from sellers.applications a where a.place = d.place order by a.closed, a.approved_at desc limit 1) a on true where d.id = $1`, [id]))[0]!
+const aboutOf = async (tx: Tx, id: string): Promise<About> => (await tx.query<About>(`select d.id, d.number, d.store, d.place, d.part, d.order_id, d.order_number, d.currency, d.country, d.lang, a.id application, a.email, a.lang seller_lang, a.country seller_country from sellers.disputes d
+  left join lateral (select id, email, lang, country from sellers.applications a where a.place = d.place order by a.closed, a.approved_at desc limit 1) a on true where d.id = $1`, [id]))[0]!
 
 type Words = Record<What, string>
 /** For customers. {seller} is the name that everybody reads in the shop. */
@@ -130,8 +136,7 @@ const CUSTOMER: Record<"en" | "fr", { subject: string; dear: string; more: strin
     appealed: "{seller} n’accepte pas la décision de la boutique et a demandé à la plateforme de réexaminer le litige.",
     over: "La décision a été appliquée : {amount} vous sont remboursés. Le litige est terminé." } },
 }
-/** The seller's screens are in English, and so is this. */
-const SELLER = { subject: "Dispute {number} about order {order}", dear: "Hello,", more: "Read everything and answer here:", words: {
+const SELLER: typeof CUSTOMER = { en: { subject: "Dispute {number} about order {order}", dear: "Hello,", more: "Read everything and answer here:", words: {
   opened: "A customer has opened a dispute about your part of this order. Please answer in time: afterwards it is decided without your words. The page says until when. The money for it waits until the end.",
   said: "There is a new message in this dispute.", offered: "",
   accepted: "The customer accepted your offer of {amount}. It is paid back, and the dispute is over.",
@@ -139,14 +144,22 @@ const SELLER = { subject: "Dispute {number} about order {order}", dear: "Hello,"
   decided: "The store has decided that the customer gets {amount} back. If you don’t agree, ask the platform to look at it again. The page says until when.",
   final: "The platform has decided that the customer gets {amount} back. This decision is final.",
   appealed: "The customer doesn’t agree with the store’s decision and asked the platform to look at it again.",
-  over: "The decision was carried out: the customer gets {amount} back. The dispute is over." } as Words }
+  over: "The decision was carried out: the customer gets {amount} back. The dispute is over." } },
+fr: { subject: "Litige {number} sur la commande {order}", dear: "Bonjour,", more: "Lisez tout et répondez ici (la page est en anglais) :", words: {
+  opened: "Un client a ouvert un litige sur votre partie de cette commande. Répondez à temps : passé le délai, la décision est prise sans votre avis. La page indique jusqu’à quand. L’argent de cette partie est retenu jusqu’à la fin.",
+  said: "Il y a un nouveau message dans ce litige.", offered: "",
+  accepted: "Le client a accepté votre offre de {amount}. Le montant est remboursé et le litige est terminé.",
+  withdrew: "Le client a retiré le litige. Il est terminé et votre argent n’est plus retenu.",
+  decided: "La boutique a décidé que {amount} sont remboursés au client. Si vous n’êtes pas d’accord, demandez à la plateforme de réexaminer le litige. La page indique jusqu’à quand.",
+  final: "La plateforme a décidé que {amount} sont remboursés au client. Cette décision est définitive.",
+  appealed: "Le client n’accepte pas la décision de la boutique et a demandé à la plateforme de réexaminer le litige.",
+  over: "La décision a été appliquée : {amount} sont remboursés au client. Le litige est terminé." } } }
 
 /** Names the order and the step, and nothing that either of them wrote, nor how to reach the other. */
 function letterFor(l: Letter, d: About, from: { name: string; address: string }, desk: string, seller: string) {
-  const mine = l.side === "customer", t = mine ? CUSTOMER[d.lang] : SELLER
+  const mine = l.side === "customer", lang = mine ? d.lang : langOf(d.seller_lang, d.seller_country), t = (mine ? CUSTOMER : SELLER)[lang]
   const link = mine ? `${from.address}/${d.country}/${d.lang}/account/orders/${d.order_id}/seller/${d.part}` : `${desk}/selling/${d.application}?see=disputes&dispute=${d.id}`
-  const digits = new Intl.NumberFormat("en", { style: "currency", currency: d.currency }).resolvedOptions().maximumFractionDigits ?? 2
-  const facts: Record<string, string> = { order: String(d.order_number ?? d.order_id), number: String(d.number), seller, amount: l.amount === null ? "" : new Intl.NumberFormat(mine ? d.lang : "en", { style: "currency", currency: d.currency, currencyDisplay: "code" }).format(l.amount / 10 ** digits) }
+  const facts: Record<string, string> = { order: String(d.order_number ?? d.order_id), number: String(d.number), seller, amount: l.amount === null ? "" : moneyIn(lang, l.amount, d.currency) }
   const say = (text: string) => text.replace(/\{(\w+)\}/g, (_, k: string) => facts[k] ?? "")
   return { subject: say(t.subject), words: [t.dear, "", say(t.words[l.what]), "", `${t.more}\n${link}`, "", from.name].join("\n") }
 }

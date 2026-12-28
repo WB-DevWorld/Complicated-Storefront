@@ -1,6 +1,7 @@
 import { Inject, Injectable } from "@nestjs/common"
-import { Database, type PlaceId, refuse, type Tx } from "../platform/index.js"
+import { Database, Events, type PlaceId, refuse, type Tx } from "../platform/index.js"
 import { Registry } from "../registry/index.js"
+import { payoutPaid } from "./events.js"
 import { balancesOf, book, decides, type For, forOf, forReal, rulesNow } from "./store.js"
 
 /** Who does it, by AccessLobby's number for them. Whoever asks has checked that they may. */
@@ -16,7 +17,7 @@ const iso = (d: Date | null) => d?.toISOString() ?? null
  */
 @Injectable()
 export class Payouts {
-  constructor(@Inject(Database) private readonly db: Database, @Inject(Registry) private readonly registry: Registry) {}
+  constructor(@Inject(Database) private readonly db: Database, @Inject(Registry) private readonly registry: Registry, @Inject(Events) private readonly events: Events) {}
   private for<T>(whom: For, work: (tx: Tx) => Promise<T>) { return forOf(this.db)(whom, work) }
   /** Suspended by the store or the platform, or its business is. One that only stopped selling still gets what is owed. */
   private async barred(place: PlaceId, tx: Tx) {
@@ -66,6 +67,7 @@ export class Payouts {
       if (p.state !== "approved") refuse("Only an approved payout can be paid", 409)
       await tx.query("update ledger.payouts set state = 'paid', ended_by = $2, ended_at = now(), reference = $3 where id = $1", [id, by, reference])
       await this.move(tx, p, "paid_out", by, [{ account: "on_its_way", place: p.place, amount: -Number(p.amount) }, { account: "main", amount: -Number(p.amount) }])
+      await this.events.say(tx, payoutPaid, { payout: id, place: p.place as PlaceId, currency: p.currency, amount: Number(p.amount), test: p.test }, p.business)
     })
   }
 
