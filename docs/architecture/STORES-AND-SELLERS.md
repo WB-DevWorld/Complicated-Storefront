@@ -22,6 +22,8 @@ One core carries two kinds of store: a **single-brand store**, which sells its o
 | Link to Medusa | Which of our ids is which of Medusa's | | `engine` |
 | Order | What a customer bought in one checkout | Medusa's own id | Medusa; `sales` keeps the amounts |
 | Part | The lines of one place in one order, with their delivery, returns and refunds | `prt_` | `parts` |
+| Way of delivery | What one place offers to bring goods to a customer, with regions and a price | `dlo_` | `delivery` |
+| Trip | One booking of a part's goods with a carrier. Goods that go out again get a new one, so news of the first never counts for the second | `dlv_` | `delivery` |
 | Ledger entry | Who earned or owes what, and why. Rows are only added | `led_` | `ledger` |
 | Application, dispute, rating of a seller | The way into a place, and quarrels | | `sellers` |
 
@@ -55,6 +57,7 @@ An arrow in one direction only. Whoever needs the other direction says an event.
 | `opening` | `registry`, `engine`, `receiving`, `plans` |
 | `ledger` | `registry`, only to hear when a place may no longer sell. Terms and amounts are handed to it |
 | `parts` | `registry`, `engine`, `receiving`, `sales`, `ledger` |
+| `delivery` | `registry`, `engine`, `parts`, and `sales` only for product codes. Nothing uses `delivery` |
 | `sellers` | `registry`, `parts` |
 | `search` | `registry`, `catalogue` |
 | `insight` | Everything, as today |
@@ -102,6 +105,8 @@ The events are given out by `ledger` and said by `parts`:
 | `partHeld` | An open return or quarrel holds a part's money, or lets it go again. `sellers` tells `parts`, and only `parts` says it |
 
 Every other area hears `parts.changed`, which names the part, and asks what is there now. How a part goes from paid to closed: [each seller's part of an order](ORDER-PARTS.md).
+
+**`delivery` says no event about money.** It tells `parts` that goods were sent, arrived or came back, with who said so and when, and `parts` says `partDelivered`. Our own companies' deliveries stay with ERPNext. More: [deliveries](DELIVERIES.md).
 
 An event names the part and what can't change any more. The same event may come twice, and they may come in any order.
 

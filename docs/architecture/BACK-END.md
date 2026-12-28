@@ -42,8 +42,9 @@ flowchart LR
 | `platform` | Database, jobs, events, amounts, health. Later: sign-in of staff and services, history | Nothing | Built, without sign-in. The dashboard keeps the history, and `platform/history.ts` hands it the lines |
 | `registry` | Businesses, stores, seller places and their terms, their lasting ids, and what other systems call them ([how](#businesses-stores-and-seller-places)) | `platform` only. Every area may use it | Built. Nothing fills it yet |
 | `sales` | What Medusa says about orders. It only reads there | `platform` | Built, switched off |
-| `engine` | What we make in Medusa, and which of our ids is which of Medusa's. The only area that writes there | `platform` only | Built for a store's sales channel, key and stock place. Nothing asks for them yet |
+| `engine` | What we make in Medusa, and which of our ids is which of Medusa's. The only area that writes there | `platform` only | Built for a store's sales channel, key and stock place, for parcels and refunds, and for ways of delivery |
 | `parts` | Whose the goods, parcels, returns and refunds of an order are, and how a payment is divided ([how](ORDER-PARTS.md)) | `registry`, `engine`, `ledger`, `sales` | Built, switched off. No seller's account is known yet, so no payment can be divided |
+| `delivery` | The ways of delivery that sellers offer, and the trips that the Delivery Engine makes with a part's goods ([how](DELIVERIES.md)) | `registry`, `engine`, `parts`, `sales` | Built, switched off. Delivery HQ is on no server yet |
 | `ledger` | What each seller, store and the platform earned, payouts, and the nightly comparison with Paystack ([how](SELLER-LEDGER.md)) | `registry` | Built, switched off. `parts` gives it orders |
 | `measuring` | Day totals: visits, steps to an order, searches without a result, pieces sold, texts read. No person in them | `platform` only | Built, switched off |
 | `service` | What customers ask: questions, returns, wishes, and the wishes' way to ERPNext. Names and contacts are in it | `messages` | Built, switched off |

@@ -73,6 +73,12 @@ export class Whole {
     return a ? { name: [a.first_name, a.last_name].filter(Boolean).join(" "), company: a.company || null, phone: a.phone || null, address: [a.address_1, a.address_2, a.postal_code].filter((x): x is string => Boolean(x)), town: a.city || null, region: a.province || null, country: a.country_code?.toUpperCase() || null } : null
   }
 
+  /** The product code (SKU) of each line that has one: what our other systems call these goods. */
+  async codes(id: string): Promise<Map<string, string>> {
+    const sent = await this.medusa.ask(`orders/${encodeURIComponent(id)}`, { fields: "id,items.id,items.variant_sku" })
+    return new Map(z.object({ items: list(z.object({ id: z.string(), variant_sku: text })) }).parse(sent?.order ?? {}).items.flatMap((i) => (i.variant_sku ? [[i.id, i.variant_sku] as const] : [])))
+  }
+
   /** The numbers of the orders we know, in the order they were placed, after one of them. For an area that is switched on later than `sales`. */
   after(last: { placedAt: string; id: string } | null, limit: number): Promise<{ id: string; placedAt: string }[]> {
     return this.db.as("sales", async (tx) => (await tx.query<{ id: string; at: string }>(`select id, to_char(placed_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') at from sales.orders

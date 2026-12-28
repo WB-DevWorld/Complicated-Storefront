@@ -95,6 +95,15 @@ Answers, 24 December: [DELIVERY-ANSWERS.md](DELIVERY-ANSWERS.md). D1 is decided 
 | D1 **A** | Confirm that Medusa's present Ghana choices and prices also apply to the CETECH shop, until Delivery HQ takes over | The shop shows only what Medusa offers | A written yes, or the right prices |
 | D2 **B** | Delivery outside Ghana: countries served, carrier, price in dollars, time, and who pays import duty | No price exists today, and a customer can't check out without one | Prices for the first countries |
 | D3 **B** | Goods that can't go abroad, by category | See P5 | A list for the PIM |
+| D4 **C** | One key that may ask for prices, book, read and cancel **its own** trips, and nothing else | Today that takes two keys, made for other uses | Our two keys are one |
+| D5 **C** | The receiver of one trip kept for its rider, and for how long | HQ throws name, phone and address away, so no rider can be booked from it | HQ says what it keeps and until when. We send it from then on |
+| D6 **C** | Signed news when a group's status changes, or a list of what changed since a moment | We ask for each trip in every round, up to 200 at a time | One of the two is in the contract |
+| D7 **C** | `courier` and `tracking_url` in the answer about a record | HQ takes them with an event and doesn't give them out | They stand beside the status. We read them already |
+| D8 **C** | Products and origins in one set for each source | A new set replaces the whole. Outside sellers' goods would take away the Bridge's, or the reverse | Two sources can each send theirs |
+| D9 **C** | A channel that our platform can open by itself, and the seller's place on a quote | Stores will open without a person. Channels stand in a set of rules that is published by hand | An agreed way, and which rules a new channel begins with |
+| D10 **C** | A server for Delivery HQ in staging. The owner decides its cost | It runs nowhere, so nothing was tried between two running systems | An address and a pair of test keys |
+
+D4 to D10 are for stores of our platform and none is urgent for today's shops. **They were not sent yet:** they wait until the opening of 28 December is over and the shared server is free. How we use HQ: [the contract](../architecture/DELIVERIES.md#the-contract-with-delivery-hq).
 
 ## 7. Whoever runs cetechbpa.com
 
