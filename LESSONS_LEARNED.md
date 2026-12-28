@@ -97,6 +97,7 @@ Some lessons stand in the file under another subject than here.
 
 **[Public repository and secrets](#public-repository-and-secrets)**
 
+- [A limit in our code came after the reading](#a-limit-in-our-code-came-after-the-reading)
 - [A database file was committed, and the safety check never looked at it](#a-database-file-was-committed-and-the-safety-check-never-looked-at-it)
 - [A secret scanner stopped sentences and placeholders](#a-secret-scanner-stopped-sentences-and-placeholders)
 
@@ -197,7 +198,7 @@ Some lessons stand in the file under another subject than here.
 1. **Context.** While one shop is loaded at a time, the shop's server asks a shared cache and gives up after a short while.
 2. **Challenge.** Under load it gave up on answers that had already arrived.
 3. **Root cause.** The server itself was busy. When it came back to its work, the time limit's turn came before the reading of the answer.
-4. **Action.** When the time is up, it first reads what has arrived (`setImmediate` in `src/lib/shared-cache.ts`), and gives up only then.
+4. **Action.** When the time is up, it first reads what has arrived (`setImmediate` in `src/lib/shared-store.ts`), and gives up only then.
 5. **Outcome.** The test with thousands of shops passes, and a cache that is really away is still left quickly.
 6. **What we learned.** A time limit measures the one who waits too, not only the other side.
 7. **Do.** Let a program read what has arrived before it calls the other side slow.
@@ -727,6 +728,16 @@ Some lessons stand in the file under another subject than here.
 7. **Do.** Read each emergency step as somebody alone at 3 in the morning: which login, which yes and which other person does it need?
 
 ## Public repository and secrets
+
+### A limit in our code came after the reading
+
+1. **Context.** On 28 December 2026 we reviewed the shop and the dashboard before the work for January 2028.
+2. **Challenge.** Three protections stood in the right file and still came too late, or were never asked.
+3. **Root cause.** Next.js reads a form of up to 10 MB before `proxy.ts` runs. Payload checks which entries may be chosen only when something is published, not for a draft. And Payload calls a preview function with the record the browser sent, not the saved one.
+4. **Action.** A form's length is checked before Next.js hears of it (`src/lib/bodies.ts`). The dashboard's own hooks check what a draft points at (`dashboard/src/same-shop.ts`), and a preview link is made only after the person's rights are checked.
+5. **Outcome.** `tests/unit/bodies.test.ts` and `dashboard/tests/same-shop.test.ts` pass on the built apps.
+6. **What we learned.** A framework decides when our check runs. Reading our own code can't show that.
+7. **Do.** For each check, ask what has already happened when it runs, and who filled in the record it is given. Then try it from outside, on the built app.
 
 ### A database file was committed, and the safety check never looked at it
 

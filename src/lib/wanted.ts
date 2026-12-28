@@ -8,11 +8,11 @@ import { type Buyer, BUYERS, MESSAGE, type Missing, MISSING, MOST_WANTED, SHORT,
 import { shownCode } from "./catalogue"
 import type { Storefront } from "./config"
 import { helpTo, readContacts, tellStaff } from "./help"
-import { atMost } from "./limit"
 import { market, NoAnswer, type Product, product, Refused, type Variant } from "./medusa"
 import { goTo, type place } from "./page"
 import { beginNew, keepsList, leave, markOf, openTalk, samePrint, talkLink } from "./requests"
 import { seal, unseal } from "./session"
+import { togetherAtMost } from "./shared-count"
 import { text } from "./text"
 import { lock, ROOM, unlock } from "./typed"
 
@@ -64,9 +64,9 @@ export function wantLetter(w: Pick<Where, "shop" | "lang" | "country" | "url">, 
     t.helpMailWrote, ...said.filter(Boolean).map((l) => `> ${l}`), "", `${t.helpMailLanguage} ${w.lang}, ${w.country.toUpperCase()}`, t.wantMailLost, a.email ? t.helpMailEmail : t.helpMailPhone].join("\n") }
 }
 
-/** In a day: from one person, from one internet address, and to one shop. Each copy of the shop counts for itself. */
+/** In a day: from one person, from one internet address, and to one shop. Counted over all copies of the shop (shared-count.ts). */
 const DAY = 86_400_000, PERSON = 20, VISITOR = 250, SHOP = 1000
-const byPerson = atMost(DAY), byVisitor = atMost(DAY), byShop = atMost(DAY)
+const byPerson = togetherAtMost("wanted-person", DAY), byVisitor = togetherAtMost("wanted-visitor", DAY), byShop = togetherAtMost("wanted-shop", DAY)
 async function send(w: Where, a: Asked, x: Wanted, visitor: string | null): Promise<{ how: "sent" | "busy" | "failed" | "enough"; ref?: string }> {
   const { shop } = w, to = helpTo(shop), t = text(shop.defaultLanguage)
   if (!to) return { how: "failed" }
@@ -77,7 +77,7 @@ async function send(w: Where, a: Asked, x: Wanted, visitor: string | null): Prom
   let full = false, ref: string | undefined
   try {
     const how = await once(key, async () => {
-      if (!byPerson(`${shop.id}|${(a.email ?? a.phone!).toLowerCase()}`, PERSON) || (visitor && !byVisitor(`${shop.id}|${visitor}`, VISITOR)) || !byShop(shop.id, SHOP)) { full = true; return false }
+      if (!await byPerson(`${shop.id}|${(a.email ?? a.phone!).toLowerCase()}`, PERSON) || (visitor && !await byVisitor(`${shop.id}|${visitor}`, VISITOR)) || !await byShop(shop.id, SHOP)) { full = true; return false }
       const kept = await keep(); ref = kept?.ref
       // Many people wait for the same sold-out product. Staff hear of the first; the list counts the others.
       if (!kept) await post(shop, to.by, key, to.address, wantLetter(w, a, x), { answerTo: a.email, person: true })

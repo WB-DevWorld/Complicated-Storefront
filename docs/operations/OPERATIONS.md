@@ -54,6 +54,7 @@ The shop, the dashboard and the back end can send each fault to one place that g
 | `server_error` | **Yes, if there are several in a minute** | A page or form failed, and the visitor saw an error. `page`, `reason` and `storefront` say where. "Medusa did not answer" or "Medusa answered 5…": look at Medusa first. Anything else is ours: give the line, with its `digest`, to whoever works on the shop |
 | `shop_away` (Worker) | **Yes** | Open `/healthz`. See "The shop is down" |
 | `settings_refused` | For that shop | The reason is in the line, and staff see it in the dashboard. Correct the record there. The shop keeps the last good one |
+| `limits_store_failed` | No, unless it lasts | The store in which [all copies count visitors together](../security/SECURITY-AND-PRIVACY.md#whom-a-limit-counts) doesn't answer. The shop is open, and each copy counts for itself until `limits_shared`. At most one line a minute from each copy. Look at that store |
 | `settings_unavailable`, `settings_copy_failed` | No, unless it lasts | The shop goes on with what it has. Look at the dashboard |
 | `sign_in_failed` | If there are many | Compare with AccessLobby's status. Guests can order |
 | `trade_request_not_sent` | Yes, for that business | It was told so and can try again. Look at the Bridge and ERPNext |
