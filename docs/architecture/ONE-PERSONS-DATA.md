@@ -28,7 +28,9 @@ An email address and a phone number are compared whole. A number in Ghana is fou
 | Referral partners (`partners`, or the dashboard's own list) | Who never earned anything | | Once something was decided about their earnings |
 | Orders of several sellers (`parts`) | Words about a return, the seller's answer, how a parcel travelled | Until the order is closed and no dispute is open | Goods and amounts. They name nobody |
 | Selling in a store (`sellers`) | An application that is open, refused or withdrawn | One that waits for the store's decision | An approved seller |
+| Where emails to staff go (`sellers`) | The address | | |
 | Ratings of sellers (`sellers`) | Stars, words and the answer | | |
+| Pictures in disputes (`sellers`) | The customer's own, once it is over. All go 90 days after its end anyway | While it isn't | The seller's pictures, until those 90 days are over |
 | Disputes (`sellers`) | The customer's own words, once it is over | While it isn't | What was asked, offered and decided, and what the seller and staff wrote |
 | Opening stores for a business (`opening`) | | Once they are off the brand's list of who opens its shops | |
 | Working for a business, a store or the platform (`registry`, the dashboard's staff) | Invitations they wrote, once closed | Their access: whoever decides about the people there takes it away first | Their name in the history of what they did |

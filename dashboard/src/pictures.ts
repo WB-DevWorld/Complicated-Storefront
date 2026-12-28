@@ -12,7 +12,7 @@ import { check, remember, stillShown } from "./publish"
  * database, so there is one thing to back up. The shop fetches them with its key and serves its own copy.
  */
 const LONGEST = 2400
-async function drawnAgain(data: Buffer) {
+export async function drawnAgain(data: Buffer, longest = LONGEST) {
   try {
     const image = sharp(data, { limitInputPixels: 60_000_000, autoOrient: true })
     const { format, xmp } = await image.metadata()
@@ -20,7 +20,7 @@ async function drawnAgain(data: Buffer) {
     if (!format || !["jpeg", "png", "webp", "gif", "heif"].includes(format)) throw new Error(format)
     const made = madeHow(xmp, data)
     if (made) image.withXmp(made)
-    return await image.resize({ width: LONGEST, height: LONGEST, fit: "inside", withoutEnlargement: true }).webp({ quality: 86, alphaQuality: 100 }).timeout({ seconds: 20 }).toBuffer()
+    return await image.resize({ width: longest, height: longest, fit: "inside", withoutEnlargement: true }).webp({ quality: 86, alphaQuality: 100 }).timeout({ seconds: 20 }).toBuffer()
   } catch { throw new APIError("This file is not a picture we can use. Choose a JPEG, PNG, WebP or GIF file.", 400, undefined, true) }
 }
 export const plainName = (name: string) => name.replace(/\.\w{2,5}$/, "").normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 60).replace(/^-|-$/g, "") || "picture"

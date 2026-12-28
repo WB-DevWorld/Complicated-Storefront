@@ -9,9 +9,10 @@ import { type Where, Whose } from "./whose.js"
 
 export const ABOUT = ["late", "different", "damaged", "other"] as const
 type Side = "customer" | "seller" | "store" | "platform" | "system"
-type Row = { id: string; number: number; part: string; order_id: string; order_number: number | null; currency: string; place: PlaceId; about: (typeof ABOUT)[number]
+export type Row = { id: string; number: number; part: string; order_id: string; order_number: number | null; currency: string; place: PlaceId; about: (typeof ABOUT)[number]
   state: "answering" | "judging" | "decided" | "appealed" | "over"; outcome: "withdrawn" | "agreed" | "judged" | null; asked: number; offered: number | null; amount: number | null; decided_by: "store" | "platform" | null; reason: string | null
   answer_by: Date | null; due_at: Date | null; customer_content: boolean; seller_content: boolean; paid_back: number | null; opened_at: Date; ended_at: Date | null }
+type Picture = { id: string; side: "customer" | "seller"; at: Date }
 type Step = { side: Side; who: string | null; what: string; words: string | null; amount: number | null; at: Date }
 type Change = Partial<Omit<Row, "id" | "number" | "part">>
 
@@ -35,7 +36,7 @@ export class Disputes implements OnModuleInit {
   /** What the customer may do with each part, and how their disputes stand. */
   async ofPart(tx: Tx, part: Fact) {
     const rows = await tx.query<Row>(`select ${COLUMNS} from sellers.disputes where part = $1 order by number desc`, [part.id]), settings = await settingsOf(tx), can = settings.trial || canTell((await this.registry.store(part.store, tx))!.key)
-    return { mayOpen: can && !rows.some((d) => d.state !== "over") && whyNot(part, settings.dispute_days) === null, most: leftOf(part), disputes: await Promise.all(rows.map(async (d) => seenBy("customer", d, await stepsOf(tx, d.id)))) }
+    return { mayOpen: can && !rows.some((d) => d.state !== "over") && whyNot(part, settings.dispute_days) === null, most: leftOf(part), disputes: await Promise.all(rows.map(async (d) => seenBy("customer", d, await stepsOf(tx, d.id), await picturesOf(tx, d.id)))) }
   }
   open(shop: string, email: string, id: string, x: { about: Row["about"]; words: string; amount?: number | null | undefined; country: string; lang: "en" | "fr" }) {
     const words = typed(x.words, WORDS, "The text") ?? refuse("Say what is wrong")
@@ -81,7 +82,7 @@ export class Disputes implements OnModuleInit {
   // ---- For the people who sell
 
   listOf(person: Seller, application: string) { return this.sellers.own(person, application, undefined, async (tx, a, has) => (seesTo(has), { disputes: a.place ? await listed(tx, a.place) : [] })) }
-  oneOf(person: Seller, application: string, id: string) { return this.sellers.own(person, application, undefined, async (tx, a, has) => { seesTo(has); const d = await inPlace(tx, a.place, id); return seenBy("seller", d, await stepsOf(tx, id)) }) }
+  oneOf(person: Seller, application: string, id: string) { return this.sellers.own(person, application, undefined, async (tx, a, has) => { seesTo(has); const d = await inPlace(tx, a.place, id); return seenBy("seller", d, await stepsOf(tx, id), await picturesOf(tx, id)) }) }
   /** Whoever works there may answer. Money is the owner's word. */
   bySeller(person: Seller, application: string, id: string, x: { do: "say" | "offer" | "accept" | "appeal"; words?: string | null | undefined; amount?: number | null | undefined }) {
     const words = typed(x.words, WORDS, "The text")
@@ -109,7 +110,7 @@ export class Disputes implements OnModuleInit {
   // ---- For a store's staff
 
   forStore(shop: string) { return this.sellers.at(shop, async (tx) => ({ disputes: await listed(tx, null), judgedBy: (await settingsOf(tx)).judged_by })) }
-  oneFor(shop: string, id: string) { return this.sellers.at(shop, async (tx) => ({ ...await one(tx, id), steps: await stepsOf(tx, id), letters: await this.letters.ofDispute(tx, id), judgedBy: (await settingsOf(tx)).judged_by })) }
+  oneFor(shop: string, id: string) { return this.sellers.at(shop, async (tx) => ({ ...await one(tx, id), steps: await stepsOf(tx, id), pictures: await picturesOf(tx, id), letters: await this.letters.ofDispute(tx, id), judgedBy: (await settingsOf(tx)).judged_by })) }
   /** The store decides, or the platform alone where the settings say so. What the platform decides is the end of it. */
   decide(shop: string, person: Staff, id: string, x: { amount: number; reason: string }) {
     const reason = typed(x.reason, WORDS, "The reason") ?? refuse("Say why. Both of them read it."), side = sideOf(person)
@@ -178,6 +179,7 @@ export class Disputes implements OnModuleInit {
 
   /** What time decides: a seller who says nothing doesn't lose, but is judged without an answer. A decision that nobody questions is carried out. */
   async due() {
+    for (const { id, ...where } of await this.whose.almostLate()) await this.db.within(where as Where, "sellers", (tx) => this.letters.remind(tx, id)).catch((error: Error) => console.error(JSON.stringify({ event: "seller_not_reminded", dispute: id, reason: error.message })))
     for (const { id, ...where } of await this.whose.dueDisputes()) await this.db.within(where as Where, "sellers", async (tx) => {
       const d = await one(tx, id, true), now = Date.now()
       if (d.state === "answering" && d.answer_by && d.answer_by.getTime() <= now) { await step(tx, id, "system", null, "silent", null); await change(tx, id, { state: "judging" }) }
@@ -196,14 +198,16 @@ function whyNot(p: Fact, days: number): string | null {
   return null
 }
 /** Reading one needs the right too. Not asked through the registry, so that a stopped business can still read. */
-function seesTo(has: Has) { if (!has.may.includes("seller.disputes")) refuse("You may not see this. Ask the owner.", 403) }
+export function seesTo(has: Has) { if (!has.may.includes("seller.disputes")) refuse("You may not see this. Ask the owner.", 403) }
 /** What a customer and a seller read: which side decided, and never which person. The seller's people read their own names. */
-function seenBy(side: "customer" | "seller", d: Row, steps: Step[]) { return { ...d, steps: steps.map((s) => ({ ...s, who: s.side === side ? s.who : null })) } }
+function seenBy(side: "customer" | "seller", d: Row, steps: Step[], pictures: Picture[]) { return { ...d, pictures, steps: steps.map((s) => ({ ...s, who: s.side === side ? s.who : null })) } }
 
-const one = async (tx: Tx, id: string, lock = false): Promise<Row> => (await tx.query<Row>(`select ${COLUMNS} from sellers.disputes where id = $1${lock ? " for update" : ""}`, [id]))[0] ?? refuse(NONE, 404)
-const inPlace = async (tx: Tx, place: PlaceId | null, id: string, lock = false) => { const d = await one(tx, id, lock); return d.place === place ? d : refuse(NONE, 404) }
+export const one = async (tx: Tx, id: string, lock = false): Promise<Row> => (await tx.query<Row>(`select ${COLUMNS} from sellers.disputes where id = $1${lock ? " for update" : ""}`, [id]))[0] ?? refuse(NONE, 404)
+export const inPlace = async (tx: Tx, place: PlaceId | null, id: string, lock = false) => { const d = await one(tx, id, lock); return d.place === place ? d : refuse(NONE, 404) }
 const stepsOf = (tx: Tx, id: string) => tx.query<Step>("select side, who, what, words, amount::float8, at from sellers.dispute_steps where dispute = $1 order by id", [id])
+/** Which there are. The pictures themselves are asked for one by one (pictures.service.ts). */
+const picturesOf = (tx: Tx, id: string) => tx.query<Picture>("select id, side, at from sellers.dispute_pictures where dispute = $1 order by at, id", [id])
 const listed = (tx: Tx, place: PlaceId | null) => tx.query<Row & { seller_name: string | null }>(`select ${COLUMNS}, (select a.name from sellers.applications a where a.place = d.place order by a.closed, a.approved_at desc limit 1) seller_name from sellers.disputes d where $1::text is null or place = $1 order by (state = 'over'), opened_at desc limit 200`, [place])
 /** Gives its number, which names the letters about it. */
-const step = async (tx: Tx, id: string, side: Side, who: string | null, what: string, words: string | null, amount: number | null = null) => (await tx.query<{ id: number }>("insert into sellers.dispute_steps (dispute, side, who, what, words, amount) values ($1, $2, $3, $4, $5, $6) returning id::int", [id, side, who, what, words, amount]))[0]!.id
+export const step = async (tx: Tx, id: string, side: Side, who: string | null, what: string, words: string | null, amount: number | null = null) => (await tx.query<{ id: number }>("insert into sellers.dispute_steps (dispute, side, who, what, words, amount) values ($1, $2, $3, $4, $5, $6) returning id::int", [id, side, who, what, words, amount]))[0]!.id
 const change = (tx: Tx, id: string, to: Change) => { const keys = Object.keys(to) as (keyof Change)[]; return tx.query(`update sellers.disputes set ${keys.map((k, i) => `${k} = $${i + 2}`).join(", ")} where id = $1`, [id, ...keys.map((k) => to[k])]) }

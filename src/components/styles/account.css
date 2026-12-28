@@ -136,4 +136,5 @@
 }
 .sold-by ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.25rem; } .sold-by li a { display: inline-block; padding-block: 0.35rem; }
 .dispute { display: grid; gap: 1rem; } .dispute > * { margin: 0; min-width: 0; } .dispute-offer { display: grid; gap: 0.75rem; justify-items: start; } .dispute-offer p { margin: 0; }
+.dispute-pictures { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 1rem; } .dispute-pictures li { display: grid; gap: 0.25rem; justify-items: start; } .dispute-pictures img { display: block; width: 8.5rem; height: 8.5rem; object-fit: contain; background: #fff; border: 1px solid var(--line); border-radius: 0.5rem; }
 .dispute-told { list-style: none; padding: 0; display: grid; gap: 1rem; } .dispute-told li { border-top: 1px solid var(--line); padding-top: 0.75rem; } .dispute-told p, .dispute-told blockquote { margin: 0; overflow-wrap: anywhere; white-space: pre-line; } .dispute-told blockquote { padding-block: 0.25rem; }

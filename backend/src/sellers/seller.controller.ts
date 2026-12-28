@@ -2,6 +2,7 @@ import { Body, Controller, Header, HttpCode, Inject, Post, UseGuards } from "@ne
 import type { z } from "zod"
 import { FromDashboard, Shape } from "../platform/index.js"
 import { Disputes } from "./disputes.service.js"
+import { DisputePictures } from "./pictures.service.js"
 import { Ratings } from "./ratings.service.js"
 import { Sellers } from "./sellers.service.js"
 import { forSeller as shapes } from "./shapes.js"
@@ -15,7 +16,7 @@ type Of<K extends keyof typeof shapes> = z.infer<(typeof shapes)[K]>
 @Controller("sellers/mine")
 @UseGuards(FromDashboard)
 export class SellerController {
-  constructor(@Inject(Sellers) private readonly sellers: Sellers, @Inject(Disputes) private readonly disputes: Disputes, @Inject(Ratings) private readonly ratings: Ratings) {}
+  constructor(@Inject(Sellers) private readonly sellers: Sellers, @Inject(Disputes) private readonly disputes: Disputes, @Inject(DisputePictures) private readonly pictures: DisputePictures, @Inject(Ratings) private readonly ratings: Ratings) {}
 
   @Post("list") @HttpCode(200) @Header("cache-control", "no-store")
   list(@Body(new Shape(shapes.person)) { person }: Of<"person">) { return this.sellers.mine(person) }
@@ -39,6 +40,12 @@ export class SellerController {
   dispute(@Body(new Shape(shapes.dispute)) { person, id, dispute }: Of<"dispute">) { return this.disputes.oneOf(person, id, dispute) }
   @Post("answer") @HttpCode(200) @Header("cache-control", "no-store")
   answer(@Body(new Shape(shapes.answer)) { person, id, dispute, ...x }: Of<"answer">) { return this.disputes.bySeller(person, id, dispute, x) }
+  @Post("picture") @HttpCode(200) @Header("cache-control", "no-store")
+  picture(@Body(new Shape(shapes.picture)) { person, id, dispute, picture }: Of<"picture">) { return this.pictures.forSeller(person, id, dispute, picture) }
+  @Post("picture-add") @HttpCode(200) @Header("cache-control", "no-store")
+  add(@Body(new Shape(shapes.add)) { person, id, dispute, data }: Of<"add">) { return this.pictures.addBySeller(person, id, dispute, data) }
+  @Post("picture-drop") @HttpCode(200) @Header("cache-control", "no-store")
+  drop(@Body(new Shape(shapes.picture)) { person, id, dispute, picture }: Of<"picture">) { return this.pictures.dropBySeller(person, id, dispute, picture) }
   @Post("ratings") @HttpCode(200) @Header("cache-control", "no-store")
   rated(@Body(new Shape(shapes.one)) { person, id }: Of<"one">) { return this.ratings.listOf(person, id) }
   @Post("reply") @HttpCode(200) @Header("cache-control", "no-store")

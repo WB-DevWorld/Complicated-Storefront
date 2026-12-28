@@ -38,6 +38,9 @@ it("shows no word about sellers in a store of one business, or to whoever doesn'
   expect((await read(plain, "/admin")).html).not.toContain("/admin/sellers"); expect((await read(plain, "/admin/sellers?shop=north")).words).not.toContain("Invite a seller")
   for (const what of ["invite", "settings", "terms", "decide", "limits", "withdraw"]) { expect((await act(plain, what)).status, what).toBe(403); expect((await act(clerk, what, {}, south)).status, what).toBe(403); expect((await act(other, what)).status, what).toBe(403) }
   expect((await act(clerk, "history")).status).toBe(404); expect(said(await act(platform, "invite", {}, south))).toContain("Only its own business sells")
+  // Judging is another right. Without it there is no list of disputes, and nothing to press.
+  for (const what of ["judge", "say", "letter", "read"]) expect(said(await act(clerk, what)), what).toContain("may not judge")
+  expect((await read(clerk, "/admin/sellers?shop=north&see=disputes")).words).not.toContain("Disputes"); expect((await read(clerk, "/admin/sellers?shop=north&dispute=dsp_00000000-0000-4000-8000-000000000001")).words).not.toContain("There is no such dispute")
   // Whatever a page says about who it is doesn't count.
   expect((await act(clerk, "settings", { open: true, person: { id: 1, name: "Boss", account: "x", platform: true } })).status).toBe(403)
 })
@@ -52,6 +55,10 @@ it("goes from the first setting to a seller who sells, in the browser", async ()
   await s.getByLabel("Commission of the store, in percent").fill("12.5"); await s.getByRole("button", { name: "Save" }).click()
   // The page then loads the new figures. Its word stays, or nobody has time to read it.
   await expect.poll(() => s.locator("input[name=commission]").getAttribute("value")).toBe("12.5"); await s.waitForTimeout(500); expect(await s.getByText("Saved.").count()).toBe(1)
+  // Staff choose where they are told what waits, and never read where the platform is.
+  await s.getByLabel("For this store’s staff").fill("market-team@example.com"); await s.getByRole("button", { name: "Use this address" }).click(); await s.getByText("There is no sender for these emails").waitFor(); expect(await s.getByLabel("For the platform").count()).toBe(0)
+  board.back!.sql("update sellers.stores set store_inbox = 'market-team@example.com', platform_inbox = 'platform-team@example.com'"); await s.reload(); expect(await s.getByLabel("For this store’s staff").inputValue()).toBe("market-team@example.com"); expect(await s.content()).not.toContain("platform-team"); await b.reload(); expect(await b.getByLabel("For the platform").inputValue()).toBe("platform-team@example.com")
+  await s.getByLabel("For this store’s staff").fill(""); await s.getByRole("button", { name: "Use this address" }).click(); await s.getByText("Kept.").waitFor(); expect(board.back!.sql("select store_inbox is null, platform_inbox from sellers.stores")).toEqual(["t|platform-team@example.com"])
   await s.getByRole("button", { name: "Publish" }).click(); await s.getByText("No: this is a draft").waitFor(); await picture(s, "settings")
   await s.goto(`${ORIGIN}/admin/sellers?shop=north`); await s.getByLabel("For whom").fill("Ama from the market"); await s.getByRole("button", { name: "Make a link" }).click()
   const link = await s.getByLabel("Send this link to the seller").inputValue(); expect(link).toMatch(new RegExp(`^${ORIGIN}/selling/invitation#[A-Za-z0-9_-]{43}$`))

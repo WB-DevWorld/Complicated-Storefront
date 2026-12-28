@@ -1,4 +1,5 @@
 "use client"
+import { useRouter } from "next/navigation"
 import { type FormEvent, Fragment, useState } from "react"
 import type { Settings } from "../sellers"
 import { useAwake } from "./awake"
@@ -47,6 +48,20 @@ export function Say({ path, body, name, label, words = "words", first }: Send & 
     <label>{name} <textarea name={words} rows={3} maxLength={3000} required /></label>
     <span className="people-do"><button className={`btn btn--style-${first ? "primary" : "secondary"} btn--size-medium`} disabled={busy}>{label}</button></span>{bad}</form>
 }
+/** Goes as soon as it is chosen. The server draws it again, which leaves out where it was taken. */
+export function AddPicture({ path }: { path: string }) {
+  const router = useRouter(), awake = useAwake(), [bad, setBad] = useState(""), [busy, setBusy] = useState(false)
+  async function add(file: File) {
+    setBusy(true); setBad("")
+    try {
+      if (file.size > 15_000_000) throw new Error("This picture is too large. 15 MB is the most.")
+      const answer = await fetch(path, { method: "POST", headers: { "content-type": "application/octet-stream" }, body: file }).catch(() => { throw new Error("No connection. Please try again.") })
+      if (!answer.ok) throw new Error((await answer.json().catch(() => null) as { errors?: { message?: string }[] } | null)?.errors?.[0]?.message ?? "This picture didn’t come through. Please try again.")
+      router.refresh()
+    } catch (e) { setBad((e as Error).message) } finally { setBusy(false) }
+  }
+  return <div className="people-form"><label>Add a picture <input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif,image/heic,image/heif" disabled={!awake || busy} onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) void add(file) }} /><small className="soft">{busy ? "It is on its way…" : "Six at most."}</small></label>{bad && <span role="alert" className="desk-bad">{bad}</span>}</div>
+}
 /** An amount and why. Staff decide with it, and a seller offers. */
 export function Amount({ path, body, most, digits, currency, name, why, words, label, ask, needed }: Send & { most: number; digits: number; currency: string; name: string; why: string; words: string; label: string; ask: string; needed?: boolean }) {
   const { go, busy, bad } = useDo(path)
@@ -63,7 +78,7 @@ export function Refuse({ path, body }: Send) {
 
 const OFFER = { commission: "Commission of the store, in percent", payout_days: "Days from delivery until the money is paid out", new_payout_days: "The same while the seller is new" } as const
 const LIMITS = { new_days: "For how many days a seller is new", new_offers: "Offers at the same time while new", new_orders: "Paid orders not sent yet while new", dispute_days: "Days after delivery to open a dispute", answer_days: "Days a seller has to answer a dispute", appeal_days: "Days to ask the platform to look at a decision again" } as const
-export function OfferForm({ path, now }: { path: string; now: Settings }) {
+export function OfferForm({ path, now }: { path: string; now: Omit<Settings, "platform_inbox"> }) {
   const { go, busy, bad } = useDo(path), [done, setDone] = useState(false)
   const box = (key: keyof typeof OFFER | keyof typeof LIMITS, name: string) => <label key={key}>{name} <input name={key} inputMode="decimal" autoComplete="off" required defaultValue={key === "commission" ? (now.commission === null ? "" : now.commission / 100) : now[key]} /></label>
   return <form className="people-form" onChange={() => setDone(false)} onSubmit={(e) => { e.preventDefault(); const form = e.currentTarget
@@ -73,12 +88,19 @@ export function OfferForm({ path, now }: { path: string; now: Settings }) {
     <span className="people-do"><button className="btn btn--style-primary btn--size-medium" disabled={busy}>Save</button>{done && <span role="status">Saved.</span>}</span>{bad}</form>
 }
 /** Only the platform owner sees this. */
-export function PlatformForm({ path, now }: { path: string; now: Settings }) {
+export function PlatformForm({ path, now }: { path: string; now: Omit<Settings, "platform_inbox"> }) {
   const { go, busy, bad } = useDo(path)
   const choose = (key: "checked_by" | "judged_by", name: string) => <label>{name} <select value={now[key]} disabled={busy} onChange={(e) => void go({ [key]: e.target.value })}><option value="store">The store. The platform can overrule it</option><option value="platform">Only the platform</option></select></label>
   const tick = (key: "open" | "trial" | "emails", name: string, more: string) => <label><input type="checkbox" checked={now[key]} disabled={busy} onChange={(e) => void go({ [key]: e.target.checked })} /> <span>{name}<br /><small className="soft">{more}</small></span></label>
   return <div className="people-form"><fieldset><legend>This store</legend>{tick("open", "New sellers can be invited", "Off: whoever sells here stays, and nobody new comes in.")}{tick("trial", "A trial with sellers we know", "Terms that no lawyer has checked are then enough. Never for a store that is open to everybody.")}{tick("emails", "Sellers get emails", "About a new or cancelled order, a return and a payout. What happened before you switch this on is never told.")}</fieldset>
     {choose("checked_by", "Who checks new sellers")}{choose("judged_by", "Who judges disputes")}{bad}</div>
+}
+/** Where staff are told what waits for them. An empty box ends it. */
+export function InboxForm({ path, which, now, name }: { path: string; which: "store_inbox" | "platform_inbox"; now: string | null; name: string }) {
+  const { go, busy, bad } = useDo(path), [done, setDone] = useState(false)
+  return <form className="people-form" onChange={() => setDone(false)} onSubmit={(e) => { e.preventDefault(); void go({ [which]: typed(e.currentTarget, which) }).then(setDone) }}>
+    <label>{name} <input key={now} name={which} type="email" autoComplete="off" maxLength={254} defaultValue={now ?? ""} /><small className="soft">Nobody is told while this is empty.</small></label>
+    <span className="people-do"><button className="btn btn--style-secondary btn--size-medium" disabled={busy}>Use this address</button>{done && <span role="status">Kept.</span>}</span>{bad}</form>
 }
 export function TermsForm({ path, words, trial, first }: { path: string; words: string; trial: boolean; first: boolean }) {
   const { go, busy, bad } = useDo(path), [lawyer, setLawyer] = useState(false), [done, setDone] = useState(false)

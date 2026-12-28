@@ -73,8 +73,8 @@ Which recognised standards and practices matter for this platform, how far it fo
 - **Why it applies.** Everything goes through GitHub.
 - **State: partly.** Pull requests with checks, a template, contribution and security pages, narrow rights for workflows.
 - **Evidence.** `.github/`, [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECURITY.md](../../SECURITY.md).
-- **Gaps.** Rules for `main` are an agreement and not a lock. No licence. No file that names reviewers by folder.
-- **Next (1).** Lock `main` to green checks and pull requests, and turn on GitHub's own security scans. (2) Choose a licence, or write "all rights reserved".
+- **Gaps.** Rules for `main` are an agreement until the owner imports [the lock](../engineering/DEVELOPMENT.md#the-lock-on-main). No licence. No file that names reviewers by folder.
+- **Next (1).** Import the lock for `main` and turn on GitHub's alerts for packages and keys, by the owner. CodeQL reads the code every night (`code-scan.yml`). (2) Choose a licence, or write "all rights reserved".
 
 ## Continuous integration and delivery
 
@@ -113,7 +113,7 @@ Which recognised standards and practices matter for this platform, how far it fo
 |---|---|
 | Functional suitability | An order from start to end is tested. The missing parts are in [known issues](../plan/KNOWN-ISSUES.md) |
 | Performance | Limits in every pull request; real visits not measured |
-| Compatibility | Chrome and the iPhone's engine; Firefox is not tested |
+| Compatibility | Chrome and the iPhone's engine with every change, Firefox every night |
 | Interaction capability | WCAG above; two languages |
 | Reliability | Two copies, going back, last known settings. Practised on staging in 13 seconds; not in production |
 | Security | Above |
@@ -121,7 +121,7 @@ Which recognised standards and practices matter for this platform, how far it fo
 | Flexibility | A new shop by settings. Not yet proven with a second real brand |
 | Safety | Goods that may not travel are not sold abroad |
 
-- **Next (2).** Firefox in the checks. A second real brand.
+- **Next (2).** A second real brand.
 
 ## ISO/IEC 27001, information security
 

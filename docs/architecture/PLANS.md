@@ -33,14 +33,14 @@ A plan with `marketplace` may be chosen by both kinds of store, any other by sin
 |---|---|---|
 | People | Everybody with access now, owners too. Not whoever is switched off or whose last day is over | The dashboard, when somebody is invited, accepts, is switched on again or gets a new last day |
 | Web domains | The shop's own domains, also those that don't work yet. Not its first address | The dashboard, when one is added |
-| Products | Nothing yet | Nowhere yet: a shop opened this way has no place to add products |
+| Products | What the store sells itself: on sale, paused, or waiting for somebody to show it. Not its sellers' offers | The back end, when a product is put on sale or somebody asks for it ([offers](OFFERS.md#from-draft-to-shop)) |
 
 - **A smaller plan takes nothing away.** Whoever works there stays, and only the next one is refused.
 - **Asked by the dashboard's server for itself** (`plans/limits`), because an administrator who invites somebody has no right to see the plan. It says only the plan's name and limits.
 - **Back end away:** nobody new comes in, and taking access away still works.
 - **The platform's own shops have no plan**, so no limit. The platform owner can also add a person under Staff, past the limit.
 
-Code: `roomFor` in `dashboard/src/opening.ts`. Tried by `dashboard/tests/opening.test.ts`.
+Code: `roomFor` in `dashboard/src/opening.ts`, tried by `dashboard/tests/opening.test.ts`. For products `roomFor` in `backend/src/catalogue/offers.service.ts`, tried by `backend/tests/catalogue.test.ts`.
 
 ## Which currency
 

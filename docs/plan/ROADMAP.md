@@ -60,7 +60,7 @@ The [open pull requests](https://github.com/WB-DevWorld/Complicated-Storefront/p
 
 | # | What | Effort |
 |---|---|---|
-| 1 | Lock `main` to pull requests with green checks; turn on GitHub's security scans | Minutes, by the owner |
+| 1 | [Lock `main` to pull requests with green checks; turn on GitHub's security scans](../engineering/DEVELOPMENT.md#the-lock-on-main). The rule is a file, ready to import | Minutes, by the owner |
 | 2 | Alerts that reach a phone | An hour, and a service |
 | 3 | A timer that finishes paid baskets, or a written promise from Medusa that it does | Small |
 | 4 | Copies of the dashboard's database in another place | Small |
@@ -69,6 +69,5 @@ The [open pull requests](https://github.com/WB-DevWorld/Complicated-Storefront/p
 | 7 | Error tracking | Small. Look at privacy first |
 | 8 | A security test by an outsider | Money, and a decision |
 | 9 | A licence, or "all rights reserved" | A decision |
-| 10 | Firefox in the browser checks | Small |
-| 11 | Quotes, companies with several buyers, spending limits | Large, in Medusa and ERPNext first |
-| 12 | Orders through AI assistants | Large. A second way to buy, with its own security review |
+| 10 | Quotes, companies with several buyers, spending limits | Large, in Medusa and ERPNext first |
+| 11 | Orders through AI assistants | Large. A second way to buy, with its own security review |

@@ -11,6 +11,8 @@ import { Ledger, payoutPaid } from "../src/ledger/index.js"
 import { rulesShape } from "../src/ledger/shares.js"
 import { changeAsked } from "../src/receiving/index.js"
 import { Letters } from "../src/sellers/letters.js"
+import { DisputePictures } from "../src/sellers/pictures.service.js"
+import { Waiting } from "../src/sellers/waiting.js"
 import { orderWith, pretendOrders } from "./medusa-orders.js"
 import { BACKEND_KEY, startBackend } from "./start.js"
 
@@ -187,6 +189,32 @@ it("lets nobody of the staff judge, or read a buyer's words, about a seller that
   await good(store("judge", { person: { ...efua, account: pid("kofi") }, id: dispute, amount: 0, reason: "x" })); await good(store("read", { person: { ...efua, account: pid("kofi") }, id: r.id, what: "words", text: "Broken" }))
 })
 
+it("shows pictures only to whoever answers or judges, and lets them go 90 days after the end", async () => {
+  const DOT = "UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA", { dispute, a } = await quarrel(), none = { status: 404, body: { error: "This picture isn't here any more." } }, count = async () => Number((await db.pool.query("select count(*) n from sellers.dispute_pictures where dispute = $1", [dispute])).rows[0].n)
+  const add = (data = DOT, email = buyer, shop = "market") => customer("dispute/picture/add", { dispute, data }, email, shop), sees = (picture: string, email = buyer) => customer("dispute/picture", { dispute, picture }, email)
+  const { id } = await good(add()), own = await good(mine("ama", "picture-add", { dispute, data: DOT })); expect(await good(sees(id))).toEqual({ data: DOT })
+  // Both sides, and staff. Each reads whose it is.
+  const both = [{ id, side: "customer" }, { id: own.id, side: "seller" }]; expect((await seen(dispute)).pictures).toMatchObject(both); expect((await good(mine("ama", "dispute", { dispute }))).pictures).toMatchObject(both)
+  expect((await good(customer("order", { order: (await parts.part(a))!.order }))).parts.find((p: any) => p.part === a).disputes[0].pictures).toMatchObject(both); expect(await good(mine("ama", "picture", { dispute, picture: id }))).toEqual({ data: DOT }); expect(await good(store("picture", { id: dispute, picture: id }))).toEqual({ data: DOT })
+  // Nobody else, and nobody through another dispute.
+  expect((await sees(id, "else@example.com")).status).toBe(404); expect((await add(DOT, "else@example.com")).status).toBe(404); expect((await add(DOT, buyer, "other")).status).toBe(404); for (const what of ["picture", "picture-drop"]) expect((await mine("kofi", what, { dispute, picture: id })).status, what).toBe(404); expect((await mine("kofi", "picture-add", { dispute, data: DOT })).status).toBe(404)
+  const second = await quarrel(); expect(await store("picture", { id: second.dispute, picture: id })).toEqual(none); expect(await customer("dispute/picture", { dispute: second.dispute, picture: id })).toEqual(none); expect((await store("picture", { id: dispute, picture: id }, "other")).status).toBe(404)
+  const at = { place: people.ama.place.id }; await on.app.get(Rights).give(pid("packer"), at, { rights: ["orders.see"] }, pid("ama")); for (const [what, body] of [["picture", { picture: id }], ["picture-add", { data: DOT }], ["picture-drop", { picture: own.id }]] as const) expect((await ask(`mine/${what}`, { person: { id: pid("packer"), name: "Packer" }, id: people.ama.app, dispute, ...body })).status, what).toBe(403)
+  // Only what the dashboard has drawn again, and not without end.
+  for (const data of [Buffer.from("<svg onload=alert(1)>").toString("base64"), Buffer.from("RIFFxxxxWAVE").toString("base64"), "not base64!"]) expect((await add(data)).status).toBe(400)
+  // Everybody takes away only their own, and only before the decision.
+  expect(await mine("ama", "picture-drop", { dispute, picture: id })).toEqual(none); expect(await customer("dispute/picture/drop", { dispute, picture: own.id })).toEqual(none); await good(customer("dispute/picture/drop", { dispute, picture: id })); expect(await sees(id)).toEqual(none)
+  const six = await Promise.all(Array.from({ length: 8 }, () => add())); expect(six.map((x) => x.status).sort()).toEqual([200, 200, 200, 200, 200, 200, 429, 429]); expect(await count()).toBe(7)
+  await good(mine("ama", "answer", { dispute, do: "say", words: "No" })); await good(store("judge", { person: efua, id: dispute, amount: 5000, reason: "x" })); const [kept, bad] = six.filter((x) => x.status === 200).map((x) => x.body.id)
+  expect((await customer("dispute/picture/drop", { dispute, picture: kept })).body.error).toContain("decided with this picture"); expect((await mine("ama", "picture-drop", { dispute, picture: own.id })).status).toBe(409)
+  // Staff can take away what nobody may keep. That it was there stays.
+  expect((await store("picture-drop", { person: { ...efua, account: pid("ama") }, id: dispute, picture: bad })).status).toBe(403); await good(store("picture-drop", { person: efua, id: dispute, picture: bad })); expect(await sees(bad)).toEqual(none)
+  const steps = (await seen(dispute)).steps.map((s: any) => `${s.side} ${s.what}`); expect(steps.filter((s: string) => s === "customer pictured")).toHaveLength(7); expect(steps).toContain("customer unpictured"); expect(steps.at(-1)).toBe("store unpictured")
+  await good(customer("dispute/act", { dispute, do: "accept" })); await good(mine("ama", "answer", { dispute, do: "accept" })); expect((await seen(dispute)).state).toBe("over"); expect((await add()).status).toBe(409); expect((await sees(kept)).status).toBe(200)
+  const pictures = on.app.get(DisputePictures, { strict: false }), ended = (days: number) => db.pool.query("update sellers.disputes set ended_at = now() - make_interval(days => $2) where id = $1", [dispute, days]); await good(customer("dispute/picture/add", { dispute: second.dispute, data: DOT }))
+  await ended(89); await pictures.clear(); expect(await count()).toBe(6); await ended(91); await pictures.clear(); expect(await count()).toBe(0); expect((await seen(dispute)).pictures).toEqual([]); expect((await seen(second.dispute)).pictures).toHaveLength(1)
+})
+
 it("tells each side by email, once, and lets days begin only when the letter was sent", async () => {
   Object.assign(process.env, { DASHBOARD_ORIGIN: "https://desk.example", MAIL_SENDERS: JSON.stringify({ market: { name: "The market", address: "https://market.example/shop", host: "127.0.0.1", port: 1, from: "help@market.example" } }), MAIL_PASSWORDS: "market=x" })
   const letters = on.app.get(Letters, { strict: false }), rows = async (d: string) => (await db.pool.query("select key, address, subject, words, state from messages.mails where key like $1 order by id", [`dispute|${d}|%`])).rows, went = (d: string, state = "sent") => db.pool.query("update messages.mails set state = $2, began_at = now(), done_at = now() where key like $1 and state = 'waiting'", [`dispute|${d}|%`, state])
@@ -218,6 +246,38 @@ it("tells each side by email, once, and lets days begin only when the letter was
   // Nobody can be told: only a trial takes disputes.
   const o = await order(), trial = (is: boolean) => db.pool.query("update sellers.stores set trial = $1 where store = $2", [is, market.id]); await trial(false)
   expect((await customer("dispute/open", { ...HERE, part: o.a, about: "damaged", words: "x" })).body.error).toContain("can't take disputes yet"); expect(await held(o.a)).toEqual([]); expect((await good(customer("order", { order: o.id }))).parts.find((p: any) => p.part === o.a).mayOpen).toBe(false); await trial(true)
+})
+
+it("reminds a seller once before their days end, and tells staff once a day how much waits for them", async () => {
+  const letters = on.app.get(Letters, { strict: false }), disputes = on.app.get(Disputes, { strict: false }), waiting = on.app.get(Waiting, { strict: false }), sender = (name: string) => ({ name, address: "https://market.example/shop", host: "127.0.0.1", port: 1, from: "help@market.example" })
+  const told = async () => (await db.pool.query("select shop, address, subject, words, automatic from messages.mails where key like 'staff|%' order by id")).rows, set = (body: object, person = boss) => store("settings", { person, ...body }), yesterday = () => db.pool.query("update sellers.stores set store_told_at = store_told_at - interval '25 hours', platform_told_at = platform_told_at - interval '25 hours'")
+  // What earlier tests left open, so that the numbers below are this test's own.
+  await db.pool.query("delete from sellers.disputes; update sellers.ratings set words_state = 'shown' where words is not null; update sellers.ratings set reply_state = 'shown' where reply is not null; delete from parts.holds where why = 'dispute'")
+  expect((await set({ store_inbox: "team@example.com" }, efua)).body.error).toContain("no sender"); await waiting.due(); expect(await told()).toEqual([])
+  Object.assign(process.env, { DASHBOARD_ORIGIN: "https://desk.example", MAIL_SENDERS: JSON.stringify({ market: sender("The market"), platform: sender("The platform") }), MAIL_PASSWORDS: "market=x platform=x" })
+  try {
+    const { dispute } = await quarrel({ words: "SECRET words" }), reminders = async () => (await db.pool.query("select address, subject, words from messages.mails where key like $1", [`dispute|${dispute}|%|reminder|%`])).rows
+    await db.pool.query("update messages.mails set state = 'sent', began_at = now(), done_at = now() where key like $1", [`dispute|${dispute}|%`]); await letters.due(); expect((await seen(dispute)).answer_by).not.toBeNull()
+    // Three days: nothing yet, and once when a day is left.
+    await disputes.due(); expect(await reminders()).toEqual([]); await db.pool.query("update sellers.disputes set answer_by = now() + interval '23 hours' where id = $1", [dispute])
+    await Promise.all([disputes.due(), disputes.due()]); await disputes.due(); const [r, ...more] = await reminders(); expect(more).toEqual([]); expect(r.address).toBe("ama@example.com"); expect(r.words).toMatch(/Please answer until \d+ \w+ \d{4}.*\d\d:\d\d \(UTC\)/); expect(r.words).not.toContain("SECRET")
+    expect((await seen(dispute)).state).toBe("answering")
+    // Whoever has answered hears nothing.
+    const quick = await quarrel(); await good(mine("kofi", "disputes")); await good(mine("ama", "answer", { dispute: quick.dispute, do: "say", words: "No" })); await db.pool.query("update sellers.disputes set answer_by = now() + interval '1 hour' where id = $1", [quick.dispute]); await disputes.due(); expect((await db.pool.query("select 1 from sellers.dispute_letters where dispute = $1 and what = 'reminder'", [quick.dispute])).rows).toEqual([])
+
+    // Nobody is told before somebody chose an address, and only the platform chooses its own.
+    await waiting.due(); expect(await told()).toEqual([]); expect((await set({ platform_inbox: "boss@example.com" }, efua)).status).toBe(403); expect((await set({ store_inbox: "nowhere" }, efua)).body.error).toContain("no email address")
+    await good(set({ store_inbox: " Team@example.com " }, efua)); await good(set({ platform_inbox: "boss@example.com" })); await Promise.all([waiting.due(), waiting.due()]); const [first, ...rest] = await told(); expect(rest).toEqual([])
+    expect(first).toMatchObject({ shop: "market", address: "team@example.com", subject: "market: something waits for you", automatic: true }); expect(first.words).toContain("- 1 dispute waits for a decision\n"); expect(first.words).toContain("https://desk.example/admin/sellers?shop=market&see=disputes"); expect(first.words).not.toMatch(/SECRET|ama|somebody@/)
+    // Not again today, whatever comes. Tomorrow with the numbers of tomorrow, also a dispute whose email never went out.
+    await good(store("judge", { person: efua, id: quick.dispute, amount: 0, reason: "x" })); await good(customer("dispute/act", { dispute: quick.dispute, do: "appeal", words: "Look again" })); const third = await quarrel(); await db.pool.query("update sellers.dispute_letters set made_at = now() - interval '2 days' where dispute = $1", [third.dispute])
+    await good(customer("rate", { part: third.a, stars: 3, words: "Fine" })); await waiting.due(); const now = await told(); expect(now.filter((m) => m.shop === "market")).toHaveLength(1); expect(now.find((m) => m.shop === "platform")).toMatchObject({ address: "boss@example.com", words: expect.stringContaining("- 1 dispute waits for a decision") })
+    await yesterday(); await waiting.due(); const next = (await told()).filter((m) => m.shop === "market"); expect(next).toHaveLength(2); expect(next[1].words).toContain("- 1 dispute stands still"); expect(next[1].words).toContain("- 1 text of a buyer or a seller waits to be read"); expect(next[1].words).not.toContain("waits for a decision")
+    // Where the platform judges, the store isn't told of it. And another store never hears of this one.
+    await good(set({ judged_by: "platform" })); await good(mine("ama", "answer", { dispute: third.dispute, do: "say", words: "No" })); await yesterday(); await waiting.due(); const last = await told(); expect(last.at(-1)!.words + last.at(-2)!.words).toContain("- 2 disputes wait for a decision"); expect(last.filter((m) => m.shop === "market").at(-1)!.words).not.toContain("wait for a decision"); await good(set({ judged_by: "store" }))
+    // An empty box ends it.
+    const count = last.length; await good(set({ store_inbox: "", platform_inbox: "" })); await yesterday(); await waiting.due(); expect(await told()).toHaveLength(count); expect(last.every((m) => ["team@example.com", "boss@example.com"].includes(m.address))).toBe(true)
+  } finally { for (const x of ["DASHBOARD_ORIGIN", "MAIL_SENDERS", "MAIL_PASSWORDS"]) delete process.env[x] }
 })
 
 it("tells a seller about a new order, its end, a return and a payout, once each, and nothing about the customer", async () => {
