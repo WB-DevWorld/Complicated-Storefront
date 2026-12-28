@@ -1,0 +1,65 @@
+# Offers of outside businesses
+
+How a business that isn't one of our own companies puts a product on sale in a store: what is kept, who sees it when, and what waits. The code is `backend/src/catalogue/`.
+
+**State, 28 December 2026: built and tested on one computer, switched off, on no server.** It has no screen yet, sends nothing to Medusa yet, and knows no seller until the registry of businesses, stores and seller places is there (`backend/src/catalogue/places.ts` answers "none").
+
+**What it is not.** Our own companies' products come from the PIM and ERPNext through the Bridge. They are never entered here, and an outsider's goods never go into the PIM or ERPNext.
+
+## What is kept
+
+| Table | One row is |
+|---|---|
+| `products`, `versions` | A thing and its exact forms (red, size M). Only an id that lasts, and whose page it is |
+| `said` | One value that somebody gave for one detail. Rows are only added. The newest counts |
+| `sources` | One moment when somebody gave values: who, when, and how (typed, or from a file) |
+| `offers`, `offer_versions` | One seller's promise to sell a product in one store: price, stock, own codes, state |
+| `figures` | Each price and count a seller ever gave. Rows are only added |
+
+**Why there is no column for colour or power.** All teams agreed that no new product record is built before shop staff have entered twenty real products ([the decision](../decisions/every-kind-of-product.md)), except what can't be added later: ids that last, and where each value came from. So only those are here. The editor takes what no offer can do without: name, description, brand, pictures, and for each version its name, barcode, own code, price and number of pieces. After the trial a detail is one more line in `backend/src/catalogue/codes.ts`, with the PIM's code.
+
+**A detail has five answers:** a value; none; doesn't apply; the source doesn't say; and no row, which means that nobody looked. `taken_back` puts it back to "nobody looked". The first editor gives only a value or takes it back.
+
+## From draft to shop
+
+1. The seller makes a **draft**. Nobody else sees it, the store's owner neither.
+2. The seller **asks**. What is missing is said at once: a name, a description, a picture, a price and a count for each version, and a name for each version when there are several.
+3. A person of the store **looks**, and lets it be shown or sends it back with words. Without that, nothing of an outside business is ever shown.
+4. On sale, **prices and stock count at once**. New words, pictures and versions wait for another look, and shoppers go on seeing what was let through. So nobody gets a harmless page approved and changes it afterwards.
+5. The seller can pause it, put it back, or end it for good.
+
+A taken-off version stays, because orders name it. Its code is free again. Two people who change the same offer never overwrite each other: the second is told to load it again.
+
+**Only new goods, by the piece.** The database refuses another condition, because a used phone would look new. Whether goods may be sold at all (medicine, for example) is judged by the person who looks: no list of forbidden kinds is built yet.
+
+## Rules, and what enforces them
+
+| Rule | Enforced by |
+|---|---|
+| Nobody reaches another business's rows, whatever a query forgets | Row rules in the database (`backend/migrations/catalogue/0001_offers.sql`). A transaction says for whom it works. `backend/tests/catalogue.test.ts` tries every table |
+| The store's owner sees an offer only once its seller has asked | The same rules |
+| What was said is never changed or deleted | The area's role has no right to |
+| Whose a place is comes from the registry, never from the question | `Places`. A wrong number is answered like a missing one: 404 |
+| The history names no price and no word of the seller | The test |
+
+**Known limit.** Once an offer was let through, the database would also give the store's owner the seller's newer words that wait. Our code doesn't show them before the seller asks.
+
+## What other areas use
+
+| | |
+|---|---|
+| `offerChanged` with `{ offer }` | Said in the transaction of every change that shoppers can notice |
+| `Offers.shown(ids)` | What anybody may see of each offer. One that may not be seen is left out, also when its place may not sell |
+| `Offers.after(id, limit)` | Offers on sale in the order of their ids, to go through all of them |
+
+`matched` is false for every offer: nothing decides yet that two sellers offer the very same thing. `inStock` is the last count we know. Medusa will keep the real one.
+
+## What is left
+
+| | Waits for |
+|---|---|
+| Real places, rights and `registry.selling` | The registry |
+| The editor's page in the dashboard, with uploading pictures | Next here |
+| Sending an offer to Medusa, and reading stock back | The part of the back end that writes to Medusa |
+| More details, by kind of product; what each store can sell | The trial with twenty products |
+| Many products from a file; joining the same product of two sellers | After those |
