@@ -102,9 +102,9 @@ export class Whole implements OnModuleInit {
     return new Map(z.object({ items: list(z.object({ id: z.string(), variant_sku: text })) }).parse(sent?.order ?? {}).items.flatMap((i) => (i.variant_sku ? [[i.id, i.variant_sku] as const] : [])))
   }
 
-  /** The numbers of the orders we know, in the order they were placed, after one of them. For an area that is switched on later than `sales`. */
-  after(last: { placedAt: string; id: string } | null, limit: number): Promise<{ id: string; placedAt: string }[]> {
+  /** The numbers of the orders we know, in the order they were placed, after one of them and until a moment. For an area that is switched on later than `sales`. */
+  after(last: { placedAt: string; id: string } | null, until: Date, limit: number): Promise<{ id: string; placedAt: string }[]> {
     return this.db.as("sales", async (tx) => (await tx.query<{ id: string; at: string }>(`select id, to_char(placed_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') at from sales.orders
-      where (placed_at, id) > ($1::timestamptz, $2) order by placed_at, id limit $3`, [last?.placedAt ?? "-infinity", last?.id ?? "", limit])).map((r) => ({ id: r.id, placedAt: r.at })))
+      where (placed_at, id) > ($1::timestamptz, $2) and placed_at < $3 order by placed_at, id limit $4`, [last?.placedAt ?? "-infinity", last?.id ?? "", until, limit])).map((r) => ({ id: r.id, placedAt: r.at })))
   }
 }

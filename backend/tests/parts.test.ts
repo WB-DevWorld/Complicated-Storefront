@@ -312,9 +312,16 @@ it("does nothing while it is switched off, and catches up afterwards", async () 
   const { id, made } = await order(); expect(await partsOf(id)).toEqual({})
   process.env.PARTS_SECONDS = "300"
   await db.as("sales", (tx) => tx.query("select 1")); on.medusa.orders.set(id, made)
-  await db.pool.query("insert into sales.orders (id, channel, placed_at, currency, goods, delivery, tax, discount, total, paid, refunded, cancelled, read_at) values ($1, 'sc_market', now(), 'GHS', 0, 0, 0, 0, 18448, 18448, 0, false, now())", [id])
+  await db.pool.query("insert into sales.orders (id, channel, placed_at, currency, goods, delivery, tax, discount, total, paid, refunded, cancelled, read_at) values ($1, 'sc_market', now() - interval '11 minutes', 'GHS', 0, 0, 0, 0, 18448, 18448, 0, false, now())", [id])
+  // One that came just now: its own news is on the way, so it isn't asked for a second time.
+  await db.pool.query("insert into sales.orders (id, channel, placed_at, currency, goods, delivery, tax, discount, total, paid, refunded, cancelled, read_at) values ('order_just_now', 'sc_market', now(), 'GHS', 0, 0, 0, 0, 0, 0, 0, false, now())")
+  const again = async () => (await db.pool.query("select 1 from platform.jobs where handler like '%look-again' and said->>'order' = 'order_just_now'")).rowCount
   expect(await parts.completeUntil()).toBeNull(); await db.pool.query("delete from platform.rounds"); await on.app.get(Rounds).due("parts.earlier"); await work()
   expect((await partsOf(id)).ama.state).toBe("ready"); expect(await parts.completeUntil()).toBeInstanceOf(Date)
+  expect(await again()).toBe(0); expect(Date.now() - (await parts.completeUntil())!.getTime()).toBeGreaterThanOrEqual(600_000)
+  // Later it is asked for like every other, in case the news never came.
+  await db.pool.query("update sales.orders set placed_at = now() - interval '10 minutes 1 second' where id = 'order_just_now'"); await db.pool.query("delete from platform.rounds"); await on.app.get(Rounds).due("parts.earlier")
+  expect(await again()).toBe(1)
 })
 
 it("answers the dashboard only, for a person who may, and only what has the right shape", async () => {

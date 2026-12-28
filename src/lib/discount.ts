@@ -16,6 +16,9 @@ export function sums(c: Discounted, withDelivery: boolean) {
   return { goods, delivery: c.original_shipping_total ?? c.shipping_total, off: Math.max(0, off), codes: codesOf(c), total: withDelivery ? c.total : now }
 }
 
+/** What an order came to in the end, after money was paid back. */
+export const leftOf = (total: number, refunded: number) => Math.round((total - refunded) * 100) / 100
+
 /** Puts one code on a basket. Medusa takes a code it knows without a word when the basket doesn't fit it, so what counts is whether it is there afterwards. */
 async function fits(s: Storefront, id: string, code: string) {
   const c = await useCode(s, id, code)

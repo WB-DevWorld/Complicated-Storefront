@@ -47,6 +47,10 @@ it("shows number, state, seller and products, and asks Medusa for nothing about 
   // Staff undid a packing to pack again: the order stands, so nothing says "Cancelled". An order that is cancelled itself does, sent or not.
   expect((await follow(placed({ status: "pending", fulfillment_status: "canceled" }))).body).not.toContain("Cancelled")
   for (const fulfillment_status of ["not_fulfilled", "canceled"]) expect((await follow(placed({ status: "canceled", fulfillment_status }))).body).toContain("Cancelled")
+  // Money went back: the total stays what was ordered, and what came back and what is left stand under it.
+  const back = (await follow(placed({ status: "pending", total: 240.01, credit_line_total: 49.99, payment_status: "partially_refunded" }))).body.replace(/<!-- -->/g, "")
+  for (const words of ["GH₵290.00", "Paid back to you", "−GH₵49.99", "Left after that", "GH₵240.01"]) expect(back).toContain(words)
+  expect(said).not.toContain("Paid back to you")
   // Somebody who picks up reads when to come.
   const pick = (fulfillment_status: string, said: object | null = { cetech_ready_to_collect: "pickup-ready:1" }, canceled_at: string | null = null) => follow(placed({ fulfillment_status, fulfillments: [{ canceled_at, metadata: said }], shipping_methods: [{ name: "Pick up at the Seller Ltd store", amount: 0 }] }))
   expect((await pick("fulfilled")).body).toContain("Ready to collect"); expect((await pick("delivered")).body).toContain("Collected"); expect((await pick("shipped")).body).toContain("On its way")

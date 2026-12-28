@@ -43,7 +43,7 @@ export type Cart = {
 export type Promotion = { code: string; is_automatic?: boolean }
 export type PaymentSession = { provider_id: string; status?: string; data: Record<string, unknown> }
 export type Delivery = { id: string; name: string; amount?: number; calculated_price?: { calculated_amount: number }; type?: { code: string; description: string }; metadata?: Record<string, unknown> | null }
-export type Order = { id: string; display_id: number; email: string; currency_code: string; total: number; shipping_total: number; items: Line[]; payment_status?: string; original_shipping_total?: number; discount_total?: number; promotions?: Promotion[]; shipping_methods?: Cart["shipping_methods"] }
+export type Order = { id: string; display_id: number; email: string; currency_code: string; total: number; shipping_total: number; items: Line[]; payment_status?: string; /** What was paid back of it, while the order stands. */ refunded?: number; original_shipping_total?: number; discount_total?: number; promotions?: Promotion[]; shipping_methods?: Cart["shipping_methods"] }
 export type Tax = { code: string; name: string; rate: number; amount: number }
 
 /** Whether a variant can be bought now, by what Medusa says. */
@@ -248,10 +248,13 @@ export function paymentPage(p: PaymentSession | undefined) {
 /** The payment page this basket was already sent to, if any. */
 export const openPayment = (c: Cart) => c.payment_collection?.payment_sessions?.find((p) => paymentPage(p))
 /** Medusa names an order's codes, and says whether it is paid, only when asked. */
-const CODES = "%2Bpromotions.code,%2Bpromotions.is_automatic,%2Bpayment_status"
+const CODES = "%2Bpromotions.code,%2Bpromotions.is_automatic,%2Bpayment_status,%2Bstatus,%2Bcredit_line_total"
 export const complete = (s: Storefront, id: string) =>
   post<{ type: "order"; order: Order } | { type: "cart"; error?: { message: string } }>(s, `/store/carts/${id}/complete`)
-export const order = async (s: Storefront, id: string) => (await orNull(call<{ order: Order }>(s, `/store/orders/${encodeURIComponent(id)}?fields=${CODES}`)))?.order ?? null
+export const order = async (s: Storefront, id: string) => {
+  const o = (await orNull(call<{ order: Order & Ended }>(s, `/store/orders/${encodeURIComponent(id)}?fields=${CODES}`)))?.order
+  return o ? asPlaced(o) : null
+}
 
 /** Mobile Money that a customer sends by hand, for one order. Medusa gives it only with the order's email, which our server knows and no page shows. */
 export type Momo = {
@@ -274,19 +277,24 @@ export async function pricesFor(s: Storefront, customer: string, regionId: strin
 }
 
 /**
- * What a cancelled order says. Medusa keeps the cancelling in `status` alone, and takes the whole amount off its
+ * What a cancelled order says, and one that was partly paid back. Medusa keeps the cancelling in `status` alone, and takes the whole amount off its
  * total: the page would say only "refunded", and a total of nothing under goods with a price. So its state is
  * "cancelled", and its total is what was ordered.
  * The other way round, Medusa calls the delivery cancelled when staff undo a packing to pack again, while the order
  * stands and is paid. Then nothing is packed yet, and that is all it says.
+ * Money that is paid back comes off Medusa's total too, as a credit. The goods above it keep their prices, so the
+ * total stays what was ordered here, and what was paid back is said apart.
  */
 type Ended = { status?: string; credit_line_total?: number }
 const ENDED = "status,credit_line_total"
 /** The parcels of an order, for the last day to collect it. Only the star brings their metadata: Medusa drops it from single fields asked for beside `fulfillment_status`. Of the address it sends the number alone. */
 const PARCELS = "*fulfillments"
-export const asPlaced = <T extends { total: number; fulfillment_status?: string }>(o: T & Ended): T =>
-  o.status === "canceled" ? { ...o, fulfillment_status: "canceled", total: Math.round((o.total + (o.credit_line_total ?? 0)) * 100) / 100 }
-    : o.status && o.fulfillment_status === "canceled" ? { ...o, fulfillment_status: "not_fulfilled" } : o
+export function asPlaced<T extends { total: number; fulfillment_status?: string; payment_status?: string; refunded?: number }>(o: T & Ended): T {
+  const back = o.credit_line_total ?? 0, total = Math.round((o.total + back) * 100) / 100
+  if (o.status === "canceled") return { ...o, fulfillment_status: "canceled", total }
+  const now = o.status && o.fulfillment_status === "canceled" ? { ...o, fulfillment_status: "not_fulfilled" } : o
+  return back > 0 && /refunded$/.test(o.payment_status ?? "") ? { ...now, total, refunded: back } : now
+}
 
 /** One order without anything about the person: Medusa is not even asked for the email, address or phone number, nor for a discount code, which may be meant for one person. */
 export const followedOrder = async (s: Storefront, id: string) => {
@@ -302,9 +310,9 @@ export type Parcel = { id?: string; canceled_at?: string | null; delivered_at?: 
 export type PastOrder = Order & { created_at: string; fulfillment_status?: string; fulfillments?: Parcel[] | null; metadata: Record<string, unknown> | null; shipping_address: Partial<Address> | null }
 /** One order, with the shop and language it was made in. Medusa keeps an order's own tags to itself here, so they come from its basket. */
 export async function placedOrder(s: Storefront, id: string, { parcels = false } = {}): Promise<(Order & { created_at?: string; shipping_address?: Partial<Address> | null; metadata: PastOrder["metadata"]; fulfillments?: Parcel[] | null }) | null> {
-  const o = (await orNull(call<{ order: Order & { created_at?: string; shipping_address?: Partial<Address> | null; cart?: { id: string } | null; fulfillments?: Parcel[] | null } }>(s, `/store/orders/${encodeURIComponent(id)}?fields=%2Bcart.id,${CODES}${parcels ? `,${PARCELS}` : ""}`)))?.order
+  const o = (await orNull(call<{ order: Order & Ended & { created_at?: string; shipping_address?: Partial<Address> | null; cart?: { id: string } | null; fulfillments?: Parcel[] | null } }>(s, `/store/orders/${encodeURIComponent(id)}?fields=%2Bcart.id,${CODES}${parcels ? `,${PARCELS}` : ""}`)))?.order
   const basket = o?.cart && (await orNull(call<{ cart: Pick<PastOrder, "metadata"> }>(s, `/store/carts/${encodeURIComponent(o.cart.id)}?fields=id,metadata`)))
-  return o ? { ...o, metadata: basket ? basket.cart.metadata : null } : null
+  return o ? { ...asPlaced(o), metadata: basket ? basket.cart.metadata : null } : null
 }
 export const customerSignIn = async (s: Storefront, note: string) => (await post<{ token: string }>(s, "/auth/customer/shop", { note })).token
 /** Puts one guest order on the customer whom the shop's signed note names (CETECH_Medusa issue 89). 404 for every order it doesn't give. */
