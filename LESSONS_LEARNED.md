@@ -1230,3 +1230,13 @@ Some lessons stand in the file under another subject than here.
 5. **Outcome.** `dashboard/tests/selling-ways.test.ts` holds the scripts back, types and chooses, lets them come, and finds everything kept. Without the repair it fails.
 6. **What we learned.** On a fast computer nobody types that early, so tests don't see it. On a slow phone people do.
 7. **Do.** Let boxes in a form keep their own words. Where React has to hold them, keep the box shut until the script is there. Other forms of the dashboard still hold theirs and weren't looked at.
+
+### The list whose styles reached into the menu
+
+1. **Context.** On 28 December 2026 Atlas got its own product lists, with the row of smaller categories in a box called `under`.
+2. **Challenge.** The mark on a menu entry in the header became too pale to read, on every page.
+3. **Root cause.** The shared menu calls the box it opens `under` too. A theme's styles hold for the whole page, so the list's rules reached the menu. The switch between grid and rows was called `views`, like the pictures in the quick look, and would have stopped them from being swiped.
+4. **Action.** Both got names that nothing shared uses (`subkinds`, `layouts`).
+5. **Outcome.** `tests/access/menus.test.ts` found the first one on GitHub, before the merge. Only the tests of the lists had been run before. The second one was found by comparing all names.
+6. **What we learned.** A theme that draws a new page can change parts of other pages it never touched.
+7. **Do.** Before a theme names something, search `src/components` for that name. After new styles, run all of `tests/access` for that design, not only the page's own test.
