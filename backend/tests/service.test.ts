@@ -23,7 +23,7 @@ it("takes exactly what the shop sends, and calls the steps as the pages do", asy
   // Read only to compare: the shop and the dashboard are other apps, so their types stay out.
   const shop = await other("../../src/settings/support.ts")
   expect(z.toJSONSchema(ours.requestSchema)).toEqual(z.toJSONSchema(shop.requestSchema as z.ZodType))
-  for (const name of ["STAGES", "STATES", "WAYS_BACK", "OPEN_STEPS", "MESSAGE", "SHORT", "WORDS"] as const) if (name in shop) expect(ours[name], name).toEqual(shop[name])
+  for (const name of ["STAGES", "STATES", "WAYS_BACK", "OPEN_STEPS", "MESSAGE", "SHORT", "WORDS", "INNER"] as const) if (name in shop) expect(ours[name], name).toEqual(shop[name])
   expect(STEP_WORDS).toEqual((await other("../../dashboard/src/components/request-words.ts")).STEP_WORDS)
 })
 
@@ -65,13 +65,16 @@ it("sends a wish to ERPNext once, though several workers are there", async () =>
   })
   await new Promise<void>((done) => erpnext.listen(0, "127.0.0.1", done))
   await ask("ask", fresh("Tell me", { kind: "wanted", wanted: { missing: "back", title: "Drill", variant: "variant_drill", sku: "DR-18", quantity: 3, buyer: "bulk", quiet: true } }))
+  // An outside business's goods never go there, whether the shop says so or only our id does.
+  await ask("ask", fresh("A pot", { kind: "wanted", wanted: { missing: "back", title: "Pot", variant: "variant_pot", sku: "KP-7", outside: true, quantity: 1, buyer: "retail", quiet: true } }))
+  await ask("ask", fresh("A bowl", { kind: "wanted", wanted: { missing: "back", title: "Bowl", variant: "variant_bowl", sku: "ver_5f40f03e-10e9-42af-bc2a-09993f1a76cd", quantity: 1, buyer: "retail", quiet: true } }))
   Object.assign(process.env, { ERPNEXT_URL: `http://127.0.0.1:${(erpnext.address() as AddressInfo).port}`, ERPNEXT_LOGINS: "north=key:secret", ERPNEXT_SECONDS: "3600" })
   try {
     const rounds = on.app.get(Rounds), again = () => db.pool.query("update platform.rounds set began_at = now() - interval '1 day'")
     await Promise.all([rounds.due(), rounds.due(), rounds.due()]); expect(got).toHaveLength(1)
     expect(JSON.parse(got[0]!.body)).toMatchObject({ sku: "DR-18", quantity: 3, customers: 1, missing: "sold_out", buying_as: ["bulk"] }); expect(got[0]!.body).not.toMatch(/Secret|example/i)
     await rounds.due(); await again(); await rounds.due(); expect(got).toHaveLength(1)
-    expect((await ask("wants", { shop: "north", view: "open", most: 50 })).body.list).toMatchObject([{ title: "Drill", step: "buying", material: "MAT-1", people: 1, pieces: 3 }])
+    expect((await ask("wants", { shop: "north", view: "open", most: 50 })).body.list).toMatchObject([{ title: "Drill", outside: false, step: "buying", material: "MAT-1", people: 1, pieces: 3 }, { title: "Pot", outside: true, step: "asked", material: null }, { title: "Bowl", outside: true, step: "asked", material: null }])
     expect((await ask("history", {})).body.lines).toMatchObject([{ who: null, what: "want", words: "Asked for: ERPNext has “Drill” on Material Request MAT-1, now “We are buying it”" }])
   } finally { for (const x of ["ERPNEXT_URL", "ERPNEXT_LOGINS", "ERPNEXT_SECONDS"]) delete process.env[x]; erpnext.close() }
 })

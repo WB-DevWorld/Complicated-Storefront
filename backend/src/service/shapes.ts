@@ -47,9 +47,14 @@ export const REF = /^[2-9A-HJ-NP-Z]{8}$/
 const shop = z.string().regex(/^[a-z0-9-]+$/), ref = z.string().regex(REF), short = z.string().trim().min(1).max(SHORT)
 /** The same message has the same fingerprint, so that it is kept once however often it comes. */
 const id = z.string().regex(/^[\w-]{1,100}$/), day = z.iso.date()
+/** Our own id of what an outside business sells, which Medusa has in place of a product code (docs/architecture/OFFERS.md). */
+export const INNER = /^ver_[0-9a-f-]{36}$/
+/** Whether an outside business sells what is wanted, so that ERPNext must not hear of it. By the code alone for what was asked before the shop said so. */
+export const isOutside = (w: { outside?: boolean | null; sku?: string | null }) => w.outside === true || INNER.test(w.sku ?? "")
 /** `title` says what it is in the shop's own words, or in the customer's when the shop doesn't sell it. `variant`, `product` and `code` come from Medusa, never from the customer. */
 export const wantedSchema = z.object({
   missing: z.enum(MISSING), title: z.string().trim().min(1).max(300), handle: z.string().min(1).max(200).optional(), product: id.optional(), variant: id.optional(), code: short.optional(), /** Medusa's own code, exactly. `code` is the number people read, which two products can share. */ sku: short.optional(),
+  /** An outside business sells it, or a store of its own (`metadata.core`): it never goes to ERPNext. */ outside: z.boolean().optional(),
   quantity: z.int().min(1).max(MOST_WANTED), buyer: z.enum(BUYERS), place: short.optional(), by: day.optional(),
   /** The customer only wants to hear when it is back, and asks nothing that somebody has to answer. */
   quiet: z.boolean().optional(),

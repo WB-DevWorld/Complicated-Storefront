@@ -4,7 +4,7 @@ import { type FakeOrder, medusaAdmin, SECRET } from "./medusa"
 import { startDashboard } from "./start"
 
 type Caller = Awaited<ReturnType<Awaited<ReturnType<typeof startDashboard>>["signIn"]>>
-const settings: Record<string, string> = { BACKEND_PARTS: "" }, AWAY = "The orders can't be reached right now", there = ["order_1", "order_40"], refused = ["order_south", "order_mark", "order_nope"]
+const settings: Record<string, string> = { BACKEND_PARTS: "" }, AWAY = "The orders can't be reached right now", OURS = "ver_5f40f03e-10e9-42af-bc2a-09993f1a76cd", there = ["order_1", "order_40", "order_pots"], refused = ["order_south", "order_mark", "order_nope"]
 let board: Awaited<ReturnType<typeof startDashboard>>, medusa: Awaited<ReturnType<typeof medusaAdmin>>, platform: Caller, brand: Caller, packer: Caller, north: number
 const order = (n: number, more: Record<string, unknown> = {}): FakeOrder => ({ id: `order_${n}`, display_id: n, created_at: new Date(Date.now() - n * 5 * 3_600_000).toISOString(), sales_channel_id: "sc_north", metadata: { storefront: "north", ...(n % 7 ? {} : { referral_code: "KOFI2345" }) }, status: n % 11 ? "pending" : "canceled", is_draft_order: false, email: `buyer${n % 9}@example.test`, currency_code: n % 5 ? "ghs" : "usd",
   payment_status: ["captured", "authorized", "not_paid"][n % 3], fulfillment_status: ["not_fulfilled", "fulfilled", "shipped", "delivered"][n % 4], total: 50 + n / 10, item_total: 45.5, item_tax_total: 5, shipping_total: 4.5, discount_total: n % 2, tax_total: 5, shipping_address: { first_name: `Buyer ${n}`, last_name: "Person", phone: "+233200000000", company: "Works", address_1: `${n} street`, address_2: "", city: "Accra", province: null, postal_code: "GA-1", country_code: "gh" },
@@ -26,7 +26,7 @@ const asked = () => medusa.state.asked.filter((a) => a.url.pathname.startsWith("
 
 beforeAll(async () => {
   medusa = await medusaAdmin(); Object.assign(process.env, { MEDUSA_URL: medusa.url, MEDUSA_ADMIN_KEY: SECRET })
-  medusa.state.orders = [...Array.from({ length: 130 }, (_, i) => order(i + 1)), order(900, { id: "order_south", sales_channel_id: "sc_south", metadata: { storefront: "south" } }), order(901, { id: "order_mark", metadata: { storefront: "south" } })]
+  medusa.state.orders = [...Array.from({ length: 130 }, (_, i) => order(i + 1)), order(900, { id: "order_south", sales_channel_id: "sc_south", metadata: { storefront: "south" } }), order(902, { id: "order_pots", items: [["Pot", "KP-7"], ["Bowl", null]].map(([product_title, code]) => ({ product_title, variant_sku: OURS, variant: { metadata: { core: { code, counted: "1" }, note: "what it cost" } }, quantity: 1, unit_price: 5, total: 5 })) }), order(901, { id: "order_mark", metadata: { storefront: "south" } })]
   board = await startDashboard(settings, true); platform = await board.signIn(board.owner)
   const { docs } = (await platform.call("GET", "/shops?draft=true&depth=0")).body; north = docs.find((s: { key: string }) => s.key === "north").id
   for (const { id, key } of docs.filter((s: { key: string }) => ["north", "south"].includes(s.key))) expect((await platform.call("PATCH", `/shops/${id}`, { selling: { ratesUrl: null }, connection: { salesChannelId: `sc_${key}` }, _status: "published" })).status).toBe(200)
@@ -40,6 +40,9 @@ it("shows the same to everybody, byte for byte, while this dashboard has no key 
   const before = await all()
   expect(before[`brand /api/shops/${north}/orders/order_40`]).toMatchObject({ status: 200 }); expect(before[`brand /admin/orders?shop=north&order=order_40`]).toMatchObject({ text: expect.stringContaining("40 street") })
   for (const id of refused) expect(before[`brand /api/shops/${north}/orders/${id}`]).toEqual({ status: 404, text: '{"errors":[{"message":"There is no such order in this shop."}]}' })
+  // An outside business's goods stand there with its own code, or with none, and never with our id.
+  const pots = JSON.parse((before[`brand /api/shops/${north}/orders/order_pots`] as { text: string }).text); expect(pots.order.items.map((i: { code: string | null }) => i.code)).toEqual(["KP-7", null])
+  expect(before[`brand /admin/orders?shop=north&order=order_pots`]).toMatchObject({ text: expect.stringContaining("KP-7") }); expect(JSON.stringify(before)).not.toMatch(/ver_|what it cost/)
   // Without the word the back end is asked for nothing, and one order is one question to Medusa.
   medusa.state.asked.length = 0; await brand.call("GET", `/shops/${north}/orders/order_1`); expect(asked()).toHaveLength(1)
 

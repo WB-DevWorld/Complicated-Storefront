@@ -104,6 +104,13 @@ it("a product the shop never had: asked for, written down for somebody on the ph
   expect(await wants("south")).toEqual([])
 }, 90_000)
 
+it("says of an outside business's goods whose they are, so that ERPNext never hears of them", async () => {
+  const pot = goods("Pot", "ver_5f40f03e-10e9-42af-bc2a-09993f1a76cd", 0); back.state.more = [Object.assign(pot, { metadata: { core: { offer: "off_1", place: "plc_1", seller: "Kofi Pots" } } })]; Object.assign(pot.variants[0]!, { metadata: { core: { code: "KP-7" } } })
+  await until("the pot", async () => (await go("south", "/gh/en/products/pot")).body.includes("Tell me when it is back"))
+  for (const more of [{ missing: "back", variant: "variant_Pot" }, { missing: "version", what: "A red one" }] as Record<string, string>[]) expect((await go("south", "/gh/en/wanted/send", { ...more, product: "pot", quantity: "1", name: "Efe", email: "efe@example.test" })).to).toContain("/help/talk/")
+  expect(await wants("south")).toMatchObject([{ title: "Pot", code: "KP-7", outside: true }, { title: "Pot: A red one", outside: true }])
+}, 60_000)
+
 it("a form with something wrong keeps what was typed, and without the dashboard the request goes to staff by email", async () => {
   const wrong = await go("south", "/gh/en/wanted/send", { missing: "new", what: "", name: "Kojo", email: "kojo@example.test" }); expect(wrong.to).toContain("error=want_details"); expect((await go("south", wrong.to)).body).toContain("Please say what you need")
   mail.state.mails = []; board.kept("alter table wants rename to gone")
