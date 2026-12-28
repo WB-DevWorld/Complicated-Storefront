@@ -20,6 +20,8 @@ export type Variant = {
   calculated_price?: { calculated_amount: number; currency_code: string; original_amount?: number | null; calculated_price?: { price_list_type?: string | null } | null }; prices?: RawPrice[]
   /** What everybody pays, when the signed-in customer has a price of their own. See src/auth/trade.ts. */
   public_amount?: number
+  /** `prices` holds this customer's own quantity prices, not everybody's. */
+  own_steps?: true
 }
 export type Product = {
   id: string; title: string; subtitle?: string | null; handle: string; description: string | null; thumbnail: string | null
@@ -30,7 +32,7 @@ export type Product = {
 export type Category = { id: string; name: string; handle: string; description?: string | null; parent_category_id?: string | null; rank?: number; metadata?: Record<string, unknown> | null }
 export type Collection = { id: string; title: string; handle: string }
 export type Address = { first_name: string; last_name: string; phone: string; address_1: string; address_2: string; city: string; province: string; postal_code: string; country_code: string }
-export type Line = { id: string; variant_id: string; product_id: string; metadata?: Record<string, unknown> | null; product_title: string; variant_title: string; product_handle: string; thumbnail: string | null; quantity: number; unit_price: number; total: number; /** Before any discount. */ original_total?: number; /** On a placed order: how many are packed, and handed over. */ detail?: { fulfilled_quantity?: number; delivered_quantity?: number } | null }
+export type Line = { id: string; variant_id: string; product_id: string; metadata?: Record<string, unknown> | null; product_title: string; variant_title: string; product_handle: string; thumbnail: string | null; quantity: number; unit_price: number; total: number; /** Before any discount. */ original_total?: number; /** On a placed order: how many are packed, sent, and handed over. */ detail?: { fulfilled_quantity?: number; shipped_quantity?: number; delivered_quantity?: number } | null }
 /** Which size or kind a line is. A product sold in one kind only often gives it the product's own name, and nobody needs that twice. */
 export const kindOf = (i: Pick<Line, "product_title" | "variant_title">) => i.variant_title?.trim().toLowerCase() === i.product_title.trim().toLowerCase() ? "" : i.variant_title
 export type Cart = {
@@ -272,6 +274,17 @@ export async function pricesFor(s: Storefront, customer: string, regionId: strin
   return new Map(products.flatMap((p) => p.variants.flatMap((v) => (realPrice(v.calculated_price) ? [[v.id, v.calculated_price!] as const] : []))))
 }
 
+const STEPS_AT_ONCE = 20
+/** Whether this customer is in a customer group, and their own price for each quantity, sales included, by variant. Null without a group, and from a Medusa that can't say. */
+export async function stepsFor(s: Storefront, customer: string, regionId: string, ids: string[]): Promise<Map<string, { min_quantity: number; max_quantity: number | null; amount: number }[]> | null> {
+  const mine = await orNull(call<{ groups: unknown[] }>(s, "/store/customers/me/groups", { customer }))
+  // Without a group the prices are everybody's, and those are here already.
+  if (!mine?.groups.length) return null
+  const parts = Array.from({ length: Math.ceil(ids.length / STEPS_AT_ONCE) }, (_, i) => ids.slice(i * STEPS_AT_ONCE, (i + 1) * STEPS_AT_ONCE))
+  const got = await Promise.all(parts.map((some) => call<{ products: { variants: { id: string; prices: { min_quantity: number; max_quantity: number | null; amount: number }[] }[] }[] }>(s, `/store/quantity-prices?${new URLSearchParams({ region_id: regionId, ids: some.join(",") })}`, { customer })))
+  return new Map(got.flatMap((g) => g.products.flatMap((p) => p.variants.map((v) => [v.id, v.prices] as const))))
+}
+
 /**
  * What a cancelled order says. Medusa keeps the cancelling in `status` alone, and takes the whole amount off its
  * total: the page would say only "refunded", and a total of nothing under goods with a price. So its state is
@@ -299,9 +312,13 @@ export type SavedAddress = Address & { id: string; metadata?: Record<string, unk
 /** Medusa doesn't tell a shop which goods are in it, not even when asked for `fulfillments.items`: each line of the order says how many of it are packed (`detail`). */
 export type Parcel = { id?: string; canceled_at?: string | null; delivered_at?: string | null; metadata?: Record<string, unknown> | null }
 export type PastOrder = Order & { created_at: string; fulfillment_status?: string; fulfillments?: Parcel[] | null; metadata: Record<string, unknown> | null; shipping_address: Partial<Address> | null }
+/** Of the money of an order. With a plus sign Medusa adds each to its usual answer. */
+const MONEY = "%2Bstatus,%2Bpayment_collections.captured_amount,%2Bpayment_collections.refunded_amount"
+/** `whole` adds its parcels, whether it is cancelled, and what was paid and paid back. */
+type Whole = { fulfillments?: Parcel[] | null; status?: string; payment_collections?: { captured_amount?: number; refunded_amount?: number }[] | null }
 /** One order, with the shop and language it was made in. Medusa keeps an order's own tags to itself here, so they come from its basket. */
-export async function placedOrder(s: Storefront, id: string, { parcels = false } = {}): Promise<(Order & { created_at?: string; shipping_address?: Partial<Address> | null; metadata: PastOrder["metadata"]; fulfillments?: Parcel[] | null }) | null> {
-  const o = (await orNull(call<{ order: Order & { created_at?: string; shipping_address?: Partial<Address> | null; cart?: { id: string } | null; fulfillments?: Parcel[] | null } }>(s, `/store/orders/${encodeURIComponent(id)}?fields=%2Bcart.id,${CODES}${parcels ? `,${PARCELS}` : ""}`)))?.order
+export async function placedOrder(s: Storefront, id: string, { whole = false } = {}): Promise<(Order & Whole & { created_at?: string; shipping_address?: Partial<Address> | null; metadata: PastOrder["metadata"] }) | null> {
+  const o = (await orNull(call<{ order: Order & Whole & { created_at?: string; shipping_address?: Partial<Address> | null; cart?: { id: string } | null } }>(s, `/store/orders/${encodeURIComponent(id)}?fields=%2Bcart.id,${CODES}${whole ? `,${PARCELS},${MONEY}` : ""}`)))?.order
   const basket = o?.cart && (await orNull(call<{ cart: Pick<PastOrder, "metadata"> }>(s, `/store/carts/${encodeURIComponent(o.cart.id)}?fields=id,metadata`)))
   return o ? { ...o, metadata: basket ? basket.cart.metadata : null } : null
 }

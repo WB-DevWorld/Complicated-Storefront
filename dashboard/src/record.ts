@@ -193,7 +193,7 @@ export function toRecord(s: Doc, pages: Doc[], articles: Doc[], book: Book = pic
     signIn: connection.signIn?.door ? { door: true } : itself ? { ...connection.signIn, door: undefined, privateKeyEnv: own.signin?.name ?? connection.signIn.privateKeyEnv } : undefined,
     newsletter: filled(connection.newsletter) ? { ...connection.newsletter } : undefined,
     // Left out while nothing is set, so that the server's file stays in charge.
-    orderEmails: filled(connection.orderEmails) ? { ...connection.orderEmails } : undefined, visitors: filled(connection.visitors) ? { ...connection.visitors } : undefined, discountCodes: selling.discountCodes ? true : undefined,
+    orderEmails: filled(connection.orderEmails) ? { ...connection.orderEmails, news: connection.orderEmails.news ? true : undefined } : undefined, visitors: filled(connection.visitors) ? { ...connection.visitors } : undefined, discountCodes: selling.discountCodes ? true : undefined,
     referrals: selling.referrals?.on ? { days: selling.referrals.days ?? 30 } : undefined, shareBasket: selling.shareBasket ? true : undefined, buyAgain: selling.buyAgain ? true : undefined, returnRequests: selling.returnRequests ? true : undefined,
     quoteRequests: selling.quoteRequests ? true : undefined, buyerDetails: selling.buyerDetails ? true : undefined,
     content: { notice: Object.values(content.notice ?? {}).some(Boolean) ? { text: content.notice, to: content.noticeTo } : undefined, menu: list(content.menu, link), footer: list(content.footer, link), menus: menus.length ? inOrder(menus).map(menuRecord) : undefined, home: list(content.home, (b) => homeRecord(b, book)),

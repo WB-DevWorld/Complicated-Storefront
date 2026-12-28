@@ -12,7 +12,7 @@ import { APP, FRONT, site, startShop, visitor } from "./start"
 const KEY = "test-only-notice-key-32-characters", FROM = "orders@shop.test", PASSWORD = "test-only-mail-password"
 let shop: Awaited<ReturnType<typeof startShop>>, mail: ReturnType<typeof mailbox>
 const marks = mkdtempSync(join(tmpdir(), "order-emails-"))
-const start = (env: Record<string, string> = {}) => startShop({ record: { signals: { place: { address: "1 Store Road, Accra", map: "https://maps.example.test/store", hours: [{ days: ["mon", "tue", "wed", "thu", "fri", "sat"], from: "07:00", to: "17:30" }] } }, orderEmails: { host: "localhost", port: 9465, from: FROM, passwordEnv: "MAIL_PASSWORD", noticeKeyEnv: "NOTICE_KEY" } }, env: { MAIL_PASSWORD: PASSWORD, NOTICE_KEY: KEY, NODE_EXTRA_CA_CERTS: mail.ca, ORDER_EMAIL_MARKS: marks, ...env } })
+const start = (env: Record<string, string> = {}, more: object = { news: true }) => startShop({ record: { signals: { place: { address: "1 Store Road, Accra", map: "https://maps.example.test/store", hours: [{ days: ["mon", "tue", "wed", "thu", "fri", "sat"], from: "07:00", to: "17:30" }] } }, orderEmails: { host: "localhost", port: 9465, from: FROM, passwordEnv: "MAIL_PASSWORD", noticeKeyEnv: "NOTICE_KEY", ...more } }, env: { MAIL_PASSWORD: PASSWORD, NOTICE_KEY: KEY, NODE_EXTRA_CA_CERTS: mail.ca, ORDER_EMAIL_MARKS: marks, ...env } })
 beforeAll(async () => { mail = mailbox(9465, FROM, PASSWORD); shop = await start() })
 afterAll(async () => { await shop?.stop(); mail.server.close() })
 beforeEach(() => { Object.assign(mail.state, { how: "take", tries: 0, mails: [] }) })
@@ -86,7 +86,7 @@ it("believes only Medusa, and only about this shop's new orders", async () => {
   expect(await tell(notice(id), { key: "somebody else's key, also 32 long" })).toBe(401)
   expect(await tell(notice(id), { time: now - 400 })).toBe(401)
   expect(await tell("{}")).toBe(400); expect(await tell("x".repeat(20_000))).toBe(413)
-  expect(await tell(notice(id, "order.canceled"))).toBe(200); expect(await tell(notice(id, "order.placed", "sc_other"))).toBe(200)
+  expect(await tell(notice(id, "order.completed"))).toBe(200); expect(await tell(notice(id, "order.placed", "sc_other"))).toBe(200); expect(await tell(notice(id, "order.canceled", "sc_other"))).toBe(200)
   expect(await tell(notice(placed({ storefront: "south" })))).toBe(200)
   // A shop that sends none has no such address, and nothing else takes a message without the shop's own page.
   expect(await tell(notice(id), { port: APP, path: "/order-placed", host: "south.localhost:3100" })).toBe(404)
@@ -134,6 +134,49 @@ it("doesn't call anybody for goods that were taken back, are gone already, or th
   expect(await tell(ready(id))).toBe(200); expect(mail.state.mails).toHaveLength(1)
 })
 
+/** Something that happened to an order after it was placed, as Medusa keeps it and tells of it. */
+const later = (more: object, metadata?: object) => { const id = placed(metadata); Object.assign(shop.back.state.orders.get(id), { status: "pending", payment_collections: [{ captured_amount: 290, refunded_amount: 0 }] }, more); return id }
+const news = (id: string, topic: string, more: object = {}) => JSON.stringify({ ...JSON.parse(notice(id, topic)), ...more })
+const onItsWay = (shipped = 2, parcel: object = {}) => ({ fulfillments: [{ id: "ful_1", canceled_at: null, delivered_at: null, ...parcel }], items: [{ ...line, detail: { fulfilled_quantity: 2, shipped_quantity: shipped, delivered_quantity: 0 } }] })
+const lastMail = () => words(mail.state.mails.at(-1)!.raw)
+
+it("tells once when a parcel leaves, with its tracking, and never makes a link of something else", async () => {
+  const id = later(onItsWay()), sent = (more: object = {}) => news(id, "order.sent", { fulfillment_id: "ful_1", tracking: [{ number: "A1 <b>", url: "https://courier.example.test/A1?a=1&b=2" }, { number: "B2", url: "javascript:alert(1)" }], ...more })
+  expect(await tell(sent({ no_notification: true }))).toBe(200); expect(mail.state.mails).toHaveLength(0)
+  expect(await tell(sent())).toBe(200); expect(await tell(sent())).toBe(200); expect(mail.state.mails).toHaveLength(1)
+  for (const said of ["Your order is on its way", `Order number: ${100 + last}`, "2 × Paint <b>, 4L", "Tracking: A1 <b> https://courier.example.test/A1?a=1&b=2", "Tracking: B2", 'href="https://courier.example.test/A1?a=1&#38;b=2"', "A1 &#60;b&#62;"]) expect(lastMail()).toContain(said)
+  for (const kept of ["javascript", id, "ful_1", "1 Test Street", "+233 20 000 0000", "GH₵"]) expect(lastMail()).not.toContain(kept)
+  expect(await tell(news(later(onItsWay(1), { storefront: "north", locale: "fr" }), "order.sent", { fulfillment_id: "ful_1" }))).toBe(200)
+  expect(lastMail()).toContain("Une partie de votre commande est en route"); expect(lastMail()).toContain("1 × Paint"); expect(lastMail()).not.toContain("Suivi")
+  // Nothing is on its way: it has arrived, was taken back, is picked up, or the order is over. And Medusa may be faster than its own data.
+  for (const o of [onItsWay(2, { delivered_at: "2026-12-28T09:00:00Z" }), onItsWay(2, { canceled_at: "2026-12-28T09:00:00Z" }), { ...onItsWay(), ...PICKUP }, { ...onItsWay(), status: "canceled" }]) expect(await tell(news(later(o), "order.sent", { fulfillment_id: "ful_1" }))).toBe(200)
+  expect(await tell(news(id, "order.sent", { fulfillment_id: "ful_9" }))).toBe(503); expect(await tell(news(id, "order.sent"))).toBe(200); expect(mail.state.mails).toHaveLength(2)
+})
+it("says that Mobile Money is confirmed, and nothing for an order that was paid as it was made", async () => {
+  const byHand = later({}), paid = (id: string) => news(id, "order.paid", { payment_id: `pay_${id}` })
+  shop.back.state.momo.set(byHand, { status: "confirmed", ends: 0, extended: true, account: null })
+  expect(await tell(paid(byHand))).toBe(200); expect(await tell(paid(byHand))).toBe(200); expect(await tell(paid(later({})))).toBe(200)
+  expect(mail.state.mails).toHaveLength(1); expect(lastMail()).toContain("Your payment is confirmed")
+  expect(await tell(paid(later({ payment_collections: [{ captured_amount: 0 }] })))).toBe(503); expect(await tell(paid(later({ status: "canceled" })))).toBe(200); expect(mail.state.mails).toHaveLength(1)
+})
+it("says that an order is cancelled, and truly what became of the money", async () => {
+  const over = (captured: number, refunded: number) => later({ status: "canceled", payment_collections: [{ captured_amount: captured, refunded_amount: refunded }] }), cancelled = async (id: string) => { expect(await tell(news(id, "order.canceled"))).toBe(200); expect(lastMail()).toContain("Your order is cancelled"); return lastMail() }
+  expect(await cancelled(over(290, 290))).toContain("Paid back for this order so far: GH₵290.00.")
+  expect(await cancelled(over(0, 0))).toContain("You have paid nothing for it.")
+  const half = await cancelled(over(290, 90)); expect(half).toContain("so far: GH₵90.00."); expect(half).toContain("not all of it has been paid back yet")
+  // Somebody may have sent money that staff couldn't find.
+  const byHand = over(0, 0); shop.back.state.momo.set(byHand, { status: "rejected", ends: 0, extended: true, account: null })
+  const hand = await cancelled(byHand); expect(hand).toContain("If you sent money, please tell us."); expect(hand).not.toContain("You have paid nothing")
+  expect(await tell(news(later({}), "order.canceled"))).toBe(503); expect(mail.state.mails).toHaveLength(4)
+})
+it("says what was paid back, once for each time", async () => {
+  const id = later({ payment_collections: [{ captured_amount: 290, refunded_amount: 40 }] }), back = (refund: string) => news(id, "order.refunded", { refund_id: refund })
+  expect(await tell(back("ref_1"))).toBe(200); expect(await tell(back("ref_1"))).toBe(200); expect(mail.state.mails).toHaveLength(1); expect(lastMail()).toContain("GH₵40.00")
+  Object.assign(shop.back.state.orders.get(id), { payment_collections: [{ captured_amount: 290, refunded_amount: 90 }] })
+  expect(await tell(back("ref_2"))).toBe(200); expect(mail.state.mails).toHaveLength(2); expect(lastMail()).toContain("GH₵90.00")
+  expect(await tell(news(later({}), "order.refunded", { refund_id: "ref_3" }))).toBe(503); expect(mail.state.mails).toHaveLength(2)
+})
+
 /** A whole order, up to the page after paying. */
 async function buy() {
   const go = visitor()
@@ -172,6 +215,13 @@ it("sends none for an old order whose page is opened again", async () => {
   shop.back.state.made = "2026-01-01T00:00:00Z"; await buy(); shop.back.state.made = null
   await settled(); expect(mail.state.tries).toBe(0)
 })
+
+it("tells nothing of what happened later in a shop that didn't ask for it", async () => {
+  const { orders, carts } = shop.back.state, id = later(onItsWay()); await shop.stop(); shop = await start({}, {}); Object.assign(shop.back.state, { orders, carts })
+  for (const topic of ["order.sent", "order.paid", "order.canceled", "order.refunded"]) expect(await tell(news(id, topic, { fulfillment_id: "ful_1", payment_id: "pay_1", refund_id: "ref_1" }))).toBe(200)
+  expect(mail.state.mails).toHaveLength(0); expect(await tell(notice(id))).toBe(200); expect(mail.state.mails).toHaveLength(1)
+  await shop.stop(); shop = await start(); Object.assign(shop.back.state, { orders, carts })
+}, 60_000)
 
 it("sends no second one after a restart", async () => {
   const id = placed(), { orders, carts } = shop.back.state
@@ -217,14 +267,14 @@ it("asks again by itself for an email that it couldn't hand over, also after a r
   const again = async () => { const { orders, carts } = shop.back.state; await shop.stop(); shop = await start(env); Object.assign(shop.back.state, { orders, carts }) }, owed = () => readdirSync(folder).filter((x) => x.endsWith(".owed")), keys = () => [...desk.state.mails.values()].map((m) => m.key).sort()
   try {
     await again(); desk.state.down = true
-    const id = placed(), parcel = collected([aside()]), before = new Date().toISOString(); expect(await tell(notice(id))).toBe(503); expect(await tell(ready(parcel))).toBe(503); await buy(); await expect.poll(() => owed().length).toBe(3)
+    const id = placed(), parcel = collected([aside()]), gone = later(onItsWay()), before = new Date().toISOString(); expect(await tell(notice(id))).toBe(503); expect(await tell(ready(parcel))).toBe(503); expect(await tell(news(gone, "order.sent", { fulfillment_id: "ful_1", tracking: [{ number: "A1", url: null }] }))).toBe(503); await buy(); await expect.poll(() => owed().length).toBe(4)
     // Nothing of the customer stands there.
-    for (const x of owed()) expect(Object.keys(JSON.parse(readFileSync(join(folder, x), "utf8"))).filter((k) => !["shop", "id", "parcel", "from", "at"].includes(k))).toEqual([])
+    for (const x of owed()) expect(Object.keys(JSON.parse(readFileSync(join(folder, x), "utf8"))).filter((k) => !["shop", "id", "parcel", "news", "from", "at"].includes(k))).toEqual([])
     // Nobody tells the shop again from here on. It goes down, comes back, and the back end after it.
-    await again(); await expect.poll(() => shop.log().match(/Not handed over: 500/g)?.length ?? 0, { timeout: 10_000 }).toBeGreaterThan(1); expect(owed()).toHaveLength(3); expect(keys()).toEqual([])
-    desk.state.down = false; await expect.poll(owed, { timeout: 10_000 }).toEqual([]); expect(keys()).toHaveLength(3); expect(keys()).toEqual(expect.arrayContaining([id, `${parcel}|ready|ful_1`]))
+    await again(); await expect.poll(() => shop.log().match(/Not handed over: 500/g)?.length ?? 0, { timeout: 10_000 }).toBeGreaterThan(1); expect(owed()).toHaveLength(4); expect(keys()).toEqual([])
+    desk.state.down = false; await expect.poll(owed, { timeout: 10_000 }).toEqual([]); expect(keys()).toHaveLength(4); expect(keys()).toEqual(expect.arrayContaining([id, `${parcel}|ready|ful_1`, `${gone}|sent|ful_1`])); expect([...desk.state.mails.values()].find((m) => m.key.endsWith("|sent|ful_1")).text).toContain("Tracking: A1")
     // When it was due, not when it went: the back end's twelve hours begin there.
     const one = [...desk.state.mails.values()].find((m) => m.key === id); expect(Math.abs(Date.parse(one.since) - Date.parse(before))).toBeLessThan(2000)
-    await settled(); await new Promise((r) => setTimeout(r, 2500)); expect(keys()).toHaveLength(3); expect(mail.state.tries).toBe(0); expect(shop.log()).not.toMatch(/ama@|1 Test Street/)
+    await settled(); await new Promise((r) => setTimeout(r, 2500)); expect(keys()).toHaveLength(4); expect(mail.state.tries).toBe(0); expect(shop.log()).not.toMatch(/ama@|1 Test Street/)
   } finally { desk.server.close() }
 }, 90_000)

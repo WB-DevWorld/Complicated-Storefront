@@ -28,7 +28,8 @@ import { lock, ROOM, unlock } from "./typed"
  */
 type Where = ReturnType<typeof place>
 type Goods = { variant_id: string; quantity: number }
-export type Wanted = { p: Product; v: Variant; quantity: number; name: string; /** What the page says for this many, or null without a price. */ each: number | null; /** A business's own price, for one: Medusa doesn't tell us its quantity prices. */ own: boolean }
+export type Wanted = { p: Product; v: Variant; quantity: number; name: string; /** What the page says for this many, or null without a price. */ each: number | null; /** A business's own price: for this many, or only for one where Medusa didn't tell us its quantity prices. */ own: "many" | "one" | null }
+const OWN = { all: "quoteMailPrice", one: "quoteMailOwn", many: "quoteMailOwnMany" } as const
 export const LONGEST_NOTE = 1000
 /** In a day: from one email address, from one visitor, and to one shop. Many customers of a phone network share one address. */
 const DAY = 86_400_000, MOST = { address: 5, visitor: 20, shop: 200 }
@@ -55,7 +56,7 @@ export async function wanted({ shop, country, lang }: Pick<Where, "shop" | "coun
     if (!p || !v || !sellerFor(shop, region.currency_code, p, v).sold) return []
     const title = productWords(p, country, lang).title, one = v.calculated_price?.calculated_amount
     const step = quantitySteps(v.prices, region.currency_code).find((s) => quantity >= s.from && (s.to === null || quantity <= s.to))
-    return [{ p, v, quantity, name: p.variants.length > 1 ? `${title}, ${v.title}` : title, each: one === undefined ? null : Math.min(one, step?.amount ?? one), own: v.public_amount !== undefined }]
+    return [{ p, v, quantity, name: p.variants.length > 1 ? `${title}, ${v.title}` : title, each: one === undefined ? null : Math.min(one, step?.amount ?? one), own: v.own_steps ? "many" as const : v.public_amount !== undefined ? "one" as const : null }]
   })
   return { list, gone: goods.length - list.length }
 }
@@ -90,7 +91,7 @@ export function quoteLetter(w: Pick<Where, "shop" | "country" | "lang">, currenc
     subject: `${shop.name}: ${t.quoteMail}, ${reference}`,
     text: [t.quoteMail, `${t.quoteReference}: ${reference}`, "",
       ...list.flatMap(({ v, quantity, name, each, own }) => [`${quantity} × ${[name, shownCode(v)].filter(Boolean).join(", ")}`,
-        `    ${each === null ? t.quoteMailNoPrice : `${own ? t.quoteMailOwn : t.quoteMailPrice} ${money(each, currency, shop.defaultLanguage)}`}${v.manage_inventory ? `. ${t.quoteMailStock} ${v.inventory_quantity ?? 0}` : ""}`]), "",
+        `    ${each === null ? t.quoteMailNoPrice : `${t[OWN[own ?? "all"]]} ${money(each, currency, shop.defaultLanguage)}`}${v.manage_inventory ? `. ${t.quoteMailStock} ${v.inventory_quantity ?? 0}` : ""}`]), "",
       // Marked line by line, so that nothing a customer writes looks like the shop's own words.
       t.quoteMailWho, ...facts.filter(([, v]) => v).flatMap(([k, v]) => quoted(`${k}: ${v.replace(/\s+/g, " ")}`)),
       ...(who.note ? ["", t.quoteMailNote, ...quoted(who.note)] : []), "",
@@ -105,7 +106,7 @@ export function quoteLetter(w: Pick<Where, "shop" | "country" | "lang">, currenc
 export function quoteWords(w: Pick<Where, "shop">, currency: string, list: Wanted[], who: Contact, proven: boolean) {
   const t = text(w.shop.defaultLanguage), facts = [[t.quoteBusiness, who.business], [t.quoteTin, who.tin], [t.city, who.town]] as const
   // What we know comes first and what was typed comes last, so that a note can't pass for ours. Who is not confirmed is not told so: staff read that beside it.
-  return [...(proven ? [t.quoteMailProven, ""] : []), ...list.map(({ v, quantity, name, each, own }) => `${quantity} × ${[name, shownCode(v)].filter(Boolean).join(", ")}\n    ${each === null ? t.quoteMailNoPrice : `${own ? t.quoteMailOwn : t.quoteMailPrice} ${money(each, currency, w.shop.defaultLanguage)}`}`), "",
+  return [...(proven ? [t.quoteMailProven, ""] : []), ...list.map(({ v, quantity, name, each, own }) => `${quantity} × ${[name, shownCode(v)].filter(Boolean).join(", ")}\n    ${each === null ? t.quoteMailNoPrice : `${t[OWN[own ?? "all"]]} ${money(each, currency, w.shop.defaultLanguage)}`}`), "",
     ...facts.filter(([, v]) => v).map(([k, v]) => `${k.replace(/ \([^)]*\)$/, "")}: ${v.replace(/\s+/g, " ")}`), ...(who.note ? ["", who.note] : [])].join("\n")
 }
 

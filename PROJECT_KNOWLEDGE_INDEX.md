@@ -98,7 +98,7 @@ The project in one sentence: one installable web shop that serves many brands, w
 | [Asking for what a shop doesn't have](docs/architecture/ASKED-FOR.md) | A sold-out, missing or new product: how a customer asks, how equal wishes become one line for whoever buys, "back in stock" emails, and switching it on |
 | [Buying as a business](docs/architecture/BUYING-AS-A-BUSINESS.md) | Trade accounts and prices, asking for a price, invoices, credit: what is built, who decides, what is missing |
 | [Mobile Money sent by hand](docs/architecture/MOBILE-MONEY-BY-HAND.md) | Orders that are made first and paid after, what the customer sees until staff confirm, and what must be decided before it is switched on |
-| [Order emails](docs/architecture/ORDER-EMAILS.md) | The email about a new order, and the private link that lets a guest follow it: what they promise, switching the email on, taking it out |
+| [Order emails](docs/architecture/ORDER-EMAILS.md) | The emails about an order: placed, ready, paid, sent, cancelled, paid back; and the private link that lets a guest follow it: what they promise, switching them on, taking it out |
 | [What we reuse](docs/architecture/REUSE.md) | What came from Medusa's starters and other teams, and what was left out |
 | [Visitor statistics](docs/architecture/VISITORS.md) | What the shared Umami is told about a visit, and switching it on |
 | [The dashboard](dashboard/README.md) | Staff roles, publishing, adding a shop, running it |
