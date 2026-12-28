@@ -87,7 +87,7 @@ it("finds a customer's orders by their email, and takes only the words that are 
   await two.db.pool.query("update parts.returns set note = 'I live by the church', answer = 'We know your house' where id = $1", [back]); await two.db.pool.query("update parts.parcels set carrier = 'Bus', back_why = 'Nobody at 12 Hill Road' where id = $1", [parcel])
   const heard: unknown[] = []; two.on.app.get(Events).on(ratingChanged, "search", "privacy-test", async (_, said) => { heard.push(said) })
   const f = await find(of), open = [["A parcel's way", null, false], ["What was bought", null, false], ["Words about a return", null, false]]
-  expect(f.orders.length).toBeGreaterThan(0); expect(said(f, "parts").sort()).toEqual(open); expect(said(f, "sellers").sort()).toEqual([["A dispute", null, false], ["A rating of a seller", null, true], ["Their words in a dispute", null, false]])
+  expect(f.orders.length).toBeGreaterThan(0); expect(said(f, "parts").sort()).toEqual(open); expect(said(f, "sellers").sort()).toEqual([["A dispute", null, false], ["A rating of a seller", null, true], ["Their pictures in a dispute", null, false], ["Their words in a dispute", null, false]])
   // What the seller pays the store is no business of the customer's.
   expect(JSON.stringify(f.areas.parts)).not.toMatch(/commission|division|terms/)
   const first = await erase(of); expect(first.parts!.gone).toBe(0); expect(first.sellers!.gone).toBe(1); expect(await rows("select id from sellers.ratings order by id")).toEqual([{ id: two.made.south.rating }]); expect(rating).not.toBe(two.made.south.rating)
@@ -97,7 +97,7 @@ it("finds a customer's orders by their email, and takes only the words that are 
   await two.db.pool.query("update parts.parts set state = 'closed' where id = $1", [part]); await two.db.pool.query("update parts.returns set state = 'settled', ended_at = now() where id = $1", [back])
   await two.db.pool.query("insert into parts.holds (part, business, host, store, place, why) select id, business, host, store, place, 'dispute' from parts.parts where id = $1", [part]); expect((await erase(of)).parts!.gone).toBe(0)
   await two.db.pool.query("delete from parts.holds where part = $1", [part]); await two.db.pool.query("update sellers.disputes set state = 'over', outcome = 'withdrawn', ended_at = now() where id = $1", [dispute])
-  const last = await erase(of); expect(last.parts!.gone).toBe(2); expect(last.sellers!.gone).toBe(1)
+  const last = await erase(of); expect(last.parts!.gone).toBe(2); expect(last.sellers!.gone).toBe(2); expect(await rows("select id from sellers.dispute_pictures")).toEqual([{ id: two.made.south.picture }])
   expect(await rows("select note, answer, state from parts.returns where id = $1", [back])).toEqual([{ note: null, answer: null, state: "settled" }]); expect(await rows("select carrier, tracking, back_why from parts.parcels where id = $1", [parcel])).toEqual([{ carrier: null, tracking: null, back_why: null }])
   expect(await rows("select side, words from sellers.dispute_steps where dispute = $1", [dispute])).toEqual([{ side: "customer", words: null }]); expect((await rows("select asked from sellers.disputes where id = $1", [dispute]))[0].asked).toBe("1000")
   // The other customer's stay as they were.
