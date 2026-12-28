@@ -67,6 +67,7 @@ it("takes one order of two sellers through both hands, in the browser", async ()
   await a.getByRole("button", { name: "It arrived" }).click(); await a.getByText("The customer has it").waitFor(); await becomes(o.ama, "delivered"); expect(stateOf(o.kofi)).toBe("sent")
   await a.locator("summary", { hasText: "Write down that a customer" }).click(); await a.locator("details[open] input[type=number]").fill("1"); await a.getByLabel("Why").selectOption({ label: "Damaged on the way" }); await a.getByRole("button", { name: "Write it down" }).click()
   // What a customer writes themselves stands beside it.
+  await expect.poll(() => sql(`select count(*) from parts.returns where part = '${o.ama}'`)[0], { timeout: 15_000 }).toBe("1")
   sql(`update parts.returns set note = 'The rim is broken', condition = 'opened' where part = '${o.ama}'`); await a.reload(); await a.getByText("The customer writes: “The rim is broken”").waitFor(); await a.getByText("Damaged on the way. Opened.").waitFor();
   await a.getByText("Say yes or no below").waitFor(); await a.getByText("waits until the return is settled").waitFor(); await a.getByRole("button", { name: "Agree" }).click(); await a.getByText("Something is coming back").waitFor(); await picture(a, "return-phone")
   await a.getByLabel("Also pay back the delivery").check(); await a.getByRole("button", { name: "They are here, pay back" }).click(); await a.getByText("For goods that came back").waitFor(); await expect.poll(() => medusa.refunds).toEqual([25, 79.99])
