@@ -25,7 +25,7 @@ An approved business chooses a name and a plan and adds an account. The back end
 | That person | Open a new shop | Name, short name, plan. They own every shop they open |
 | | [Set up and publish](SETTING-UP-A-SHOP.md) | The look, the texts, and "Address and money", which says what is missing |
 | The shop's owner | Money and plan (`/admin/money`) | Adds an account, sees the name on it, says yes. Changes the account or the plan |
-| The shop's owner | Deliveries (`/admin/delivery`) | Says how goods reach the customers, in which regions, what it costs and from when it is free. Switches a way off and on. The rules are in [Deliveries](DELIVERIES.md#the-ways-of-delivery-that-a-seller-offers) |
+| The shop's owner | Deliveries (`/admin/delivery`) | Says how goods reach the customers, in which regions, what it costs, from when it is free, the hour to order by and the days without delivery. Switches a way off and on. The rules are in [Deliveries](DELIVERIES.md#the-ways-of-delivery-that-a-seller-offers) |
 | The shop's owner | Set up and publish | Publishes it the first time. The store in the back end opens in the same step |
 
 - **The key goes from Medusa to the shop's locked keys by itself**, while somebody has one of these pages open. Nobody sees it.
