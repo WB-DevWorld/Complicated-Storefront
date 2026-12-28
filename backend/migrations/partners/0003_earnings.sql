@@ -1,9 +1,12 @@
 -- What partners earn, who approved it, and what went to ERPNext to be paid (docs/architecture/REFERRALS.md).
 -- Nothing in these four tables is ever changed: a mistake is put right by a new row. Only terms go, with a partner of whom nothing was decided yet.
+-- A row can't point to a partner, a line or a payment of another shop: the shop is part of each reference.
+alter table partners.partners add unique (shop, id);
 create table partners.terms (
   id bigint generated always as identity primary key,
   shop text not null,
-  partner integer not null references partners.partners(id) on delete cascade,
+  partner integer not null,
+  foreign key (shop, partner) references partners.partners (shop, id) on delete cascade,
   -- For orders placed on this day (UTC) or later, until newer terms begin.
   from_day date not null,
   -- In hundredths of a percent: 500 is 5%.
@@ -19,7 +22,8 @@ create index terms_of_partner on partners.terms (partner);
 create table partners.lines (
   id bigint generated always as identity primary key,
   shop text not null,
-  partner integer not null references partners.partners(id) on delete restrict,
+  partner integer not null,
+  foreign key (shop, partner) references partners.partners (shop, id) on delete restrict,
   order_id text not null,
   number integer,
   placed_at timestamptz(3) not null,
@@ -35,7 +39,8 @@ create table partners.lines (
   staff integer not null, who text not null,
   at timestamptz(3) not null default now(),
   check ((step > 1) = (decision = 'change')), check (decision <> 'left' or (base = 0 and amount = 0)),
-  unique (shop, order_id, step)
+  unique (shop, order_id, step),
+  unique (shop, id)
 );
 create index lines_of_partner on partners.lines (partner);
 
@@ -43,20 +48,24 @@ create index lines_of_partner on partners.lines (partner);
 create table partners.handed (
   id bigint generated always as identity primary key,
   shop text not null,
-  partner integer not null references partners.partners(id) on delete restrict,
+  partner integer not null,
+  foreign key (shop, partner) references partners.partners (shop, id) on delete restrict,
   currency text not null,
   amount bigint not null check (amount > 0),
   -- ERPNext's number of the document.
   reference text not null,
   staff integer not null, who text not null,
   at timestamptz(3) not null default now(),
-  unique (shop, reference)
+  unique (shop, reference),
+  unique (shop, id)
 );
 create index handed_of_partner on partners.handed (partner);
 create table partners.handed_lines (
   shop text not null,
-  line bigint primary key references partners.lines(id),
-  handed bigint not null references partners.handed(id)
+  line bigint primary key,
+  handed bigint not null,
+  foreign key (shop, line) references partners.lines (shop, id),
+  foreign key (shop, handed) references partners.handed (shop, id)
 );
 -- Whose each row is, from the shop's short name (migrations/registry/0002_shops.sql).
 select registry.mark('partners.terms', 'shop'), registry.mark('partners.lines', 'shop'), registry.mark('partners.handed', 'shop'), registry.mark('partners.handed_lines', 'shop');

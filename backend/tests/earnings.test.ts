@@ -156,3 +156,9 @@ it("keeps two shops apart", async () => {
   expect((await ask("earnings", { ...where, shop: "south", code: "PAYS2345" })).body.partners[0]).toMatchObject({ orders: [], pay: [], handed: [], terms: [] })
   expect((await ask("hand-on", { ...where, shop: "south", person: efua, code: "PAYS2345", currency: "USD", amount: 750, upTo: "99", reference: "ACC-JV-9" })).status).toBe(409)
 })
+
+it("lets no row point to another shop's partner, also when the code would", async () => {
+  await partner("NORTH234"); await partner("SOUTH234", {}, "south")
+  const { rows: [south] } = await db.pool.query("select id from partners.partners where shop = 'south' and code = 'SOUTH234'")
+  await expect(db.pool.query("insert into partners.terms (shop, partner, from_day, rate, waiting_days, staff, who) values ('north', $1, now(), 500, 1, 7, 'x')", [south.id])).rejects.toThrow(/foreign key/)
+})
