@@ -4,14 +4,14 @@ import { afterAll, afterEach, beforeAll, expect, it, vi } from "vitest"
 import type { PlaceId, Whom } from "../src/platform/index.js"
 import { type Right, Rights } from "../src/registry/index.js"
 import { BACKEND_KEY } from "./start.js"
-import { NORTH, twoShops } from "./two-shops.js"
+import { twoShops } from "./two-shops.js"
 
 let two: Awaited<ReturnType<typeof twoShops>>, rights: Rights
 const [seller, clerk, second, boss] = Array.from({ length: 4 }, () => randomUUID()) as [string, string, string, string]
 beforeAll(async () => {
   two = await twoShops(); rights = two.on.app.get(Rights)
   const store = { store: two.whom.north.store }, give = (who: string, all: Right[]) => rights.give(who, store, { rights: all }, "test")
-  await rights.give(seller, { place: two.made.north.place as PlaceId }, { owner: true }, "test"); await give(clerk, ["money.see", "payouts.propose"]); await give(second, ["payouts.approve"])
+  await rights.give(seller, { place: two.made.north.seller as PlaceId }, { owner: true }, "test"); await give(clerk, ["money.see", "payouts.propose"]); await give(second, ["payouts.approve"])
 })
 afterAll(() => two.on.stop())
 afterEach(() => { vi.unstubAllEnvs() })
@@ -21,7 +21,7 @@ async function as(person: string, what: string, body: object) {
 }
 
 it("shows a seller their own money, and lets them decide nothing", async () => {
-  const { place, payout } = two.made.north, store = two.whom.north.store, id = payout
+  const { seller: place, payout } = two.made.north, store = two.whom.north.store, id = payout
   expect((await as(seller, "balances", { at: { place } })).body).toMatchObject({ store: null, sellers: [{ place, balance: 0, onItsWay: 900 }] })
   expect((await as(seller, "statement", { at: { place } })).body.lines.map((l: { what: string; amount: number }) => [l.what, l.amount])).toEqual([["set_aside", -900], ["sale", 900]])
   const [mine] = (await as(seller, "payouts", { at: { place } })).body.payouts; expect(mine).toMatchObject({ id, state: "proposed" }); expect(mine).not.toHaveProperty("proposedBy")
@@ -29,7 +29,7 @@ it("shows a seller their own money, and lets them decide nothing", async () => {
 })
 
 it("lets each of the store's people do what they were given", async () => {
-  const { place, payout: id } = two.made.north, store = two.whom.north.store
+  const { seller: place, payout: id } = two.made.north, store = two.whom.north.store
   expect((await as(clerk, "balances", { at: { store } })).body).toMatchObject({ store: [{ currency: "GHS", balance: 100 }], sellers: [{ place }] })
   expect((await as(clerk, "payouts/approve", { store, id })).status).toBe(403); expect((await as(second, "payouts/propose", { store, id: randomUUID(), place, currency: "GHS" })).status).toBe(403); expect((await as(second, "balances", { at: { store } })).status).toBe(403)
   expect((await as(second, "payouts/approve", { store, id })).body).toMatchObject({ state: "approved", approvedBy: second })
@@ -40,7 +40,7 @@ it("lets each of the store's people do what they were given", async () => {
 
 it("leaves the rules and the comparison to the platform's own staff", async () => {
   const store = two.whom.north.store; vi.stubEnv("OWNER_PERSON_ID", boss)
-  expect((await as(NORTH, "rules", { store })).body).toMatchObject({ way: "later" }); for (const [what, body] of [["rules/set", { store, rules: {} }], ["compared", {}], ["compared/explain", { id: "1", words: "Because" }]] as const) expect((await as(NORTH, what, body)).status, what).toBe(404)
+  expect((await as(two.owners.north, "rules", { store })).body).toMatchObject({ way: "later" }); for (const [what, body] of [["rules/set", { store, rules: {} }], ["compared", {}], ["compared/explain", { id: "1", words: "Because" }]] as const) expect((await as(two.owners.north, what, body)).status, what).toBe(404)
   expect((await as(boss, "rules/set", { store, rules: { feeBearer: "sellers" } })).status).toBe(204); expect((await as(boss, "rules", { store })).body).toMatchObject({ way: "divided", feeBearer: "sellers" })
   expect((await as(boss, "compared", {})).body).toEqual({ looks: [], differences: [] })
 })

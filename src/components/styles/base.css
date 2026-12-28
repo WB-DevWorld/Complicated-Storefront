@@ -36,6 +36,13 @@ img { max-width: 100%; }
 main.wrap { padding-block: 1rem 2.5rem; min-height: 60vh; }
 .price { font-family: var(--heading); font-weight: 800; font-size: 1.0625rem; font-variant-numeric: tabular-nums; }
 .soft { color: var(--soft); font-size: 0.9rem; }
+/* What to know before buying, before the button and in the basket (catalogue/heed.tsx). */
+.heed { margin: 0 0 1rem; padding: 0.75rem 1rem; border: 1px solid var(--edge); border-inline-start: 4px solid var(--bad); border-radius: var(--radius); background: var(--card); overflow-wrap: anywhere; }
+.heed p { margin: 0 0 0.25rem; }
+.heed ul { list-style: none; margin: 0; padding: 0; }
+.heed li, .heed.small { white-space: pre-line; }
+.heed summary { cursor: pointer; font-weight: 700; min-height: 1.75rem; }
+.heed.small { margin: 0.375rem 0 0; padding: 0 0 0 0.625rem; border-width: 0 0 0 3px; border-radius: 0; background: none; font-size: 0.875rem; }
 .panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem; margin-bottom: 1rem; }
 .notice { border: 1px solid var(--bad); border-left-width: 5px; border-radius: var(--radius); background: var(--card); padding: 0.75rem 1rem; margin-bottom: 1rem; }
 .wrong { color: var(--bad); font-size: 0.9rem; font-weight: 600; }

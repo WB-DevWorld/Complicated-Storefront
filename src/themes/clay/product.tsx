@@ -1,4 +1,5 @@
 import { WhenBack } from "@/components/wanted"
+import { Heed } from "@/components/catalogue/heed"
 import Link from "next/link"
 import { type ReactNode, Suspense } from "react"
 import type { z } from "zod"
@@ -90,6 +91,7 @@ export function ClayProduct({ facts: x, settings: own }: { facts: ProductFacts; 
         <Counts w={w} product={x.id} />
         {price?.everybody && <p className="soft">{t.yourPrice}. {t.publicPrice}: {price.everybody}. {t.yourPriceMore}</p>}
         {price?.pack && <p className="soft">{price.pack.pieces} {t.piecesInPack}, {price.pack.each} {t.forOne}</p>}
+        {price?.unit && <p className="soft">{price.unit}</p>}
         {price?.local && <p className="soft">{t.about} {price.local.amount}. {t.rateAt} {price.local.at}. {t.yourBank}</p>}
         {x.choices.map((g, i) => <div className="option" key={i}>
           <h2>{g.title}{g.chosen && <span>: {g.chosen}</span>}</h2>
@@ -98,6 +100,7 @@ export function ClayProduct({ facts: x, settings: own }: { facts: ProductFacts; 
           </li>)}</ul>
         </div>)}
         <div className="order">
+          <Heed notices={x.notices} title={t.heed} />
           <Buy key={x.variant} steps={x.steps} form={x.buy && { ...x.buy, words: { quantity: t.quantity, add: t.add, buyNow: t.buyNow, fewer: t.fewer, more: t.more } }}
             bar={price && { title: x.title, price: price.now, picture: shown[0] }} keep={keep} under={<div className="hold">{keep}</div>}
             words={{ bulk: t.bulk, ...x.stepWords, saving: x.steps.some((s) => s.less) ? designText(lang).saving : undefined }} />

@@ -30,6 +30,7 @@ flowchart LR
 | Costs, books, invoices, commission owed and paid, points | ERPNext | Reads them. Hands over what should be booked |
 | What a seller in a marketplace store earned, and what they are owed | **The back end** ([ledger](SELLER-LEDGER.md)) | |
 | Products, texts, pictures, stock | PIM and ERPNext, through Medusa | Keeps only their numbers |
+| What outside businesses sell, and its price | **The back end** ([offers](OFFERS.md)) | |
 | Who a person is | AccessLobby | Keeps only AccessLobby's number |
 | Shops, staff, roles, articles, reviews | The dashboard | Never decides who may do what: the dashboard checks the right and then asks |
 | Customers' questions, returns, wishes; day totals; referral partners | The dashboard until each has moved ([the steps](#the-way-there)), then **the back end** | |
@@ -54,7 +55,9 @@ flowchart LR
 | `advertising` | Advertisers, places, bookings, views and clicks, what to bill | `platform` only | Planned |
 | `engagement` | Contests, giveaways, polls, surveys, rewards. Points themselves stay in ERPNext | `sales` | Planned |
 | `content` | Sponsored and paid content, memberships: terms and ends. The texts stay in the dashboard | `sales`, `advertising` | Planned |
+| `catalogue` | What outside businesses sell: products, offers, prices, counts, and where each value came from. Never our own companies' products ([offers](OFFERS.md)) | `registry` | Built, with the store's page in the dashboard, switched off |
 | `insight` | Revenue generated, revenue attributed, profit. Reads from all, and nothing reads from it | All others | The report is built, with its page in the dashboard, switched off. It waits for costs |
+| `search` | A copy of what stores show to everybody, to find goods over all of them. It can be read again at any time | `platform` only; `registry` and `catalogue` once they exist | [Built](SEARCH-ALL-STORES.md), with its pages in the shop. Off until `BACKEND_PARTS` names `search` |
 
 An area is made when its first feature is built, never empty in advance. The areas for businesses, stores, sellers, offers, parts of an order and the ledger, and what they agreed on: [Stores and sellers](STORES-AND-SELLERS.md).
 
@@ -161,6 +164,15 @@ const where = await this.rights.must(who.id, "offers.edit", { place })
 - **Nobody gives or takes away more than they have,** only an owner decides about owners, and the last owner can't leave. A program that gives a right, such as an area that approves a seller, has to check by itself.
 - **People of a suspended or closed business can look,** which is every right that ends in `.see`, and change nothing.
 - **The platform's owner** is `OWNER_PERSON_ID`, the same setting as the dashboard's. They alone decide about the platform's staff, who reach every business with the rights they were given.
+
+The dashboard's server asks for the person who is signed in (`askBackend` with `who`). All of them are `POST`, and refuse a request that names nobody with 401:
+
+| Address | What it does |
+|---|---|
+| `registry/mine` | Where this person has anything, with the names for a menu, and whether they are the platform's |
+| `registry/people` | Everybody with something exactly there: a business, a store or a seller place. Only for whoever decides about its people |
+| `registry/people/give`, `registry/people/take` | Gives a person exactly this in place of what they had there, or takes it away. Anybody may take away their own |
+| `registry/staff` | The platform's staff. Only for its owner |
 
 ### The order of database steps
 

@@ -25,6 +25,7 @@ A weakness that somebody could use against a running site never goes here: [SECU
 | With more than one container of a shop (`SHOP_COPIES`, off everywhere), 1 of 1,875 pages failed with 500 during a release, once in the rehearsal, 25 December 2026. Probably a container closed a connection just as the router used it | A reader sees an error and loads again | Let a stopping container finish what it has before it closes. Before `SHOP_COPIES` is used | Hosting |
 | Some product texts have a heading with nothing under it | Looks unfinished. It comes from the old shop's data | Repair in the PIM | PIM |
 | French words were written by a machine | Wrong or odd sentences | A French speaker | Owner |
+| The list of ways to pay at the foot of the pages also names ways that aren't offered in the visitor's country | A customer abroad may expect Mobile Money. Nobody can pay abroad yet | [Repair before the first country opens](../architecture/SELLING-ABROAD.md#what-is-still-missing) | Catalogue |
 
 ## Debt
 
