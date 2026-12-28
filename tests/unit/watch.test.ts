@@ -29,6 +29,23 @@ test("each thing that stays away is named", async () => {
   expect(await faults({ ...env, MEDUSA_HEALTH: undefined }, world((u) => (u === env.MEDUSA_HEALTH ? "away" : undefined)))).toEqual([])
 })
 
+test("a shop that answers and says that something keeps failing in it rings too", async () => {
+  const says = (checks: object) => world((u) => (u === "https://host.example/health/alerts" ? Response.json({ status: "attention", checks }) : undefined))
+  expect(await faults(env, says({ serverErrors: "attention", ordersNotMade: "ok", signInFailures: "ok", newer: "attention" }))).toEqual([{ what: "Pages or forms that fail", why: "several times in ten minutes" }])
+  expect(await faults(env, says({ serverErrors: "ok" }))).toEqual([])
+  expect(await faults(env, world((u) => (u.endsWith("/health/alerts") ? new Response("<html>") : undefined)))).toEqual([])
+  const found = await faults(env, says({ ordersNotMade: "attention" })), at = Date.UTC(2028, 0, 28, 3)
+  const r = decide(decide({}, [], at, "Shop").next, found, at, "Shop")
+  expect(r.messages).toEqual([{ title: "Shop: something keeps failing", message: "Orders that aren't made: several times in ten minutes\nSince 03:00 UTC.", priority: 5, click: true }])
+  expect(decide(r.next, [], at + 600_000, "Shop").messages.map((m) => m.title)).toEqual(["Shop: works again"])
+  expect(decide(r.next, [...found, { what: "The shop's server", why: "no answer" }], at + 60_000, "Shop").messages.map((m) => m.title)).toEqual(["Shop: not answering"])
+})
+test("each run of the workflow sends its test message once", () => {
+  const at = Date.UTC(2028, 0, 28, 9), first = decide({}, [], at, "Shop", "run 1")
+  expect(decide(first.next, [], at, "Shop", "run 1").messages).toEqual([])
+  expect(decide(first.next, [], at, "Shop", "run 2").messages.map((m) => m.title)).toEqual(["Shop: the alarm is on"])
+})
+
 test("one message when it stops, reminders after 15 minutes and then each hour, one when it is back", () => {
   const start = Date.UTC(2026, 11, 28, 9, 0), min = 60_000, away = [{ what: "The shop's front page", why: "status 503" }]
   let was: object = {}

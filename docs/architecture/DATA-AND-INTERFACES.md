@@ -283,7 +283,7 @@ Values are typed on the server and never stored here. Examples: `.env.example` a
 | `VAULT_KEY` | Locks the shops' keys, 32 characters or more. The same as on the shop's server. Without it, no key can be put in |
 | `IMPORT_FILE` | Records to copy as drafts on the first start, with their texts and menus, and without pictures |
 
-GitHub's own secrets and variables are in [hosting](../runbooks/HOSTING.md). The settings (`COPIES_…`, `KEEP_…`) and log events of the copies kept elsewhere are in [their page](../operations/RECOVERY.md#settings).
+GitHub's own secrets and variables are in [hosting](../runbooks/HOSTING.md). `ERRORS_DSN` (secret, off when empty) and `ERRORS_ENVIRONMENT`, in the shop, the dashboard and the back end, say [where faults are collected](../operations/OPERATIONS.md#collected-faults). The settings (`COPIES_…`, `KEEP_…`) and log events of the copies kept elsewhere are in [their page](../operations/RECOVERY.md#settings).
 
 ## The back end
 

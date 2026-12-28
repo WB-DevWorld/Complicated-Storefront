@@ -42,7 +42,7 @@ jobs:
           code=$(curl -s -o /dev/null -w '%{http_code}' -A storefront-release-check "$home")
           [ "$code" = 200 ] || { echo "$home answers $code. Switch the alarm on once it is open to everybody."; exit 1; }
           umask 077; jq -n '{ALARM_TOPIC: env.ALARM_TOPIC, ALARM_TOKEN: env.ALARM_TOKEN} + if env.MEDUSA_HEALTH == "" then {} else {MEDUSA_HEALTH: env.MEDUSA_HEALTH} end' > "$RUNNER_TEMP/secrets.json"
-          cd edge && pnpm exec wrangler deploy --config watch.jsonc --name "shop-watch-$ENVIRONMENT" --secrets-file "$RUNNER_TEMP/secrets.json" --var "SHOP_NAME:$name" --var "HOME:$home" --var "HEALTH:$health"; rm "$RUNNER_TEMP/secrets.json"
+          cd edge && pnpm exec wrangler deploy --config watch.jsonc --name "shop-watch-$ENVIRONMENT" --secrets-file "$RUNNER_TEMP/secrets.json" --var "SHOP_NAME:$name" --var "HOME:$home" --var "HEALTH:$health" --var "STARTED:$GITHUB_RUN_ID"; rm "$RUNNER_TEMP/secrets.json"
           echo "The phone gets \"the alarm is on\" within about two minutes. If it doesn't, the alarm does not work yet." | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Switch off
         if: inputs.state == 'off'

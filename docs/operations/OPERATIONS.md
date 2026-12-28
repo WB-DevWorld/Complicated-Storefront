@@ -13,11 +13,37 @@ Watching the platform, reading its log, copies of data, and what to do when some
 | [The alarm](../runbooks/HOSTING.md#the-alarm), every minute, once the owner has set it up | A phone | The shop, a product page or Medusa doesn't answer |
 | "Live check", planned every hour, in practice every few hours. Switched off since 27 December 2026, 20:03 UTC | GitHub, Actions | The online shops answer from outside. A red run is an alarm too |
 | "Search engines", every night | GitHub, Actions | Broken links, wrong search data |
+| `/health/alerts` on the shop's and the dashboard's hosting names | The alarm, and AccessLobby's monitoring once it is asked | `ok` or `attention`, for each kind of trouble. See [the alarm pages](#the-alarm-pages) |
 | Log lines with an `event` | Dokploy, the service, Logs | See below. Kept: 5 files of 20 MB for each copy of the shop |
 | `vital` lines | The same log | How fast real visits are |
 | Medusa's own alarm | Medusa's team | Paid, but no order |
 
 **Gap on 25 December 2026:** the alarm is built and rehearsed, and not switched on: it needs [15 minutes of the owner](../runbooks/HOSTING.md#the-alarm). Until then nobody's phone rings; a red run sends an email to whoever follows the repository on GitHub. **RECOMMENDED** before the first real customer, with [two named people for each week](SUPPORT-AND-NIGHT-DUTY.md).
+
+## The alarm pages
+
+`GET /health/alerts` needs no key, so it says that something is wrong and never what, how often or where. The numbers are in `src/lib/trouble.ts`: they count ten minutes, in one process, and end by themselves.
+
+| Check | Where | `attention` means |
+|---|---|---|
+| `serverErrors` | Shop, dashboard | Five pages or forms failed. Look for `server_error` in the log |
+| `ordersNotMade` | Shop | Medusa refused or didn't answer three times when a basket should have become an order. Look for `complete_failed`: somebody may have paid |
+| `signInFailures` | Shop, dashboard | AccessLobby was away, or our settings for it are wrong, ten times. A person who isn't allowed in doesn't count |
+| `backEnd` | Dashboard | [The back end](../architecture/BACK-END.md) doesn't answer. `off`: it isn't used |
+| `jobs` | Dashboard | A job of the back end waits more than ten minutes, or was given up and waits for a person. `unknown`: the back end is away |
+| `copies` | Dashboard | A copy of a database on this server failed ([hosting](../runbooks/HOSTING.md#the-operator-dashboard)). `unknown`: none was made yet |
+
+[The alarm](../runbooks/HOSTING.md#the-alarm) reads the shop's. **Not yet watched by anybody:** the dashboard's.
+
+## Collected faults
+
+The shop, the dashboard and the back end can send each fault to one place that groups them, with the line of code: GlitchTip, which AccessLobby's monitoring already holds, or anything else that speaks Sentry's protocol. **Off** until `ERRORS_DSN` is typed on a server.
+
+- **What goes:** the kind of fault, its words with quoted text, emails and long numbers taken out, the page as a pattern, the shop, the release, and the steps in the code. **Never** an address that was asked for, a header, a cookie, or what somebody typed. So our own few lines send it (`src/lib/collect.ts`) and not Sentry's package.
+- **From the back end** also `job_gave_up` and `round_failed`.
+- **At most 20 a minute** from each process, nobody waits for it, and when it can't be sent the log still has it.
+
+**Tried on 28 December 2026** on one computer with GlitchTip 6.2.6: the faults arrived in groups, with file and line. It needs GlitchTip's `SERVER_ROLE=all_in_one`, as the monitoring has it. Without it GlitchTip says "200" and shows nothing.
 
 ## What the log says
 
