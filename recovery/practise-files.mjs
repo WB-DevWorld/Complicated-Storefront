@@ -15,7 +15,7 @@ import { settingsOf } from "./copies/plan.mjs"
 const kind = process.argv[2], copies = process.argv.at(-1), image = process.argv[3]
 if (!["shop", "newsletter"].includes(kind) || process.argv.length !== (kind === "shop" ? 5 : 4)) throw new Error("shop <shop image> <copies image>, or newsletter <copies image>")
 const { generateIdentity, identityToRecipient } = await import(new URL("./copies/node_modules/age-encryption/dist/index.js", import.meta.url))
-const folder = mkdtempSync(join(tmpdir(), "practice-files-")), first = join(folder, "first"), second = join(folder, "second"), store = "practice-files-bucket", projects = ["practice-files-first", "practice-files-second"]
+const folder = mkdtempSync(join(tmpdir(), "practice-files-")), first = join(folder, "first"), second = join(folder, "second"), store = "practice-files-bucket", neighbour = "practice-files-neighbour", projects = ["practice-files-first", "practice-files-second"]
 const run = (cwd, program, ...args) => execFileSync(program, args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 1e8 }).trim(), docker = (...args) => run(folder, "docker", ...args)
 const say = (text) => console.log(`${new Date().toISOString().slice(11, 19)} ${text}`)
 const must = (ok, text) => { if (!ok) throw new Error(`FAILED: ${text}`); say(`ok: ${text}`) }
@@ -48,25 +48,29 @@ try {
   try { docker("network", "inspect", "dokploy-network") } catch { docker("network", "create", "dokploy-network"); network = true }
   const s3 = join(folder, "s3.json"), identity = await generateIdentity()
   writeFileSync(s3, JSON.stringify({ identities: [{ name: "server", credentials: [{ accessKey: "server", secretKey: "server-secret" }], actions: ["Write:copies"] }, { name: "owner", credentials: [{ accessKey: "owner", secretKey: "owner-secret" }], actions: ["Read:copies", "List:copies"] }] })); chmodSync(folder, 0o755); chmodSync(s3, 0o644)
-  docker("run", "-d", "--name", store, "--network", "dokploy-network", "-p", "127.0.0.1:18334:8333", "-v", `${s3}:/s3.json:ro`, "chrislusf/seaweedfs", "server", "-s3", "-s3.config=/s3.json", "-dir=/data", "-master.volumeSizeLimitMB=64")
+  docker("run", "-d", "--name", store, "--network", "dokploy-network", "-p", "127.0.0.1:18334:8333", "-v", `${s3}:/s3.json:ro`, "chrislusf/seaweedfs", "server", "-s3", "-s3.config=/s3.json", "-ip.bind=0.0.0.0", "-dir=/data", "-master.volumeSizeLimitMB=64")
   await until(() => { docker("exec", store, "sh", "-c", "echo 's3.bucket.create -name copies' | weed shell"); return /copies/.test(docker("exec", store, "sh", "-c", "echo s3.bucket.list | weed shell")) }, "a bucket with another provider")
   // The new server fetches from outside every container's network, so it knows the bucket by another address.
   const bucket = (id) => ({ COPIES_ENDPOINT: id === "owner" ? "http://127.0.0.1:18334" : `http://${store}:8333`, COPIES_BUCKET: "copies", COPIES_REGION: "us-east-1", COPIES_KEY_ID: id, COPIES_KEY: `${id}-secret` })
   const env = (settings) => settingsOf(Object.fromEntries(Object.entries(settings).map(([k, v]) => [`KEEP_${k}`, v])))
-  // The newsletter's copies run on its own network, which reaches the bucket only as it would reach any address outside.
-  const file = work.text.replace(/^(  elsewhere:\n[^]*?image: ).*$/m, `$1${copies}`).replace("profiles: [elsewhere]", kind === "newsletter" ? "$&\n    networks: [default, dokploy-network]" : "$&")
+  const file = work.text.replace(/^(  elsewhere:\n[^]*?image: ).*$/m, `$1${copies}`)
   for (const at of [first, second]) { mkdirSync(at); writeFileSync(join(at, "docker-compose.yml"), file); for (const f of work.beside ?? []) copyFileSync(new URL(`../deploy/${kind}/${f}`, import.meta.url), join(at, f)) }
   const settings = { ...work.settings, COMPOSE_PROFILES: "elsewhere", COPIES_TO: await identityToRecipient(identity), COPIES_MINUTES: "0.1", ...bucket("server") }
   writeFileSync(join(first, "settings.env"), env(settings))
   const old = (...args) => compose(first, projects[0], "exec", "-T", ...args)
+  // Another team's container on the shared network, with a name that ours has too.
+  docker("run", "-d", "--name", neighbour, "--network", "dokploy-network", "--network-alias", "database", copies, "sleep", "900")
   compose(first, projects[0], "up", "-d")
+  // The newsletter's copies run on its own network only, so the bucket comes to them.
+  if (kind === "newsletter") docker("network", "connect", `${projects[0]}_default`, store)
   await until(() => docker("inspect", "-f", "{{.State.Health.Status}}", compose(first, projects[0], "ps", "-q", work.service)) === "healthy", `the ${kind} runs`)
   work.write(old)
   const before = work.read(old), now = new Date().toISOString().replace(/[-:]|\.\d+/g, "")
   const log = () => compose(first, projects[0], "logs", "--no-log-prefix", "elsewhere").split("\n").filter((l) => l.startsWith("{")).map((l) => JSON.parse(l))
   await until(() => log().some((l) => l.event === "copy_sent" && l.time > now), "a copy left after the last change", 60)
-  must(log().every((l) => l.event !== "copy_failed" || /no database|ECONNREFUSED|the folder/.test(`${l.reason} ${l.cause}`)), "and none failed once the service was there")
+  must(!log().slice(log().findIndex((l) => l.event === "copy_sent")).some((l) => l.event === "copy_failed"), "and since the first good one none failed")
 
+  if (kind === "newsletter") docker("network", "disconnect", `${projects[0]}_default`, store)
   compose(first, projects[0], "--profile", "elsewhere", "down", "-v")
   must(!docker("volume", "ls", "-q").split("\n").some((v) => v.startsWith(`${projects[0]}_`)), "the service and all its volumes are gone")
   copyFileSync(new URL("./rebuild.sh", import.meta.url), join(second, "rebuild.sh"))
@@ -82,7 +86,7 @@ try {
   for (const [at, project] of [[first, projects[0]], [second, projects[1]]]) try { console.error(compose(at, project, "logs", "--tail", "20")) } catch {}
   process.exitCode = 1
 } finally {
+  for (const name of [store, neighbour]) try { docker("rm", "-f", "-v", name) } catch {}
   for (const [at, project] of [[first, projects[0]], [second, projects[1]]]) try { compose(at, project, "--profile", "elsewhere", "down", "-v") } catch {}
-  try { docker("rm", "-f", "-v", store) } catch {}
   if (network) try { docker("network", "rm", "dokploy-network") } catch {}
 }

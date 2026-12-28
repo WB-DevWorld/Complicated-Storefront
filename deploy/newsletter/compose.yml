@@ -17,7 +17,8 @@ x-listmonk: &listmonk
   mem_limit: 512m
   environment: &listmonk-settings
     LISTMONK_app__address: 0.0.0.0:9000
-    LISTMONK_db__host: database
+    # Not "database": the app is on the shared network too, where another team's container may have that name.
+    LISTMONK_db__host: newsletter-database
     LISTMONK_db__port: "5432"
     LISTMONK_db__user: newsletter
     LISTMONK_db__password: ${DATABASE_PASSWORD:?Set DATABASE_PASSWORD in the Environment tab}
@@ -103,6 +104,7 @@ services:
     <<: *safe
     image: postgres:17-bookworm
     mem_limit: 512m
+    networks: {default: {aliases: [newsletter-database]}}
     environment:
       POSTGRES_USER: newsletter
       POSTGRES_DB: newsletter
