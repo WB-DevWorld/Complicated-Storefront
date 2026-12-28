@@ -26,7 +26,8 @@ function Choices({ give, now }: { give: Give; now?: Now }) {
 export function ChangeForm({ id, person, give, now }: { id: string; person: string; give: Give; now: Now }) {
   const { go, busy, bad } = useDo("/business/give"), [done, setDone] = useState(false)
   return <form className="people-form" onChange={() => setDone(false)} onSubmit={(e) => { e.preventDefault(); void go({ id, person, holds: chosen(e.currentTarget) }).then(setDone) }}>
-    <Choices give={give} now={now} /><span className="people-do"><button className="btn btn--size-small" disabled={busy}>Save</button>{done && <span role="status">Saved. It counts at once.</span>}</span>{bad}</form>
+    {/* A change gives new boxes, and not a new form: that would forget its "Saved." */}
+    <Choices key={`${now.owner} ${now.rights} ${now.lastDay}`} give={give} now={now} /><span className="people-do"><button className="btn btn--size-small" disabled={busy}>Save</button>{done && <span role="status">Saved. It counts at once.</span>}</span>{bad}</form>
 }
 
 /** The link shows once: nobody can look it up again, only make a new one. */
