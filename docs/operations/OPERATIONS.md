@@ -24,6 +24,7 @@ Watching the platform, reading its log, copies of data, and what to do when some
 | Event | Serious? | Do |
 |---|---|---|
 | `complete_failed` | **Yes, if it repeats.** Somebody may have paid | Look up the basket's number in Medusa. If it is paid, Medusa's own message makes the order; if not after some minutes, tell Medusa's team |
+| `charge_unclear` | **Yes, it stops sales abroad** | Medusa sent no exact amount for a payment in another currency, or one that doesn't fit. Nobody was charged. Tell Medusa's team the basket's number. If it repeats, take the country out of `checkoutCountries` ([how it works](../architecture/SELLING-ABROAD.md#the-amount-on-the-payment)) |
 | `server_error` | **Yes, if there are several in a minute** | A page or form failed, and the visitor saw an error. `page`, `reason` and `storefront` say where. "Medusa did not answer" or "Medusa answered 5…": look at Medusa first. Anything else is ours: give the line, with its `digest`, to whoever works on the shop |
 | `shop_away` (Worker) | **Yes** | Open `/healthz`. See "The shop is down" |
 | `settings_refused` | For that shop | The reason is in the line, and staff see it in the dashboard. Correct the record there. The shop keeps the last good one |
@@ -49,6 +50,7 @@ Watching the platform, reading its log, copies of data, and what to do when some
 | `visit_not_sent` | No, unless it lasts | Page views are lost, customers notice nothing. Look at Umami on the monitoring server |
 | `vital` | No | Numbers, not a fault |
 | `domain_service_failed`, `domain_step_failed`, `domain_round_failed` | No, unless it lasts | Domains in use go on. New ones wait. Check the dashboard's Cloudflare token and its way to DNS |
+| `draft_not_understood` (dashboard) | No | One shop's preview is missing. Open its draft in the dashboard and save it again, or go back to an earlier version |
 | `medusa_failed` (dashboard) | No, unless it lasts | Staff can't see their orders for now; the shop doesn't notice. Status 401 or 403: the key in `MEDUSA_ADMIN_KEY` is wrong or revoked |
 | `wants_not_sent` (dashboard) | No, unless it lasts | [What customers ask for](../architecture/ASKED-FOR.md#sent-to-erpnext-by-itself) doesn't reach ERPNext; it is sent later and nothing is lost. Status 401 or 403: that shop's login in `ERPNEXT_LOGINS` is wrong, or the tick on its Store Connection is off. Status 0: ERPNext didn't answer |
 | `totals_not_sent`, `totals_refused`, `totals_failed` | No, unless it lasts | Customers notice nothing. The dashboard is away, or older or newer than the shop. Refused numbers are lost |

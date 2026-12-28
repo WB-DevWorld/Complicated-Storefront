@@ -1,7 +1,8 @@
 import { readdirSync, readFileSync } from "node:fs"
 import { describe, expect, it } from "vitest"
 import { MOMO, parseStorefronts } from "@/lib/config"
-import { offersMomo, pictureKind, stateOf, transactionId, waysToPay } from "@/lib/momo"
+import { waysToPay } from "@/lib/abroad"
+import { offersMomo, pictureKind, stateOf, transactionId } from "@/lib/momo"
 import { merge } from "@/lib/published"
 
 const [north] = JSON.parse(readFileSync("config/test.json", "utf8")), way = { provider: MOMO, label: { en: "By hand", fr: "À la main" } }
@@ -22,7 +23,7 @@ describe("Mobile Money sent by hand", () => {
   })
   it("is offered for cedis only", () => {
     const shop = parseStorefronts([{ ...north, payments: [...north.payments, way] }])[0]!
-    expect(waysToPay(shop, "GHS").at(-1)?.provider).toBe(MOMO); expect(waysToPay(shop, "usd")).toEqual(shop.payments.slice(0, -1))
+    expect(waysToPay(shop, "GHS", "gh").at(-1)?.provider).toBe(MOMO); expect(waysToPay(shop, "usd", "us")).toEqual(shop.payments.slice(0, -1))
   })
   it("is paid only when Medusa says so, and asks for no money after its time", () => {
     expect(stateOf(waiting, "authorized")).toBe("pay"); expect(stateOf({ ...waiting, seconds_left: 0 }, "authorized")).toBe("over")

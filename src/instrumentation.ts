@@ -3,7 +3,8 @@ import type { Instrumentation } from "next"
 /** Runs once when the server starts. */
 export async function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs") return
-  const [{ follow }, { followReviews }, { followTotals }, { followSold }, { followAnswers }, { followRequests }, { followStores }] = await Promise.all([import("./lib/published"), import("./lib/reviews"), import("./measure/tally"), import("./measure/sold"), import("./lib/requests"), import("./lib/pressure"), import("./lib/all-stores")])
+  const [{ follow }, { followReviews }, { followTotals }, { followSold }, { followAnswers }, { followRequests }, { followBodies }, { followStores }] = await Promise.all([import("./lib/published"), import("./lib/reviews"), import("./measure/tally"), import("./measure/sold"), import("./lib/requests"), import("./lib/pressure"), import("./lib/bodies"), import("./lib/all-stores")])
+  followBodies()
   followRequests()
   await Promise.all([follow(), followReviews()])
   followTotals()
