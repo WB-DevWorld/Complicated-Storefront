@@ -60,14 +60,16 @@ export function numbersOf(v: Pick<Variant, "sku" | "metadata"> & Partial<Pick<Va
   const bars = [v.barcode, v.ean, v.upc].flatMap((n) => { const own = words(n), short = own?.replace(/^0+(?=\d{12}$)/, ""); return own ? [own, short!, ...(/^\d{12}$/.test(short!) ? [`0${short}`] : [])] : [] })
   return [...new Set([v.sku, words(v.metadata?.erpnext_item), ownNumber(v), ...bars].flatMap((x) => x || []))]
 }
-/** The number the PIM gives by itself to each thing it knows. It stands on no box and in no list a customer has. */
-const COUNTED = /^PIM-\d+/i
+/** The number the PIM gives by itself to each thing it knows, and our own id of what an outside business sells. They stand on no box and in no list a customer has. */
+const COUNTED = /^PIM-\d+/i, INNER = /^ver_[0-9a-f-]{36}$/
 /**
- * The number people read on a page and say on the phone: the shop's own, or Medusa's code where there is none.
+ * The number people read on a page and say on the phone: the shop's or the seller's own, or Medusa's code where there is none.
  * None at all where both are only the PIM's count. Links and search engines keep Medusa's, and typing any of them still finds it.
  */
-export const shownCode = (v: Pick<Variant, "sku" | "metadata">): string | undefined => [ownNumber(v), v.sku].find((x) => x && !COUNTED.test(x)) ?? undefined
-const ownNumber = (v: Pick<Variant, "sku" | "metadata">): string | undefined => words(v.metadata?.erpnext_item)?.replace(/-WEB$/i, "") || v.sku || undefined
+export const shownCode = (v: Pick<Variant, "sku" | "metadata">): string | undefined => [ownNumber(v), v.sku].find((x) => x && !COUNTED.test(x) && !INNER.test(x)) ?? undefined
+/** What search engines read: Medusa's code, but never our id of an outside business's goods. */
+export const skuOf = (v: Pick<Variant, "sku" | "metadata">): string | undefined => (v.sku && INNER.test(v.sku) ? shownCode(v) : v.sku ?? undefined)
+const ownNumber = (v: Pick<Variant, "sku" | "metadata">): string | undefined => words(v.metadata?.erpnext_item)?.replace(/-WEB$/i, "") || words((v.metadata?.core as Record<string, unknown> | null | undefined)?.code) || v.sku || undefined
 
 function entryOf(s: Storefront, currency: string, p: Product): Entry {
   const prices = p.variants.flatMap((v) => realPrice(v.calculated_price)?.calculated_amount ?? [])
