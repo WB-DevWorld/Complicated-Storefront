@@ -22,7 +22,7 @@ Watching the platform, reading its log, copies of data, and what to do when some
 
 ## The alarm pages
 
-`GET /health/alerts` needs no key, so it says that something is wrong and never what, how often or where. The numbers are in `src/lib/trouble.ts`: they count ten minutes, in one process, and end by themselves.
+`GET /health/alerts` needs no key, so it says that something is wrong and never what, how often or where. The numbers are in `src/lib/trouble.ts`: they count ten minutes, in one process, and end by themselves. **Each copy of the shop counts for itself:** with two copies it can take nearly twice as many failures before one says `attention`, five instead of three for orders. And the router asks the copies in turn, so read the page several times in a row and take the worst answer, as the alarm does.
 
 | Check | Where | `attention` means |
 |---|---|---|

@@ -40,6 +40,15 @@ test("a shop that answers and says that something keeps failing in it rings too"
   expect(decide(r.next, [], at + 600_000, "Shop").messages.map((m) => m.title)).toEqual(["Shop: works again"])
   expect(decide(r.next, [...found, { what: "The shop's server", why: "no answer" }], at + 60_000, "Shop").messages.map((m) => m.title)).toEqual(["Shop: not answering"])
 })
+test("one of two copies that says it is enough, whichever answers first", async () => {
+  for (const first of [0, 1]) {
+    let asked = first
+    const w = world((u) => (u.endsWith("/health/alerts") ? Response.json({ checks: { ordersNotMade: asked++ % 2 ? "attention" : "ok" } }) : undefined))
+    // An odd number of answers in between, as when another program reads the page too.
+    const pause = async () => { asked++; await w.pause() }
+    expect(names(await faults(env, { ...w, pause }))).toEqual(["Orders that aren't made"])
+  }
+})
 test("each run of the workflow sends its test message once", () => {
   const at = Date.UTC(2028, 0, 28, 9), first = decide({}, [], at, "Shop", "run 1")
   expect(decide(first.next, [], at, "Shop", "run 1").messages).toEqual([])

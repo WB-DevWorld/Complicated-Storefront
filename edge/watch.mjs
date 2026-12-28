@@ -8,7 +8,7 @@
  * STARTED                   changes with each run of the workflow "Alarm", so that each sends its test message
  * ALARM_TOPIC, ALARM_TOKEN  secrets: the ntfy topic the phones listen to, and the key of the ntfy account that sends
  */
-const LOOKS = 3, BETWEEN_MS = 20_000, PATIENCE_MS = 10_000
+const LOOKS = 3, BETWEEN_MS = 20_000, PATIENCE_MS = 10_000, COPIES_READ = 4
 const MINUTE = 60_000, AGAIN = [15 * MINUTE, 60 * MINUTE]
 /** The hour (UTC) of the daily "all is well". If it doesn't come, the alarm itself is broken. */
 const DAILY_HOUR = 7
@@ -69,10 +69,16 @@ async function look(env, get) {
     return one ? ["A product page", (await read(new URL(one, env.HOME).href)).why] : ["The product list", "it shows no product"]
   }
   // A shop that can't say it, as one from before this page, is no alarm. Whether it answers at all is asked beside it.
+  // Each copy of the shop counts its own trouble, and the router asks them in turn. So it is read several times, one after
+  // the other, and one copy that says it is enough.
   const inside = async () => {
-    const { body, why } = await read(new URL("/health/alerts", env.HEALTH).href)
-    if (why) return []
-    try { const { checks } = JSON.parse(body); return Object.keys(KEEPS_FAILING).filter((k) => checks[k] === "attention").map((k) => [KEEPS_FAILING[k], "several times in ten minutes"]) } catch { return [] }
+    const said = new Set()
+    for (let n = 0; n < COPIES_READ; n++) {
+      const { body, why } = await read(new URL("/health/alerts", env.HEALTH).href)
+      if (why) break
+      try { const { checks } = JSON.parse(body); for (const k in KEEPS_FAILING) if (checks[k] === "attention") said.add(k) } catch { break }
+    }
+    return Object.keys(KEEPS_FAILING).filter((k) => said.has(k)).map((k) => [KEEPS_FAILING[k], "several times in ten minutes"])
   }
   const failing = inside()
   const checks = await Promise.all([
