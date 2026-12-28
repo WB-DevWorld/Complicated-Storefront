@@ -50,7 +50,7 @@ export class Ledger implements OnModuleInit {
   /** The rules that count for a store now. */
   async rules(whom: For, store: string): Promise<Rules> {
     const of = await this.registry.store(store as StoreId)
-    if (!of || !decides(whom, of.business)) return refuse("There is no such store", 404)
+    if (!of || !decides(whom, { host: of.business, store })) return refuse("There is no such store", 404)
     return this.for(whom, (tx) => rulesNow(tx, store))
   }
   /** For baskets divided from now on. Payments made before keep theirs, except where a refund is taken from: that is a fact about Paystack. */
@@ -160,7 +160,7 @@ export class Ledger implements OnModuleInit {
   async balances(whom: For, store: string, test = !forReal()) {
     const of = await this.registry.store(store as StoreId)
     if (!of) return refuse("There is no such store", 404)
-    return this.for(whom, async (tx) => ({ test, store: decides(whom, of.business) ? await storeBalances(tx, test, store) : null, sellers: await balancesOf(tx, test, { store }) }))
+    return this.for(whom, async (tx) => ({ test, store: decides(whom, { host: of.business, store }) ? await storeBalances(tx, test, store) : null, sellers: await balancesOf(tx, test, { store }) }))
   }
 
   /** A seller's statement, the newest first. `before`: the last id of the page before. */
