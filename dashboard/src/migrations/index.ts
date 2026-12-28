@@ -24,6 +24,7 @@ import * as migration_20261226_073413_sent_to_erpnext from './20261226_073413_se
 import * as migration_20261226_160703_name_for_staff from './20261226_160703_name_for_staff';
 import * as migration_20261228_092718_sign_in_door from './20261228_092718_sign_in_door';
 import * as migration_20261228_140407_no_sign_in_door from './20261228_140407_no_sign_in_door';
+import * as migration_20261228_141034_shop_accounts from './20261228_141034_shop_accounts';
 
 export const migrations = [
   {
@@ -154,6 +155,11 @@ export const migrations = [
   {
     up: migration_20261228_140407_no_sign_in_door.up,
     down: migration_20261228_140407_no_sign_in_door.down,
-    name: '20261228_140407_no_sign_in_door'
+    name: '20261228_140407_no_sign_in_door',
+  },
+  {
+    up: migration_20261228_141034_shop_accounts.up,
+    down: migration_20261228_141034_shop_accounts.down,
+    name: '20261228_141034_shop_accounts'
   },
 ];

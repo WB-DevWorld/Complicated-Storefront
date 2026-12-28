@@ -67,6 +67,29 @@ Add this to the shop's record, with the values from its registration:
 
 - To switch sign-in off, remove `signIn` and restart. Orders are not touched.
 
+## Asking for accounts of a new shop
+
+**Built, off, and only tried with a pretend AccessLobby (28 December 2026).** AccessLobby reviews every shop ([decision](../decisions/sign-in-door.md)). Under "Customer accounts of new shops" in the dashboard, the platform owner prepares the request, sends it and sees where it stands. The shop sells to guests meanwhile. Only for shops of the owner's own companies: the owner ticks that for each.
+
+| Step | What happens |
+|---|---|
+| Prepare | Name, app ID and one line for the reviewer. The address comes from the shop. Nothing is sent |
+| Send | The owner presses the button, after a warning: AccessLobby never changes these values, and never gives an app ID twice. A lost answer can be asked for again |
+| DNS record | The page shows the TXT record. "Check now" asks AccessLobby to look, at most once a minute |
+| Review | A person at AccessLobby reads it. "Check now" shows the newest state |
+| Use | Puts the client into the shop's draft. The owner publishes. The shop's server must also let its sign-in follow the dashboard (`SETTINGS_MAY_SELL`) |
+
+A registration works at one address only. When the shop has moved, the page says so, and a new request is needed.
+
+**Switching it on**, once, by the owner, on staging first:
+
+1. At AccessLobby, under Services and agents, register a **Service** for the organization that runs the platform, and tick "It may ask for sign-in for new shops". That can't be added later. A second person there approves it.
+2. In a terminal inside the dashboard's container, run the command [above](#switching-it-on-for-a-shop) that makes a key pair. Paste the public half on the service's page: only the part inside the outer braces, from `{"kty"` to its closing brace.
+3. Type `SHOP_ACCOUNTS` in the dashboard's Environment tab, on one line: `{"issuer":"…","api":"…","website":"…","clientId":"…","kid":"…"}`. The last two stand on the service's page. The private half goes in `SHOP_ACCOUNTS_KEY`, and nowhere else.
+4. Deploy, and send the first request for a test shop.
+
+The code is `dashboard/src/shop-accounts.ts` and `dashboard/src/lobby-service.ts`. AccessLobby's calls are described on [its issue 397](https://github.com/WB-DevWorld/AccessLobby/issues/397).
+
 ## Customers of an earlier shop
 
 `earlierShop` in the shop's record holds the address of the old shop's account page, and of its page for tracking an order. With it, the sign-in page says that the old password won't work here, and the account pages link to the old orders. Nothing is copied, and nobody is matched by email. Remove it when the old shop's account pages close. Only the server's file sets it, never the dashboard, because customers type a password there.

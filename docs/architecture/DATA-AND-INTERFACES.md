@@ -118,6 +118,7 @@ erDiagram
 | `want-lines` | What ERPNext has of each wish: its reference, the numbers it took last, how far it is, and why it refused one. No names. Closed to the ordinary API | `dashboard/src/want-lines.ts` |
 | `ready-answers` | Answers a shop gives often | same |
 | `total-rows`, `total-batches` | [Day totals](MEASURING.md): a number for each shop, day, country and name; and the batches that were added. Closed to everybody but the page that shows them. [The back end](BACK-END.md#how-the-day-totals-move) keeps them instead once it is switched on | `dashboard/src/totals.ts` |
+| `shop-accounts` | [Requests to AccessLobby](SIGN-IN.md#asking-for-accounts-of-a-new-shop) for customer accounts of a new shop: what was asked and where it stands. Nothing about a customer | `dashboard/src/shop-accounts.ts` |
 | `shop-access` | A shop's [rules for customers of other shops](CUSTOMERS-ACROSS-SHOPS.md), one line for each shop | `dashboard/src/visiting.ts` |
 | `referrers` | A shop's [referral partners](REFERRALS.md): code, name, email, last day. No reward and no order | `dashboard/src/referrers.ts` |
 | `staff` | Name, AccessLobby number, shops and roles | `dashboard/src/staff.ts` |
@@ -273,6 +274,7 @@ Values are typed on the server and never stored here. Examples: `.env.example` a
 | `OWNER_PERSON_ID` | The first platform owner |
 | `SETTINGS_KEY`, `PREVIEW_ORIGIN` | The same as on the shop's server |
 | `IMPORT_FILE` | Records to copy as drafts on the first start, with their menus, home page, pages, articles and topics, and without pictures. Their addresses count as the platform's own |
+| `SHOP_ACCOUNTS`, `SHOP_ACCOUNTS_KEY` | [Asking for customer accounts of a new shop](SIGN-IN.md#asking-for-accounts-of-a-new-shop). Optional. The key is secret |
 | `PLATFORM_DOMAIN`, `PLATFORM_TARGET`, `CLOUDFLARE_ZONE_ID`, `CLOUDFLARE_API_TOKEN`, `DNS_SERVERS`, `DOMAIN_SECONDS` | [Brands' own domains](DOMAINS.md#switching-it-on). All optional |
 | `MEDUSA_URL`, `MEDUSA_ADMIN_KEY` | Medusa's address and a secret admin key, to show [each brand its own orders](BRAND-ORDERS.md). Off without them. The address alone also lets the dashboard check a shop before it opens |
 | `ERPNEXT_URL`, `ERPNEXT_LOGINS`, `ERPNEXT_SECONDS` | ERPNext's address with https, each shop's own login to send [what customers ask for](ASKED-FOR.md#sent-to-erpnext-by-itself), and the seconds between rounds, 300 when left out. Off without the first two |

@@ -13,7 +13,7 @@ Decided by AccessLobby's owner, 28 December 2026 ([their answer](https://github.
 
 **What follows.**
 
-- The platform's own service may file these requests, so nobody fills in a form for each shop. The calls are on [AccessLobby's issue 397](https://github.com/WB-DevWorld/AccessLobby/issues/397). Not built yet.
+- The dashboard prepares these requests and sends them when the platform owner presses a button ([how](../architecture/SIGN-IN.md#asking-for-accounts-of-a-new-shop)). Built, not switched on, and not tried with the real AccessLobby yet.
 - Don't promise customer accounts in what we say or sell to businesses that open a store.
 - Businesses, their staff and sellers aren't touched: they sign in at the dashboard, which has its own registration.
 - Think again when AccessLobby opens its rules for outside apps.
