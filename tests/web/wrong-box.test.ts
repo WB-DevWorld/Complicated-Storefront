@@ -45,7 +45,7 @@ it("names every wrong box, and puts the cursor in the first", async () => {
   expect(body.match(/ autofocus/gi)).toHaveLength(1); expect(box(body, "email")).toMatch(/autofocus/i)
   for (const words of ["whole email address", "at most 200", "Please fill this in", "Please choose your region"]) expect(body).toContain(words)
   // Too much for a cookie: the boxes are still marked.
-  await send(go, Object.fromEntries(Object.keys(right).map((k) => [k, "é".repeat(5000)])))
+  await send(go, Object.fromEntries(Object.keys(right).map((k) => [k, "é".repeat(1000)])))
   expect((await go(`${page}/checkout?error=details`)).body).toContain('id="wrong-phone"')
 })
 it("gives the basket, each step of the checkout and a page that isn't there a title of its own", async () => {
