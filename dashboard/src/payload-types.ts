@@ -2497,6 +2497,10 @@ export interface Shop {
     customerKeyEnv?: string | null;
     salesChannelId?: string | null;
     /**
+     * The basket and orders then show whose each product is, with a delivery for each seller. A shop that its business opened as a marketplace has this already: leave it as it is there. For another shop, make it a marketplace in the back end first, and only where a payment can be divided, or one account gets everybody's money. Not ticked: the shop server's own file decides.
+     */
+    marketplace?: boolean | null;
+    /**
      * Lets Bing and others hear at once about changed pages. Not a secret: the shop shows it at /indexnow.txt. Make up 32 letters and numbers.
      */
     indexNowKey?: string | null;
@@ -3962,6 +3966,7 @@ export interface ShopsSelect<T extends boolean = true> {
         publishableKeyEnv?: T;
         customerKeyEnv?: T;
         salesChannelId?: T;
+        marketplace?: T;
         indexNowKey?: T;
         media?:
           | T

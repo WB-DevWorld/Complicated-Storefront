@@ -195,7 +195,7 @@ export function toRecord(s: Doc, pages: Doc[], articles: Doc[], book: Book = pic
     // Left out while nothing is set, so that the server's file stays in charge.
     orderEmails: filled(connection.orderEmails) ? { ...connection.orderEmails, news: connection.orderEmails.news ? true : undefined } : undefined, visitors: filled(connection.visitors) ? { ...connection.visitors } : undefined, discountCodes: selling.discountCodes ? true : undefined,
     referrals: selling.referrals?.on ? { days: selling.referrals.days ?? 30 } : undefined, shareBasket: selling.shareBasket ? true : undefined, buyAgain: selling.buyAgain ? true : undefined, returnRequests: selling.returnRequests ? true : undefined,
-    quoteRequests: selling.quoteRequests ? true : undefined, buyerDetails: selling.buyerDetails ? true : undefined,
+    marketplace: connection.marketplace ? true : undefined, quoteRequests: selling.quoteRequests ? true : undefined, buyerDetails: selling.buyerDetails ? true : undefined,
     content: { notice: Object.values(content.notice ?? {}).some(Boolean) ? { text: content.notice, to: content.noticeTo } : undefined, menu: list(content.menu, link), footer: list(content.footer, link), menus: menus.length ? inOrder(menus).map(menuRecord) : undefined, home: list(content.home, (b) => homeRecord(b, book)),
       pictures: list(search.lists, (l) => ({ kind: l.kind, handle: l.handle, picture: book.find(l.picture) })).filter((l) => l.picture), pages: pages.map((p) => pageRecord(p, book)), topics: topics.length ? topics.map(topicRecord) : undefined, articles: articles.flatMap((a) => articleRecord(a, book, topics, articles)) },
   }), ...themes } as Doc & { id: string }

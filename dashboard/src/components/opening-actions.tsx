@@ -5,7 +5,7 @@ import { useDo } from "./request-actions"
 import { send } from "./send"
 
 const Bad = ({ children }: { children: string }) => (children ? <p role="alert" className="desk-bad">{children}</p> : null)
-type Shown = { id: string; name: string; words: string; costs: string; /** What the first weeks and months cost, once for each company. */ trial: string; most: string[]; way: "month" | "share" | "both" | null }
+type Shown = { id: string; name: string; words: string; costs: string; /** What the first weeks and months cost, once for each company. */ trial: string; most: string[]; way: "month" | "share" | "both" | null; /** Also for a marketplace. */ market: boolean }
 const WAYS = [["month", "A fixed price each month", "The same every month, whatever you sell."], ["share", "A share of each sale", "Nothing to pay until you sell."], ["both", "A lower price each month, and a smaller share of each sale", "Some of each."]] as const
 /** First how to pay, then the plans of that way. Without two ways to choose from, only the plans. */
 function Plans({ plans, now }: { plans: Shown[]; now?: string | null }) {
@@ -19,16 +19,19 @@ const keyOf = (name: string) => name.normalize("NFKD").replace(/[\u0300-\u036f]/
 
 export function NewShop({ brands, domain }: { brands: { id: number; name: string; plans: Shown[] }[]; domain: string }) {
   // What a plan costs goes by the company's country.
-  const [of, setOf] = useState(brands[0]!), [name, setName] = useState(""), [typed, setTyped] = useState<string | null>(null), [busy, setBusy] = useState(false), [bad, setBad] = useState(""), key = typed ?? keyOf(name)
+  const [of, setOf] = useState(brands[0]!), [name, setName] = useState(""), [typed, setTyped] = useState<string | null>(null), [busy, setBusy] = useState(false), [bad, setBad] = useState(""), [many, setMany] = useState(false), key = typed ?? keyOf(name), forMarkets = of.plans.filter((p) => p.market), market = many && forMarkets.length > 0
   const go = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault(); const form = new FormData(event.currentTarget); setBusy(true); setBad("")
-    try { location.assign((await send<{ to: string }>("/opening/start", { brand: of.id, name, key, plan: form.get("plan") })).to) } catch (e) { setBad((e as Error).message); setBusy(false) }
+    try { location.assign((await send<{ to: string }>("/opening/start", { brand: of.id, name, key, kind: market ? "marketplace" : "single", plan: form.get("plan") })).to) } catch (e) { setBad((e as Error).message); setBusy(false) }
   }
   return <form className="people-form" onSubmit={go}>
     {brands.length > 1 && <label>Company <select value={of.id} onChange={(e) => setOf(brands.find((b) => b.id === Number(e.target.value))!)}>{brands.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label>}
     <label>The name customers see <input value={name} onChange={(e) => setName(e.target.value)} required maxLength={80} autoComplete="off" /></label>
     <label>Its short name <input value={key} onChange={(e) => setTyped(e.target.value.toLowerCase())} required maxLength={32} pattern="[a-z][a-z0-9-]{0,30}[a-z0-9]" autoComplete="off" autoCapitalize="none" spellCheck={false} /><small>{key ? `Its address: ${key}.${domain}. ` : ""}It can’t be changed once the shop is public.</small></label>
-    <Plans key={of.id} plans={of.plans} />
+    {forMarkets.length > 0 && <fieldset className="people-roles"><legend>Who sells in it?</legend>
+      <label><input type="radio" name="kind" checked={!market} onChange={() => setMany(false)} /> <span><b>Only this company</b> <small>A shop of its own. Customers see no other seller.</small></span></label>
+      <label><input type="radio" name="kind" checked={market} onChange={() => setMany(true)} /> <span><b>Other businesses too</b> <small>A marketplace. You can sell in it yourself. Others can apply once the platform has opened it to sellers, and each of them is checked first.</small></span></label></fieldset>}
+    <Plans key={`${of.id} ${market}`} plans={market ? forMarkets : of.plans} />
     <button className="btn btn--style-primary btn--size-medium" disabled={busy}>{busy ? "One moment…" : "Make the shop"}</button><Bad>{bad}</Bad>
   </form>
 }
