@@ -9,6 +9,7 @@ import { type BusinessId, Database, Events, type PlaceId, Rounds, type StoreId }
 import { type Place, Registry, Rights, type Store } from "../src/registry/index.js"
 import { orderWith, pretendOrders } from "./medusa-orders.js"
 import { Whole } from "../src/sales/index.js"
+import { wholeOf } from "../src/sales/whole.js"
 import { BACKEND_KEY, startBackend } from "./start.js"
 import { PAYSTACK_KEY, pretendPaystack } from "./paystack.js"
 
@@ -441,3 +442,8 @@ it("lets a seller pay back only what is theirs still, and keeps payouts away fro
 })
 /** What the ledger says belongs to a seller. */
 const ledgerOf = async (p: Place) => (await on.app.get(Ledger, { strict: false }).balances("platform", market.id, true)).sellers.find((s) => s.place === p.id)?.balance ?? 0
+it("names goods once, and their version only when it says more", () => {
+  const sent = orderWith("order_names", { channel: "sc", lines: ["Default variant", "Clay pot", "Large"].map((_, i) => ({ id: `i${i}`, variant: "v", pieces: 1, total: 1 })), deliveries: [] })
+  sent.items.forEach((x: Record<string, unknown>, i: number) => Object.assign(x, { product_title: "Clay pot", variant_title: ["Default variant", "Clay pot", "Large"][i] }))
+  expect(wholeOf(sent)!.lines.map((l) => l.title)).toEqual(["Clay pot", "Clay pot", "Clay pot, Large"])
+})

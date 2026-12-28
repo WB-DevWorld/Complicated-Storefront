@@ -23,6 +23,7 @@ Some lessons stand in the file under another subject than here.
 - [Every part passed, and five steps had no page](#every-part-passed-and-five-steps-had-no-page)
 - ["Saved." that nobody had time to read](#saved-that-nobody-had-time-to-read)
 - [A database step that only worked where everything had run before](#a-database-step-that-only-worked-where-everything-had-run-before)
+- [Fifteen settings that no server would ever have received](#fifteen-settings-that-no-server-would-ever-have-received)
 - [Due now, and yet half a millisecond away](#due-now-and-yet-half-a-millisecond-away)
 - [An answer that was there, and a time limit that ran out all the same](#an-answer-that-was-there-and-a-time-limit-that-ran-out-all-the-same)
 - [Nobody asked again, and the email was gone](#nobody-asked-again-and-the-email-was-gone)
@@ -1102,3 +1103,13 @@ Some lessons stand in the file under another subject than here.
 5. **Outcome.** 16.3 orders a second with the slow Medusa and 46.3 with a quick one, and the other store still waits only a second or two.
 6. **What we learned.** A fair share of very little is very little. Fairness and speed have to be measured together, with one busy store, a quiet one and a slow partner.
 7. **Do.** After a change to lanes or places run `pnpm test:scale orders` twice, the second time with `MEDUSA_MS=150`.
+
+### Fifteen settings that no server would ever have received
+
+1. **Context.** By 28 December 2026 many parts of the back end were built side by side, each switched on by a setting of its own. All were tested and described, and none ran on a server.
+2. **Challenge.** Writing down one order for switching them on showed that 20 settings in `backend/.env.example` were not named in `deploy/dashboard.yml`. Fifteen of them are needed there. Typed on the server, they would have done nothing, and nothing would have said so.
+3. **Root cause.** Compose hands a container only the names its file lists. Every test starts the back end itself, with the settings it needs, so none of them reads that file.
+4. **Action.** The file names 15 of them now, and five stay out on purpose. `tests/unit/release.test.ts` fails when a new setting is neither there nor on a short list of exceptions with their reasons, and `tests/release/switch-on.mjs` switches everything on and off with the real image and compose file.
+5. **Outcome.** The whole order passed on one computer. No server has run it yet.
+6. **What we learned.** "Built, tested and switched off" says nothing about whether it can be switched on.
+7. **Do.** Whoever adds a setting adds it to the example file, and the test asks for the rest. Before many parts go on, walk the way on and the way back with the files that the server gets.

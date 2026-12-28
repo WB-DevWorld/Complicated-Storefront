@@ -29,6 +29,7 @@ Build first for those marked **B**: `ASSET_ORIGIN=http://north-host.localhost:31
 | `TEST_BACKEND=1 TEST_MESSAGES=1 pnpm vitest run support` in `dashboard/` | | The same, and the back end emails staff's answers | The same |
 | `node tests/release/rehearse.mjs <image>` | | A release, going back, a copy that dies | The real image, router and Worker runtime |
 | `node tests/release/rehearse-dashboard.mjs <image>` | | The same for the dashboard, with its database's copies, copies that fail while the old dashboard runs on, and the back end beside it: absent, unable to start, switched on, away, off again | The real image and database |
+| `node tests/release/switch-on.mjs <image>` | | [The order for switching everything on](../runbooks/SWITCHING-ON.md): from nothing to everything on, back step by step, on again and off in one go. What is off can't be opened, Medusa is only read, and nothing is lost or there twice | The dashboard's real image, databases and compose file. Medusa is a small pretend one, and nobody is signed in |
 | `python3 -m unittest discover -s tests` | | The two checks of the repository find what they should | |
 | `python3 scripts/check_public_safe.py`, `python3 scripts/check_docs.py` | | Nothing private; documents match | This repository |
 
