@@ -55,6 +55,7 @@ import { WantsPage as WantsPage_2d37cd5c761af527a95e86c263a66592 } from '../../.
 import { OrdersPage as OrdersPage_bf2b2e935659bdf44b639949954913f2 } from '../../../components/orders'
 import { CustomersPage as CustomersPage_bf2b2e935659bdf44b639949954913f2 } from '../../../components/orders'
 import { ProductsPage as ProductsPage_bf2b2e935659bdf44b639949954913f2 } from '../../../components/orders'
+import { OffersPage as OffersPage_04174751c06a26e64a46953ea6c4002f } from '../../../components/offers'
 import { ReferralsPage as ReferralsPage_f64301f5e559255396ea4283e27d34ec } from '../../../components/referrals'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 
@@ -117,6 +118,7 @@ export const importMap = {
   "/components/orders#OrdersPage": OrdersPage_bf2b2e935659bdf44b639949954913f2,
   "/components/orders#CustomersPage": CustomersPage_bf2b2e935659bdf44b639949954913f2,
   "/components/orders#ProductsPage": ProductsPage_bf2b2e935659bdf44b639949954913f2,
+  "/components/offers#OffersPage": OffersPage_04174751c06a26e64a46953ea6c4002f,
   "/components/referrals#ReferralsPage": ReferralsPage_f64301f5e559255396ea4283e27d34ec,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1
 }

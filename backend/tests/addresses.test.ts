@@ -14,10 +14,12 @@ beforeAll(async () => { two = await twoShops() })
 afterAll(() => two.on.stop())
 
 const shop = "north", person = { id: 7, name: "Efua Helper" }, page = 1, days = 30, day = new Date().toISOString().slice(0, 10)
-type Theirs = { ref: string; entry: string; code: string; want: number; message: number; channel: string; business: string; store: string; place: string; helper: string; seller: string; payout: string; correction: string }
+type Theirs = { ref: string; entry: string; code: string; want: number; message: number; channel: string; business: string; store: string; place: string; helper: string; offer: string; seller: string; payout: string; correction: string }
 /** Ids that nobody has. */
-const NOBODY: Theirs = { ref: "ZZZZZZZZ", entry: randomUUID(), code: "NOBODY99", want: 999_999, message: 999_999, channel: "sc_nobody", business: newBusinessId(), store: newStoreId(), place: newPlaceId(), helper: randomUUID(), seller: newPlaceId(), payout: randomUUID(), correction: randomUUID() }
+const NOBODY: Theirs = { ref: "ZZZZZZZZ", entry: randomUUID(), code: "NOBODY99", want: 999_999, message: 999_999, channel: "sc_nobody", business: newBusinessId(), store: newStoreId(), place: newPlaceId(), helper: randomUUID(), offer: `off_${randomUUID()}`, seller: newPlaceId(), payout: randomUUID(), correction: randomUUID() }
 const once = same(), number = randomUUID(), mine = () => ({ store: two.whom.north.store }), GHS = "GHS", why = "Because"
+/** The dashboard has asked the area `sellers` whether the person works at the place, so a place stands for who asks. */
+const here = () => ({ place: two.made.north.place }), seller = { id: "prs_1", name: "Esi Seller" }
 
 /**
  * `with`: names something by its id. North asks with south's, and with one that nobody has: both must hear the same.
@@ -40,6 +42,10 @@ const LINES: Record<string, { with: (x: Theirs) => object } | { plain: object } 
   "POST ledger/payouts/propose": { with: ({ seller: place }) => ({ ...mine(), id: number, place, currency: GHS }) }, "POST ledger/payouts/approve": { with: ({ payout }) => ({ ...mine(), id: payout }) }, "POST ledger/payouts/paid": { with: ({ payout }) => ({ ...mine(), id: payout, reference: "BANK" }) }, "POST ledger/payouts/stop": { with: ({ payout }) => ({ ...mine(), id: payout, why }) },
   "POST ledger/corrections": { with: ({ store }) => ({ store }) }, "POST ledger/corrections/ask": { with: ({ seller: place }) => ({ ...mine(), id: number, place, currency: GHS, amount: 5, why }) }, "POST ledger/corrections/decide": { with: ({ correction }) => ({ ...mine(), id: correction, yes: true }) },
   "POST ledger/rules": { with: ({ store }) => ({ store }) }, "POST ledger/rules/set": { with: ({ store }) => ({ store, rules: {} }) }, "POST ledger/compared": { with: () => ({}) }, "POST ledger/compared/explain": { with: () => ({ id: "1", words: why }) },
+  "POST catalogue/list": { get plain() { return here() } }, "POST catalogue/one": { with: ({ offer }) => ({ ...here(), offer }) }, "POST catalogue/make": { get plain() { return { ...here(), person: seller, currency: "GHS", language: "en", what: { name: "Pot" } } } },
+  "POST catalogue/save": { with: ({ offer }) => ({ ...here(), person: seller, offer, revision: 2, what: { name: "Taken over" } }) }, "POST catalogue/move": { with: ({ offer }) => ({ ...here(), person: seller, offer, revision: 2, to: "end" }) },
+  "POST catalogue/waiting": { plain: { shop } }, "POST catalogue/look": { with: ({ offer }) => ({ shop, offer }) }, "POST catalogue/decide": { with: ({ offer }) => ({ shop, person, offer, revision: 2, release: true }) },
+  "POST catalogue/history": { whole: "The dashboard keeps the history of every shop" }, "POST catalogue/history/taken": { whole: "The same" },
   "POST partners/list": { plain: { shop } }, "POST partners/make": { plain: { shop, person, name: "Esi", code: "ESI2345" } },
   "POST partners/change": { with: ({ code }) => ({ shop, person, code, name: "Taken over" }) }, "POST partners/remove": { with: ({ code }) => ({ shop, person, code }) },
   "POST partners/report": { with: ({ channel }) => ({ shop, channel, unmarked: true, from: "2026-12-01T00:00:00Z" }) },
@@ -60,9 +66,10 @@ const MORE: [string, (x: Theirs) => object][] = [
 
 /** Everything that south has, in every table with a wall, and its people. */
 async function south() {
-  const { rows } = await two.db.pool.query<{ name: string }>("select c.oid::regclass::text name from pg_class c join pg_namespace n on n.oid = c.relnamespace where c.relkind = 'r' and c.relrowsecurity and n.nspname = any($1) and n.nspname <> 'registry' and exists (select from pg_attribute where attrelid = c.oid and attname = 'store') order by 1", [AREAS])
+  // Whose a row is: the store's, or in an area whose rows only name a seller, the business's. A table with neither is for the platform's own staff.
+  const { rows } = await two.db.pool.query<{ name: string; by: "store" | "business" }>("select c.oid::regclass::text name, (select max(attname) from pg_attribute where attrelid = c.oid and attname in ('store', 'business')) by from pg_class c join pg_namespace n on n.oid = c.relnamespace where c.relkind = 'r' and c.relrowsecurity and n.nspname = any($1) and n.nspname <> 'registry' order by 1", [AREAS])
   const people = (await two.db.pool.query("select t::text as row from registry.people t where business = $1 order by 1", [two.whom.south.business])).rows; expect(people).toHaveLength(2)
-  return [["registry.people", people], ...await Promise.all(rows.map(async ({ name }) => [name, (await two.db.pool.query(`select t::text as row from ${name} t where store = $1 order by 1`, [two.whom.south.store])).rows]))]
+  return [["registry.people", people], ...await Promise.all(rows.filter((r) => r.by).map(async ({ name, by }) => [name, (await two.db.pool.query(`select t::text as row from ${name} t where ${by} = $1 order by 1`, [two.whom.south[by]])).rows]))]
 }
 const secrets = () => [SECRET, SECRET.toLowerCase(), "southern-secret", "southern_secret", "south_product", ...Object.values(two.made.south).filter((x) => typeof x === "string"), two.whom.south.business, two.whom.south.store, two.owners.south, two.helpers.south]
 

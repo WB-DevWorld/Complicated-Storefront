@@ -5,7 +5,7 @@ import { AREAS, type Area } from "../src/platform/database.js"
 import type { Tx } from "../src/platform/index.js"
 import { Sales } from "../src/sales/index.js"
 import { orderOf } from "./start.js"
-import { twoShops } from "./two-shops.js"
+import { BY_SELLER, twoShops } from "./two-shops.js"
 
 type Two = Awaited<ReturnType<typeof twoShops>>
 let on: Two["on"], db: Two["db"], registry: Two["registry"], whom: Two["whom"], ask: Two["ask"], work: Two["work"], day: string
@@ -13,9 +13,7 @@ const by = "test"
 beforeAll(async () => { ({ on, db, registry, whom, ask, work, day } = await twoShops()) })
 afterAll(() => on.stop())
 
-const walled = async () => (await db.pool.query<{ area: Area; name: string }>("select n.nspname area, c.relname name from pg_class c join pg_namespace n on n.oid = c.relnamespace where c.relkind = 'r' and c.relrowsecurity and n.nspname = any($1) and n.nspname <> 'registry' order by 1, 2", [AREAS.filter((a) => !OTHERWISE.includes(a))])).rows
-/** Rows of a seller in somebody else's store, or that can't be changed at all. tests/ledger.test.ts attacks them. */
-const OTHERWISE = ["ledger"]
+const walled = async () => (await db.pool.query<{ area: Area; name: string }>("select n.nspname area, c.relname name from pg_class c join pg_namespace n on n.oid = c.relnamespace where c.relkind = 'r' and c.relrowsecurity and n.nspname = any($1) and n.nspname <> 'registry' order by 1, 2", [AREAS.filter((a) => !BY_SELLER.has(a))])).rows
 const idsIn = (area: Area, name: string) => (tx: Tx) => tx.query<{ business: string; store: string; n: number }>(`select business, store, count(*)::int n from ${area}.${name} group by 1, 2`)
 
 it("carries a store to its business with every row in every area, and shows each business only its own", async () => {
