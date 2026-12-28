@@ -14,7 +14,7 @@ beforeAll(async () => {
   events.on(engineDone, "sales", "test-done", async (_, x) => { heard.push(x) })
   events.on(engineRefused, "sales", "test-refused", async (_, x) => { heard.push(x) })
 })
-beforeEach(() => { heard = []; admin.away = false; admin.cutAfter = null })
+beforeEach(() => { heard = []; admin.away = false; admin.cutAfter = null; admin.before = null })
 afterAll(async () => { await admin.stop(); await on.stop() })
 
 const business = `biz_${randomUUID()}`, pay = { receiving: "ACCT_one", percent: 250, fixed: 50, currency: "GHS" }
@@ -54,6 +54,22 @@ it("makes nothing twice: asked again, by two workers, or cut off right after Med
   admin.cutAfter = null; await work()
   expect((await get(`api-keys?title=${cut}`)).api_keys).toHaveLength(1)
 })
+
+it("holds no connection of the database while Medusa thinks, and never works twice at one thing", async () => {
+  const id = newStore(), answers = [] as (() => void)[], stuck = new Promise<void>((begun) => { admin.before = () => new Promise<void>((go) => { answers.push(go); begun() }) })
+  await want("channel", id, { name: "First", kind: "single", pay: null }); await want("channel", id, { name: "Second", kind: "single", pay: null })
+  const one = events.runOne(); await stuck; const two = events.runOne(); await new Promise((r) => setTimeout(r, 400))
+  // The second one waits, and asked Medusa nothing.
+  expect(answers).toHaveLength(1); expect((await db.pool.query("select count(*)::int n from pg_stat_activity where datname = current_database() and state like 'idle in transaction%'")).rows).toEqual([{ n: 0 }])
+  admin.before = null; answers[0]!(); await Promise.all([one, two]); await work()
+  expect((await channelsOf(id)).map((c: { name: string }) => c.name)).toEqual(["Second"]); expect((await db.pool.query("select 1 from engine.at_work")).rows).toEqual([])
+})
+
+it("goes on where a worker died, once its time is over and not before", async () => {
+  const id = newStore(), dead = (until: string) => db.pool.query("insert into engine.at_work (kind, id, business, version, until) values ('channel', $1, $2, 1, now() + $3::interval) on conflict (kind, id) do update set until = excluded.until", [id, business, until])
+  await dead("1 minute"); await want("channel", id, { name: "Left", kind: "single", pay: null }); await work(); expect(await channelsOf(id)).toEqual([])
+  await dead("-1 second"); await work(); expect(await channelsOf(id)).toHaveLength(1)
+}, 20_000)
 
 it("brings a thing to its newest wish, takes payment away, and leaves what others wrote", async () => {
   const id = newStore()

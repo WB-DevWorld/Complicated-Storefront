@@ -4,16 +4,16 @@ import type { AddressInfo } from "node:net"
 import { products } from "./medusa-products.js"
 
 type Row = Record<string, any>
-export type Admin = { url: string; key: string; /** Answers 503 to everything. */ away: boolean; /** Does this one, and then cuts the line instead of answering. */ cutAfter: string | null; sell: (sku: string, pieces: number) => void; lose: (product: string) => void; rows: Record<string, Row[]>; stop: () => Promise<void> }
+export type Admin = { url: string; key: string; /** Answers 503 to everything. */ away: boolean; /** Does this one, and then cuts the line instead of answering. */ cutAfter: string | null; /** Medusa thinks until this is over. */ before: (() => Promise<void>) | null; sell: (sku: string, pieces: number) => void; lose: (product: string) => void; rows: Record<string, Row[]>; stop: () => Promise<void> }
 const KEY = "test-only-admin"
 const LISTS: Record<string, { one: string; begin: string }> = { sales_channels: { one: "sales_channel", begin: "sc" }, api_keys: { one: "api_key", begin: "apk" }, stock_locations: { one: "stock_location", begin: "sloc" }, shipping_options: { one: "shipping_option", begin: "so" }, shipping_option_types: { one: "shipping_option_type", begin: "sotype" } }
 
-/** `real`: everything goes to that one, and only `away` and `cutAfter` are ours. */
+/** `real`: everything goes to that one, and only `away`, `cutAfter` and `before` are ours. */
 export async function pretendAdmin(real: { url: string; key: string } | null = null): Promise<Admin> {
   let n = 0
   const rows: Record<string, Row[]> = { sales_channels: [], api_keys: [], stock_locations: [], shipping_options: [], shipping_option_types: [] }
   const goods = products((begin) => `${begin}_${++n}`)
-  const admin = { sell: goods.sell, lose: goods.lose, url: "", key: real?.key ?? KEY, away: false, cutAfter: null as string | null, rows, stop: async () => { server.closeAllConnections(); await new Promise((d) => server.close(d)) } }
+  const admin = { sell: goods.sell, lose: goods.lose, url: "", key: real?.key ?? KEY, away: false, cutAfter: null as string | null, before: null as (() => Promise<void>) | null, rows, stop: async () => { server.closeAllConnections(); await new Promise((d) => server.close(d)) } }
   const answer = (method: string, url: URL, body: Row): [number, object] => {
     const found = goods.answer(method, url.pathname.split("/"), url.searchParams, body)
     if (found) return found
@@ -50,7 +50,8 @@ export async function pretendAdmin(real: { url: string; key: string } | null = n
   }
   const server = createServer((request, response) => {
     let text = ""
-    request.on("data", (d) => { text += d }).on("end", () => {
+    request.on("data", (d) => { text += d }).on("end", async () => {
+      await admin.before?.()
       const say = (status: number, body: string) => {
         if (admin.cutAfter === `${request.method} ${request.url?.split("?")[0]}`) return void request.socket.destroy()
         response.writeHead(status, { "content-type": "application/json" }); response.end(body)
