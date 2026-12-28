@@ -30,7 +30,7 @@ Build first for those marked **B**: `ASSET_ORIGIN=http://north-host.localhost:31
 | `python3 -m unittest discover -s tests` | | The two checks of the repository find what they should | |
 | `python3 scripts/check_public_safe.py`, `python3 scripts/check_docs.py` | | Nothing private; documents match | This repository |
 
-**By hand, never in the checks:** `pnpm test:scale` (lists and search with up to 50,000 made-up products, and what customers feel during [a flood of robots](../runbooks/HOSTING.md#too-many-requests)), `pnpm load <address>` (50 people for a minute; ask first), `pnpm seo <address>` (reads a running shop), and `tests/live/sign-in.mjs` and `tests/live/shared.mjs` (a real AccessLobby, one shop and several; they need test accounts).
+**By hand, never in the checks:** `pnpm test:scale` (lists and search with up to 50,000 made-up products, and what customers feel during [a flood of robots](../runbooks/HOSTING.md#too-many-requests), and by the names `pages`, `products`, `orders` and `search` [the load tests](../quality/LOAD-TESTS.md) of the whole platform with 1,000 made-up shops; always give a name, because they need the computer for themselves), `pnpm load <address>` (50 people for a minute; ask first), `pnpm seo <address>` (reads a running shop), and `tests/live/sign-in.mjs` and `tests/live/shared.mjs` (a real AccessLobby, one shop and several; they need test accounts).
 
 The settings for `test:real` are in the job `real-medusa` of `.github/workflows/checks.yml`.
 
