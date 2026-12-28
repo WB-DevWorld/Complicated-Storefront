@@ -15,6 +15,7 @@ flowchart LR
   D --> P[(Its own Postgres)]
   Staff --> D
   D -->|staff sign-in| A
+  D -.->|a brand's own orders, only read, off| M
   B[Commerce Bridge] --> M
   E[ERPNext: prices, stock] --> B
   I[PIM: texts, pictures] --> B
@@ -28,8 +29,10 @@ Three programs are in this repository:
 | Program | Folder | Stores | If it is down |
 |---|---|---|---|
 | **The shop** | `src/` | Nothing that lasts. Signed cookies in the browser, short-lived answers in memory | Customers see "Back in a moment" from the Worker |
-| **The dashboard** | `dashboard/` | Shops, pages, pictures and staff, in its own database | The shops go on with their last settings |
+| **The dashboard** | `dashboard/` | Shops, pages, pictures and staff, in its own database. Shows a brand [its own orders](BRAND-ORDERS.md) from Medusa | The shops go on with their last settings |
 | **The Worker** | `edge/` | Nothing | `/intl` is away. The website beside it is not touched when the switch is off |
+
+A fourth, [the back end](BACK-END.md) in `backend/`, is built but on no server. The dashboard can already leave the day totals to it, which is switched off.
 
 ## Technology
 
@@ -72,7 +75,7 @@ Who owns which folder: [areas and owners](AREAS-AND-OWNERS.md). The folders `src
 1. The Worker passes `/intl/...` on, with the edge key and the visitor's address.
 2. `src/proxy.ts` finds the shop by host name and path. A request without the edge key goes to the public address. It adds a security policy with a new nonce.
 3. The page asks `where()` for the shop, country and language. An unknown country or language is a 404.
-4. Products come through `src/lib/keep.ts`. An answer is new for a while, is then renewed in the background, and is never used past a limit: 30 and 60 seconds for prices, 5 and 60 minutes for lists.
+4. Products come through `src/lib/keep.ts`. An answer is new for a while, is then renewed in the background, and is never used past a limit: 30 and 60 seconds for prices, 5 and 60 minutes for lists. What nobody asked for longest makes room when half of the process's memory is used ([measured](../quality/LOAD-TESTS.md)).
 5. The page is drawn with the shop's design. Scripts and styles come from the app's own address.
 
 Pages work without scripts. Scripts add search while typing, quick view and the like.
@@ -104,6 +107,7 @@ sequenceDiagram
 - **The return proves nothing.** The shop always asks Medusa.
 - **A basket at the payment page never changes.** Further shopping happens in a copy.
 - **A basket has one line for each variant,** and our server never sends `metadata` with a line. Medusa checks the stock line by line. A basket that has two all the same is copied into one before it is changed or paid (`src/lib/settle.ts`).
+- **When Medusa refuses to start a payment, its `code` decides what the customer sees, never the words of its message.** `total_changed`: the payment step with the new total. `no_price` and `insufficient_inventory`: the basket, which names the line without a price. `no_delivery`: the delivery step. The list is `errorCode` and `stepFor` in `src/lib/page.ts`. Medusa says `total_changed` only once, so `startPayment` also compares the amount of the payment with the total the customer saw, and shows the new total first when they differ.
 - **Medusa makes one order for one basket,** however often it is asked.
 - If the customer never returns, Paystack's own message to Medusa makes the order.
 
@@ -129,7 +133,7 @@ A green commit on `main` becomes one image for staging and one for production. A
 
 ## Limits of this design
 
-- Kept answers and the count of forms per visitor live in each copy's memory. Each server counts for itself.
-- The shop reads the whole list of products into memory for filters and search. It was tried with 3,800 products. **UNKNOWN:** how it does with 50,000.
+- Kept answers live in each copy's memory. The limits for visitors do too, unless [all copies share a store for them](../security/SECURITY-AND-PRIVACY.md#whom-a-limit-counts).
+- The shop reads the whole list of products into memory for filters and search. It was tried with 3,800 real products, and measured with up to 50,000 made-up ones: [the numbers](PHONES-SPEED-PICTURES.md#with-many-products).
 - A change in the dashboard shows after up to 15 seconds, and a price after up to a minute.
 - A new language needs code, because the words are in `src/text`.

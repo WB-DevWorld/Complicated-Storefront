@@ -76,7 +76,11 @@ describe("the first import", () => {
   it("copies the file's shops as drafts, and publishes none", async () => {
     const { body } = await published()
     expect(body.storefronts).toEqual([])
-    expect(parseStorefronts(body.drafts)).toEqual([...file].sort((a, b) => a.id.localeCompare(b.id)))
+    // What only the server's file may say stays there (docs/architecture/SELLING-ABROAD.md). The shop takes it from its file, whatever the dashboard sends.
+    const kept = file.map((s) => ({ ...s, abroad: {}, payments: s.payments.map(({ currencies: _, chargedIn: __, ...way }) => way) }))
+    const drafts = parseStorefronts(body.drafts)
+    expect(drafts).toEqual(kept.sort((a, b) => a.id.localeCompare(b.id)))
+    expect(merge(file, file, { storefronts: drafts, drafts: [] }).list.find((s) => s.id === "north")).toMatchObject({ abroad: file[0]!.abroad, payments: file[0]!.payments })
   })
 })
 
@@ -102,6 +106,15 @@ describe("roles", () => {
     const done = await publish(publisher, north, { look: { tagline: "Now public" } })
     expect(done.status).toBe(200); expect(done.body.doc.changedBy.name).toBe("Esi Publisher")
     expect((await live()).north.brand.tagline).toEqual({ en: "Now public" })
+  })
+  it("lets a publisher teach the search words that mean the same, and refuses a group of one", async () => {
+    expect((await live()).north.search).toBeUndefined()
+    const { content } = (await owner.call("GET", `/shops/${north}?draft=true&depth=0`)).body, taught = (words: string[]) => ({ content: { ...content, synonyms: words.map((w) => ({ words: w })) } })
+    expect((await publish(publisher, north, taught(["spanner, wrench", "spanner"]))).status).toBe(400)
+    expect((await publish(publisher, north, taught(["spanner, wrench", "cutting disc,cut off wheel"]))).status).toBe(200)
+    const { search } = (await live()).north; expect(search).toEqual({ synonyms: [["spanner", "wrench"], ["cutting disc", "cut off wheel"]] })
+    Object.assign(process.env, { MEDUSA_URL: "x", NORTH_KEY: "x", SOUTH_KEY: "x", NORTH_EDGE_KEY: "x" })
+    expect(merge(file, file, { storefronts: [(await live()).north], drafts: [] }).list.find((s) => s.id === "north")).toMatchObject({ search })
   })
   it("lets a publisher set a design's own settings, kept for each design apart and just as typed", async () => {
     const themeSettings = { clay: { line: "", perRow: 3 }, volt: { bar: "#0F6B6B" } }
@@ -153,6 +166,11 @@ describe("roles", () => {
       expect((await who.call("GET", "/staff")).body.totalDocs).toBe(1)
     }
   })
+})
+
+it("keeps no keys while this dashboard has no VAULT_KEY", async () => {
+  const tried = await owner.call("POST", "/keys", { shop: north, kind: "medusa", value: "pk_north" })
+  expect(tried.status).toBe(503); expect(JSON.stringify(tried.body)).toContain("Not switched on"); expect((await owner.call("GET", "/keys")).body.totalDocs).toBe(0)
 })
 
 describe("one brand and another", () => {
@@ -489,6 +507,37 @@ describe("what can't be published", () => {
   }
   it("a link to a page that isn't there", () => refusedFor(north, { content: { footer: [{ label: "Gone", to: "/pages/gone" }] } }, "the page gone"))
   it("another shop's address", async () => { const n = (await live()).north; await refusedFor(south, { address: { publicOrigin: n.publicOrigin, publicPath: n.publicPath, hosts: n.hosts.map((host: string) => ({ host })) } }, "share the same address") })
+  // `check` reads only the shops that have to do with the same host names, so each way to clash is tried here.
+  describe("an address that another shop has", () => {
+    const at = (origin: string, path: string | null, hosts: string[], former: string[] = []) => ({ address: { publicOrigin: origin, publicPath: path, hosts: hosts.map((host) => ({ host })), former: former.map((host) => ({ host })), ours: true } })
+    const put = async (id: number, data: object) => { const a = await publish(owner, id, data); expect(a.status, JSON.stringify(a.body)).toBe(200); parseStorefronts((await published()).body.storefronts) }
+    const shared = "north-host.localhost:3100", moving = "moving.localhost:3100", HERE = "http://south.localhost:3100", OWN = "south.localhost:3100"
+    let n: any, s: any
+    beforeAll(async () => { const now = await live(); n = now.north; s = now.south })
+    afterAll(async () => {
+      await publish(owner, south, at(s.publicOrigin, s.publicPath || null, s.hosts, s.formerHosts)); await publish(owner, north, { address: { ...at(n.publicOrigin, n.publicPath || null, n.hosts, n.formerHosts).address, edgeKeyEnv: n.edgeKeyEnv } })
+      // Leaving an address writes it down as an earlier one. The other tests begin without.
+      await publish(owner, south, { address: { former: [] } }); await publish(owner, north, { address: { former: [] } }); const now = await live(); expect([now.north, now.south]).toEqual([n, s])
+    })
+    it("the same path on one host name of several", () => refusedFor(south, at(HERE, n.publicPath, [OWN, shared]), "share the same address"))
+    it("but beside it, above it or inside it is another address, until the path becomes the same", async () => {
+      for (const path of [`${n.publicPath}-south`, null, `${n.publicPath}/south`]) { await put(south, at(HERE, path, [OWN, shared])); expect((await live()).south.publicPath, String(path)).toBe(path ?? "") }
+      await refusedFor(south, at(HERE, n.publicPath, [OWN, shared]), "share the same address")
+      await refusedFor(north, at(n.publicOrigin, `${n.publicPath}/south`, n.hosts), "share the same address")
+      await put(south, at(HERE, null, [OWN]))
+    })
+    it("a host name that moves: only once the first shop has let go of it, and then it is the second one's", async () => {
+      const keep = (hosts: string[], former?: string[]) => at(n.publicOrigin, n.publicPath, hosts, former), take = at(HERE, n.publicPath, [OWN, moving])
+      await put(north, keep([...n.hosts, moving])); await refusedFor(south, take, "share the same address")
+      // It left, and still sends its visitors on from there.
+      await put(north, keep(n.hosts)); expect((await live()).north.formerHosts).toEqual([moving])
+      await refusedFor(south, take, `The earlier address ${moving} of north belongs to another storefront`)
+      await refusedFor(south, at(`http://${moving}`, null, [OWN]), `The earlier address ${moving} of north belongs to another storefront`)
+      await put(north, keep(n.hosts, [])); await put(south, take)
+      await refusedFor(north, keep([...n.hosts, moving]), "share the same address")
+      await refusedFor(north, keep(n.hosts, [moving]), `The earlier address ${moving} of north belongs to another storefront`)
+    })
+  })
   it("payment in a country with no shop", () => refusedFor(north, { selling: { excludedCountries: ["gh"] } }, "gh is excluded"))
   it("an address that runs code", () => refusedFor(north, { content: { noticeTo: "javascript:alert(1)" } }, "The notice"))
   it("taking away a page that a link still needs", async () => {
@@ -544,6 +593,8 @@ describe("the places a link can go", () => {
   it("are a shop's own, for its own staff", async () => {
     const mine = await editor.call("GET", `/shops/${north}/places`)
     expect(mine.status).toBe(200); expect(mine.body.pages.map((p: { name: string }) => p.name)).toContain("sizes")
+    // With each title in its languages, and the links a new menu can start from.
+    expect(Object.keys(mine.body.pages[0].titles).length).toBeGreaterThan(0); expect(mine.body.now).toEqual({ menu: expect.any(Array), footer: expect.any(Array) })
     expect((await editor.call("GET", `/shops/${south}/places`)).status).toBe(404)
     expect((await stranger.call("GET", `/shops/${north}/places`)).status).toBeGreaterThanOrEqual(401)
     expect((await fetch(`${ORIGIN}/api/shops/${north}/places`)).status).toBe(401)

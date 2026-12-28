@@ -1,9 +1,12 @@
 import { readFile, rename, writeFile } from "node:fs/promises"
+import { hostname } from "node:os"
 import { isDeepStrictEqual } from "node:util"
 import { z } from "zod"
 import { keepOwn } from "@/media/own"
-import { fromFile, live, parseStorefronts, type Storefront, storefrontSchema } from "./config"
+import { type Address, addressesOf, fromFile, live, lostHosts, MOMO, type Storefront, storefrontSchema } from "./config"
+import { ALONE, namesAlone, namesIn, ownName, type Role, rolesOf } from "./key-names"
 import { previewId } from "./preview"
+import { open } from "./vault"
 
 /**
  * Shop records published from the operator dashboard. The shop never waits for the dashboard and
@@ -22,74 +25,166 @@ const reasonOf = (error: unknown) => (error instanceof z.ZodError ? error.issues
  * payment, send sign-ins elsewhere or give Medusa a key that isn't its own. Each kind of key has its
  * own ending. A shop in the file may also use the names the file gives it.
  */
-type Role = "urlEnv" | "publishableKeyEnv" | "customerKeyEnv" | "edgeKeyEnv" | "privateKeyEnv" | "listsUrlEnv" | "listsKeyEnv"
-const ENDS: Record<Role, RegExp> = { urlEnv: /^([A-Z0-9_]+_)?MEDUSA_URL$/, publishableKeyEnv: /^[A-Z0-9_]+_MEDUSA_KEY$/, customerKeyEnv: /^[A-Z0-9_]+_CUSTOMER_KEY$/, edgeKeyEnv: /^[A-Z0-9_]+_EDGE_KEY$/, privateKeyEnv: /^[A-Z0-9_]+_SIGNIN_KEY$/, listsUrlEnv: /^([A-Z0-9_]+_)?NEWSLETTER_URL$/, listsKeyEnv: /^([A-Z0-9_]+_)?NEWSLETTER_KEY$/ }
-const namesIn = (s: Storefront | undefined): Record<Role, string | undefined> => ({ urlEnv: s?.medusa.urlEnv, publishableKeyEnv: s?.medusa.publishableKeyEnv, customerKeyEnv: s?.medusa.customerKeyEnv, edgeKeyEnv: s?.edgeKeyEnv, privateKeyEnv: s?.signIn?.privateKeyEnv, listsUrlEnv: s?.newsletter?.urlEnv, listsKeyEnv: s?.newsletter?.keyEnv })
-function rightKeys(s: Storefront, ours: Storefront | undefined) {
-  const theirs = namesIn(ours)
-  for (const [role, name] of Object.entries(namesIn(s)) as [Role, string | undefined][])
-    if (name && name !== theirs[role] && !ENDS[role].test(name)) throw new Error(`${name} is not a name this server accepts for ${role}`)
+const ENDS: Record<Role, RegExp> = { urlEnv: /^([A-Z0-9_]+_)?MEDUSA_URL$/, publishableKeyEnv: /^[A-Z0-9_]+_MEDUSA_KEY$/, customerKeyEnv: /^[A-Z0-9_]+_CUSTOMER_KEY$/, edgeKeyEnv: /^[A-Z0-9_]+_EDGE_KEY$/, privateKeyEnv: /^[A-Z0-9_]+_SIGNIN_KEY$/, listsUrlEnv: /^([A-Z0-9_]+_)?NEWSLETTER_URL$/, listsKeyEnv: /^([A-Z0-9_]+_)?NEWSLETTER_KEY$/, mailEnv: /^[A-Z0-9_]+_MAIL_PASSWORD$/, noticeKeyEnv: /^[A-Z0-9_]+_NOTICE_KEY$/, visitsUrlEnv: /^([A-Z0-9_]+_)?VISITS_URL$/ }
+/** The names a record may bring its own locked key for. Never an address: those are the server's. */
+const hasOwn = (id: string, name: string) => ["_MEDUSA_KEY", "_CUSTOMER_KEY", "_SIGNIN_KEY", "_EDGE_KEY", "_NEWSLETTER_KEY", "_MAIL_PASSWORD", "_NOTICE_KEY"].some((end) => name === ownName(id, end))
+
+/** Who has each name that only one shop may use: the file's shops, then the shop the name is made for, then whoever uses it first. */
+function ownersOf(file: Storefront[], ids: string[], shops: Storefront[], known: [name: string, id: string][] = []) {
+  const owners = new Map<string, Set<string>>(), ends = Object.values(ALONE)
+  for (const s of file) for (const n of namesAlone(s)) owners.set(n, (owners.get(n) ?? new Set()).add(s.id))
+  const first = (n: string, id: string) => { if (!owners.has(n)) owners.set(n, new Set([id])) }
+  for (const [n, id] of known) first(n, id)
+  for (const id of ids) for (const end of ends) first(ownName(id, end), id)
+  for (const s of shops) for (const n of namesAlone(s)) first(n, s.id)
+  return owners
 }
-/** Payment, how delivery is paid, sign-in, the newsletter and connections follow the dashboard only for the shops named in SETTINGS_MAY_SELL. Any other keeps its file's, and a new one is closed. */
-const mayFollow = (id: string) => (process.env.SETTINGS_MAY_SELL ?? "").split(",").map((x) => x.trim()).includes(id)
+function rightKeys(s: Storefront, id: string, ours: Storefront | undefined, owners: Map<string, Set<string>>) {
+  const theirs = namesIn(ours)
+  for (const [role, name] of rolesOf(s)) {
+    if (!name || name === theirs[role]) continue
+    if (!ENDS[role].test(name)) throw new Error(`${name} is not a name this server accepts for ${role}`)
+    if (ALONE[role] && owners.has(name) && !owners.get(name)!.has(id)) throw new Error(`${name} is another shop's key`)
+  }
+  // The password goes to whatever mail service the record names. So a record brings its shop's own password, or leaves the file's where the file sends it.
+  const mail = s.orderEmails, had = ours?.orderEmails
+  if (mail && mail.passwordEnv === had?.passwordEnv) {
+    if (mail.host !== had.host || mail.port !== had.port || mail.from !== had.from) throw new Error(`${mail.passwordEnv} only goes to the mail service that this server's file names`)
+  } else if (mail && mail.passwordEnv !== ownName(id, "_MAIL_PASSWORD")) throw new Error(`${mail.passwordEnv} is not this shop's own mail password, which is named ${ownName(id, "_MAIL_PASSWORD")}`)
+}
+/** Payment, how delivery is paid, sign-in, the newsletter, connections, order emails, visitor statistics, discount codes and what customers may do with a basket or an order follow the dashboard only for the shops named in SETTINGS_MAY_SELL, or for all with "*". Any other keeps its file's, and a new one is closed. */
+const mayFollow = (id: string) => (process.env.SETTINGS_MAY_SELL ?? "").split(",").map((x) => x.trim()).some((x) => x === "*" || x === id)
+/** In words, for the people who read the note in the dashboard. */
+const HELD: Record<string, string> = { checkoutCountries: "Countries that may pay", payments: "Ways to pay", signIn: "Customer sign-in", newsletter: "Newsletter", medusa: "Connection to Medusa", edgeKeyEnv: "Key of the website in front", delivery: "Delivery", closed: "Open or closed", orderEmails: "Order emails", visitors: "Visitor statistics", discountCodes: "Discount codes", referrals: "Referral links" }
 const guarded = (s: Storefront | undefined) => ({ checkoutCountries: s?.checkoutCountries ?? [], payments: s?.payments ?? [], signIn: s?.signIn, newsletter: s?.newsletter, ...(s ? { medusa: s.medusa, edgeKeyEnv: s.edgeKeyEnv, delivery: s.delivery } : {}) })
-function hold(published: Storefront, ours: Storefront | undefined): { shop: Storefront; held?: string } {
-  const { mixedBy: _, ...paid } = published.delivery
-  // Customers type a password at the first and business details for the second, the third writes to them and the fourth lowers what they pay, so only the file decides. The dashboard has no field for them.
-  // The same for who is told about page views, because the privacy page must say so first.
-  const s = { ...published, earlierShop: ours?.earlierShop, tradeRequests: ours?.tradeRequests, orderEmails: ours?.orderEmails, visitors: ours?.visitors, discountCodes: ours?.discountCodes ?? false, tryCheckout: ours?.tryCheckout ?? false, delivery: { ...paid, ...(ours?.delivery.mixedBy ? { mixedBy: ours.delivery.mixedBy } : {}) } }
-  if (mayFollow(s.id)) return { shop: s }
-  const kept = guarded(ours), held = Object.entries(kept).filter(([k, v]) => !isDeepStrictEqual(s[k as keyof Storefront], v)).map(([k]) => k)
-  return { shop: { ...s, ...kept }, ...(held.length ? { held: `Shown, but this server keeps its own ${held.join(", ")}. The server's SETTINGS_MAY_SELL must name this shop first.` } : {}) }
+/** These came to the dashboard later. A dashboard that doesn't know them leaves them out, and then the file's stay. */
+const LATER = ["orderEmails", "visitors", "discountCodes", "shareBasket", "buyAgain", "returnRequests", "quoteRequests", "buyerDetails", "referrals"] as const
+/** The search's words came later too. A dashboard that leaves them out leaves the file's. */
+const wordsFor = (s: Storefront, raw: unknown, ours: Storefront | undefined) => ((raw as { search?: unknown }).search === undefined && ours ? ours.search : s.search)
+function hold(published: Storefront, raw: object, ours: Storefront | undefined): { shop: Storefront; held?: string } {
+  const { mixedBy: _, days: __, closed: ___, fromMedusa: ____, ...paid } = published.delivery, may = mayFollow(published.id), notes: string[] = []
+  const given = LATER.filter((k) => (raw as Record<string, unknown>)[k] !== undefined)
+  const later = { orderEmails: ours?.orderEmails, visitors: ours?.visitors, discountCodes: ours?.discountCodes ?? false, shareBasket: ours?.shareBasket ?? false, buyAgain: ours?.buyAgain ?? false, returnRequests: ours?.returnRequests ?? false, quoteRequests: ours?.quoteRequests ?? false, buyerDetails: ours?.buyerDetails ?? false, referrals: ours?.referrals, ...(may ? Object.fromEntries(given.map((k) => [k, published[k]])) : {}) }
+  const privacy = published.content.pages.some((p) => /^privacy(-policy)?$/.test(p.name))
+  // The privacy page must say who is told about page views before anybody is.
+  if (later.visitors && !isDeepStrictEqual(later.visitors, ours?.visitors) && !privacy) {
+    later.visitors = ours?.visitors; notes.push("Shown, but visitors are not counted as asked: the shop needs a page named privacy first.")
+  }
+  // The same for remembering who sent a customer.
+  if (later.referrals && !isDeepStrictEqual(later.referrals, ours?.referrals) && !privacy) {
+    later.referrals = ours?.referrals; notes.push("Shown, but referral links are not followed as asked: the shop needs a page named privacy first.")
+  }
+  // What a country abroad needs, and which currency a payment company takes, follow the file alone too: an amount in the wrong money is nobody's agreement.
+  // Customers type a password at the first and business details for the second, so only the file decides. The dashboard has no field for them. The same for remembering a campaign, for a checkout that can't be paid, and for a shop where several businesses sell.
+  // Words that mean the same in the search ask for nobody's agreement: they open nothing.
+  // A brand decides this for itself. A dashboard that doesn't know it leaves the file's in place.
+  const access = (raw as { access?: unknown }).access === undefined ? ours?.access : published.access
+  // The help page opens nothing by itself: its form needs the order emails, which have their own rule above.
+  const support = (raw as { support?: unknown }).support === undefined ? ours?.support : published.support
+  const s = { ...published, ...later, access, support, search: wordsFor(published, raw, ours), campaigns: ours?.campaigns, earlierShop: ours?.earlierShop, tradeRequests: ours?.tradeRequests, tryCheckout: ours?.tryCheckout ?? false, marketplace: ours?.marketplace ?? false, keepOrders: ours?.keepOrders ?? false, findOrders: ours?.findOrders ?? false, abroad: ours?.abroad ?? {}, payments: published.payments.map(({ currencies: _, chargedIn: __, ...p }) => { const own = ours?.payments.find((x) => x.provider === p.provider); return { ...p, ...(own?.currencies && { currencies: own.currencies }), ...(own?.chargedIn && { chargedIn: own.chargedIn }) } }), delivery: { ...paid, ...(ours?.delivery.mixedBy ? { mixedBy: ours.delivery.mixedBy } : {}), ...(ours?.delivery.days ? { days: ours.delivery.days } : {}), ...(ours?.delivery.closed ? { closed: ours.delivery.closed } : {}), ...(ours?.delivery.fromMedusa ? { fromMedusa: true } : {}) } }
+  // Money sent by hand reaches an account that this record doesn't name, so for whom it is taken is decided with the server's file alone.
+  if (s.payments.some((p) => p.provider === MOMO) && !ours?.payments.some((p) => p.provider === MOMO)) {
+    s.payments = s.payments.filter((p) => p.provider !== MOMO)
+    if (may) notes.push("Shown, but without Mobile Money sent by hand: only the server's own file switches that on.")
+  }
+  // Closing needs no agreement, because it can only close. Opening what the file closed does.
+  const kept = may ? {} : { ...guarded(ours), closed: s.closed || (ours?.closed ?? false) }
+  const held = [...Object.entries(kept).filter(([k, v]) => !isDeepStrictEqual(s[k as keyof Storefront], v)).map(([k]) => k), ...(may ? [] : given.filter((k) => !isDeepStrictEqual(published[k], s[k])))]
+  if (held.length) notes.push(`Shown. ${[...new Set(held.map((k) => HELD[k] ?? k))].join(", ")}: the server still uses its own file for this. The platform owner lets it follow the dashboard by naming this shop in SETTINGS_MAY_SELL there.`)
+  return { shop: { ...s, ...kept }, ...(notes.length ? { held: notes.join(" ") } : {}) }
 }
 
-/** A shop whose keys this server doesn't have would answer every visitor with an error. */
-function needsKeys(s: Storefront) {
-  const missing = Object.values(namesIn(s)).filter((n) => n && !process.env[n])
+/** A shop whose keys this server doesn't have would answer every visitor with an error. A key counts when it was typed here, or came locked with the record and opens. */
+function needsKeys(s: Storefront, id: string, ours: Storefront | undefined) {
+  const theirs = namesIn(ours), missing: string[] = []
+  for (const [role, name] of rolesOf(s)) {
+    if (!name || process.env[name]) continue
+    // The file's own emails and statistics go without, as they always did.
+    if (["mailEnv", "noticeKeyEnv", "visitsUrlEnv"].includes(role) && name === theirs[role]) continue
+    const sealed = s.keys[name]
+    if (!sealed) missing.push(name)
+    else if (!hasOwn(id, name)) throw new Error(`${name} can't come from the dashboard: only a key named for this shop can, such as ${ownName(id, "_MEDUSA_KEY")}`)
+    else open(id, name, sealed)
+  }
   if (missing.length) throw new Error(`This server has no value for ${missing.join(", ")}`)
 }
-/** A draft can be looked at, never bought from, signed in to or found by a search engine. */
+/** A draft can be looked at, never bought from, signed in to or found by a search engine. A closed shop's draft opens, so that staff can get it ready. */
 export function asPreview(s: Storefront, origin: string): Storefront {
-  return { ...s, id: previewId(s.id), preview: true, publicOrigin: origin, publicPath: `/${s.id}`, hosts: [new URL(origin).host], edgeKeyEnv: undefined, checkoutCountries: [], payments: [], tryCheckout: false, signIn: undefined, newsletter: undefined, visitors: undefined,
+  return { ...s, id: previewId(s.id), preview: true, publicOrigin: origin, publicPath: `/${s.id}`, hosts: [new URL(origin).host], formerHosts: [], closed: false, edgeKeyEnv: undefined, checkoutCountries: [], payments: [], tryCheckout: false, signIn: undefined, newsletter: undefined, visitors: undefined, orderEmails: undefined, referrals: undefined, campaigns: undefined,
     seo: { ...s.seo, indexedCountries: [] }, media: { ...s.media, offline: false } }
 }
 
-/** One bad record never holds back the others, and never takes a working shop away. */
-export function merge(file: Storefront[], now: Storefront[], answer: Pick<z.infer<typeof answerSchema>, "storefronts" | "drafts">, previewOrigin?: string) {
-  const refused: Record<string, string> = {}
-  const ours = (id: string) => file.find((s) => s.id === id)
-  let list = file
-  const put = (s: Storefront) => { list = parseStorefronts([...list.filter((x) => x.id !== s.id), s]) }
-  for (const raw of answer.storefronts) {
+/**
+ * What one shop's record has to be compared with, when the others aren't here: the file's shops as
+ * they are now, and from the dashboard the other shops that come before this one at an address of
+ * its own, and who has the names of keys it uses.
+ */
+export type Beside = { file: Storefront[]; others: Address[]; names: [name: string, id: string][] }
+/**
+ * One bad record never holds back the others, and never takes a working shop away. The pages wait
+ * while this runs, so each record is checked once, and an address is looked up instead of compared
+ * with every other shop's.
+ */
+export function merge(file: Storefront[], now: Storefront[], answer: Pick<z.infer<typeof answerSchema>, "storefronts" | "drafts">, previewOrigin?: string, beside?: Beside) {
+  const refused: Record<string, string> = {}, published = new Set<string>(), unused = new Set<string>()
+  const ours = new Map(file.map((s) => [s.id, s])), had = new Map(now.filter((s) => !s.preview).map((s) => [s.id, s]))
+  const stands = beside?.file ?? file, others = beside?.others ?? []
+  const list = new Map(stands.map((s) => [s.id, s])), taken = new Map([...others, ...stands].flatMap((s) => addressesOf(s).map((a) => [a, s.id] as const)))
+  const put = (s: Storefront) => {
+    const mine = addressesOf(s), clash = mine.find((a, i) => (taken.get(a) ?? s.id) !== s.id || mine.indexOf(a) !== i)
+    if (clash) throw new Error(`Two storefronts share the same ${clash}`)
+    const before = list.get(s.id)
+    if (before) for (const a of addressesOf(before)) taken.delete(a)
+    for (const a of mine) taken.set(a, s.id)
+    list.delete(s.id); list.set(s.id, s) // Last in the list, as the newest.
+  }
+  const read = answer.storefronts.map((raw) => {
     const id = idOf(raw)
     try {
-      const s = storefrontSchema.parse({ ...(raw as object), preview: false }), { shop, held } = hold(s, ours(id))
-      rightKeys(shop, ours(id))
-      needsKeys(shop)
-      put(shop)
+      const { shop, held } = hold(storefrontSchema.parse({ ...(raw as object), preview: false }), raw as object, ours.get(id))
+      // Once more, because parts of the file's record are in it now.
+      return { id, held, shop: storefrontSchema.parse(shop) }
+    } catch (error) { return { id, error } }
+  })
+  const owners = ownersOf(file, [...file.map((s) => s.id), ...read.map((x) => x.id), ...answer.drafts.map(idOf)], read.flatMap((x) => x.shop ?? had.get(x.id) ?? []), beside?.names)
+  for (const { id, shop, held, error } of read) {
+    try {
+      if (!shop) throw error
+      rightKeys(shop, id, ours.get(id), owners)
+      needsKeys(shop, id, ours.get(id))
+      put(shop); published.add(id)
       if (held) refused[id] = held
     } catch (error) {
-      refused[id] = reasonOf(error)
-      const had = now.find((s) => s.id === id && !s.preview)
-      try { if (had) put(had) } catch { /* its address went to another shop: the file's record stays */ }
+      refused[id] = reasonOf(error); unused.add(id)
+      const good = had.get(id)
+      try { if (good) { put(good); if (!isDeepStrictEqual(good, ours.get(id))) published.add(id) } } catch { /* its address went to another shop: the file's record stays */ }
     }
   }
   if (previewOrigin) for (const raw of answer.drafts) {
     const id = idOf(raw)
-    try { const s = asPreview(storefrontSchema.parse(raw), previewOrigin); rightKeys(s, ours(id)); needsKeys(s); put(s) } catch (error) { refused[previewId(id)] = reasonOf(error) }
+    try { const draft = storefrontSchema.parse(raw), s = asPreview({ ...draft, search: wordsFor(draft, raw, ours.get(id)) }, previewOrigin); rightKeys(s, id, ours.get(id), owners); needsKeys(s, id, ours.get(id)); put(s) } catch (error) { refused[previewId(id)] = reasonOf(error) }
   }
-  return { list, refused }
+  // Whoever uses a domain now has it. The shop that had it before stays open and only loses the redirect, whichever of the two was published last.
+  for (const [id, hosts] of lostHosts([...others, ...list.values()])) {
+    const s = list.get(id)
+    if (!s) continue
+    list.set(id, { ...s, formerHosts: s.formerHosts.filter((h) => !hosts.includes(h)) })
+    refused[id] = [refused[id], `Shown, but ${hosts.join(", ")} doesn't lead here any more: another shop has that address.`].filter(Boolean).join(" ")
+  }
+  return { list: [...list.values()], refused, published, /** Records that were not used at all. */ unused }
 }
 
-type State = { tag?: string; refused: Record<string, string>; said?: string }
-const state: State = { refused: {} }
-const say = (event: string, more: object) => { const line = JSON.stringify({ event, ...more }); if (line !== state.said) console.error(line); state.said = line }
+type State = { tag?: string; said?: string }
+const state: State = {}
+export const say = (event: string, more: object) => { const line = JSON.stringify({ event, ...more }); if (line !== state.said) console.error(line); state.said = line }
 
 function use(raw: unknown) {
-  const answer = answerSchema.parse(raw), { list, refused } = merge(fromFile(), live.list ?? [], answer, process.env.PREVIEW_ORIGIN)
+  const file = fromFile(), answer = answerSchema.parse(raw), { list, refused, published } = merge(file, live.list ?? [], answer, process.env.PREVIEW_ORIGIN)
   live.list = list
+  live.own = new Set(file.map((s) => s.id))
+  live.published = published
   live.dashboard = answer.dashboard
-  state.refused = refused
+  live.refused = refused
   if (Object.keys(refused).length) say("settings_refused", { refused })
 }
 
@@ -97,7 +192,7 @@ export async function ask(url: string, key: string, copy = process.env.SETTINGS_
   const answer = await fetch(new URL("/published", url), {
     cache: "no-store", redirect: "error", signal: AbortSignal.timeout(PATIENCE),
     // The dashboard shows staff which records this shop could not use.
-    headers: { authorization: `Bearer ${key}`, "x-refused": encodeURIComponent(JSON.stringify(state.refused)).slice(0, 4000), ...(state.tag ? { "if-none-match": state.tag } : {}) },
+    headers: { authorization: `Bearer ${key}`, "x-refused": encodeURIComponent(JSON.stringify(live.refused ?? {})).slice(0, 4000), ...(state.tag ? { "if-none-match": state.tag } : {}) },
   })
   if (answer.status === 304) return
   if (!answer.ok) throw new Error(`the dashboard answered ${answer.status}`)
@@ -107,12 +202,14 @@ export async function ask(url: string, key: string, copy = process.env.SETTINGS_
   live.from = "dashboard"
   state.tag = answer.headers.get("etag") ?? undefined
   // For a restart while the dashboard is away. Written beside the old copy first, so a stop halfway leaves a whole one.
-  if (copy) try { await writeFile(`${copy}.new`, JSON.stringify(body)); await rename(`${copy}.new`, copy) } catch (error) { say("settings_copy_failed", { reason: (error as Error).message }) }
+  // Several copies of the shop may share the folder, so each writes under its own name.
+  if (copy) try { const mine = `${copy}.${hostname()}.new`; await writeFile(mine, JSON.stringify(body)); await rename(mine, copy) } catch (error) { say("settings_copy_failed", { reason: (error as Error).message }) }
 }
 
 export async function follow() {
   const { SETTINGS_URL: url, SETTINGS_KEY: key, SETTINGS_COPY: copy } = process.env
   if (!url || !key) return
+  if (process.env.SETTINGS_ON_DEMAND) return (await import("./on-demand")).followEach(url, key)
   const round = async () => {
     try { await ask(url, key); return true } catch (error) { say("settings_unavailable", { reason: (error as Error).message }); return false }
   }

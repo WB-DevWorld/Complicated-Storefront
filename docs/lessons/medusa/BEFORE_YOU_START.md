@@ -1,6 +1,6 @@
 # If we were starting this storefront
 
-Recommendations from the Medusa team. Your plan and the owner decide.
+Recommendations from the Medusa team. Your plan and the owner decide. **Written on 23 December, before this storefront was built;** kept for the next brand and the next shop. What changed since is marked.
 
 ## Our four largest regrets
 
@@ -15,7 +15,7 @@ More, by area: [WHAT_WE_WOULD_DO_DIFFERENTLY.md](https://github.com/WB-DevWorld/
 
 | Step | Do | Go on when |
 |---|---|---|
-| 0 | Wait for the Matlao launch. A second shop now takes attention from it | Matlao's first real order is checked and refunded |
+| 0 | Wait for the Matlao launch. A second shop now takes attention from it. *Replaced on 24 Dec: the owner opens both shops on 28 December* | Matlao's first real order is checked and refunded |
 | 1 | Get one page of answers: brands, countries, currencies, seller, payment account, returns, who edits what | The owner has answered in writing |
 | 2 | Protect `main`, require checks, add `/release`, set one path to staging | A deliberately failing change cannot be merged |
 | 3 | **Send your requests** to Medusa, the Bridge and AccessLobby together | Each team has given a date or a no |

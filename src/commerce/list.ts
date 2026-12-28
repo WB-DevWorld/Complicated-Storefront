@@ -71,7 +71,7 @@ export function kindsBelow(w: Where, below: Branch[]) {
 
 /** What a page wants listed. Its address and its words come from the route, which also gives search engines theirs. */
 export type Ask = {
-  kind: "all" | "category" | "brand in category" | "brand" | "collection" | "search"
+  kind: "all" | "category" | "brand in category" | "brand" | "collection" | "seller" | "search"
   name: string
   /** The page's address inside this country's shop. */
   tail: string
@@ -79,6 +79,8 @@ export type Ask = {
   scope?: Scope
   /** What staff wrote about it: plain words, or a category's description as Medusa keeps it. */
   intro?: string | null; description?: string | null
+  /** One line under the name, such as since when a seller sells here. */
+  note?: string
   /** The category that the page is about. */
   category?: Branch
   up?: { name: string; tail: string }
@@ -95,7 +97,7 @@ export type Ask = {
  * end (ENDLESS in src/seo/files.ts).
  */
 export async function listFacts(w: Where, ask: Ask) {
-  const { kind, name, tail, query, scope = {}, category, up, intro, description, prices } = ask
+  const { kind, name, tail, query, scope = {}, category, up, note, intro, description, prices } = ask
   const m = await market(w.shop, w.country), plain = !query.q && !isFiltered(query)
   const [found, about, near] = await Promise.all([
     m && foundFor(w, m.region, ask, scope),
@@ -111,6 +113,8 @@ export async function listFacts(w: Where, ask: Ask) {
     up,
     /** The category itself, and one of its products to stand for it when staff gave no picture. */
     category: category && { id: category.id, handle: category.handle, example: async () => m ? (await firstOfEach(w.shop, m.region, [{ id: category.id, categoryIds: scope.categoryIds ?? [] }])).get(category.id) : undefined },
+    /** One line that belongs right under the name. */
+    note,
     /** Staff's plain words, or else a category's description, which has marks in it and is drawn with `<Description>`. */
     intro: intro || null, description: (!intro && description) || null,
     /** Narrower lists. For categories, `belowSeen` has a product and a count for each. */
@@ -141,28 +145,30 @@ async function aboutFor(w: Where, region: Region, tail: string, scope: Scope, na
 async function foundFor(w: Where, region: Region, { tail, query }: Ask, scope: Scope) {
   const { shop, lang, t } = w, here = w.path + tail, each = query.show ?? PER_PAGE, currency = region.currency_code
   const sort = query.sort ?? (query.q ? "relevance" : "newest")
-  const [{ products, count, facets, partly }, rates] = await Promise.all([
-    listing(shop, region, { q: query.q, ...scope, sort, limit: each, offset: (query.page - 1) * each, filters: asFilters(query) }), ratesFor(shop)])
+  const [{ products, versions, count, facets, partly, meant }, rates] = await Promise.all([
+    listing(shop, region, { q: query.q, guess: Boolean(query.q), ...scope, sort, limit: each, offset: (query.page - 1) * each, filters: asFilters(query) }), ratesFor(shop)])
   const narrowed = isNarrowed(query), filtered = isFiltered(query), last = Math.max(1, Math.ceil(count / each))
   const groups = groupsOf(w, currency, query, facets, scope)
   const to = (q: Query, rel?: string): To => ({ href: here + writeQuery(q), rel })
   const page = (n: number, near?: "prev" | "next") => to({ ...query, page: n }, [filtered && "nofollow", near].filter(Boolean).join(" ") || undefined)
   const used = inUse(query)
-  const label = (f: (typeof used)[number]) => f.kind === "stock" ? t.inStock : f.kind === "sale" ? t.onSale : f.kind === "min" ? `${t.least} ${money(Number(f.value), currency, lang)}` : f.kind === "max" ? `${t.most} ${money(Number(f.value), currency, lang)}` : f.name ? `${f.name}: ${inWords(f.value, t)}` : f.value
+  const label = (f: (typeof used)[number]) => f.kind === "stock" ? t.inStock : f.kind === "sale" ? t.onSale : f.kind === "min" ? `${t.least} ${money(Number(f.value), currency, lang)}` : f.kind === "max" ? `${t.most} ${money(Number(f.value), currency, lang)}` : f.name ? `${facets.specifications.find((s) => s.key === f.name)?.name ?? f.name}: ${inWords(f.value, t)}` : f.value
   const names = { relevance: t.sort_relevance, newest: t.sort_newest, "price-asc": t.sort_price_asc, "price-desc": t.sort_price_desc, name: t.sort_name }
   // Nothing here at all, nothing for these words, or nothing with these filters: each needs other help.
   const empty = count ? null : narrowed ? "filters" as const : query.q ? "words" as const : "list" as const
   return {
     /** Whole products as Medusa gives them, with trade prices: for the server only, never for a browser component. */
     products, count,
+    /** The version that the filters mean, by the product's id. A card shows and opens that one. */
+    versions,
     /** How many, in words. */
     counted: `${count} ${new Intl.PluralRules(lang).select(count) === "one" ? t.result : t.results}`,
     /** What a row of products needs to print its prices. */
     selling: { w, currency, rates },
     /** Nothing has all the words of the search: these are the closest. */
     partly: partly && count > 0,
-    /** Why there is nothing, and for a search the main categories to go to instead. */
-    empty, instead: empty === "words" ? await mainKinds(w) : [],
+    /** Why there is nothing, and for a search what may have been meant and the main categories to go to instead. */
+    empty, meant: empty === "words" ? meant.map((q) => ({ q, href: `${here}?${new URLSearchParams({ q })}`, rel: "nofollow" })) : [], instead: empty === "words" ? await mainKinds(w) : [],
     /** The page past the last one doesn't exist, and the route says so. */
     page: query.page, last,
     /** The page numbers to offer. Null is a gap. */
@@ -188,7 +194,7 @@ export function groupsOf({ t, lang }: Pick<Where, "t" | "lang">, currency: strin
   const whole = (n: number) => new Intl.NumberFormat(lang, { maximumFractionDigits: 0 }).format(n)
   const total = (s: Facets["specifications"][number]) => s.values.reduce((n, v) => n + v.count, 0)
   // Specifications only make sense among products of one kind, so a list of everything doesn't offer them.
-  const specs = facets.specifications.filter((s) => query.specs[s.name] || (scope.categoryIds && narrows(s.values))).sort((a, b) => total(b) - total(a)).slice(0, SPECS)
+  const specs = facets.specifications.filter((s) => query.specs[s.key] || (scope.categoryIds && narrows(s.values))).sort((a, b) => total(b) - total(a)).slice(0, SPECS)
   // A value in use stays on the list even when nothing has it any more, so it can be taken off.
   const values = (list: { value: string; count: number }[], on: string[]): Value[] => [...list, ...on.filter((x) => !list.some((v) => v.value === x)).map((value) => ({ value, count: 0 }))]
     .map((v) => ({ ...v, name: inWords(v.value, t), on: on.includes(v.value) }))
@@ -197,7 +203,7 @@ export function groupsOf({ t, lang }: Pick<Where, "t" | "lang">, currency: strin
     ...(price && least !== null && most !== null ? [{ kind: "range" as const, key: "price", of: "price" as const, name: `${t.price} (${currency.toUpperCase()})`, on: query.min !== undefined || query.max !== undefined, fields: ["min", "max"] as [string, string],
       least, most, from: query.min, to: query.max, step: price.max > 20 ? 1 : "any" as const, shown: [whole(least), whole(most)] as [string, string] }] : []),
     ...(facets.brands.length > 1 || query.brands.length > 0 ? [{ kind: "choices" as const, key: "brand", name: t.brand, on: query.brands.length > 0, field: "brand", colours: false, values: values(facets.brands, query.brands) }] : []),
-    ...specs.map((s) => ({ kind: "choices" as const, key: specField(s.name), name: s.name, on: Boolean(query.specs[s.name]), field: specField(s.name), colours: isColour(s.name), values: values(s.values, query.specs[s.name] ?? []) })),
+    ...specs.map((s) => ({ kind: "choices" as const, key: specField(s.key), name: s.name, on: Boolean(query.specs[s.key]), field: specField(s.key), colours: isColour(s.name), values: values(s.values, query.specs[s.key] ?? []) })),
     { kind: "switches", key: "availability", name: t.availability, on: query.inStock || Boolean(query.sale), lines: [
       { field: "stock", value: "1", name: t.onlyInStock, on: query.inStock },
       ...(facets.sale > 0 || query.sale ? [{ field: "sale", value: "1", name: t.onSale, on: Boolean(query.sale), count: facets.sale }] : []),

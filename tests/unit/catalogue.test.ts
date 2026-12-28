@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { branch, type Entry, facetsOf, matches, narrows, sorted, specificationLines, specificationsOf, specificationValue } from "@/lib/catalogue"
-import { allow } from "@/lib/limit"
+import { allow } from "@/lib/visitor-limits"
 import { inOrder } from "@/lib/medusa"
 
 const entry = (id: string, more: Partial<Entry> = {}): Entry => ({ id, title: id, created: "2026-01-01", categories: [], collection: null, brand: null, specifications: [], price: 10, inStock: true, words: { name: [], brand: [], more: [], codes: [] }, ...more })
@@ -38,7 +38,7 @@ describe("lists", () => {
       const left = (group: string) => all.filter((e) => matches(e, f, group)), got = facetsOf(all, f), prices = left("price").flatMap((e) => e.price ?? [])
       const tally = (values: string[]) => Object.fromEntries([...new Set(values)].map((v) => [v, values.filter((x) => x === v).length])), told = (list: { value: string; count: number }[]) => Object.fromEntries(list.map((x) => [x.value, x.count]))
       expect(told(got.brands)).toEqual(tally(left("brand").flatMap((e) => e.brand ?? [])))
-      expect(got.specifications.map((s) => s.name)).toEqual([...new Set(all.flatMap((e) => e.specifications.map((s) => s.name)))])
+      expect(got.specifications.map((s) => s.key)).toEqual([...new Set(all.flatMap((e) => e.specifications.map((s) => s.name)))])
       for (const s of got.specifications) expect(told(s.values)).toEqual(tally(left(`s:${s.name}`).flatMap((e) => [...new Set(e.specifications.filter((x) => x.name === s.name).map(specificationValue))])))
       expect(got.price).toEqual(prices.length ? { min: Math.min(...prices), max: Math.max(...prices) } : null); expect(got.inStock).toBe(all.filter((e) => matches(e, { ...f, inStock: true })).length)
       expect(got.sale).toBe(all.filter((e) => matches(e, { ...f, sale: true })).length)
@@ -61,10 +61,10 @@ describe("lists", () => {
     expect(branch([c("1", "3"), c("2", "1"), c("3", "2"), c("9", null)], "1").sort()).toEqual(["1", "2", "3"])
   })
 })
-it("lets a visitor through again after a minute", () => {
-  for (let i = 0; i < 60; i++) expect(allow("v", 0)).toBe(true)
-  expect(allow("v", 1)).toBe(false)
-  expect(allow("v", 60_000)).toBe(true)
+it("lets a visitor through again after a minute", async () => {
+  for (let i = 0; i < 60; i++) expect(await allow("v", 0)).toBe(true)
+  expect(await allow("v", 1)).toBe(false)
+  expect(await allow("v", 60_000)).toBe(true)
 })
 
 it("shows sizes in one order, whatever order Medusa gives them in", () => {
@@ -79,4 +79,11 @@ it("puts what is out of stock last, and keeps the order of a search otherwise", 
   const found = [entry("x", { inStock: false, price: 1 }), entry("y", { price: 9 }), entry("z", { price: 5 })]
   expect(ids(sorted(found, "relevance"))).toBe("yzx")
   expect(ids(sorted(found, "price-asc"))).toBe("zyx")
+})
+
+it("leaves a warranty out until the PIM says who gives it", () => {
+  const told = (...list: { code: string; name: string; value: string }[]) => specificationsOf({ metadata: { cetech_specifications: list } }).map((s) => s.code)
+  const warranty = { code: "warranty", name: "Warranty", value: "2 years" }, power = { code: "power", name: "Power", value: "6 W" }
+  expect(told(power, warranty)).toEqual(["power"])
+  expect(told(power, warranty, { code: "warranty_by", name: "Warranty by", value: "The maker" })).toEqual(["power", "warranty", "warranty_by"])
 })

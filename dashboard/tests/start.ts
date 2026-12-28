@@ -4,23 +4,48 @@ import { resolve } from "node:path"
 import { accessLobby } from "../../tests/web/accesslobby.mjs"
 
 const place = Number(process.env.VITEST_POOL_ID ?? 1) // test files run side by side
-export const PORT = 3290 + place, LOBBY = 4290 + place, ORIGIN = `http://localhost:${PORT}`, KEY = "test-only-settings"
+const base = Number(process.env.TEST_PORT ?? 3290)
+export const PORT = base + place, LOBBY = base + 1000 + place, ORIGIN = `http://localhost:${PORT}`, KEY = "test-only-settings"
 const server = process.env.TEST_DATABASE_URL ?? "postgres://postgres@127.0.0.1:5544/postgres"
 
-export async function startDashboard() {
+const until = async (address: string, what: string) => {
+  for (let i = 0; i < 200; i++) { try { if ((await fetch(address)).ok) return } catch { /* not up yet */ } await new Promise((r) => setTimeout(r, 200)) }
+  throw new Error(`${what} did not start`)
+}
+/**
+ * With TEST_BACKEND=1 the built back end stands beside the dashboard and keeps what customers ask and reads the orders, so that the same
+ * tests hold for both ways. `sql` then asks its database, in the tables of that area.
+ */
+async function backEnd(database: string, extra: Record<string, string>) {
+  const url = new URL(server), port = PORT + 4000, key = "test-only-service-test-only-service"; url.pathname = `/${database}`
+  const root = (line: string) => execFileSync("psql", [server, "-qc", line], { stdio: ["ignore", "ignore", "inherit"] })
+  root(`create database ${database}`)
+  const env = { ...process.env, ...extra, DATABASE_URL: url.href, PORT: String(port), HOSTNAME: "127.0.0.1", BACKEND_KEY: key, WORKER: "inside" }
+  // Roles belong to the whole server, and test files side by side make the same ones.
+  for (let i = 0; ; i++) { try { execFileSync("node", ["dist/migrate.js"], { cwd: "../backend", env, stdio: i < 9 ? "ignore" : "inherit" }); break } catch (error) { if (i === 9) throw error; await new Promise((r) => setTimeout(r, 300)) } }
+  let app: ChildProcess
+  const starts = async () => { app = spawn("node", ["dist/main.js"], { cwd: "../backend", env, stdio: "inherit" }); await until(`http://127.0.0.1:${port}/healthz`, "The back end") }
+  const away = () => new Promise<void>((done) => { app.once("exit", () => done()); app.kill() })
+  await starts()
+  const stop = async () => { await away(); root(`drop database ${database} with (force)`) }
+  return { settings: { BACKEND_URL: `http://127.0.0.1:${port}`, BACKEND_KEY: key, BACKEND_PARTS: "service orders" }, starts, away, stop, sql: (line: string) => execFileSync("psql", [url.href, "-qAtc", `set search_path = service; ${line}`], { encoding: "utf8" }).trim().split("\n") }
+}
+
+/** `extra`: more settings. Change them and call `nextDay` to start again with the new ones. `beside`: with the back end. */
+export async function startDashboard(extra: Record<string, string> = {}, beside = Boolean(process.env.TEST_BACKEND)) {
   const lobby = await accessLobby(LOBBY, "dashboard-test")
   const owner = lobby.person("Efua Owner")
   const database = `dashboard_test_${process.pid}_${place}`
   const sql = (line: string) => execFileSync("psql", [server, "-qc", line], { stdio: ["ignore", "ignore", "inherit"] })
   sql(`create database ${database}`)
   const url = new URL(server); url.pathname = `/${database}`
+  const back = beside ? await backEnd(`${database}_back`, { OWNER_PERSON_ID: owner.id, ...extra }) : null
   let app: ChildProcess
   const start = async () => {
-    app = spawn("node", [".next/standalone/dashboard/server.js"], { stdio: "inherit", env: { ...process.env, NODE_ENV: "production", PORT: String(PORT), HOSTNAME: "0.0.0.0", DATABASE_URL: url.href,
+    app = spawn("node", [".next/standalone/dashboard/server.js"], { stdio: "inherit", env: { ...process.env, NODE_ENV: "production", DOMAIN_SECONDS: "0", PORT: String(PORT), HOSTNAME: "0.0.0.0", DATABASE_URL: url.href,
       DASHBOARD_ORIGIN: ORIGIN, DASHBOARD_SECRET: "test-only-test-only-test-only-test-only", OWNER_PERSON_ID: owner.id, SETTINGS_KEY: KEY, PREVIEW_ORIGIN: "http://localhost:3390", IMPORT_FILE: resolve("../config/test.json"),
-      ACCESSLOBBY_ISSUER: `http://127.0.0.1:${LOBBY}/realms/one`, ACCESSLOBBY_API: `http://127.0.0.1:${LOBBY}`, ACCESSLOBBY_CLIENT_ID: "dashboard-test" } })
-    for (let i = 0; i < 200; i++) { try { if ((await fetch(`${ORIGIN}/healthz`)).ok) return } catch { /* not up yet */ } await new Promise((r) => setTimeout(r, 200)) }
-    throw new Error("The dashboard did not start")
+      ACCESSLOBBY_ISSUER: `http://127.0.0.1:${LOBBY}/realms/one`, ACCESSLOBBY_API: `http://127.0.0.1:${LOBBY}`, ACCESSLOBBY_CLIENT_ID: "dashboard-test", ...back?.settings, ...extra } })
+    await until(`${ORIGIN}/healthz`, "The dashboard")
   }
   await start()
   const halt = () => new Promise<void>((done) => { app.once("exit", () => done()); app.kill() })
@@ -49,12 +74,14 @@ export async function startDashboard() {
     }
     return { go, call, jar, upload }
   }
-  const stop = async () => { await halt(); lobby.server.close(); sql(`drop database ${database}`) }
+  const stop = async () => { await halt(); await back?.stop(); lobby.server.close(); sql(`drop database ${database}`) }
   /** What the database itself says, a line for each row. */
   const ask = (query: string) => execFileSync("psql", [url.href, "-Atc", query], { encoding: "utf8" }).trim().split("\n")
   /** The daily cleaning runs with the first batch after a start. */
   const nextDay = async () => { await halt(); await start() }
-  return { lobby, owner, signIn, stop, sql: ask, nextDay }
+  /** The same about what customers ask, wherever it is kept. */
+  const kept = back?.sql ?? ask
+  return { lobby, owner, signIn, stop, sql: ask, kept, back, nextDay }
 }
 export const published = async (headers: Record<string, string> = {}) => {
   const answer = await fetch(`${ORIGIN}/published`, { headers: { authorization: `Bearer ${KEY}`, ...headers } })

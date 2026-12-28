@@ -5,5 +5,7 @@
 @import "./styles/content.css";
 @import "./styles/reviews.css";
 @import "./styles/newsletter.css";
+@import "./styles/menus.css";
 @import "./styles/articles.css";
 @import "./styles/checkout.css";
+@import "./styles/account.css";

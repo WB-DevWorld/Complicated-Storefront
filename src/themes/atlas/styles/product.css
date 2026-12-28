@@ -60,13 +60,11 @@
   .saved { padding: 0.25rem 0.75rem; border-radius: 999px; background: #d3222b; color: #fff; font-size: 0.8125rem; font-weight: 600; line-height: 1.3; }
   .brief { color: var(--soft); font-size: 0.8125rem; letter-spacing: -0.012em; line-height: 1.45; margin-bottom: 1.125rem; }
   /* The heading above names the chosen one, so it needn't be in sight. */
-  .choices[data-many] { max-height: 11rem; overflow-y: auto; padding: 0.375rem; border: 1px solid var(--line); border-radius: 6px; }
-  .choices[data-many] a { min-height: 2.5rem; font-size: 0.875rem; }
   .choices a { border-radius: 6px; border-color: var(--edge); }
   .choices a[aria-current] { border-color: var(--sea); box-shadow: inset 0 0 0 1px var(--sea); background: var(--wash); }
 
-  .count { width: fit-content; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--row); }
-  .count button { background: var(--row); color: var(--ink); border: 0; border-radius: 0; font-weight: 400; }
+  .count { width: fit-content; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--mist); }
+  .count button { background: var(--mist); color: var(--ink); border: 0; border-radius: 0; font-weight: 400; }
   .count button:hover { background: var(--line); }
   .count input[type="number"] { border: 0; font-weight: 600; }
   .count :focus-visible { outline-offset: -3px; }
@@ -90,10 +88,11 @@
   .steps h2 { font: 500 0.875rem var(--body); margin-bottom: 0.4375rem; letter-spacing: 0; }
   .steps table { border-collapse: separate; border-spacing: 0; border: 1px solid var(--line); border-radius: 5px; overflow: hidden; }
   .steps :is(th, td) { height: 28px; padding: 0 0.75rem; vertical-align: middle; border: 0; border-top: 1px solid var(--line); text-align: left; font-size: 0.8125rem; line-height: 1.2; }
+  @media (max-width: 359px) { .steps :is(th, td) { padding: 0 0.375rem; } }
   .steps thead th { border-top: 0; }
   .steps :is(th, td) + :is(th, td) { border-left: 1px solid var(--line); }
   .steps tr:last-child td { border-bottom: 0; }
-  .steps th { background: var(--row); color: var(--ink); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase; }
+  .steps th { background: var(--mist); color: var(--ink); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase; }
   .steps td:nth-child(2) { color: #c8161d; font-weight: 700; font-variant-numeric: tabular-nums; }
   .steps :is(th, td):nth-child(3) { text-align: center; font-weight: 400; }
   .steps th:nth-child(3) { font-weight: 600; }
@@ -156,10 +155,12 @@
   .gets:has(option[value="near"]:checked) [data-to]:not([data-to="near"]), .gets:has(option[value="far"]:checked) [data-to]:not([data-to="far"]), .gets:has(option[value="collect"]:checked) [data-to]:not([data-to="collect"]) { display: none; }
   .gets ul.ticks { margin-bottom: 0.25rem; }
   .gets .ticks li { border: 0; font-size: inherit; }
+  .gets .ticks details { flex: 1; }
   .gets details > summary { display: inline; min-height: 0; padding: 0; }
   /* It takes no room, so it never stands alone on a line of its own. */
   .gets .ticks li { padding-right: 1rem; }
   .gets .ticks summary .icon { width: 11px; height: 11px; margin: 0 -1.125rem 0 0.375rem; vertical-align: -1px; }
+  .gets li small { display: block; color: var(--soft); font-size: 0.75rem; }
   .gets li p { margin: 0.125rem 0 0; font-size: 0.75rem; }
   .more { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 28px; }
   .more .icon { width: 14px; height: 14px; stroke-width: 2; }
@@ -196,7 +197,7 @@
   .atlas-card table { border: 1px solid var(--line); }
   .atlas-card :is(th, td) { padding: 0.25rem 0.75rem; border: 0; font-size: 0.8125rem; line-height: 1.35; }
   .atlas-card.facts :is(th, td) + td { border-left: 1px solid var(--line); }
-  .atlas-card.facts tr:nth-child(odd) { background: var(--row); }
+  .atlas-card.facts tr:nth-child(odd) { background: var(--mist); }
   .atlas-card.facts th { font-weight: 400; color: var(--ink); width: 37%; }
   .overview > .facts { margin-top: 0; }
   .atlas-card .more { text-decoration: none; }
@@ -213,17 +214,18 @@
   .need .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5625rem; }
   .need .card > a { padding: 0.5rem; }
   .need .card h3 { font-size: 0.8125rem; font-weight: 400; line-height: 1.2; -webkit-line-clamp: 3; }
-  .need .card .pics + h3 { margin-top: 0; }
+  .need .card .pics + h3 { margin-top: 0; min-height: 0; }
   .need .card .maker, .need .peek, .need .bulk { display: none; }
   .need .card .price { font-size: 0.875rem; }
   .need .act { padding: 0 0.5rem 0.5rem; }
   .need .card .act :is(form > button, .button) { padding-inline: 0.25rem; font-size: 0.75rem; min-height: 30px; background: var(--card); color: var(--sea); border: 1px solid var(--sea); }
   .need .card .act form > button:hover { background: var(--wash); }
   .need .card { border-radius: 6px; box-shadow: none; }
-  @media (min-width: 900px) { .asked > div:has(> details), .asked:not(:has(> div)) { display: grid; grid-template-columns: 1fr 1fr; gap: 0 2.5rem; align-items: start; } .asked > h2, .asked > div > p { grid-column: 1 / -1; } }
+  /* The product's own questions and the shop's run on in the same two columns. */
+  @media (min-width: 900px) { .asked { display: grid; grid-template-columns: 1fr 1fr; gap: 0 2.5rem; align-items: start; } .asked > div { display: contents; } .asked > h2, .asked > div > p { grid-column: 1 / -1; } }
   .asked > div > p { margin: 0.5rem 0 0; }
   .asked details { border-top: 1px solid var(--line); }
-  .asked summary { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 44px; font-weight: 600; cursor: pointer; list-style: none; }
+  .asked summary { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 44px; padding-block: 0.625rem; font-weight: 600; cursor: pointer; list-style: none; }
   .asked summary .icon { width: 15px; height: 15px; }
   .asked [open] > summary .icon { rotate: 90deg; }
   @media (max-width: 479px) { .need .grid { display: flex; overflow-x: auto; margin-inline: -1.125rem; padding-inline: 1.125rem; } .need .card { flex: 0 0 9.5rem; } }
@@ -266,6 +268,8 @@
     .overview { gap: 0.875rem; }
     .overview > .facts :is(th, td) { font-size: 0.75rem; padding-block: 0.1875rem; }
     .overview > .need { grid-column: auto; }
+    .overview > .need .pic { aspect-ratio: 5 / 4; }
+    .overview > .need .card h3 { -webkit-line-clamp: 2; min-height: 2.4em; }
     .overview > .need .card .act :is(form > button, .button) { padding-block: 0.25rem; }
     .deal .count button { min-height: 33px; width: 32px; min-width: 0; padding: 0; }
     .deal .count .icon { width: 14px; }

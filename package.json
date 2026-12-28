@@ -16,6 +16,7 @@
     "test:web": "vitest run --dir tests/web --no-file-parallelism",
     "test:newsletter": "vitest run --dir tests/newsletter",
     "test:real": "vitest run --dir tests/real --no-file-parallelism",
+    "test:cycle": "vitest run --dir tests/cycle --disable-console-intercept",
     "test:speed": "vitest run --dir tests/speed",
     "test:iphone": "vitest run --dir tests/iphone",
     "test:access": "vitest run --dir tests/access --no-file-parallelism",
@@ -24,11 +25,13 @@
     "test:visitors": "vitest run --dir tests/visitors",
     "test:seo": "vitest run --dir tests/seo",
     "test:catalogue": "vitest run --dir tests/catalogue",
+    "test:scale": "vitest run --disable-console-intercept=true --dir tests/scale",
     "seo": "node scripts/seo-audit.ts",
     "seo:news": "node scripts/index-now.ts",
     "load": "node scripts/load.ts"
   },
   "dependencies": {
+    "@redis/client": "6.4.0",
     "countries-list": "3.4.1",
     "jose": "6.3.1",
     "next": "16.5.3",

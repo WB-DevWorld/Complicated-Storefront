@@ -6,16 +6,18 @@ let shop: Awaited<ReturnType<typeof startShop>>
 const get = async (path: string) => visitor()(`/shop/gh/en${path}`)
 const titles = (body: string) => [...body.matchAll(/<h3>([^<]+)<\/h3>/g)].map((m) => m[1])
 
+// Two have a photo: the front page opens with the newer one, and looks closer at the other.
+const photo = "http://127.0.0.1:4100/tin.jpg"
 const thing = (n: number, more: Record<string, unknown> = {}, price: number | null = n, stock = 5) => ({
-  id: `prod_t${n}`, title: `Tin ${n}`, handle: `tin-${n}`, description: "<p>Good <b>tin</b><script>alert(1)</script></p>", thumbnail: null, images: [], created_at: `2026-01-${String(n).padStart(2, "0")}`,
-  metadata: { cetech_brand: n % 2 ? "Odd" : "Even", cetech_specifications: [{ name: "Finish", value: n > 20 ? "Gloss" : "Matt" }, ...(n > 24 ? [{ name: "Washable", value: n > 26 }, { name: "Surface", value: "Wood" }, { name: "Surface", value: "Metal" }] : [])], cetech_documents: [{ title: "Data sheet", url: "https://files.test/a.pdf" }, { title: "Bad", url: "javascript:alert(1)" }] },
+  id: `prod_t${n}`, title: `Tin ${n}`, handle: `tin-${n}`, description: n === 25 ? "<p>A tin with points.</p><ul><li>Dries fast</li><li>No smell</li><li>Covers 40 m²</li></ul>" : "<p>Good <b>tin</b><script>alert(1)</script></p>", thumbnail: n === 25 || n === 26 ? photo : null, images: n === 25 || n === 26 ? [{ id: `i${n}`, url: photo }] : [], created_at: `2026-01-${String(n).padStart(2, "0")}`,
+  metadata: { cetech_brand: n % 2 ? "Odd" : "Even", cetech_specifications: [{ name: "Finish", value: n > 20 ? "Gloss" : "Matt" }, ...(n > 24 ? [{ name: "Washable", value: n > 26 }, { name: "Surface", value: "Wood" }, { name: "Surface", value: "Metal" }] : []), ...(n === 22 ? [{ code: "sheen", name: "Look of the surface", value: "Satin" }] : []), ...(n === 21 ? [{ code: "condition", name: "Condition", value: "Used" }] : [])], cetech_documents: [{ title: "Data sheet", url: "https://files.test/a.pdf" }, { title: "Bad", url: "javascript:alert(1)" }] },
   categories: [{ id: "c_paint", name: "Paint", handle: "paint" }], options: [], collection_id: n < 3 ? "col_1" : null,
   variants: [{ id: `v_${n}`, title: "One", sku: `T${n}`, manage_inventory: true, allow_backorder: false, inventory_quantity: stock, options: [], prices: [], ...(price === null ? {} : { calculated_price: { calculated_amount: price, currency_code: "ghs" } }) }], ...more,
 })
 const size = (id: string, value: string, amount: number, stock: number) => ({ id, title: value, sku: id, manage_inventory: true, allow_backorder: false, inventory_quantity: stock, options: [{ option_id: "o1", value }], prices: [], calculated_price: { calculated_amount: amount, currency_code: "ghs" } })
 
 beforeAll(async () => {
-  shop = await startShop()
+  shop = await startShop({ record: { search: { synonyms: [["pail", "bucket"]] } } })
   shop.back.state.categories = [{ id: "c_home", name: "Home", handle: "home", parent_category_id: null, rank: 0, description: "Everything for the house." }, { id: "c_paint", name: "Paint", handle: "paint", parent_category_id: "c_home", rank: 0 }]
   shop.back.state.collections = [{ id: "col_1", title: "Best", handle: "best" }]
   shop.back.state.more = [...Array.from({ length: 27 }, (_, i) => thing(i + 1)), thing(28, {}, null), thing(29, {}, 3000, 0),
@@ -31,6 +33,14 @@ it("shows a category with everything under it, and the way to it", async () => {
   expect(status).toBe(200)
   expect(body).toContain("Everything for the house."); expect(titles(body)).toHaveLength(24); expect(body).toContain('href="/shop/gh/en/categories/paint"')
   expect((await get("/categories/paint")).body).toMatch(/aria-current="page">Paint</)
+})
+it("looks closer at one product on the front page, beside others of its kind, and never one of them twice there", async () => {
+  const body = (await get("")).body.replaceAll("<!-- -->", "")
+  // What comes late stands at the end of the page. Its cards are read where they belong.
+  const place = body.slice(body.indexOf('id="same-kind"')).match(/<template id="P:(\w+)">|<ul class="grid/), late = place?.[1] ? body.slice(body.indexOf(`id="S:${place[1]}"`)) : body.slice(body.indexOf('id="same-kind"'))
+  const row = titles(late.slice(0, late.search(/<\/ul>(?!<\/li>)/)))
+  expect(body).toContain('<h2 id="closer">Tin 25</h2>'); expect(body).toContain("<li>Covers 40 m²</li>"); expect(body).toMatch(/id="same-kind">Paint</)
+  expect(row).toHaveLength(3); expect(row).not.toContain("Tin 25")
 })
 it("sorts and filters on the server, by address alone", async () => {
   expect(titles((await get("/categories/paint?sort=price-asc")).body).slice(0, 3)).toEqual(["Tin 1", "Tin 2", "Tin 3"])
@@ -72,6 +82,16 @@ it("finds a product by its brand, its code and a slip of the pen, and says when 
   const close = (await get("/search?q=yellow+bucket")).body
   expect(titles(close)).toEqual(["Bucket"]); expect(close).toContain("These are the closest.")
   expect((await get("/search?q=zzzzzz")).body).toContain("Nothing matches")
+})
+it("finds a product by a word that means the same, in the list and while typing", async () => {
+  expect(titles((await get("/search?q=pails")).body)).toEqual(["Bucket"])
+  expect(JSON.parse((await get("/search/suggest?q=pail")).body).products.map((p: { name: string }) => p.name)).toEqual(["Bucket"])
+})
+it("asks what was meant when nothing is found, and shows the categories and who to ask", async () => {
+  const near = (await get("/search?q=bockat")).body, none = (await get("/search?q=zzzzzz")).body
+  expect(near).toContain("Did you mean:"); expect(near).toMatch(/href="\/shop\/gh\/en\/search\?q=bucket"/); expect(none).not.toContain("Did you mean:")
+  for (const body of [near, none]) { expect(body).toMatch(/class="nothing".*href="\/shop\/gh\/en\/categories\/home"/s); expect(body).toMatch(/href="https:\/\/wa\.me\/233000000000\?text=[^"]*(bockat|zzzzzz)"/) }
+  expect((await visitor()("/shop/tg/fr/search?q=bockat")).body).toContain("Vouliez-vous dire")
 })
 
 it("finds a kind by the shop's own number, and asks when two products have it", async () => {
@@ -246,7 +266,58 @@ it("tells about the maker on a product's page in the studio design, by something
   try {
     const { body } = await visitor()("/gh/en/products/tin-3", undefined, { port: 3100, host: "south.localhost:3100" })
     const maker = body.split('class="about-maker"')[1]?.split("</section>")[0] ?? ""
-    expect(maker).toMatch(/<h2 id="maker">Odd<\/h2>/); expect(maker).toContain('href="/gh/en/brands/odd"'); expect(maker).toContain('href="/gh/en/categories/paint/odd"')
+    expect(maker).toMatch(/<h3>Odd<\/h3>/); expect(maker).toContain('href="/gh/en/brands/odd"'); expect(maker).toContain('href="/gh/en/categories/paint/odd"')
     expect(maker).toContain("tin-27.webp")
   } finally { Object.assign(other, before) }
+})
+it("says what to know before buying, before the button and again in the basket, and filters by the PIM's code", async () => {
+  const tin = shop.back.state.more.find((p) => p.id === "prod_t24")!, before = tin.metadata, bare = (body: string) => body.replaceAll("<!-- -->", ""), long = "Keep away from fire. ".repeat(12).trim()
+  tin.metadata = { ...before, cetech_specifications: [{ code: "not_in_the_box", name: "What to buy with it", value: "A brush" }, { code: "hazards", name: "Dangers", value: "Flammable", group: "Safety and rules" }, { code: "safety_words", name: "Warnings", value: long }, { code: "battery_included", name: "Battery supplied", value: "Needs none" }] }
+  try {
+    const page = bare((await get("/products/tin-24")).body), heed = page.match(/<section class="heed".*?<\/section>/)![0]
+    expect(heed.replace(/<[^>]+>/g, "|").split(/\|+/).filter(Boolean)).toEqual(["Know before you buy", "Dangers:", " Flammable", "Warnings:", ` ${long}`, "What to buy with it:", " A brush"])
+    expect(page.indexOf('class="heed"')).toBeLessThan(page.indexOf('/basket/add"'))
+    expect((await get("/products/tin-22")).body).not.toContain("heed")
+    // The pretend basket always holds the paint, so the paint says the same.
+    shop.back.state.facts = { cetech_specifications: tin.metadata.cetech_specifications }
+    const go = visitor(); await go("/shop/gh/en/basket/add", { variant: "v_24", handle: "tin-24", quantity: "1" })
+    const basket = bare((await go("/shop/gh/en/basket")).body)
+    expect(basket).toMatch(/<div class="heed small"[^>]*><p><b>Dangers:<\/b> Flammable<\/p><details><summary>Warnings<\/summary>Keep away/); expect(basket).toContain("<b>What to buy with it:</b> A brush")
+    const list = bare((await get("/categories/paint?s.sheen=Satin")).body)
+    expect(titles(list)).toEqual(["Tin 22"]); expect(list).toContain("Look of the surface: Satin")
+  } finally { tin.metadata = before; shop.back.state.facts = {} }
+})
+it("says what a litre costs in the chosen size, and nothing for a size that isn't an amount", async () => {
+  const pail = shop.back.state.more.find((p) => p.id === "prod_t30")!, before = pail.options, bare = async (v: string) => (await get(`/products/bucket?v=${v}`)).body.replaceAll("<!-- -->", "")
+  expect(await bare("b20")).not.toContain("per litre")
+  pail.options = [{ ...before[0], title: "Net volume" }]
+  try {
+    expect(await bare("b20")).toMatch(/5\.00 per litre</); expect(await bare("b50")).toMatch(/4\.00 per litre</)
+  } finally { pail.options = before }
+})
+it("folds away what goes past the first choices, and keeps the chosen one in sight", async () => {
+  const pail = shop.back.state.more.find((p) => p.id === "prod_t30")!, before = { options: pail.options, variants: pail.variants }
+  const kinds = (body: string) => body.split('class="option"')[1]!.split('class="buy')[0]!, count = (part: string) => part.match(/\?v=k\d+/g)?.length ?? 0
+  const many = (n: number) => { const values = Array.from({ length: n }, (_, i) => `${i + 1} mm`); Object.assign(pail, { options: [{ id: "o1", title: "Length", values: values.map((value) => ({ value })) }], variants: values.map((v, i) => size(`k${i + 1}`, v, 10 + i, 5)) }) }
+  try {
+    many(40)
+    const [open, folded] = kinds((await get("/products/bucket?v=k30")).body.replaceAll("<!-- -->", "")).split('<details class="more-values">')
+    expect(count(open!)).toBe(13); expect(open).toMatch(/v=k30" [^>]*aria-current="true"|aria-current="true"[^>]*v=k30"/)
+    expect(folded).toMatch(/^<summary>See all \(40\)/); expect(folded).toContain('placeholder="Find in Length"'); expect(count(folded!.split("</details>")[0]!)).toBe(27)
+    many(15)
+    expect((await get("/products/bucket")).body).not.toContain('class="more-values"')
+  } finally { Object.assign(pail, before) }
+})
+it("says on the card, the page and in the filters that a product is used", async () => {
+  const list = (await get("/categories/paint?s.condition=Used")).body
+  expect(titles(list)).toEqual(["Tin 21"]); expect(list).toContain('<div class="state">Used</div>')
+  expect((await get("/products/tin-21")).body.replaceAll("<!-- -->", "")).toMatch(/class="heed".*<b>Condition:<\/b> Used/)
+  expect((await get("/categories/paint?s.sheen=Satin")).body).not.toContain('class="state"')
+})
+it("filters by a choice such as the size, finds none that is sold out in it, and opens the version that was meant", async () => {
+  const plain = (await get("/categories/paint")).body
+  expect(plain).toMatch(/name="s\.Size" value="4L".*name="s\.Size" value="20L".*name="s\.Size" value="50L"/s); expect(plain).toContain('href="/shop/gh/en/products/bucket"')
+  const large = (await get("/categories/paint?s.Size=20L&stock=1")).body
+  expect(titles(large)).toEqual(["Bucket"]); expect(large).toContain('href="/shop/gh/en/products/bucket?v=b20"')
+  expect((await get("/categories/paint?s.Size=4L&stock=1")).body).toContain("Nothing matches these filters.")
 })

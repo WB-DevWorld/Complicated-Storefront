@@ -1,6 +1,6 @@
 # Lessons that hold for any project
 
-Chosen from 43 in the Medusa project because they apply before the first line of a storefront is written. "What happened" is from that project. "Here" is our recommendation for this one.
+Chosen from the Medusa project because they hold for a storefront too. The first ones were chosen on 23 December, before this one was built. "What happened" is from that project. "Here" is our recommendation for this one.
 
 ## Planning
 
@@ -41,3 +41,21 @@ Chosen from 43 in the Medusa project because they apply before the first line of
 | **Parallel branches collide in shared documents** (LL-043) | Two threads added the same decision number | Reserve numbers; one thread owns merges |
 | **Record words, not guesses** (LL-051) | Short answers were read too widely, twice | Quote the owner's words beside your reading |
 | **One screen at a time** (LL-053) | Long set-up steps were not clear | Menu path, a table of setting and value, and what success looks like |
+
+## Added on 25 December
+
+| Lesson | What happened | Here |
+|---|---|---|
+| **Check the whole basket when payment starts** (LL-067) | An offer that ended, or two lines on one stock, passed the earlier checks. Your team found both | After the customer has left for the payment page, keep the price you showed and never refuse |
+| **An extra step on a paid order needs a time limit** (LL-068) | A step that handled errors still held an order for 12 seconds when its read hung | Emails, counters and measuring after an order: test each one failing **and** hanging |
+| **Don't run set-up again to change one thing** (LL-069) | On a test copy our set-up script put back tax, currency and store name | Give each change to a live brand its own small script that shows first what it would do |
+| **Try the platform before designing on it** (LL-070) | Nine things in Medusa were not what we would have assumed | The table is in [Building on this Medusa](BUILDING_ON_THIS_MEDUSA.md#catalogue); test again after an update |
+| **Test a cache with a planned price change** (LL-071) | Medusa's product cache was fast, and a sale planned for a set time did not appear on time | The same can happen in your page cache at the start and end of a sale |
+| **Delete old backups only after a new one worked** (LL-072) | Your team found this in our script | Check your own copies for the same order of steps |
+| **One place, one voice** (LL-073) | Six teams built the same storage tool in one day; one field name got two meanings | Search before opening a discussion. Write a shared field's name, shape and "empty" meaning in issue 121 first |
+| **Let a fresh reader try to break it** (LL-074) | A second reader found four faults after all tests had passed | For money, orders and customer data, ask somebody who runs it, not only reads it |
+| **Try every off switch once** (LL-061) | One in our guide was never connected | Each switch in your runbooks, once, on staging |
+| **A test script names the safe targets** (LL-062) | Ours refused production by a setting of the laptop, not by the address | Allow local and staging by name, refuse all others |
+| **Let the build notice stale documents** (LL-063) | Ours were wrong within six days | You have such a check already. It can't see a wrong statement, so read merged pull requests against the pages now and then |
+
+A short list for any project: [KNOWLEDGE_TRANSFER.md](https://github.com/WB-DevWorld/CETECH_Medusa/blob/main/docs/knowledge/KNOWLEDGE_TRANSFER.md).

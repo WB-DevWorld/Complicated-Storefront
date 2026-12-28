@@ -1,14 +1,18 @@
 import { publicBase } from "@/lib/config"
-import { type Article, articleTail, changedOn } from "@/lib/articles"
+import { type Article, articleTail, changedOn, type Topic, topicTail } from "@/lib/articles"
 import { countryName } from "@/lib/countries"
-import { brandOf, inWords, specificationsOf } from "@/lib/catalogue"
+import { brandOf, inWords, skuOf, specificationsOf } from "@/lib/catalogue"
+import { saidNew, stateOf } from "@/lib/condition"
 import { isAvailable, type Product, type Variant } from "@/lib/medusa"
 import type { Rating } from "@/lib/reviews"
 import { sellerFor } from "@/lib/seller"
 import { outside } from "@/media/address"
+import { pagesOf } from "@/lib/pages"
 import { contentText } from "@/text/content"
 import { seoText } from "@/text/seo"
 import { productTail, type Where } from "./addresses"
+import { countWords } from "@/lib/reading"
+import type { Block } from "@/settings/content"
 import { clip, plain, productWords } from "./words"
 
 /** `<` is escaped, so nothing in the catalogue can end the script early. */
@@ -22,7 +26,7 @@ const shopId = (w: Where) => `${publicBase(w.shop)}#shop`
 export function ShopData({ where: w }: { where: Where }) {
   const { brand, seo, name } = w.shop
   const rule = seo.returns?.countries.includes(w.country) ? seo.returns : null
-  const saidOn = rule?.page && w.shop.content.pages.some((p) => p.name === rule.page) ? `${w.url}/pages/${rule.page}` : undefined
+  const saidOn = rule?.page && pagesOf(w.shop).some((p) => p.name === rule.page) ? `${w.url}/pages/${rule.page}` : undefined
   const contact = { telephone: brand.phone, email: brand.email }
   return <Data value={{ "@graph": [
     {
@@ -65,13 +69,13 @@ const choices = (p: Product, v: Variant) => (v.options ?? []).flatMap((o) => {
  * return rules or delivery times are made up, and `rating` is only what customers of this product said. A variant without a price is left
  * out. `canPay` false leaves the stock out too, because nobody can buy it here yet.
  */
-export function ProductData({ where: w, product: p, canPay = true, rating = null, kinds = [] }: { where: Where; product: Product; canPay?: boolean; rating?: Rating | null; kinds?: string[] }) {
+export function ProductData({ where: w, product: p, canPay = true, rating = null, kinds = [], seller }: { where: Where; product: Product; canPay?: boolean; rating?: Rating | null; kinds?: string[]; /** Who sells it, where Medusa names no company. */ seller?: string }) {
   const priced = p.variants.filter((v) => (v.calculated_price?.calculated_amount ?? 0) > 0)
   if (!priced.length) return null
   const words = productWords(p, w.country, w.lang), url = w.url + productTail(p)
   const brand = brandOf(p)
-  const images = p.images?.length ? p.images.map((i) => i.url) : p.thumbnail ? [p.thumbnail] : undefined
-  const facts = specificationsOf(p)
+  const images = p.images?.length ? p.images.map((i) => outside(w.shop, i.url)!) : p.thumbnail ? [outside(w.shop, p.thumbnail)!] : undefined
+  const facts = specificationsOf(p), state = stateOf(p)?.schema ?? (saidNew(p) ? "NewCondition" : undefined)
   const about = {
     description: clip(plain(words.description), 5000) || undefined, image: images,
     ...(kinds.length ? { category: kinds.join(" > ") } : {}),
@@ -84,22 +88,23 @@ export function ProductData({ where: w, product: p, canPay = true, rating = null
     } : {}),
   }
   const offer = (v: Variant, at: string) => {
-    const { sold, name: seller } = sellerFor(w.shop, v.calculated_price!.currency_code, p, v)
+    const { sold, name = null } = sellerFor(w.shop, v.calculated_price!.currency_code, p, v)
     return {
       "@type": "Offer", url: at, price: v.calculated_price!.calculated_amount, priceCurrency: v.calculated_price!.currency_code.toUpperCase(),
       ...(canPay ? { availability: `https://schema.org/${isAvailable(v) && sold ? "InStock" : "OutOfStock"}` } : {}),
-      ...(seller ? { seller: { "@type": "Organization", name: seller } } : {}),
+      ...(state ? { itemCondition: `https://schema.org/${state}` } : {}),
+      ...(name ?? seller ? { seller: { "@type": "Organization", name: name ?? seller } } : {}),
     }
   }
   const only = priced[0]!
-  if (p.variants.length === 1) return <Data value={{ "@type": "Product", "@id": `${url}#product`, name: words.title, sku: only.sku ?? undefined, gtin: gtinOf(only), ...about, offers: offer(only, url) }} />
+  if (p.variants.length === 1) return <Data value={{ "@type": "Product", "@id": `${url}#product`, name: words.title, sku: skuOf(only), gtin: gtinOf(only), ...about, offers: offer(only, url) }} />
   const varies = [...new Set(priced.flatMap((v) => choices(p, v)).map(([kind]) => `https://schema.org/${kind}`))]
   return <Data value={{
     "@type": "ProductGroup", "@id": `${url}#product`, name: words.title, url, productGroupID: p.external_id || p.id, ...about,
     ...(varies.length ? { variesBy: varies } : {}),
     hasVariant: priced.map((v) => {
       const at = `${url}?v=${encodeURIComponent(v.id)}`
-      return { "@type": "Product", name: `${words.title}, ${v.title}`, sku: v.sku ?? undefined, gtin: gtinOf(v), image: v.thumbnail ? [v.thumbnail] : images, ...Object.fromEntries(choices(p, v)), offers: offer(v, at) }
+      return { "@type": "Product", name: `${words.title}, ${v.title}`, sku: skuOf(v), gtin: gtinOf(v), image: v.thumbnail ? [v.thumbnail] : images, ...Object.fromEntries(choices(p, v)), offers: offer(v, at) }
     }),
   }} />
 }
@@ -111,15 +116,26 @@ export function ListingData({ where: w, tail, title, products, start = 1 }: { wh
 }
 
 /** An article as search engines read it. The shop publishes it; a person is its author only when staff gave a name. */
-export function ArticleData({ where: w, article: a, words }: { where: Where; article: Article; words: { title: string; description: string; foreign?: string } }) {
+export function ArticleData({ where: w, article: a, words, topics = [], products = [] }: { where: Where; article: Article; words: { title: string; description: string; foreign?: string; body: Block[] }; /** Its topics, and the products named with it that are sold here. */ topics?: Topic[]; products?: Product[] }) {
   const url = w.url + articleTail(a), image = outside(w.shop, a.picture?.src)
+  const cited = words.body.flatMap((b) => (b.kind === "sources" ? b.sources.map((s) => (s.to ? { "@type": "CreativeWork", name: s.name, url: s.to.startsWith("/") ? w.url + s.to : s.to } : s.name)) : []))
   const publisher = { "@type": "Organization", "@id": shopId(w), name: w.shop.name, url: publicBase(w.shop), logo: outside(w.shop, w.shop.brand.logoUrl) }
   return <Data value={{
     "@type": "BlogPosting", "@id": `${url}#article`, mainEntityOfPage: url, headline: words.title, description: clip(plain(words.description), 300) || undefined, image: image ? [image] : undefined,
-    datePublished: a.date, dateModified: changedOn(a), inLanguage: words.foreign ?? w.lang, author: a.author ? { "@type": "Person", name: a.author } : publisher, publisher,
+    datePublished: a.date, dateModified: changedOn(a), inLanguage: words.foreign ?? w.lang, wordCount: countWords(words.body), ...(cited.length ? { citation: cited } : {}), author: a.author ? { "@type": "Person", name: a.author } : publisher, publisher,
+    ...(topics.length ? { about: topics.map((x) => ({ "@type": "Thing", name: x.title[w.lang] ?? Object.values(x.title)[0], url: w.url + topicTail(x) })) } : {}),
+    // "Thing", because a "Product" here would have no price and count as a faulty one.
+    ...(products.length ? { mentions: products.map((p) => ({ "@type": "Thing", name: productWords(p, w.country, w.lang).title, url: w.url + productTail(p) })) } : {}),
   }} />
 }
-export function ArticlesData({ where: w, list }: { where: Where; list: Article[] }) {
+/** A landing page. It has no date: only staff know when it last changed. */
+export function PageData({ where: w, tail, title, lang }: { where: Where; tail: string; title: string; lang: string }) {
+  return <Data value={{ "@type": "WebPage", name: title, url: w.url + tail, inLanguage: lang, isPartOf: { "@id": `${w.url}#website` } }} />
+}
+/** The articles on one page of /articles, or about one topic. */
+export function ArticlesData({ where: w, list, topic }: { where: Where; list: Article[]; topic?: { tail: string; title: string } }) {
+  if (topic) return <Data value={{ "@type": "CollectionPage", name: topic.title, url: w.url + topic.tail, isPartOf: { "@id": `${w.url}#website` },
+    mainEntity: { "@type": "ItemList", itemListElement: list.map((a, i) => ({ "@type": "ListItem", position: i + 1, url: w.url + articleTail(a), name: a.title[w.lang] ?? Object.values(a.title)[0] })) } }} />
   return <Data value={{ "@type": "Blog", "@id": `${w.url}/articles#blog`, url: `${w.url}/articles`, name: `${contentText(w.lang).articles}, ${w.shop.name}`, publisher: { "@id": shopId(w) },
     blogPost: list.map((a) => ({ "@type": "BlogPosting", "@id": `${w.url}${articleTail(a)}#article`, url: w.url + articleTail(a), headline: a.title[w.lang] ?? Object.values(a.title)[0], datePublished: a.date })) }} />
 }

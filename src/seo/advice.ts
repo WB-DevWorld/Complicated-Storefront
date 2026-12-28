@@ -6,11 +6,12 @@
 export type Problem = "title_long" | "title_short" | "title_same" | "description_missing" | "description_long" | "description_short" | "description_same" | "intro_short"
 export type Weak = { where: string; language: string; problem: Problem }
 type Words = Record<string, string | undefined>
-type Said = { where: string; title?: Words; description?: Words; intro?: Words; needs?: boolean }
+type Said = { where: string; title?: Words; /** Search results show this one instead. */ searchTitle?: Words; description?: Words; intro?: Words; needs?: boolean }
+type Text = { name: string; title?: Words; searchTitle?: Words; description?: Words; hidden?: boolean }
 export type ShopWords = {
   name?: string
   seo?: { home?: Record<string, { title?: string; description?: string } | undefined>; lists?: { kind: string; handle: string; title?: Words; description?: Words; intro?: Words; hidden?: boolean }[] }
-  content?: { pages?: { name: string; title?: Words; description?: Words; hidden?: boolean }[]; articles?: { name: string; title?: Words; description?: Words; hidden?: boolean }[] }
+  content?: { pages?: Text[]; articles?: Text[]; topics?: Text[] }
 }
 
 /** Google cuts titles by width, near 60 letters, and descriptions near 155. */
@@ -23,13 +24,14 @@ export function weakWords(record: ShopWords): Weak[] {
     { where: "home", title: turned("title"), description: turned("description") },
     ...(record.seo?.lists ?? []).filter((l) => !l.hidden).map((l) => ({ where: `${l.kind} ${l.handle}`, title: l.title, description: l.description, intro: l.intro })),
     // A page's title gets the shop's name behind it, so it may be short.
-    ...(record.content?.pages ?? []).filter((p) => !p.hidden).map((p) => ({ where: `page ${p.name}`, title: p.title, description: p.description, needs: true })),
-    ...(record.content?.articles ?? []).filter((a) => !a.hidden).map((a) => ({ where: `article ${a.name}`, title: a.title, description: a.description, needs: true })),
+    ...(record.content?.pages ?? []).filter((p) => !p.hidden).map((p) => ({ where: `page ${p.name}`, title: p.title, searchTitle: p.searchTitle, description: p.description, needs: true })),
+    ...(record.content?.articles ?? []).filter((a) => !a.hidden).map((a) => ({ where: `article ${a.name}`, title: a.title, searchTitle: a.searchTitle, description: a.description, needs: true })),
+    ...(record.content?.topics ?? []).filter((t) => !t.hidden).map((t) => ({ where: `topic ${t.name}`, title: t.title, searchTitle: t.searchTitle, description: t.description, needs: true })),
   ]
   const found: Weak[] = [], seen = { title: new Map<string, Weak>(), description: new Map<string, Weak>() }
   for (const x of all) for (const language of new Set([x.title, x.description, x.intro].flatMap((w) => Object.keys(w ?? {})))) {
     const say = (problem: Problem) => found.push({ where: x.where, language, problem })
-    const title = x.title?.[language]?.trim(), description = x.description?.[language]?.trim(), intro = x.intro?.[language]?.trim()
+    const title = (x.searchTitle?.[language] || x.title?.[language])?.trim(), description = x.description?.[language]?.trim(), intro = x.intro?.[language]?.trim()
     if (title && title.length > TITLE[1]!) say("title_long")
     if (title && !x.needs && title.length < TITLE[0]!) say("title_short")
     if (!description && x.needs && title) say("description_missing")

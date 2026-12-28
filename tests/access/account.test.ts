@@ -43,14 +43,14 @@ beforeAll(async () => {
 afterAll(async () => { await browser?.close(); lobby?.server.close(); buyers?.server.close(); front?.close(); front?.closeAllConnections() })
 
 /** The first shop, with accounts and everything that an account can show. */
-const withAccounts = (design?: string) => startShop({
-  design,
+const withAccounts = (design?: string, more: object = {}, second?: object) => startShop({
+  design, second,
   record: {
     publicOrigin: site,
     medusa: { ...JSON.parse(readFileSync("config/test.json", "utf8"))[0].medusa, customerKeyEnv: "NORTH_CUSTOMER_KEY" },
     signIn: { issuer: `http://127.0.0.1:${LOBBY}/realms/one`, api: `http://127.0.0.1:${LOBBY}`, website: "http://127.0.0.1:4911", clientId: "north-shop", organizations: true },
     earlierShop: { account: "https://old.example.test/my-account/", track: "https://old.example.test/track/" },
-    tradeRequests: { urlEnv: "NORTH_ERP_URL", keyEnv: "NORTH_TRADE_KEY" },
+    tradeRequests: { urlEnv: "NORTH_ERP_URL", keyEnv: "NORTH_TRADE_KEY" }, ...more,
   },
   env: { MEDUSA_URL: `http://127.0.0.1:${CUSTOMERS}`, NORTH_CUSTOMER_KEY: key.privateKey.export({ type: "pkcs8", format: "pem" }).toString(), NORTH_ERP_URL: "http://127.0.0.1:4920", NORTH_TRADE_KEY: "test-only:trade" },
 })
@@ -113,7 +113,9 @@ describe("in the first design", () => {
       await press('main a[href$="/account/orders"]', "**/account/orders"); await press('main a[href$="/account"]', "**/account")
       await press('main a[href$="/account/addresses"]', "**/account/addresses"); found.push(...await look("/account/addresses", "Your addresses", "no addresses"))
       await tabTo("summary"); await page.keyboard.press("Enter"); await page.waitForSelector("details[open]"); found.push(...await faults("the form for an address"))
-      for (const name of ["first_name", "last_name", "phone", "address_1", "city", "province"] as const) { await tabTo(`[name="${name}"]`); await page.keyboard.type(place[name]) }
+      for (const [name, value] of Object.entries({ name: "Ama Test", phone: place.phone, address_1: place.address_1, city: place.city, province: place.province })) { await tabTo(`[name="${name}"]`); await page.keyboard.type(value) }
+      await press('form[action$="/save"] button', "**/account/addresses"); await page.waitForSelector('form[action$="/remove"]')
+      await page.goto(`${home}/account/addresses`); await press('main a[href*="?change="]', "**/addresses?change=**"); await page.waitForSelector('form [name="id"]', { state: "attached" }); found.push(...await faults("changing an address"))
       await press('form[action$="/save"] button', "**/account/addresses"); await page.waitForSelector('form[action$="/remove"]')
       found.push(...await look("/account/addresses", "Your addresses"), ...await look("/account/addresses?error=details", "Your addresses"))
       await press('form[action$="/remove"] button', "**/account/addresses"); expect(await page.locator('form[action$="/remove"]').count()).toBe(0)
@@ -153,15 +155,73 @@ describe("in the first design", () => {
   }, 60_000)
 })
 
-it.each(designNames.filter((d) => d !== "market"))("has no fault in the %s design either", async (design) => {
-  const shop = await withAccounts(design), found: string[] = [], context = await visitor(SCREENS.phone)
+it.each([["join", {}, "Use my account here"], ["own", { join: false }, "Sign in here"]] as const)("has no fault where somebody comes from another shop: %s", async (_, visitors, words) => {
+  const shop = await withAccounts(undefined, { access: { found: true, showsOthers: true, sharedSignIn: true, visitors } }, { access: { found: true } }), found: string[] = []
   try {
-    found.push(...await look("/account/sign-in", "Sign in")); await signIn(); buyers.state.foreign = past
+    for (const viewport of Object.values(SCREENS)) {
+      const context = await visitor(viewport)
+      try {
+        await signIn(); found.push(...await look("/account", "Your account"), ...await look("/account/orders", "Your orders")); expect(await page.textContent("main")).toContain(words)
+        found.push(...await look("/shops", "Other shops"))
+        if (words !== "Use my account here") continue
+        await page.goto(`${home}/account`); await press('form[action$="/join"] button', "**/account"); await page.waitForSelector('form[action$="/leave"]', { state: "attached" })
+        await tabTo("main summary"); await page.keyboard.press("Enter"); found.push(...await faults("leaving the shop"))
+        await press('form[action$="/leave"] button', "**/account?left=1"); found.push(...await faults("left"))
+      } finally { await context.close() }
+    }
+  } finally { await shop.stop() }
+  expect(found).toEqual([])
+}, 90_000)
+
+it.each(designNames.filter((d) => d !== "market"))("has no fault in the %s design either", async (design) => {
+  const shop = await withAccounts(design, { buyAgain: true, access: { found: true, showsOthers: true, sharedSignIn: true, visitors: {} } }, { access: { found: true } }), found: string[] = [], context = await visitor(SCREENS.phone)
+  try {
+    found.push(...await look("/account/sign-in", "Sign in")); await signIn(); found.push(...await look("/account", "Your account", `${design}, the question`))
+    await press('form[action$="/join"] button', "**/account"); await page.waitForSelector('form[action$="/leave"]', { state: "attached" }); found.push(...await look("/account", "Your account", `${design}, no orders`))
+    buyers.state.foreign = past
     expect(await page.getAttribute("html", "data-design")).toBe(design)
     for (const viewport of Object.values(SCREENS)) {
       await page.setViewportSize(viewport)
       for (const [path, title] of [["", "Your account"], ["/orders", "Your orders"], ["/orders/order_past", "Order number 27"], ["/addresses?error=details", "Your addresses"]]) found.push(...await look(`/account${path}`, title!, `${design}, ${viewport.width}px, account${path}`))
+      found.push(...await look("/shops", "Other shops", `${design}, ${viewport.width}px, shops`), ...await look("/account/sign-in", "Sign in", `${design}, ${viewport.width}px, sign-in`))
     }
   } finally { await context.close(); await shop.stop() }
   expect(found).toEqual([])
 }, 60_000)
+
+it.each(designNames)("has no fault where a guest looks for a lost order, in the %s design", async (design) => {
+  const shop = await withAccounts(design, { findOrders: true }), found: string[] = [], context = await visitor(SCREENS.phone)
+  try {
+    for (const viewport of Object.values(SCREENS)) { await page.setViewportSize(viewport); found.push(...await look("/order/find", "Find your order", `${design}, ${viewport.width}px, a lost order`)) }
+    await page.setViewportSize(SCREENS.phone)
+    await tabTo('[name="number"]'); await page.keyboard.type("99"); await tabTo('[name="phone"]'); await page.keyboard.type("020 111 1111"); await page.keyboard.press("Enter")
+    await page.waitForURL("**?error=find_none"); found.push(...await faults(`${design}, no such order`))
+    expect(await page.inputValue('[name="number"]')).toBe("99")
+  } finally { await context.close(); await shop.stop() }
+  expect(found).toEqual([])
+}, 60_000)
+
+it.each(designNames)("has no fault where a guest keeps an order in an account, in the %s design", async (design) => {
+  const shop = await withAccounts(design, { keepOrders: true, buyAgain: true }), found: string[] = [], context = await visitor(SCREENS.phone), { country_code: _, address_2: __, ...typed } = place
+  const send = (path: string, form: Record<string, string>) => page.evaluate(async ([to, body]) => void (await fetch(to, { method: "POST", body: new URLSearchParams(body), redirect: "manual" })), [home + path, form] as const)
+  const both = async (path: string, title: string, where: string) => { for (const viewport of Object.values(SCREENS)) { await page.setViewportSize(viewport); found.push(...await look(path, title, `${design}, ${viewport.width}px, ${where}`)) } }
+  try {
+    // Each shop starts with an empty Medusa and counts its baskets from one again.
+    shop.back.state.paid = true; buyers.state.carts.clear()
+    // Too long ago for the browser alone to be the proof, so the form asks for the phone number.
+    shop.back.state.made = new Date(Date.now() - 7_200_000).toISOString()
+    await page.goto(home); await send("/basket/add", { variant: "variant_1", handle: "paint", quantity: "1" })
+    await send("/checkout/save-address", { ...typed, address_2: "", email: lobby.state.person.email }); await send("/checkout/save-delivery", { option: "so_1" })
+    await send("/checkout/start", { provider: "pp_matlao-paystack_paystack", total: "170" }); await page.goto(`${site}/shop/payment/return`)
+    await both("/order", "Order placed", "a guest's thanks")
+    const here = (await page.getAttribute('main a[href*="/order/"]', "href"))!.replace(/^https:\/\/[^/]+/, "").replace("/shop/gh/en", "")
+    await both(here, "Your order", "a guest's link")
+    await page.goto(home + here); await press('main a.button[href*="create=1"]', "**/realms/one/**")
+    await tabTo('[name="username"]'); await page.keyboard.type("me"); await Promise.all([page.waitForURL("**/order/**"), page.keyboard.press("Enter")])
+    await both(here, "Your order", "asked for the phone")
+    await tabTo('[name="phone"]'); await page.keyboard.type("020 111 1111"); await page.keyboard.press("Enter"); await page.waitForURL("**?keep=no"); found.push(...await faults(`${design}, refused`))
+    await tabTo('[name="phone"]'); await page.keyboard.type("020 000 0000"); await page.keyboard.press("Enter"); await page.waitForURL("**/account/orders/order_*")
+    await both(here, "Your order", "kept")
+  } finally { await context.close(); await shop.stop() }
+  expect(found).toEqual([])
+}, 90_000)

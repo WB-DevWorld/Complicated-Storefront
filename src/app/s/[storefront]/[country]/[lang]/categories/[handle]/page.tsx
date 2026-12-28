@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
+import { ReadAbout } from "@/components/articles"
 import { factsFor, listFacts, pricesFor } from "@/commerce/list"
 import { isFiltered, readQuery } from "@/components/catalogue/query"
 import { trail, tree } from "@/components/catalogue/tree"
@@ -35,5 +36,6 @@ export default async function CategoryPage(props: Props) {
     <List facts={await listFacts(w, { kind: "category", name: category.name, tail, query, scope, category, prices: encodeURIComponent(category.handle),
       up: above ? { name: above.name, tail: tailOf(above.handle) } : { name: w.t.allCategories, tail: "/categories" },
       ...(query.page === 1 ? { intro: own.intro, description: category.description } : {}) })} />
+    {query.page === 1 && !isFiltered(query) && <ReadAbout w={w} to={`/categories/${category.handle}`} />}
   </>
 }

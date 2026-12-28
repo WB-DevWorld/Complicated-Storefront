@@ -59,6 +59,7 @@ The dashboard has its own steps: [dashboard/README.md](../../dashboard/README.md
 | Pictures, installed app | `src/media/`, `src/pwa/` |
 | Sign-in | `src/auth/` |
 | Dashboard | `dashboard/src/` |
+| Back end, on no server yet | `backend/src/` ([how](../../backend/README.md)) |
 | Releases | `deploy/`, `edge/`, `.github/workflows/` |
 
 [Architecture](../architecture/ARCHITECTURE.md) shows how they work together. [Areas and owners](../architecture/AREAS-AND-OWNERS.md) has the rules between them.
@@ -84,6 +85,7 @@ Names of commits and pull requests are plain sentences that say what changes for
 - Versions are exact in the lock files, and the checks install with `--frozen-lockfile`.
 - The shop and the dashboard are two apps with two lock files. The dashboard imports the shop's rules from `src/`, so keep `next`, `react`, `zod` and `countries-list` on the same version in both.
 - `pnpm audit --prod --audit-level high` fails the checks for a known high-risk fault. The dashboard's `package.json` holds three overrides made for that reason. Remove one when the package above it has moved on.
+- The dashboard's letters are files in `dashboard/src/fonts/`, with their licence (SIL Open Font License), so its build needs no connection. The shop's build still fetches its fonts from Google (`src/components/fonts.ts`).
 - To update: change the version, `pnpm install`, run the tests, and read the package's notes for a major version.
 
 Main packages: Next.js, React, zod (rules for data), jose (signatures), sharp (pictures), countries-list. For tests: Vitest, playwright-core, axe-core. For the dashboard: Payload.
@@ -94,12 +96,16 @@ Main packages: Next.js, React, zod (rules for data), jose (signatures), sharp (p
 |---|---|---|
 | `documents.yml` | Changes to documents, in pull requests and on `main` | The quick checks: documents, nothing private. Enough when nothing else changes |
 | `checks.yml` | Changes to more than documents, in pull requests and on `main` | Five jobs: `checks` (documents, nothing private), `shop`, `iphone`, `real-medusa`, `dashboard` |
-| `release-rehearsal.yml`, `dashboard-rehearsal.yml` | Pull requests that touch images, releases or records | A whole release with the real image |
+| `backend.yml` | Changes to `backend/`, and to what it shares with the shop. `checks.yml` runs too | Types, build and tests of the back end |
+| `copies.yml` | Changes to `recovery/` | Builds the image for [copies elsewhere](../operations/RECOVERY.md), loses a server and brings it back. On `main` it publishes the image |
+| `servers.yml` | Changes to `recovery/servers/` | Checks and plans [servers in code](../operations/RECOVERY.md#servers-in-code) with made-up providers. It has no keys and rents nothing |
+| `release-rehearsal.yml`, `dashboard-rehearsal.yml` | Pull requests that touch images, releases or records. The dashboard's also every month | A whole release with the real image. The dashboard's then loses a server and builds it again from a copy |
 | `release.yml`, `release-dashboard.yml` | After green checks on `main` | Images, rehearsal, staging |
 | `release-production.yml`, `path-switch.yml` | By hand, with the owner's yes | Production; `/intl` on or off |
 | `payments.yml` | By hand, any time | Closes payment within minutes; opens it again |
+| `alarm.yml` | By hand | Puts the alarm that rings a phone on Cloudflare, or takes it off |
 | `before-opening.yml` | By hand | Can every product be sold; many visitors at once on a closed production |
-| `live-check.yml` | Every hour | Reads the online shops from outside |
+| `live-check.yml` | Planned every hour; GitHub ran it 5 times in the 24 hours to 27 December 2026. Switched off since 27 December 2026, 20:03 UTC | Reads the online shops from outside |
 | `search-engines.yml` | Every hour, and at night | Tells search engines what changed; reads the shop as they do |
 
 What each test proves: [testing](TESTING.md). How a release works: [hosting](../runbooks/HOSTING.md).

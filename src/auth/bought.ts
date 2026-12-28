@@ -3,7 +3,7 @@ import { secret, type Storefront } from "@/lib/config"
 import { type Bought, boughtIn, customerOrders } from "@/lib/medusa"
 import type { place } from "@/lib/page"
 import { read } from "@/lib/session"
-import { asKnownCustomer, hasCustomers } from "./customer"
+import { asKnownCustomer, hasCustomers, mayDo } from "./customer"
 import { session } from "./session"
 
 /**
@@ -46,7 +46,7 @@ export async function buyerOf({ shop, country }: ReturnType<typeof place>, produ
   let failed = s.state !== "active" && s.state !== "signed-out"
   const seen: { orders: Bought[]; who?: string }[] = []
   try {
-    if (s.state === "active") seen.push({ who: s.person.id, orders: await asKnownCustomer(shop, s.person, async (token) => (token ? theirs(shop, token) : [])) })
+    if (s.state === "active") seen.push({ who: s.person.id, orders: !(await mayDo(shop, s.person, "review")) ? [] : await asKnownCustomer(shop, s.person, async (token) => (token ? theirs(shop, token) : [])) })
   } catch { failed = true }
   try {
     const id = await read(shop, "order", country), order = id && (await boughtIn(shop, id))

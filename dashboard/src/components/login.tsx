@@ -15,7 +15,7 @@ export async function SignIn() {
   return <div className="door">
     {session.state === "active" ? <div role="alert">
       <h1>You have no access yet</h1>
-      <p>You are signed in to AccessLobby{session.person.name ? ` as ${session.person.name}` : ""}, but nobody has added you to the staff here. Send this number to the platform owner, who can add you:</p>
+      <p>You are signed in to AccessLobby{session.person.name ? ` as ${session.person.name}` : ""}, but nobody has added you to the staff here. If somebody sent you an invitation link, open it now. Otherwise send this number to the platform owner, who can add you:</p>
       <p><code className="door__number">{session.person.id}</code></p>
     </div> : <><h1>Staff sign-in</h1><p>Change how your shops look, what they say and what customers see. Ask the platform owner if you need access.</p></>}
     {session.state === "unavailable" && <p role="alert" className="desk-bad">We can’t check your sign-in right now. Please try again in a minute.</p>}

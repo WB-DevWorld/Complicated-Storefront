@@ -4,20 +4,47 @@ import { postgresAdapter } from "@payloadcms/db-postgres"
 import { lexicalEditor } from "@payloadcms/richtext-lexical"
 import { buildConfig } from "payload"
 import { Articles } from "./articles"
+import { Domains } from "./domains"
+import { Brands, Closings } from "./brands"
+import { businessEndpoint } from "./businesses"
+import { moneyEndpoint } from "./money"
+import { soldEndpoint } from "./sold"
+import { tripsEndpoint } from "./trips"
+import { History } from "./history"
+import { ownLocks } from "./locks"
+import { Keys } from "./keys"
+import { Menus } from "./menus"
 import { migrations } from "./migrations"
 import { Pages } from "./pages"
+import { Invitations, peopleEndpoints } from "./people"
 import { PictureFiles, Pictures } from "./pictures"
+import { Referrers } from "./referrers"
+import { privacyEndpoint } from "./privacy"
 import { Reviews } from "./reviews"
 import { importFile } from "./seed"
+import { openingPlans, openingStart } from "./opening"
+import { startShop } from "./setup-steps"
+import { ReadyAnswers, RequestMessages, Requests } from "./requests"
+import { WantLines } from "./want-lines"
+import { Wants } from "./wants"
+import { Roles } from "./roles"
+import { sellingEndpoint } from "./sellers"
+import { ShopAccounts } from "./shop-accounts"
+import { sellingOfferEndpoints } from "./selling-offers"
+import { sellingWaysEndpoint } from "./selling-ways"
 import { Shops } from "./shops"
 import { Staff } from "./staff"
+import { Topics } from "./topics"
 import { TotalBatches, TotalRows } from "./totals"
+import { Visiting } from "./visiting"
 
 const here = dirname(fileURLToPath(import.meta.url))
 export default buildConfig({
   secret: process.env.DASHBOARD_SECRET ?? "",
   serverURL: process.env.DASHBOARD_ORIGIN ?? "",
-  collections: [Shops, Pages, Articles, Pictures, Reviews, Staff, PictureFiles, TotalRows, TotalBatches],
+  // New ones go last: the database numbers its indexes in this order.
+  collections: [Shops, Domains, Pages, Articles, Pictures, Reviews, Staff, Keys, PictureFiles, TotalRows, TotalBatches, Brands, History, Closings, Invitations, Roles, Topics, Visiting, Menus, Referrers, Requests, RequestMessages, ReadyAnswers, Wants, WantLines, ShopAccounts],
+  endpoints: [...peopleEndpoints, startShop, openingStart, openingPlans, sellingEndpoint, businessEndpoint, moneyEndpoint, soldEndpoint, tripsEndpoint, privacyEndpoint, ...sellingOfferEndpoints, sellingWaysEndpoint],
   upload: { limits: { fileSize: 15_000_000 }, abortOnLimit: true, responseOnLimit: "This picture is larger than 15 MB. Make it smaller first." },
   localization: { locales: [{ code: "en", label: "English" }, { code: "fr", label: "French" }], defaultLocale: "en", fallback: false },
   editor: lexicalEditor(),
@@ -37,6 +64,7 @@ export default buildConfig({
     avatar: "default", // Payload's own choice asks gravatar.com about every person
     importMap: { baseDir: here, importMapFile: resolve(here, "app/(payload)/admin/importMap.js") },
     meta: { titleSuffix: " | Storefronts", robots: "noindex, nofollow" },
-    components: { providers: ["/components/names#Names"], views: { dashboard: { Component: "/components/home#Home" }, totals: { path: "/totals", exact: true, Component: "/components/totals#TotalsPage", meta: { title: "From visits to orders" } } }, beforeNavLinks: ["/components/menu#MenuTop"], beforeLogin: ["/components/login#SignIn"], logout: { Button: "/components/sign-out#SignOut" }, actions: ["/components/renew#Renew"], graphics: { Logo: "/components/login#Logo", Icon: "/components/login#Icon" } },
+    components: { providers: ["/components/names#Names"], views: { dashboard: { Component: "/components/home#Home" }, totals: { path: "/totals", exact: true, Component: "/components/totals#TotalsPage", meta: { title: "From visits to orders" } }, goods: { path: "/goods", exact: true, Component: "/components/goods#GoodsPage", meta: { title: "What sells" } }, privacy: { path: "/privacy", exact: true, Component: "/components/privacy#PrivacyPage", meta: { title: "One person’s data" } }, profit: { path: "/profit", exact: true, Component: "/components/profit#ProfitPage", meta: { title: "Sales and profit" } }, texts: { path: "/texts", exact: true, Component: "/components/overview#OverviewPage", meta: { title: "All texts" } }, open: { path: "/open", exact: true, Component: "/components/opening#OpenPage", meta: { title: "Open a new shop" } }, plans: { path: "/plans", exact: true, Component: "/components/opening#PlansPage", meta: { title: "Plans" } }, money: { path: "/money", exact: true, Component: "/components/opening#MoneyPage", meta: { title: "Money and plan" } }, delivery: { path: "/delivery", exact: true, Component: "/components/delivery#DeliveryPage", meta: { title: "Deliveries" } }, setup: { path: "/setup", exact: true, Component: "/components/setup#SetupPage", meta: { title: "Set up and publish" } }, people: { path: "/people", exact: true, Component: "/components/people#PeoplePage", meta: { title: "People and shops" } }, access: { path: "/access", exact: true, Component: "/components/mine#MinePage", meta: { title: "What you may do" } },
+      requests: { path: "/requests", exact: true, Component: "/components/requests#RequestsPage", meta: { title: "Customers' questions" } }, wants: { path: "/wants", exact: true, Component: "/components/wants#WantsPage", meta: { title: "Asked for" } }, orders: { path: "/orders", exact: true, Component: "/components/orders#OrdersPage", meta: { title: "Orders" } }, customers: { path: "/customers", exact: true, Component: "/components/orders#CustomersPage", meta: { title: "Customers" } }, products: { path: "/shop-products", exact: true, Component: "/components/orders#ProductsPage", meta: { title: "Products" } }, offers: { path: "/offers", exact: true, Component: "/components/offers#OffersPage", meta: { title: "Sellers' offers" } }, referrals: { path: "/referrals", exact: true, Component: "/components/referrals#ReferralsPage", meta: { title: "Referral partners" } }, sellers: { path: "/sellers", exact: true, Component: "/components/sellers#SellersPage", meta: { title: "Sellers" } } }, beforeNavLinks: ["/components/menu#MenuTop"], beforeLogin: ["/components/login#SignIn"], logout: { Button: "/components/sign-out#SignOut" }, actions: ["/components/renew#Renew", "/components/way-back#WayBack"], graphics: { Logo: "/components/login#Logo", Icon: "/components/login#Icon" } },
   },
-})
+}).then(ownLocks)

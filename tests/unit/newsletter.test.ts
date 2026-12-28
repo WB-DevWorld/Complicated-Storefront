@@ -28,10 +28,10 @@ describe("the link to confirm", () => {
   })
   it("never shows it", () => expect(Buffer.from(passFor(a, "ama@example.test"), "base64url").toString("latin1")).not.toContain("ama"))
 })
-it("counts again after a day", () => {
+it("counts again after a day", async () => {
   const ask = (email: string, now: number) => mayAsk(a, a.newsletter, email, null, now)
-  expect([ask("x@a.test", 1), ask("X+b@a.test", 1), ask("x@a.test", 1), ask("y@a.test", 1), ask("z@a.test", 1)]).toEqual(["send", "send", "quiet", "send", "full"])
-  expect(ask("x@a.test", DAY + 1)).toBe("send")
+  expect([await ask("x@a.test", 1), await ask("X+b@a.test", 1), await ask("x@a.test", 1), await ask("y@a.test", 1), await ask("z@a.test", 1)]).toEqual(["send", "send", "quiet", "send", "full"])
+  expect(await ask("x@a.test", DAY + 1)).toBe("send")
 })
 it("escapes a shop's name in the email, in both languages", () => {
   for (const lang of ["en", "fr"] as const) {
@@ -41,7 +41,7 @@ it("escapes a shop's name in the email, in both languages", () => {
 })
 it("follows the dashboard only for a shop this server names, and only with a newsletter key", () => {
   const file = parseStorefronts([north, south]), said = (n: object) => merge(file, file, { storefronts: [{ ...north, newsletter: { ...newsletter, ...n } }], drafts: [] })
-  expect(said({}).list.find((s) => s.id === "north")!.newsletter).toBeUndefined(); expect(said({}).refused.north).toContain("newsletter")
+  expect(said({}).list.find((s) => s.id === "north")!.newsletter).toBeUndefined(); expect(said({}).refused.north).toContain("Newsletter:")
   process.env.SETTINGS_MAY_SELL = "north"
   expect(said({}).list.find((s) => s.id === "north")!.newsletter).toMatchObject({ list: 7 })
   for (const bad of [{ keyEnv: "SESSION_SECRET" }, { urlEnv: "SESSION_SECRET" }, { keyEnv: "NEWSLETTER_URL" }]) expect(said(bad).refused.north).toContain(Object.values(bad)[0])

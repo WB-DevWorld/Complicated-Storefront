@@ -18,7 +18,7 @@ export type PayMark = (typeof MARKS)[number]
 const words = (max: number) => z.partialRecord(z.enum(["en", "fr"]), z.string().trim().min(1).max(max))
 export const TIME = /^([01]\d|2[0-3]):[0-5]\d$/
 const time = z.string().regex(TIME, "a time such as 07:30")
-const days = z.array(z.enum(DAYS)).min(1).transform((all) => DAYS.filter((d) => all.includes(d)))
+export const days = z.array(z.enum(DAYS)).min(1).transform((all) => DAYS.filter((d) => all.includes(d)))
 
 export const signalSettings = z.object({
   /** Pieces ordered here in the last `days` days, from `least` pieces on. */

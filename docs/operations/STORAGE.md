@@ -25,11 +25,23 @@ Dokploy has its own clean-up, on for staging at 23:50 UTC. By [its source](https
 2. then every image that no container uses, also those of stopped apps and older releases,
 3. all unused build cache and networks.
 
-It leaves volumes alone. So **a stopped container or an image that exists only on the server is not a way back**, and the clean-up mustn't run while apps are down. Our releases are all in GitHub's registry and can be downloaded again.
+**Counted for the first time in the night to 25 December 2026** by four teams, whose figures agree: free space on staging went from 9.6 GB to 29 GB, images from 137 to 44 (every one that no container used), and build cache from 6.9 GB to 0. All 74 running containers went on running and all 76 volumes stayed. The job takes about 15 minutes. The builds of the next ninety minutes used about 10 GB of it again (19 GB free at 01:40 UTC).
+
+It leaves volumes alone. So **a stopped container or an image that exists only on the server is not a way back**, and the clean-up mustn't run while apps are down. Our releases are all in GitHub's registry and can be downloaded again. The release before the newest keeps running as our second copy, so its image is never "unused" and going back one release needs no download.
 
 ## What we measured
 
 On throwaway engines, 24 December 2026. **VERIFIED** there, not on staging.
+
+**What one release of ours adds**, 25 December 2026:
+
+| | To download | On the disk |
+|---|---|---|
+| The whole image | 103 MB | not added up |
+| New with every release | 23 MB | **about 63 MB** |
+| of that, packages that did not change | 20 MB | 55 MB |
+
+The downloads are read from the registry, the same for the seven releases of that day. The disk figures are what Docker 28.5.0 counts for the layers of `bbc58f8`. So a day with ten releases adds about 0.6 GB until the nightly clean-up. With the packages in an image layer of their own, a release would add about 8 MB. A separate `COPY` alone saves nothing: every build writes new file times, so the layer looks new. With the times set to a fixed date, two builds of different commits gave the same layer (tried 25 December, on a throwaway engine).
 
 **Build cache.** Docker 28.5.0 already trims its cache by itself. On an empty 75 GB disk it went from 12 GB to 7.5 GB within 90 seconds of the last build. A limit of 10 GB then freed nothing, and 5 GB freed 3 GB.
 
@@ -58,6 +70,18 @@ On 24 December 2026 at 20:01 UTC another team ran `docker buildx history ls` on 
 
 **Planned, not in place yet:** a guard that refuses the commands above, a helper that starts apps again after a crash, and alerts. A newer Docker is decided on 5 January 2027.
 
+## Going back, practised
+
+| When | From, to | Seconds | Did the server download the image? |
+|---|---|---|---|
+| 25 December 2026, 07:18 UTC | `bbc58f8` to `324816c`, the release before | 19 | No, it still ran as the second copy |
+| 26 December 2026, 00:16 UTC | `75f3502` to `8888153`, an older one | 21 | **Very probably.** The nightly clean-up removes images nobody uses, and nobody used this one. Free space went from 17.4 to 30.4 GB that night and the build cache was empty, so it very probably ran. Nobody counted it on the server |
+
+Both were read from outside, and the newest release was on again afterwards. The shop has no database of its own, so an old image is enough. To do it again: "Practise going back on staging" ([hosting](../runbooks/HOSTING.md)). Once more before production starts, if the server is a new one.
+
 ## What we still owe
 
-By 9 January 2027: measure what a release adds to the disk, mark each healthy release in the registry with its commit and digest, and practise going back on staging. The practice also comes before production starts.
+By 9 January 2027, after the opening:
+
+1. **Packages in a layer of their own,** so a release adds about 8 MB instead of 63 MB.
+2. **A mark on each healthy release** in the registry, with its commit and digest.

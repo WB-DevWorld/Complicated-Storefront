@@ -1,6 +1,6 @@
 # Opening the CETECH shop
 
-This page is about our own switches. Who does what on the day, across all teams, is in [the opening day](OPENING-DAY.md).
+**The shop opens in January 2028** (the owner, 27 December 2026; no day is named). This page is about our own switches. Who does what on the day, across all teams, is in [the opening day](OPENING-DAY.md).
 
 The shop's record is [`config/cetech.json`](../../config/cetech.json). Nothing about CETECH is in the code. As it stands, it shows products everywhere and lets nobody pay. `tests/real/live-record.test.ts` runs it as it is on Medusa's real code, and then places an order with payment opened.
 
@@ -31,13 +31,15 @@ The live record changes with `deploy/opening.mjs`. It copies what staging tried,
 | The shop at its real address, for testers only | Workflow "Switch the shop's path on or off", `testers` | The shop passes on its own server, and the owner's yes. Then practice orders can be paid with a test card. Close payment before `on` if the test card still works |
 | `cetechbpa.com/intl` for everybody, and the shop's lines in `cetechbpa.com/robots.txt` | The same workflow, `on`. It does both, and `off` takes both back | The shop passes on its own server, and the owner's yes |
 
+**Right after `on`:** start the workflow ["Alarm"](../runbooks/HOSTING.md#the-alarm) for production, and see that [Cloudflare's rules against robots](../runbooks/HOSTING.md#at-cloudflare) are entered, if the owner has said yes to them.
+
 After payment is released, start the workflow **"Checks before opening"**, `ready`. It reads every product, and fails on an empty shop, a missing price, seller, picture or delivery choice, a missing returns, contact, privacy or delivery page, a test notice, and no way to pay. It places no order, so the real order and its refund are still needed. Because it needs payment to be on, it runs between that release and `/intl`.
 
 **To stop payment at once:** in Dokploy, type `PAYMENTS_CLOSED` = `yes` in the shop's Environment tab and press Deploy. [Other ways, and how to open it again](../runbooks/HOSTING.md#close-payment). Emptying the record is not a quick way: the record is part of the image, so it needs a whole release. Orders already placed are in Medusa and are not touched.
 
 ## Another country
 
-It needs its own Medusa region, prices and a delivery choice. Goods leave from the country in `medusa.shipsFrom`. In any other country a customer can order only a product whose PIM answer to "Can it be sent abroad?" is yes. No answer counts as no. Then add it to `checkoutCountries`, and to `seo.indexedCountries` when its version is ready for search. A country without a region shows the prices of `priceCountry`, once Medusa has that region, and can't pay.
+It needs its own Medusa region, prices and a delivery choice. Goods leave from the country in `medusa.shipsFrom`. In any other country a customer can order only a product whose PIM answer to "Can it be sent abroad?" is yes. No answer counts as no. Then add it to `abroad` and `checkoutCountries`, and to `seo.indexedCountries` when its version is ready for search. A country without a region shows the prices of `priceCountry`, once Medusa has that region, and can't pay. All steps, and what the owner decides first: [selling in dollars outside Ghana](../architecture/SELLING-ABROAD.md#opening-one-country).
 
 ## Good to know
 

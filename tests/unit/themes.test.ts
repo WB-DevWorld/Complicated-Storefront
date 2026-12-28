@@ -50,6 +50,12 @@ it.each(themes)("keeps the theme %s to itself, with its facts from the foundatio
     expect(far, f).toEqual([])
   }
 })
+it("shows the price of a litre in every design's product page, and what to know before buying before its button", () => {
+  for (const f of ["src/components/catalogue/product-view.tsx", ...files("src/themes").filter((f) => f.endsWith("/product.tsx"))]) {
+    const code = read(f), at = code.indexOf("<Heed notices={x.notices}")
+    expect(at, f).toBeGreaterThan(0); expect(at, f).toBeLessThan(code.indexOf("<Buy ")); expect(code, f).toContain("{price.unit}")
+  }
+})
 it("gives the home page its search-engine data once, from the route", () => {
   expect(files("src").filter((f) => /<ShopData\b/.test(read(f)))).toEqual(["src/app/s/[storefront]/[country]/[lang]/page.tsx"])
 })
@@ -60,7 +66,7 @@ it("draws every list of products in one place, so a theme's own page gets all of
 })
 describe("the filters of a list", () => {
   const facets = { brands: [{ value: "Bosch", count: 3 }, { value: "Makita", count: 2 }], price: { min: 10.4, max: 89.2 }, inStock: 4, sale: 0,
-    specifications: [{ name: "Colour", values: [{ value: "Red", count: 3 }, { value: "Blue", count: 2 }] }, { name: "ISBN", values: Array.from({ length: 6 }, (_, i) => ({ value: String(i), count: 1 })) }] }
+    specifications: [{ key: "Colour", name: "Colour", values: [{ value: "Red", count: 3 }, { value: "Blue", count: 2 }] }, { key: "ISBN", name: "ISBN", values: Array.from({ length: 6 }, (_, i) => ({ value: String(i), count: 1 })) }] }
   const of = (raw: Record<string, string | string[]>, scope = {}, more = {}) => groupsOf({ t: text("en"), lang: "en" }, "ghs", readQuery(raw), { ...facets, ...more }, scope)
   it("come with everything a form needs, and send what readQuery understands", () => {
     const groups = of({ brand: "Gone", "s.Colour": "Red", min: "20" }, { categoryIds: ["c"] })
@@ -76,7 +82,7 @@ describe("the filters of a list", () => {
     expect(Object.fromEntries(new URLSearchParams(writeQuery(readQuery(sent))))).toMatchObject({ brand: "Makita", "s.Colour": "Red", min: "1", max: "2", stock: "1" })
   })
   it("stay apart when a specification has the name of another group", () => {
-    const groups = of({ "s.Brand": "Own" }, { categoryIds: ["c"] }, { specifications: [...facets.specifications, ...["Brand", "Availability"].map((name) => ({ name, values: [{ value: "Own", count: 2 }, { value: "Other", count: 2 }] }))] })
+    const groups = of({ "s.Brand": "Own" }, { categoryIds: ["c"] }, { specifications: [...facets.specifications, ...["Brand", "Availability"].map((name) => ({ key: name, name, values: [{ value: "Own", count: 2 }, { value: "Other", count: 2 }] }))] })
     expect(groups.map((g) => g.key)).toEqual(["price", "brand", "s.Colour", "s.Brand", "s.Availability", "availability"])
     expect(groups.map((g) => g.on)).toEqual([false, false, false, true, false, false])
     expect(groups.filter((g) => g.kind === "choices" && g.colours).map((g) => g.name)).toEqual(["Colour"])

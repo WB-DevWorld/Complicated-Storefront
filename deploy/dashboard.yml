@@ -1,10 +1,13 @@
 # The operator dashboard, for a Dokploy "Compose" service. This is the pattern: deploy/render.mjs
 # fills in the @NAMES@ and deploy/release.mjs puts the result on the branch deploy-dashboard-staging.
 #
-# It has no public address: no port, no domain and no router label. It gets one only after a real
-# staff sign-in has been tested. One copy runs, so a release takes the dashboard away for a moment;
-# the shops don't notice. Every release copies the database first, because the dashboard changes its
-# own tables when it starts. Set-up, going back and restoring: docs/runbooks/HOSTING.md.
+# It has no public address until `dashboards` in deploy/render.mjs says "open", after a real staff
+# sign-in has been tested. The shops on the same server reach it as storefront-dashboard, a name of
+# its own because other teams' containers share that network. The database is not on it. One copy
+# runs, so a release takes the dashboard away for a moment; the shops don't notice. Every release
+# copies the databases first, because the dashboard and the back end change their own tables when they start:
+# deploy/release.mjs changes RELEASE below while the old dashboard still runs, and each copy leaves its mark in `copied`.
+# Set-up, going back and restoring: docs/runbooks/HOSTING.md.
 x-safe: &safe
   # Not "unless-stopped": after a crash of Docker itself, that leaves the containers down.
   restart: always
@@ -14,7 +17,7 @@ x-safe: &safe
     options: {max-size: "10m", max-file: "5"}
 
 services:
-  dashboard:
+  storefront-dashboard:
     <<: *safe
     image: @IMAGE@
     init: true
@@ -22,29 +25,62 @@ services:
     tmpfs: ["/tmp", "/app/dashboard/.next/cache:uid=1000,gid=1000"]
     cap_drop: [ALL]
     mem_limit: 1g
+    networks: [default, dokploy-network]@LABELS@
+    # /healthz says from it which copies are made. It never sees the copies themselves.
+    volumes: ["copied:/copied:ro"]
     depends_on:
       database: {condition: service_healthy}
       backup: {condition: service_healthy}
     environment:
-      DATABASE_URL: postgres://dashboard@database:5432/dashboard
+      DATABASE_URL: postgres://dashboard@storefront-dashboard-database:5432/dashboard
       PGPASSWORD: ${DATABASE_PASSWORD:?}
       DASHBOARD_SECRET: ${DASHBOARD_SECRET:?Set DASHBOARD_SECRET in the Environment tab}
       IMPORT_FILE: /app/@RECORDS@
-      # Nobody can sign in until these are set.
-      DASHBOARD_ORIGIN: ${DASHBOARD_ORIGIN:-}
-      ACCESSLOBBY_ISSUER: ${ACCESSLOBBY_ISSUER:-}
-      ACCESSLOBBY_API: ${ACCESSLOBBY_API:-}
-      ACCESSLOBBY_CLIENT_ID: ${ACCESSLOBBY_CLIENT_ID:-}
+      # Where staff sign in. None of these is a secret. OWNER_PERSON_ID is the first person who may enter.
+      DASHBOARD_ORIGIN: ${DASHBOARD_ORIGIN:-@ORIGIN@}
+      ACCESSLOBBY_ISSUER: ${ACCESSLOBBY_ISSUER:-@ISSUER@}
+      ACCESSLOBBY_API: ${ACCESSLOBBY_API:-@API@}
+      ACCESSLOBBY_CLIENT_ID: ${ACCESSLOBBY_CLIENT_ID:-@CLIENT@}
       ACCESSLOBBY_PRIVATE_KEY: ${ACCESSLOBBY_PRIVATE_KEY:-}
       OWNER_PERSON_ID: ${OWNER_PERSON_ID:-}
-      # The shops don't read the dashboard until these are set here and there.
+      # The shops don't read the dashboard until this is set here and there.
       SETTINGS_KEY: ${SETTINGS_KEY:-}
-      PREVIEW_ORIGIN: ${PREVIEW_ORIGIN:-}
+      PREVIEW_ORIGIN: ${PREVIEW_ORIGIN:-@PREVIEW@}
+      # Addresses from the platform and brands' own domains. All optional: docs/architecture/DOMAINS.md.
+      PLATFORM_DOMAIN: ${PLATFORM_DOMAIN:-}
+      PLATFORM_TARGET: ${PLATFORM_TARGET:-}
+      CLOUDFLARE_ZONE_ID: ${CLOUDFLARE_ZONE_ID:-}
+      CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:-}
+      DNS_SERVERS: ${DNS_SERVERS:-}
+      DOMAIN_SECONDS: ${DOMAIN_SECONDS:-}
+      # Brands don't see their orders until both are set. The address alone lets the dashboard check a shop before it opens: docs/architecture/BRAND-ORDERS.md.
+      MEDUSA_URL: ${MEDUSA_URL:-}
+      MEDUSA_ADMIN_KEY: ${MEDUSA_ADMIN_KEY:-}
+      # What customers ask for goes to ERPNext by itself, for the shops with a login here: docs/architecture/ASKED-FOR.md. Secret.
+      ERPNEXT_URL: ${ERPNEXT_URL:-}
+      ERPNEXT_LOGINS: ${ERPNEXT_LOGINS:-}
+      ERPNEXT_SECONDS: ${ERPNEXT_SECONDS:-}
+      # Off until both are set: then the back end keeps the day totals. docs/architecture/BACK-END.md. The key is secret.
+      BACKEND_URL: ${BACKEND_URL:-}
+      BACKEND_KEY: ${BACKEND_KEY:-}
+      # With a space between: "service" (what customers ask), "partners" (referral partners), "profit" (the page Sales and profit), "orders" (staff's orders are asked through it), "mail" (order emails that a shop hands over), "trade" (requests for a trade account), "registry" (it learns which brands and shops there are). Not before BACK-END.md says so.
+      BACKEND_PARTS: ${BACKEND_PARTS:-}
+      OPENING_LIKE: ${OPENING_LIKE:-}
+      # Asks AccessLobby for customer accounts of new shops: docs/architecture/SIGN-IN.md. The key is secret.
+      SHOP_ACCOUNTS: ${SHOP_ACCOUNTS:-}
+      SHOP_ACCOUNTS_KEY: ${SHOP_ACCOUNTS_KEY:-}
+      # Keys of shops can't be kept here until this is set, the same as on the shop's server: 32 characters or more.
+      VAULT_KEY: ${VAULT_KEY:-}
+      # Where faults are collected (docs/operations/OPERATIONS.md). Off when empty.
+      ERRORS_DSN: ${ERRORS_DSN:-}
+      ERRORS_ENVIRONMENT: @ENVIRONMENT@
 
   database:
     <<: *safe
     image: postgres:16-bookworm
     mem_limit: 512m
+    # The dashboard is on a shared network too, where another team may have a "database".
+    networks: {default: {aliases: [storefront-dashboard-database]}}
     environment:
       POSTGRES_USER: dashboard
       POSTGRES_DB: dashboard
@@ -67,22 +103,22 @@ services:
     depends_on:
       database: {condition: service_healthy}
     environment:
-      RELEASE: "@COMMIT@"
+      RELEASE: "@MARK@"
       PGHOST: database
       PGUSER: dashboard
       PGDATABASE: dashboard
       PGPASSWORD: ${DATABASE_PASSWORD}
-    volumes: ["backups:/backups"]
+    volumes: ["backups:/backups", "copied:/copied"]
     command:
       - sh
       - -ec
       - |
         while true; do
           name=/backups/dashboard-$$(date -u +%Y%m%dT%H%M%SZ)
-          if pg_dump -Fc -f $$name.part; then mv $$name.part $$name.dump; touch /tmp/copied; echo "wrote $$name.dump"; pause=86400
+          if pg_dump -Fc -f $$name.part; then mv $$name.part $$name.dump; touch /tmp/copied; echo "$$RELEASE" > /copied/dashboard || true; echo "wrote $$name.dump"; pause=86400
             # Only after a good copy, and never the newest 7, however old they are.
             ls -r /backups/dashboard-*.dump | tail -n +8 | while read -r old; do find "$$old" -mtime +14 -delete; done
-          else rm -f $$name.part; rm -f /tmp/copied; echo "FAILED, trying again in a minute" >&2; pause=60; fi
+          else rm -f $$name.part; rm -f /tmp/copied; echo "failed $$RELEASE" > /copied/dashboard || true; echo "FAILED, trying again in a minute" >&2; pause=60; fi
           sleep $$pause
         done
     healthcheck:
@@ -90,6 +126,194 @@ services:
       interval: 5s
       retries: 24
 
+  # The back end (docs/architecture/BACK-END.md) and its worker, in one process. It and the two after it are not there
+  # unless COMPOSE_PROFILES is "backend" in the Environment tab. The dashboard waits for none of them, so it starts and
+  # works when they are missing or broken. No public address, and only this service's own network.
+  storefront-backend:
+    <<: *safe
+    profiles: [backend]
+    image: @IMAGE@
+    init: true
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: [ALL]
+    mem_limit: 256m
+    working_dir: /app/backend
+    # While its database isn't made yet, or a table can't be, it stops and Docker starts it again.
+    command: ["sh", "-c", "node dist/migrate.js && exec node dist/main.js"]
+    environment:
+      DATABASE_URL: postgres://backend@storefront-dashboard-database:5432/backend
+      PGPASSWORD: ${BACKEND_DATABASE_PASSWORD:-}
+      PORT: "3300"
+      WORKER: inside
+      # Jobs side by side, 16 when empty: docs/architecture/BACK-END.md.
+      JOBS_AT_ONCE: ${JOBS_AT_ONCE:-}
+      BACKEND_KEY: ${BACKEND_KEY:-}
+      # The same person as the dashboard's first owner. They may do everything there. Not a secret.
+      OWNER_PERSON_ID: ${OWNER_PERSON_ID:-}
+      # The same reading key as the dashboard's. With MEDUSA_SECONDS, such as 300, orders are read from Medusa regularly. Off when empty.
+      MEDUSA_URL: ${MEDUSA_URL:-}
+      MEDUSA_ADMIN_KEY: ${MEDUSA_ADMIN_KEY:-}
+      MEDUSA_SECONDS: ${MEDUSA_SECONDS:-}
+      # With seconds, such as 3600, it reads what each shop has in stock. Off when empty.
+      STOCK_SECONDS: ${STOCK_SECONDS:-}
+      # With seconds, such as 300, it keeps each seller's part of an order: docs/architecture/ORDER-PARTS.md. Off when empty.
+      PARTS_SECONDS: ${PARTS_SECONDS:-}
+      # How old a store's goods may be in the search over all stores. 600 when empty.
+      SEARCH_SECONDS: ${SEARCH_SECONDS:-}
+      # Accounts that businesses are paid into, with Paystack's test key. Secret. Nobody can add one without it. RECEIVING_LIVE,
+      # which allows a real key, is left out on purpose: docs/architecture/RECEIVING-ACCOUNTS.md.
+      RECEIVING_KEY: ${RECEIVING_KEY:-}
+      RECEIVING_WAIT_DAYS: ${RECEIVING_WAIT_DAYS:-}
+      # What stores owe for their plan. "test" only tries it. Off when empty: docs/architecture/PLANS.md.
+      PLANS_CHARGING: ${PLANS_CHARGING:-}
+      # How many stores a business opens by itself. 5 when empty.
+      OPENING_STORES: ${OPENING_STORES:-}
+      # Sellers' money compared with Paystack each night, "yes" or off. The key is a test key, and secret. LEDGER_LIVE, which
+      # allows a real one, is left out on purpose: docs/architecture/SELLER-LEDGER.md.
+      LEDGER_COMPARE: ${LEDGER_COMPARE:-}
+      LEDGER_SOURCES: ${LEDGER_SOURCES:-}
+      PAYSTACK_SECRET_KEY: ${PAYSTACK_SECRET_KEY:-}
+      # Goods that the Delivery Engine carries, off without seconds: docs/architecture/DELIVERIES.md. The keys are secret.
+      DELIVERY_SECONDS: ${DELIVERY_SECONDS:-}
+      DELIVERY_HQ_URL: ${DELIVERY_HQ_URL:-}
+      DELIVERY_HQ_SHOP_KEY: ${DELIVERY_HQ_SHOP_KEY:-}
+      DELIVERY_HQ_SHOP_SECRET: ${DELIVERY_HQ_SHOP_SECRET:-}
+      DELIVERY_HQ_BRIDGE_KEY: ${DELIVERY_HQ_BRIDGE_KEY:-}
+      DELIVERY_HQ_BRIDGE_SECRET: ${DELIVERY_HQ_BRIDGE_SECRET:-}
+      # Used only for wishes that are kept here (BACKEND_PARTS).
+      ERPNEXT_URL: ${ERPNEXT_URL:-}
+      ERPNEXT_LOGINS: ${ERPNEXT_LOGINS:-}
+      ERPNEXT_SECONDS: ${ERPNEXT_SECONDS:-}
+      # The login of each shop's own server for requests for a trade account, "<shop>=<key>:<secret>". Secret. docs/architecture/SIGN-IN.md.
+      TRADE_LOGINS: ${TRADE_LOGINS:-}
+      # Off until all three are set: then answers to customers are emailed from here, and no longer by the shop's
+      # server. docs/architecture/CUSTOMER-SUPPORT.md. Order emails that a shop hands over need the first two:
+      # docs/architecture/ORDER-EMAILS.md. The passwords and the key are secret.
+      MAIL_SENDERS: ${MAIL_SENDERS:-}
+      MAIL_PASSWORDS: ${MAIL_PASSWORDS:-}
+      HELP_LINK_KEY: ${HELP_LINK_KEY:-}
+      # The same as the dashboard's.
+      ERRORS_DSN: ${ERRORS_DSN:-}
+      ERRORS_ENVIRONMENT: @ENVIRONMENT@
+      # For the link in a seller's email about a dispute. Not a secret.
+      DASHBOARD_ORIGIN: ${DASHBOARD_ORIGIN:-@ORIGIN@}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3300/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      start_period: 40s
+
+  # Makes the back end's own database and login beside the dashboard's, and stops. The login is no superuser and
+  # can't open the dashboard's database.
+  backend-database:
+    <<: *safe
+    profiles: [backend]
+    # Its work is done once. After a fault, deploy again.
+    restart: "no"
+    image: postgres:16-bookworm
+    cap_drop: [ALL]
+    mem_limit: 64m
+    depends_on:
+      database: {condition: service_healthy}
+    environment:
+      PGHOST: database
+      PGUSER: dashboard
+      PGDATABASE: dashboard
+      PGPASSWORD: ${DATABASE_PASSWORD}
+      BACKEND_PASSWORD: ${BACKEND_DATABASE_PASSWORD:-}
+    command:
+      - sh
+      - -ec
+      - |
+        [ -n "$$BACKEND_PASSWORD" ] || { echo "Set BACKEND_DATABASE_PASSWORD in the Environment tab" >&2; exit 1; }
+        psql -q -v ON_ERROR_STOP=1 <<'SQL'
+        \getenv password BACKEND_PASSWORD
+        select 'create role backend login createrole' where not exists (select from pg_roles where rolname = 'backend') \gexec
+        alter role backend password :'password';
+        select 'create database backend owner backend' where not exists (select from pg_database where datname = 'backend') \gexec
+        revoke connect on database dashboard, backend from public;
+        SQL
+        echo "The back end's database is there."
+
+  # Copies of the back end's database, in the same place and kept as long. A release waits for it before it
+  # changes anything else; the containers here don't wait for it.
+  backend-backup:
+    <<: *safe
+    profiles: [backend]
+    image: postgres:16-bookworm
+    init: true
+    cap_drop: [ALL]
+    mem_limit: 256m
+    environment:
+      RELEASE: "@MARK@"
+      PGHOST: database
+      PGUSER: dashboard
+      PGPASSWORD: ${DATABASE_PASSWORD}
+    volumes: ["backups:/backups", "copied:/copied"]
+    command:
+      - sh
+      - -ec
+      - |
+        while true; do
+          name=/backups/backend-$$(date -u +%Y%m%dT%H%M%SZ)
+          # A copy that failed is written over by the next try.
+          if pg_dump -Fc -f /backups/backend.part -d backend; then mv /backups/backend.part $$name.dump; touch /tmp/copied; echo "$$RELEASE" > /copied/backend || true; echo "wrote $$name.dump"; pause=86400
+            ls -r /backups/backend-*.dump | tail -n +8 | while read -r old; do find "$$old" -mtime +14 -delete; done
+          # Before the first start there is nothing to lose, so a release may go on.
+          elif [ "$$(psql -d dashboard -Atc "select count(*) from pg_database where datname = 'backend'")" = 0 ]; then echo "$$RELEASE" > /copied/backend || true; echo "no database yet"; pause=60
+          else echo "failed $$RELEASE" > /copied/backend || true; echo "FAILED to copy the back end's database, trying again in a minute" >&2; pause=60; fi
+          sleep $$pause
+        done
+    healthcheck:
+      test: ["CMD", "sh", "-c", "test -n \"$$(find /tmp/copied -mmin -1500)\""]
+      interval: 10s
+      retries: 24
+
+  # Locked copies of both databases, the roles and the settings below, sent to another provider every 15 minutes
+  # (docs/operations/RECOVERY.md). Not there unless COMPOSE_PROFILES has "elsewhere"; with the back end it is
+  # "backend,elsewhere". Nothing waits for it, and it touches neither `backups` nor `copied`.
+  elsewhere:
+    <<: *safe
+    profiles: [elsewhere]
+    image: @ELSEWHERE@
+    init: true
+    cap_drop: [ALL]
+    mem_limit: 384m
+    networks: [default]
+    environment:
+      # The back end's may not be made yet. Any other that is missing is a fault.
+      DATABASES: dashboard backend?
+      PGHOST: database
+      PGUSER: dashboard
+      PGDATABASE: dashboard
+      PGPASSWORD: ${DATABASE_PASSWORD}
+      COPIES_NAME: @ENVIRONMENT@/dashboard
+      # The public keys that the copies are locked for, and a bucket's key that may only write.
+      COPIES_TO: ${COPIES_TO:-}
+      COPIES_ENDPOINT: ${COPIES_ENDPOINT:-}
+      COPIES_BUCKET: ${COPIES_BUCKET:-}
+      COPIES_REGION: ${COPIES_REGION:-}
+      COPIES_KEY_ID: ${COPIES_KEY_ID:-}
+      COPIES_KEY: ${COPIES_KEY:-}
+      COPIES_PING: ${COPIES_PING:-}
+      COPIES_MINUTES: ${COPIES_MINUTES:-}
+      # How many MB of this server's disk a copy may take while it is made. It stops before it would take more.
+      COPIES_SPACE: ${COPIES_SPACE:-2000}
+      # Every setting that this file asks for, so that a new server can have them all. deploy/render.mjs writes the list.
+@KEPT@
+
 volumes:
   database:
   backups:
+  copied:
+
+networks:
+  # A range of its own. Without one Docker looks for a free one itself, and on the shared staging server
+  # all of those were taken on 26 December 2026. Type another in the Environment tab if this one is used.
+  default:
+    ipam:
+      config:
+        - subnet: ${DASHBOARD_SUBNET:-@SUBNET@}
+  dokploy-network:
+    external: true

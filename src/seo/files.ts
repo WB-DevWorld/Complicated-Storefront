@@ -1,8 +1,13 @@
+import { articlesOf, articleTail } from "@/lib/articles"
 import { publicBase, type Storefront } from "@/lib/config"
 import { countryName } from "@/lib/countries"
 import type { Product } from "@/lib/medusa"
-import { listedVersions, productTail, versionUrl, type Version } from "./addresses"
-import { writtenIn } from "./words"
+import { pageLanguages, pagesOf } from "@/lib/pages"
+import { contentText } from "@/text/content"
+import { fill, seoText } from "@/text/seo"
+import { outside } from "@/media/address"
+import { listedVersions, productTail, versionUrl, type Version, type Where } from "./addresses"
+import { clip, writtenIn } from "./words"
 
 /** What search and AI crawlers fetch instead of a page: robots.txt, sitemaps and llms.txt. */
 
@@ -45,15 +50,27 @@ export const sitemapIndex = (shop: Storefront, products: number) =>
 
 export type Listed = Pick<Product, "handle" | "updated_at" | "thumbnail" | "metadata">
 /** The address of a page after the language, with the day its words changed when that is known. */
-export type Tail = string | { tail: string; changed: string }
+export type Tail = string | { tail: string; changed: string; /** Its own picture, with the whole address. */ image?: string }
 /** Only pages that are their own canonical: a product without words in this language is left out. `tails` are the version's other pages, such as its categories. */
 export function sitemap(shop: Storefront, v: Version, products: Listed[], tails: Tail[] = []): string {
   const rows = [
-    ...tails.map((t) => (typeof t === "string" ? { tail: t, changed: undefined } : t)).map(({ tail, changed }) => `<url><loc>${xml(versionUrl(shop, v, tail))}</loc>${w3cDate(changed)}</url>`),
+    ...tails.map((t) => (typeof t === "string" ? { tail: t, changed: undefined, image: undefined } : t)).map(({ tail, changed, image }) => `<url><loc>${xml(versionUrl(shop, v, tail))}</loc>${w3cDate(changed)}${image ? `<image:image><image:loc>${xml(image)}</image:loc></image:image>` : ""}</url>`),
     ...products.filter((p) => writtenIn(shop, p, v.country, v.lang)).map((p) =>
-      `<url><loc>${xml(versionUrl(shop, v, productTail(p)))}</loc>${w3cDate(p.updated_at)}${p.thumbnail ? `<image:image><image:loc>${xml(p.thumbnail)}</image:loc></image:image>` : ""}</url>`),
+      `<url><loc>${xml(versionUrl(shop, v, productTail(p)))}</loc>${w3cDate(p.updated_at)}${p.thumbnail ? `<image:image><image:loc>${xml(outside(shop, p.thumbnail)!)}</image:loc></image:image>` : ""}</url>`),
   ]
   return `${HEAD}<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">${rows.join("")}</urlset>`
+}
+
+/** How many articles the feed and llms.txt name. */
+const NEWEST = 20
+/** RSS for people and programs that follow the shop's articles, in the language of the page. Hidden ones and those outside their time stay out. */
+export function articlesFeed(w: Where): string {
+  const t = seoText(w.lang), names = { shop: w.shop.name, country: countryName(w.country, w.lang), product: "" }
+  const items = articlesOf(w.shop).filter((a) => !a.hidden && a.body[w.lang] && a.title[w.lang]).slice(0, NEWEST).map((a) => {
+    const url = xml(w.url + articleTail(a))
+    return `<item><title>${xml(a.title[w.lang]!)}</title><link>${url}</link><guid isPermaLink="true">${url}</guid><pubDate>${new Date(a.date).toUTCString()}</pubDate>${a.description[w.lang] ? `<description>${xml(a.description[w.lang]!)}</description>` : ""}</item>`
+  })
+  return `${HEAD}<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>${xml(`${contentText(w.lang).articles}, ${w.shop.name}`)}</title><link>${xml(`${w.url}/articles`)}</link><description>${xml(fill(t.articlesDescription, names))}</description><language>${w.lang}-${w.country}</language><atom:link href="${xml(`${w.url}/articles/feed.xml`)}" rel="self" type="application/rss+xml"/>${items.join("")}</channel></rss>`
 }
 
 /**
@@ -65,7 +82,8 @@ export function llmsTxt(shop: Storefront): string {
   const contact = [brand.phone && `Phone: ${brand.phone}`, brand.whatsapp && `WhatsApp: https://wa.me/${brand.whatsapp}`, brand.email && `Email: ${brand.email}`].filter(Boolean)
   const versions = listedVersions(shop)
   // The shop's own pages, such as returns, in the first version they are written in.
-  const pages = shop.content.pages.flatMap((p) => { const v = versions.find((x) => p.body[x.lang]); return v && !p.hidden ? [`- [${p.title[v.lang] ?? p.name}](${versionUrl(shop, v, `/pages/${p.name}`)})`] : [] })
+  const pages = pagesOf(shop).flatMap((p) => { const v = versions.find((x) => pageLanguages(p).includes(x.lang)); return v && !p.hidden ? [`- [${p.title[v.lang] ?? p.name}](${versionUrl(shop, v, `/pages/${p.name}`)})`] : [] })
+  const articles = articlesOf(shop).filter((a) => !a.hidden).flatMap((a) => { const v = versions.find((x) => a.body[x.lang]); return v ? [`- [${a.title[v.lang] ?? a.name}](${versionUrl(shop, v, articleTail(a))})${a.description[v.lang] ? `: ${clip(a.description[v.lang]!, 200)}` : ""}`] : [] }).slice(0, NEWEST)
   return [
     `# ${shop.name}`, "",
     ...(seo.about ? [`> ${seo.about}`, ""] : []),
@@ -78,6 +96,7 @@ export function llmsTxt(shop: Storefront): string {
     ...versions.slice(0, 1).map((v) => `- [All products](${versionUrl(shop, v, "/products")})`),
     "- Each product page has its price, stock and quantity prices as text and as schema.org Product data.",
     ...(pages.length ? ["", "## Rules and help", "", ...pages] : []),
+    ...(articles.length ? ["", "## Guides and advice", "", ...articles] : []),
     ...(contact.length ? ["", "## Contact", "", ...contact.map((c) => `- ${c}`)] : []), "",
   ].join("\n")
 }

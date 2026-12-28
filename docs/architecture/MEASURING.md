@@ -14,13 +14,23 @@ For each shop, day (UTC, the time in Ghana) and country:
 | `basket` | Baskets begun | The first product goes in |
 | `address`, `delivery`, `pay` | Baskets that reached checkout page 1, 2 and 3 | Once for each basket |
 | `sent` | Baskets sent to the payment page | Once for each basket, also when the customer comes back and tries again |
-| `order` | Orders made | Once for each order, however often the return page is opened |
+| `order` | Orders made | Once for each order, however often the return page is opened. Never one that waits for [Mobile Money sent by hand](MOBILE-MONEY-BY-HAND.md): nobody tells the shop when it is paid |
 
 A shop that shows [how many were sold](TRUST-AND-SERVICE.md#how-sold-is-counted) also adds up the pieces of each product in its orders.
 
 What brought a visit is one of nine words: `search`, `ai` (assistants such as ChatGPT), `social`, `chat` (WhatsApp and others), `email`, `ad`, `own` (the company's other website), `other`, `direct` (typed, saved, or not said). Links in a campaign say it themselves with `utm_source` and `utm_medium`.
 
-For searches that found nothing, the words are kept too, because they say what customers miss.
+Three more count a shop's own texts, by their address, such as `articles/paint-sizes`:
+
+| Name | Counts |
+|---|---|
+| `reads` | How often a page or an article was opened |
+| `landed` | Visits that began there, with what brought them. This says which texts search engines and AI assistants send people to |
+| `led` | Steps from there to a product |
+
+A text keeps its numbers under the name it had then. What a search engine showed without a visit isn't known here: that is in the shop's own Search Console.
+
+For searches that found nothing, the words are kept too, because they say what customers miss. What the page then shows is in [the shop's own search](SHOP-SEARCH.md#when-nothing-is-found).
 
 ## What never leaves the shop
 
@@ -42,7 +52,7 @@ For searches that found nothing, the words are kept too, because they say what c
 1. `src/measure/visitor.ts` decides whether a request is a person's and what brought them. `src/measure/tally.ts` counts in memory. The proxy counts visits; pages and forms count the rest.
 2. Every 15 seconds the shop sends what is new to `POST SETTINGS_URL/totals`, with the key.
 3. The batch has a number of its own and stays the same until the dashboard has it. The dashboard adds a batch number only once, because an answer can get lost.
-4. The dashboard (`dashboard/src/totals.ts`) adds the numbers to one row for each shop, day, country and name. Staff see the shops they work in, and nobody can change a number there.
+4. The dashboard (`dashboard/src/totals.ts`) adds the numbers to one row for each shop, day, country and name. Staff see the shops they work in, and nobody can change a number there. With `BACKEND_URL` set it passes the batch on to [the back end](BACK-END.md#how-the-day-totals-move), which then keeps the numbers instead. No server does that yet.
 
 | The dashboard answers | The shop |
 |---|---|

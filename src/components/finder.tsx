@@ -45,7 +45,12 @@ export function Finder({ action, words: t, ready }: { action: string; words: Wor
     { kind: "all" as const, name: `${t.allResults} (${found.count})`, href: `${action}?${new URLSearchParams({ q: found.q })}` },
   ] : []
   const at = rows.findIndex((r) => (r.kind === "all" ? "all" : r.href) === chosen)
-  const go = (href: string) => { setOpen(false); form.current?.closest<HTMLElement>("[popover]")?.hidePopover(); router.push(href) }
+  const shut = () => { setOpen(false); form.current?.closest<HTMLElement>("[popover]")?.hidePopover() }
+  const go = (href: string) => { shut(); router.push(href) }
+  /** Without a connection the page stays, and the bar that says so would lie behind an open menu. */
+  const sent = () => (navigator.onLine ? setOpen(false) : shut())
+  /** Without a connection "all results" is the search itself, which then waits (src/pwa/waiting-search.ts). */
+  const pick = (r: (typeof rows)[number]) => { if (r.kind === "all" && !navigator.onLine) form.current?.requestSubmit(); else go(r.href) }
   const keys = (e: KeyboardEvent) => {
     if (e.key === "Escape" && show) { e.preventDefault(); setOpen(false) }
     if (!rows.length || e.nativeEvent.isComposing) return
@@ -56,9 +61,9 @@ export function Finder({ action, words: t, ready }: { action: string; words: Wor
       const next = rows[(at + 1 + (e.key === "ArrowDown" ? 1 : places - 1)) % places - 1]
       setChosen(next ? (next.kind === "all" ? "all" : next.href) : null)
     }
-    if (e.key === "Enter" && rows[at]) { e.preventDefault(); go(rows[at].href) }
+    if (e.key === "Enter" && rows[at]) { e.preventDefault(); pick(rows[at]) }
   }
-  return <form ref={form} action={action} role="search" onSubmit={() => setOpen(false)}>
+  return <form ref={form} action={action} role="search" onSubmit={sent}>
     <input type="search" name="q" aria-label={t.search} placeholder={t.searchHint} enterKeyHint="search" autoComplete="off" maxLength={100} autoFocus={ready}
       role="combobox" aria-autocomplete="list" aria-expanded={show} aria-controls={`${id}list`} aria-activedescendant={rows[at] ? `${id}${at}` : undefined}
       value={typed} onChange={(e) => { setTyped(e.target.value); setChosen(null); setOpen(true) }} onFocus={() => setOpen(true)} onKeyDown={keys} />
@@ -66,7 +71,7 @@ export function Finder({ action, words: t, ready }: { action: string; words: Wor
     <ul id={`${id}list`} role="listbox" aria-label={t.suggestions} className="hints" hidden={!show}>
       {rows.map((r, i) => <li key={r.href} id={`${id}${i}`} role="option" aria-selected={i === at} className={r.kind}
         // The box keeps the focus.
-        onPointerDown={(e) => e.preventDefault()} onClick={(e) => { if (e.metaKey || e.ctrlKey) window.open(r.href, "_blank", "noopener"); else go(r.href) }}>
+        onPointerDown={(e) => e.preventDefault()} onClick={(e) => { if (e.metaKey || e.ctrlKey) window.open(r.href, "_blank", "noopener"); else pick(r) }}>
         {r.kind === "product" && <Picture picture={r.picture} alt="" sizes="3rem" />}
         <span>{r.kind === "category" && <span className="soft">{t.categories}: </span>}{r.name}</span>
         {r.kind === "product" && <span className="price">{r.price}</span>}

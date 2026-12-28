@@ -1,21 +1,149 @@
 # Lessons learned
 
-What building this platform taught us, kept up to date. Each lesson says what happened, what we did and what to do next time, with its evidence. The eight other teams wrote down their own: [lessons from the other teams](docs/lessons/README.md). A short version for people starting a similar project: [for other teams](docs/lessons/FOR-OTHER-TEAMS.md).
+What building this platform taught us, kept up to date. Each lesson says what happened, what we did and what to do next time, with its evidence. The other teams write down their own: [lessons from the other teams](docs/lessons/README.md), and [what we took over](docs/lessons/TAKEN-OVER.md). A short version for people starting a similar project: [for other teams](docs/lessons/FOR-OTHER-TEAMS.md).
 
 **How sure:** every lesson here is **VERIFIED** unless it says otherwise: it happened, and the pull request shows it. "Do" is our advice. Nothing here has met a real customer yet, because the shop is only on staging.
 
-**Adding one:** put it first under its subject, with the same seven parts. Write one only when it would change what somebody does next time.
+**Adding one:** put it first under its subject, with the same seven parts. Add its line to the list below, and tell the other teams the same day if it could help them ([how](DOCUMENTATION_MAINTENANCE.md#learning-with-the-other-teams)). Lessons about people, decisions and asking count as much as technical ones. Write one only when it would change what somebody does next time.
 
-| Subject | Lessons |
-|---|---|
-| [Money and orders](#money-and-orders) | A discount one percent too small · A paid basket that changed · Old prices in old baskets · Packs that sell more than there is · A signed link can still tell too much |
-| [Tests that tell the truth](#tests-that-tell-the-truth) | A saved key that took away another key · A stand-in kinder than the real thing · A check that looks before the page is ready · One odd reading · A test that ended too soon · A preview that made the tests fail |
-| [Building the app](#building-the-app) | Cleaning a text changed its figures · A front page tried only with a full catalogue · A panel that shut itself · A fact left out without a word · A lazy import that split nothing · A picture that slid over the page · New styles on old parts · Sharing a host name · The address the server listens on · A setting that never arrived |
-| [Releasing](#releasing) | A tool for removing that forgot the way back · Containers that stayed down · A "not found" that outlived its cause · Checks that finish out of order · A plan feature we didn't have |
-| [Public repository and secrets](#public-repository-and-secrets) | A database file in git · False alarms from a secret scanner |
-| [Working in parallel, people and AI agents](#working-in-parallel-people-and-ai-agents) | Shared files collide · A tool that edits your files · A yes that was read too widely · Instructions nobody had run · Eight teams that agreed too easily |
+Some lessons stand in the file under another subject than here.
+
+**[Money and orders](#money-and-orders)**
+
+- [The number people read could have bought other goods](#the-number-people-read-could-have-bought-other-goods)
+- ["Try again" after a lost answer](#try-again-after-a-lost-answer)
+- [A discount shown one percent too small](#a-discount-shown-one-percent-too-small)
+- [A customer can pay for a basket that has changed](#a-customer-can-pay-for-a-basket-that-has-changed)
+- [An old basket keeps its old price](#an-old-basket-keeps-its-old-price)
+- [Packs and single pieces can sell the same stock twice](#packs-and-single-pieces-can-sell-the-same-stock-twice)
+- [A signed link can still tell too much](#a-signed-link-can-still-tell-too-much)
+
+**[Tests that tell the truth](#tests-that-tell-the-truth)**
+
+- [Every part passed, and five steps had no page](#every-part-passed-and-five-steps-had-no-page)
+- [A test that passed only before three in the afternoon](#a-test-that-passed-only-before-three-in-the-afternoon)
+- ["Saved." that nobody had time to read](#saved-that-nobody-had-time-to-read)
+- [A database step that only worked where everything had run before](#a-database-step-that-only-worked-where-everything-had-run-before)
+- [Fifteen settings that no server would ever have received](#fifteen-settings-that-no-server-would-ever-have-received)
+- [Due now, and yet half a millisecond away](#due-now-and-yet-half-a-millisecond-away)
+- [An answer that was there, and a time limit that ran out all the same](#an-answer-that-was-there-and-a-time-limit-that-ran-out-all-the-same)
+- [Nobody asked again, and the email was gone](#nobody-asked-again-and-the-email-was-gone)
+- [A form that was pressed before its script ran](#a-form-that-was-pressed-before-its-script-ran)
+- [Medusa left out the amounts, and called an order delivered that wasn't](#medusa-left-out-the-amounts-and-called-an-order-delivered-that-wasnt)
+- [A refund counted twice, and a customer's total that didn't add up](#a-refund-counted-twice-and-a-customers-total-that-didnt-add-up)
+- [A delivery that stayed after its goods had left the basket](#a-delivery-that-stayed-after-its-goods-had-left-the-basket)
+- [A new version of a product that Medusa never counted](#a-new-version-of-a-product-that-medusa-never-counted)
+- [What a store's key can read in Medusa](#what-a-stores-key-can-read-in-medusa)
+- [The measurement had tidied up first](#the-measurement-had-tidied-up-first)
+- [Made-up products that were nearly all the same](#made-up-products-that-were-nearly-all-the-same)
+- [A random number that held the forbidden one](#a-random-number-that-held-the-forbidden-one)
+- [A name on the order that the customer could write](#a-name-on-the-order-that-the-customer-could-write)
+- [An order's last change didn't move when it was paid](#an-orders-last-change-didnt-move-when-it-was-paid)
+- [No orders and one cost looked like a loss](#no-orders-and-one-cost-looked-like-a-loss)
+- [Two programs that could both send the same email](#two-programs-that-could-both-send-the-same-email)
+- [The same tests for the old way and the new one](#the-same-tests-for-the-old-way-and-the-new-one)
+- [Five seconds for the clocks, and a question nobody was asked](#five-seconds-for-the-clocks-and-a-question-nobody-was-asked)
+- [A change that Medusa took and didn't make](#a-change-that-medusa-took-and-didnt-make)
+- [A pretend answer that was kinder than the real one](#a-pretend-answer-that-was-kinder-than-the-real-one)
+- [A test that failed now and then, and was right](#a-test-that-failed-now-and-then-and-was-right)
+- [Every part was tested, and the walk through all of them still found a wrong company](#every-part-was-tested-and-the-walk-through-all-of-them-still-found-a-wrong-company)
+- [A test that fails now and then had found a real fault](#a-test-that-fails-now-and-then-had-found-a-real-fault)
+- [A saved key in the test environment took away another key](#a-saved-key-in-the-test-environment-took-away-another-key)
+- [The pretend Medusa was kinder than the real one](#the-pretend-medusa-was-kinder-than-the-real-one)
+- [A check that looks too early passes](#a-check-that-looks-too-early-passes)
+- [One odd reading failed a good change](#one-odd-reading-failed-a-good-change)
+- [A test that ended before its last report](#a-test-that-ended-before-its-last-report)
+- [A preview of the shop made 67 tests fail](#a-preview-of-the-shop-made-67-tests-fail)
+- [A test that counted the wrong questions](#a-test-that-counted-the-wrong-questions)
+- [A pattern that lost its backslash on the way to the database](#a-pattern-that-lost-its-backslash-on-the-way-to-the-database)
+- [A message that was there, behind the menu](#a-message-that-was-there-behind-the-menu)
+
+**[Building the app](#building-the-app)**
+
+- [Our code ran everywhere, and the domain still wasn't ours](#our-code-ran-everywhere-and-the-domain-still-wasnt-ours)
+- [A limit that was tested, and was not the one we need](#a-limit-that-was-tested-and-was-not-the-one-we-need)
+- [A copy that may be kept for ever can't be taken back](#a-copy-that-may-be-kept-for-ever-cant-be-taken-back)
+- [A new word that changed the price table](#a-new-word-that-changed-the-price-table)
+- [A short class name that seven designs already used](#a-short-class-name-that-seven-designs-already-used)
+- [A test that failed once had found a page that moves under the finger](#a-test-that-failed-once-had-found-a-page-that-moves-under-the-finger)
+- [Every screen worked, and staff still didn't know what to press](#every-screen-worked-and-staff-still-didnt-know-what-to-press)
+- [A hidden box that would have been in plain sight](#a-hidden-box-that-would-have-been-in-plain-sight)
+- [A name for a colour that was also a number](#a-name-for-a-colour-that-was-also-a-number)
+- [Cleaning a text changed its figures](#cleaning-a-text-changed-its-figures)
+- [A front page tried only with a full catalogue](#a-front-page-tried-only-with-a-full-catalogue)
+- [A panel opened early shut itself](#a-panel-opened-early-shut-itself)
+- [A fact left out without a word](#a-fact-left-out-without-a-word)
+- [Loading a design lazily on the server did not split its scripts](#loading-a-design-lazily-on-the-server-did-not-split-its-scripts)
+- [A picture that stays in sight slid over the next part of the page](#a-picture-that-stays-in-sight-slid-over-the-next-part-of-the-page)
+- [A class name of a new page changed a button far away](#a-class-name-of-a-new-page-changed-a-button-far-away)
+- ["In the spirit of" was not what the picture said](#in-the-spirit-of-was-not-what-the-picture-said)
+- [A design that was only judged with rich samples](#a-design-that-was-only-judged-with-rich-samples)
+- [New styles on the usual parts did not make another design](#new-styles-on-the-usual-parts-did-not-make-another-design)
+- [A shop that shares its host name with another website](#a-shop-that-shares-its-host-name-with-another-website)
+- [The address the server listens on changed every page to "not found"](#the-address-the-server-listens-on-changed-every-page-to-not-found)
+- [A setting that never reached the app](#a-setting-that-never-reached-the-app)
+- [A shared list that was two lists](#a-shared-list-that-was-two-lists)
+- [A shop that looked finished with a full catalogue and empty with seven products](#a-shop-that-looked-finished-with-a-full-catalogue-and-empty-with-seven-products)
+- [A rule for each field, and still a draft that carried more](#a-rule-for-each-field-and-still-a-draft-that-carried-more)
+
+**[Releasing](#releasing)**
+
+- [Good copies that a new server could not have used](#good-copies-that-a-new-server-could-not-have-used)
+- [A restore that worked, and would have stopped the next release](#a-restore-that-worked-and-would-have-stopped-the-next-release)
+- [A tool for removing that forgot the way back](#a-tool-for-removing-that-forgot-the-way-back)
+- [The CDN kept a "not found" for a shop that had just opened](#the-cdn-kept-a-not-found-for-a-shop-that-had-just-opened)
+- [After Docker crashed, the containers stayed down](#after-docker-crashed-the-containers-stayed-down)
+- [The newest commit is not always the last to finish](#the-newest-commit-is-not-always-the-last-to-finish)
+- [Many merges in a row kept a finished change off staging](#many-merges-in-a-row-kept-a-finished-change-off-staging)
+- [A plan feature we didn't have](#a-plan-feature-we-didnt-have)
+- [A shop that was published and still not open](#a-shop-that-was-published-and-still-not-open)
+- [The way back asked for a yes that nobody could give at night](#the-way-back-asked-for-a-yes-that-nobody-could-give-at-night)
+
+**[Public repository and secrets](#public-repository-and-secrets)**
+
+- [A limit in our code came after the reading](#a-limit-in-our-code-came-after-the-reading)
+- [A database file was committed, and the safety check never looked at it](#a-database-file-was-committed-and-the-safety-check-never-looked-at-it)
+- [A secret scanner stopped sentences and placeholders](#a-secret-scanner-stopped-sentences-and-placeholders)
+
+**[Working in parallel, people and AI agents](#working-in-parallel-people-and-ai-agents)**
+
+- [A checking script that started itself without end](#a-checking-script-that-started-itself-without-end)
+- ["After the opening" had come to mean a year](#after-the-opening-had-come-to-mean-a-year)
+- [An answer that looked only at what was new](#an-answer-that-looked-only-at-what-was-new)
+- [Building was put off because switching on had to wait](#building-was-put-off-because-switching-on-had-to-wait)
+- [A framework with modules doesn't keep modules apart](#a-framework-with-modules-doesnt-keep-modules-apart)
+- [Nine teams wrote lessons, and hardly anybody read them](#nine-teams-wrote-lessons-and-hardly-anybody-read-them)
+- [An answer to one team that the others needed too](#an-answer-to-one-team-that-the-others-needed-too)
+- [A guess that was written as the plan](#a-guess-that-was-written-as-the-plan)
+- [Files that everybody edits collide](#files-that-everybody-edits-collide)
+- [A tool that edits files you didn't touch](#a-tool-that-edits-files-you-didnt-touch)
+- [A yes that was read too widely](#a-yes-that-was-read-too-widely)
+- [Instructions nobody had run](#instructions-nobody-had-run)
+- [Eight teams that agreed too easily](#eight-teams-that-agreed-too-easily)
+- [Seven pieces built side by side, joined by one person](#seven-pieces-built-side-by-side-joined-by-one-person)
+- [Two finished parts that were each right, and together were not](#two-finished-parts-that-were-each-right-and-together-were-not)
 
 ## Money and orders
+
+### The number people read could have bought other goods
+
+1. **Context.** On 26 December 2026 the dashboard learned to send what customers ask for to ERPNext, which puts it on a Material Request.
+2. **Problem.** The line kept the number a page shows. Where two ERPNext items share one, the shop leaves out the ending `-WEB`, so that number means the other item.
+3. **Cause.** One field, "code", served people and machines. For a person who searches, meaning both is right. For a purchase it is wrong.
+4. **Solution.** The request also keeps Medusa's own code (`sku`), and only that goes to ERPNext, as it does with an order. Found by reading the Bridge's code before the first line was sent.
+5. **Outcome.** `dashboard/tests/want-lines.test.ts` sends a product whose two numbers differ. Off in every shop when it was found, so nothing was bought wrongly.
+6. **Do.** Before a number goes to another system, look at how that system finds the thing by it. Keep a number for people apart from one for machines, also while they look the same.
+7. **Evidence.** `shownCode` in `src/lib/catalogue.ts`, [asking for what a shop doesn't have](docs/architecture/ASKED-FOR.md#sent-to-erpnext-by-itself).
+
+### "Try again" after a lost answer
+
+1. **Context.** On 25 December 2026 we put a small program between the shop and Medusa's real code. It let requests through and threw single answers away.
+2. **Challenge.** A product went into the basket, the page said "try again", and the customer had it twice. After paying, a second browser said that no order had been made, when there was one.
+3. **Root cause.** Every test of an outage had stopped the request, never the answer. And one sentence, right on one page, was used on another page that can't know.
+4. **Action.** After a lost answer the shop looks in the basket before it asks to press again (`basket/add/route.ts`). The page for an unknown browser has words of its own (`checkingLong`).
+5. **Outcome.** Twelve tests on Medusa's real code (`tests/real/trouble.test.ts`). Payment and orders had no such fault: they were built to be repeated.
+6. **What we learned.** "It did not answer" and "it did not happen" are two things, and only the first is known.
+7. **Do.** For each button, throw away the answer once and press again. Look before you say "try again", and never say that something did not happen when nobody looked.
 
 ### A discount shown one percent too small
 
@@ -69,6 +197,186 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 
 ## Tests that tell the truth
 
+### Every part passed, and five steps had no page
+
+1. **Context.** Opening a store, sellers, offers, the checkout, disputes and payouts were built side by side in a day, each with its own tests.
+2. **Challenge.** The first walk through all of them found five steps that a person could not do. A seller, for example, could not say where their money goes, and without that nobody can pay for their goods.
+3. **Root cause.** Each test prepared what the part before it should have made, straight in the back end or the database. So each part was right, and nobody saw that no page made it.
+4. **Action.** One test goes the whole way in a browser ([how](docs/engineering/TESTING.md#everything-switched-on-together)). Where it has to call the back end because a page is missing, it writes that down and says it at the end.
+5. **Outcome.** The amounts agreed to the last pesewa, and each missing page has an owner.
+6. **What we learned.** What a test prepares by hand is a list of things that somebody has to be able to do.
+7. **Do.** When several parts are built at once, walk through all of them early, and let the test name every step that it did for a person.
+
+### An answer that was there, and a time limit that ran out all the same
+
+1. **Context.** While one shop is loaded at a time, the shop's server asks a shared cache and gives up after a short while.
+2. **Challenge.** Under load it gave up on answers that had already arrived.
+3. **Root cause.** The server itself was busy. When it came back to its work, the time limit's turn came before the reading of the answer.
+4. **Action.** When the time is up, it first reads what has arrived (`setImmediate` in `src/lib/shared-store.ts`), and gives up only then.
+5. **Outcome.** The test with thousands of shops passes, and a cache that is really away is still left quickly.
+6. **What we learned.** A time limit measures the one who waits too, not only the other side.
+7. **Do.** Let a program read what has arrived before it calls the other side slow.
+
+### Nobody asked again, and the email was gone
+
+1. **Context.** Order emails were to go from the shop to the back end, which tries for hours. Medusa asks the shop only three times within seconds.
+2. **Challenge.** An order placed while the back end restarted would have stayed without its email. Every part had passed its tests.
+3. **Root cause.** The patient part came after the step that could fail. Nobody was patient about reaching it.
+4. **Action.** The shop writes down what it owes before its first try, and asks again by itself until it is done or 12 hours old (`src/order-email/owed.ts`).
+5. **Outcome.** A test stops the shop and the back end one after the other. Every email arrives, once. Tried on one computer only.
+6. **What we learned.** Trying again helps only from the place where the work is first written down.
+7. **Do.** For each thing that must not be lost, ask who still knows of it when the next program is away.
+
+### A form that was pressed before its script ran
+
+1. **Context.** On 28 December 2026 GitHub ran the browser test of the pages for sellers for the third time. It had passed twice there and many times on one computer.
+2. **Challenge.** "Make a link" gave no link. Nothing stood in the log.
+3. **Root cause.** The page shows before its script has taken over. A form pressed in that moment sends itself as browsers did before scripts: the page loads again with the typed words in its address, and nothing is made. The dashboard's own people pages had been repaired for this, and the helper `useDo` for all the others had not.
+4. **Action.** `useAwake` has a file of its own, and `useDo` and the seller's forms keep their buttons off until the script runs. A test holds the scripts back for 1.5 seconds and presses at once.
+5. **Outcome.** That test failed before the repair and passes after it.
+6. **What we learned.** A test that fails once in three runs had found what a person on a slow line would meet each time.
+7. **Do.** Build new buttons on `useDo`, or ask `useAwake`, and repair a fault in every copy of the same pattern.
+
+### Medusa left out the amounts, and called an order delivered that wasn't
+
+1. **Context.** On 28 December 2026 we built [each seller's part of an order](docs/architecture/ORDER-PARTS.md). Twenty tests with a pretend Medusa passed.
+2. **Challenge.** On the real Medusa 2.24.3 the first order could not be read at all.
+3. **Root cause.** Medusa works out the amounts of lines and deliveries only when the order's own `total` is among the fields asked for. We asked for the lines' `total` alone, and it left them out without an error. Our pretend one always sent them.
+4. **Action.** We ask for the order's `total` too, and the pretend Medusa now leaves the amounts out like the real one. The code refused the order instead of counting the missing amounts as nothing.
+5. **Outcome.** The whole way passed: one payment for two sellers, parcels, refunds and cancelling. The same trial showed two more surprises. The order's status is "delivered" when one seller's parcel arrived and the other's was never sent. And `total` falls after a refund, while the lines keep their amounts.
+6. **What we learned.** A missing amount must stop the work. And the status of a whole order says nothing about one seller's part of it.
+7. **Do.** Run each new reading of Medusa once against a real one before it is merged, and teach the pretend one what you saw.
+
+### A refund counted twice, and a customer's total that didn't add up
+
+1. **Context.** On 28 December 2026 a walk through a whole purchase paid back GHS 49.99 of an order.
+2. **Challenge.** The customer's page then showed a total of 134.49 under lines that add up to 184.48, and nothing explained it.
+3. **Root cause.** Medusa writes a credit for each refund and takes it off the order's `total`, while the lines keep their prices. We knew this for cancelled orders only. The reports and partners' shares compared "paid less paid back" with that smaller total, so an order that was half paid back counted as a whole one.
+4. **Action.** The shop, the staff's order page and the back end's `sales` add Medusa's `credit_line_total` again: the total is what was ordered. What was paid back stands in a line of its own, and for the customer also what is left.
+5. **Outcome.** An order of GHS 114.60 with half of it paid back counts as half, in a test that failed before.
+6. **What we learned.** The earlier lesson about `total` named the surprise, but nobody looked for other places that read it. Our pretend Medusa kept the total after a refund, so every test agreed with us.
+7. **Do.** When Medusa's meaning of a field surprises you, search for every place that reads the field, on the same day.
+
+### A delivery that stayed after its goods had left the basket
+
+1. **Context.** On 28 December 2026 the checkout learned to take [goods of several sellers](docs/architecture/BUYING-FROM-SEVERAL-SELLERS.md), each with a delivery of its own.
+2. **Challenge.** A basket held one seller's goods and delivery. The goods were taken out and another seller's put in. Medusa 2.24.3 then charged both deliveries.
+3. **Root cause.** When goods leave, Medusa clears away deliveries that nothing needs, but only when the basket has more than one. A single one stays. Medusa also accepts a delivery of a seller who has nothing in the basket.
+4. **Action.** Before a payment the shop compares the deliveries on the basket with what its goods need. When they differ the customer chooses again, and the shop has Medusa work the basket out afresh, which removes the stray one.
+5. **Outcome.** `tests/real/sellers.test.ts` does it on the real Medusa and pays the right amount. The same test showed that Medusa gives a basket's lines in another order each time, so the shop sorts the sellers itself.
+6. **What we learned.** The system that takes the order doesn't promise that a basket makes sense.
+7. **Do.** Check what is charged against what is in the basket just before the payment, and try removing things, not only adding them.
+
+### A new version of a product that Medusa never counted
+
+1. **Context.** On 28 December 2026 the back end began to put [outside sellers' offers](docs/architecture/OFFERS.md#in-medusa) into Medusa 2.24.3, first on a local copy.
+2. **Challenge.** We changed a product by sending its whole list of versions. Every answer was 200, but the version that was new in the list had no stock item, so its pieces could never be counted.
+3. **Root cause.** Medusa makes stock items only where versions are added by themselves. The same call also deletes each version that isn't named, answers 500 "unknown error" when one comes without its options, and has refused changed option names since 2.16.
+4. **Action.** New versions go through `variants/batch`, new names through `options/batch` as `{ "value": … }`, and all others with the product, each with its options. A version is never deleted: Medusa's code for sending a paid order reads its stock item.
+5. **Outcome.** The same tests pass on the real Medusa and on our pretend one, which now has these oddities (`backend/tests/medusa-products.ts`).
+6. **What we learned.** "200" says that the request was understood, not that the thing can be sold.
+7. **Do.** After writing to Medusa, read back what a customer needs: price, stock item, count and status.
+
+### What a store's key can read in Medusa
+
+1. **Context.** On 28 December 2026 the [back end](docs/architecture/BACK-END.md#how-something-is-made-in-medusa) began to make sales channels, and wanted to keep there who receives a store's money.
+2. **Challenge.** Medusa's store API lets a caller name linked records in `fields`. A store's key is public, so anybody could have asked for it.
+3. **Root cause.** The documentation doesn't say which linked records are kept back.
+4. **Action.** On a real Medusa 2.24.3 we wrote a mark into a channel's metadata. With the store's key we then asked 13 addresses in 13 ways each for it, as a guest and as a signed-in customer, with a product, a basket, a payment and a finished order that belong to that channel.
+5. **Outcome.** No answer held the mark. Medusa leaves the field out without an error. Another team of ours found the other side: the metadata of a delivery option is always sent to shoppers.
+6. **What we learned.** An empty answer can mean "not there" or "you may not see it". Only a mark that surely is there tells them apart.
+7. **Do.** Ask again after each Medusa update, before you keep anything private in a record that shoppers' records link to.
+
+### The measurement had tidied up first
+
+1. **Context.** On 28 December 2026 a second thread measured the [search over all stores](docs/architecture/SEARCH-ALL-STORES.md) again, with its own load test.
+2. **Challenge.** The commonest word took 11 seconds there, and a third of a second in our own measurement.
+3. **Root cause.** Our script had Postgres count its tables (`analyze`) before it timed anything. A real server does that by itself only a while later, and until then it plans blindly.
+4. **Action.** The filling now has the tables counted itself, and the script no longer does. The same look showed that Postgres spent up to 0.13 seconds on compiling statements that ran for a few thousandths, so the search switches that off.
+5. **Outcome.** Straight after a first filling with 500,000 offers the commonest word takes 0.33 seconds, and a word that nothing has takes 6 instead of 130 thousandths.
+6. **What we learned.** Each step that a measurement takes and the real thing doesn't can hide a fault.
+7. **Do.** Time the first use after a filling, with nothing done by hand in between.
+
+### Made-up products that were nearly all the same
+
+1. **Context.** On 28 December 2026 the [search over all stores](docs/architecture/SEARCH-ALL-STORES.md) was measured with 500,000 made-up offers, to decide whether it needs a search engine of its own.
+2. **Challenge.** The first times looked good. But the word "drill" was found only 77 times, in half a million offers.
+3. **Root cause.** The hand-written random numbers lost digits in a large multiplication and soon began again from the start. The 500,000 offers were 550 different products.
+4. **Action.** The numbers now come from a method made for 32-bit computers, and the different products were counted before anything was timed: 285,375.
+5. **Outcome.** The true times were a little longer for the commonest word (336 instead of 219 ms) and still good enough. The decision stayed, now for a reason.
+6. **What we learned.** A speed says nothing until you know what it was measured on. The odd count of results showed the fault, not the times.
+7. **Do.** Count how many different things your made-up data has, and look at one result, before you believe a time.
+
+### A random number that held the forbidden one
+
+1. **Context.** On 28 December 2026 a change to the foot of the pages failed one test of the dashboard, about an email to a shop's mailbox.
+2. **Problem.** The email must not say how much a customer asks for, so the test looks for "500" in it. This time "500" was there.
+3. **Cause.** The test read the whole email, also the line `Message-ID`, which the mail program fills with random figures and letters. Now and then these hold "500".
+4. **Solution.** The test leaves that one line out and still reads all the rest.
+5. **Outcome.** Nothing was wrong with the email or with the change. The same day the number 903 stood in a page's random `nonce` and failed a test of the help page; it now looks for the number standing alone.
+6. **Do.** When a test looks for something that must not be there, choose words that random numbers can't make, or leave the random part out by name. Read what a test found before you run it again.
+7. **Evidence.** `dashboard/tests/support.test.ts`, "a request for a price stands in the same list". `tests/web/help.test.ts`, "keeps two shops apart".
+
+### A name on the order that the customer could write
+
+1. **Context.** On 28 December 2026 every row in the back end got the id of the business it belongs to. An order carries its sales channel and, in its metadata, the short name of the shop.
+2. **Challenge.** The first plan took the short name first and the channel second, because the name is more exact where two shops share a channel.
+3. **Root cause.** Medusa's store address lets a customer's browser write a basket's metadata, and it goes along to the order. With a changed name an order, and its figures, would have moved to another company.
+4. **Action.** The channel decides whose an order is. The name only chooses between shops of the same company. A test places an order in one company's channel with the other's name.
+5. **Outcome.** It was changed before anything used it. Another thread that had been told the first rule was told the new one.
+6. **What we learned.** A field that we write ourselves isn't ours when others can write it too.
+7. **Do.** Before a fact decides whose something is, ask who can write it. If a customer can, it may choose only among what is theirs anyway.
+
+### An order's last change didn't move when it was paid
+
+1. **Context.** On 27 December 2026 the [back end](docs/architecture/BACK-END.md) got a regular look at Medusa, to copy the facts of orders that changed.
+2. **Challenge.** The plain way is to ask for orders whose `updated_at` is newer than the last look. It would have missed payments, and nothing would have failed.
+3. **Root cause.** Seen on Medusa 2.24.3: taking a payment in full moves only the payment's time, not the order's. A payment taken in part, or a refund owed after an order was changed, moved neither with Medusa's plain payment provider.
+4. **Action.** Each kind of change was made once on CETECH Medusa's real code, on a throwaway database, watching which times moved. The look now asks for changed orders and for changed payments, and reads recent orders again until their money is settled.
+5. **Outcome.** After every step the copy equalled the order read alone. A change of the last two kinds more than 90 days after the order can still be missed. Not tried with real Paystack or mobile money refunds.
+6. **What we learned.** "Last changed" means what that system's authors meant by it. A pretend Medusa written from the documentation would have passed.
+7. **Do.** Before you copy by date, make each kind of change once on the real system and look which dates move.
+
+### No orders and one cost looked like a loss
+
+1. **Context.** On 27 December 2026 the report on sales and profit got its page in the dashboard, switched off.
+2. **Challenge.** Orders reach the report from Medusa a little later than they are made, and at first not at all. With one campaign cost written down, the page would have shown a loss that never happened.
+3. **Root cause.** The report knew when a cost was missing, but not when orders were.
+4. **Action.** The page gives no profit until it is known that all orders of the days are there, and names what is missing.
+5. **Outcome.** Held by a test. No real figure has been shown to anybody yet.
+6. **What we learned.** An empty table and a day without sales look the same.
+7. **Do.** Let every copy of data say up to when it is complete, and let each report ask that first.
+
+### Two programs that could both send the same email
+
+1. **Context.** On 27 December 2026 the back end learned to email staff's answers, which the shop's server sends today.
+2. **Challenge.** While one hands over to the other, a customer must get the email exactly once, also during a release.
+3. **Root cause.** A setting can't decide it. Each program reads it at another moment, and one may still hold an old list.
+4. **Action.** The database decides: one step moves an answer out of "waiting", and it works only once. Whoever makes that step sends. An email that was being sent when the program stopped is shown to staff as unsure, and never sent again by itself.
+5. **Outcome.** Tested with several workers, one of them stopped in the middle. Never tried with a real mail service.
+6. **What we learned.** The setting only chooses who looks for work. It doesn't protect it.
+7. **Do.** When two programs could do the same work, let one conditional step in the database decide.
+
+### The same tests for the old way and the new one
+
+1. **Context.** On 27 December 2026 customers' questions, returns and wishes were written a second time, for the [back end](docs/architecture/BACK-END.md#how-what-customers-ask-is-switched). Staff and customers must notice nothing.
+2. **Challenge.** New tests for new code would have shown that it does what we remembered. They would not have shown that it does what the old code does.
+3. **Root cause.** The full list of what the old code does stands nowhere but in its own tests.
+4. **Action.** Those tests speak to the dashboard as staff and the shop do, so they run unchanged with `TEST_BACKEND=1`, which puts the back end behind it. Only their direct looks into the database needed a helper that asks the right one.
+5. **Outcome.** 43 of the first 44 passed on the first run. The last had relied on which of three customers asking at the same moment comes first, which nothing promises. New tests were needed only for what is new: the back end away, and a dashboard that must not switch. GitHub runs both ways.
+6. **What we learned.** Tests that go through the front door outlive the code behind it.
+7. **Do.** Test through the address a person or system really uses. Before you replace something, run its old tests against the new one.
+
+### Every part was tested, and the walk through all of them still found a wrong company
+
+1. **Context.** On 26 December 2026 we walked one product through ERPNext, the PIM, the Bridge, Medusa and this shop on one machine. Each system had hundreds of green tests of its own.
+2. **Challenge.** Reading the code for the walk showed that the Bridge takes in an order in two ways: by Medusa's message at once, and by an hourly reading. With several sellers, only the second one asked who the seller is.
+3. **Root cause.** The rule for sellers was added to one of the two ways. Its tests used that way only, and the tests of the other way had one seller.
+4. **Action.** We tried both ways with the Bridge's own test set-up, saw the wrong company, and told its team with the repair ([their issue 143](https://github.com/WB-DevWorld/cetech_commerce_bridge/issues/143)).
+5. **Outcome.** It only happens when one company sells goods that another one holds; a basket of two companies with their own goods was right. Whether their team has repaired it is in the issue.
+6. **What we learned.** Tests of the parts don't show what lies between them. The walk also showed smaller things nobody had written down, such as four broken pieces that can't be recorded when the order was in cartons.
+7. **Do.** When one thing can arrive in two ways, run the same test through both.
+
 ### A test that fails now and then had found a real fault
 
 1. **Context.** A keyboard test opens the search panel of the bloom design.
@@ -95,7 +403,7 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 2. **Challenge.** Everything passed, and three things were wrong with the real one: categories came back empty, "not paid" was answered in another way, and sizes came in no fixed order.
 3. **Root cause.** The stand-in was written from what we expected, not from what Medusa does.
 4. **Action.** The job `real-medusa` runs whole orders on CETECH Medusa's real code at a fixed commit, and the stand-in was corrected to match. ([PR 15](https://github.com/WB-DevWorld/Complicated-Storefront/pull/15), [PR 18](https://github.com/WB-DevWorld/Complicated-Storefront/pull/18))
-5. **Outcome.** The real one now runs on every change.
+5. **Outcome.** The real one now runs on every change. On 26 December 2026 it found another: the page after an order had to name the business it was for, and the real Medusa leaves an order's own notes out when one order is read. The stand-in gave them. The same day the walk of the whole cycle found a third: beside `fulfillment_status` it drops the notes of a parcel unless all of `*fulfillments` is asked for.
 6. **What we learned.** A stand-in tests your belief about a system, not the system.
 7. **Do.** Keep the fast stand-in, and run the few flows that matter most on the real code from the first week. Correct the stand-in each time they differ.
 
@@ -135,11 +443,91 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 2. **Challenge.** 67 tests failed at once, and none of them for a reason in the code.
 3. **Root cause.** The tests and the preview use fixed ports. The second one can't open them.
 4. **Action.** The preview was stopped. To run suites side by side, each now gets a network of its own on Linux: `unshare -rn`, then switch the loopback address on.
-5. **Outcome.** The same version passed all 99.
+5. **Outcome.** The same version passed all 99. On 27 December it happened again in another way: a test run was stopped by hand, two servers it had started lived on, and 7 tests failed until they were ended too.
 6. **What we learned.** Many failures at once are more often the surroundings than the change.
-7. **Do.** Look for `EADDRINUSE` in the first failure before reading the other ones.
+7. **Do.** Look for `EADDRINUSE` in the first failure before reading the other ones. After you stop a run by hand, look for servers it left behind.
+
+### A pattern that lost its backslash on the way to the database
+
+1. **Context.** The dashboard counts how many people want the same missing product. Somebody who typed one phone number in two ways must count once, so the database takes out everything that isn't a digit.
+2. **Challenge.** The first version would have taken out every capital letter D and left the spaces and dashes. Nothing would have failed: the count would have been too high.
+3. **Root cause.** The query stands in a JavaScript text between backticks. There `\D` becomes `D` before the database sees it. The type check and the build say nothing.
+4. **Action.** Written with two backslashes. A test writes down one number in two ways and expects one person (`dashboard/tests/wants.test.ts`).
+5. **Outcome.** Found by reading the code again, before it was ever run.
+6. **What we learned.** A pattern that is wrong inside a query gives a wrong number and no error.
+7. **Do.** Look for a single backslash in every query written between backticks, and test each pattern with a value that it must change.
 
 ## Building the app
+
+### Our code ran everywhere, and the domain still wasn't ours
+
+1. **Context.** Shops on web domains of their own were to share one sign-in, the door. The sign-in is handed to a shop as a pass that only the right browser can use.
+2. **Challenge.** We asked AccessLobby to agree, because "all these shops run our code on our server". They read the code and found a way around it.
+3. **Root cause.** Whoever holds a domain decides where its name points. They can put a server of their own in front of ours, which sees and passes on everything: the pass, the browser's half and the session. Our tests changed the pass, the browser and the shop, never what stands between.
+4. **Action.** We made the door ask each person on its own address first, in a trial on 28 December 2026. The same day AccessLobby's owner decided to keep reviewing each shop, so we took the door out again ([why](docs/decisions/sign-in-door.md)).
+5. **Outcome.** No shop ever used it. We had built and merged it, switched off, before the other team had agreed, and then took it out.
+6. **What we learned.** On somebody else's domain, treat the shop's page as somebody else's page, whatever code made it.
+7. **Do.** Ask "who can change where this name points?" for every address that gets a secret. When a design needs another team to change its rule, ask before building more than a trial.
+
+### A limit that was tested, and was not the one we need
+
+1. **Context.** The dashboard sends the records of all shops to each server of the shop. A test holds that 400 shops are taken in within 1.5 seconds.
+2. **Challenge.** The platform is meant for many more brands than that. On 27 December 2026 we asked for the first time what happens there.
+3. **Root cause.** The number in the test was one that the code could pass. Nobody had compared it with the plan, and the test's green mark looked like an answer.
+4. **Action.** `tests/scale/shops.test.ts` measures up to 5,000 shops, and the result stands in [published settings](docs/architecture/PUBLISHED-SETTINGS.md#how-many-shops-this-can-carry). The design itself is not changed yet.
+5. **Outcome.** 1,000 shops stop a server for about 1.5 seconds after each change, and 5,000 for about 7.
+6. **What we learned.** Work that grows with the number of all shops, done each time one shop changes, is quick for years and then stops everybody.
+7. **Do.** Write the number from the business plan into a test of size, also when the code fails it, and say what will be built before that number is reached.
+
+### A copy that may be kept for ever can't be taken back
+
+1. **Context.** Our smaller copies of product pictures were marked as good for a year, because their address changes with the picture's.
+2. **Challenge.** A picture that must go, for a legal reason, would have stayed in browsers, in the CDN and on phones for up to a year.
+3. **Root cause.** We had asked "can this answer become wrong?" and not "can we be told to stop showing it?".
+4. **Action.** Copies are kept for a day and then asked for again. A tag made from the original's own version makes that question cheap, and while the original's site is away a copy stays (`src/media/resize.ts`).
+5. **Outcome.** Tests take a picture away and see it go from the server and from a phone. Pages load as fast as before in the speed test. Not yet seen behind the real CDN.
+6. **What we learned.** An address that never changes its content is safe to keep for ever only for things nobody can ask back, such as scripts.
+7. **Do.** Before you write `immutable` on something that belongs to others, say how it is taken back, and by whom.
+
+### A test that failed once had found a page that moves under the finger
+
+1. **Context.** On 26 December 2026 a dashboard test failed once on main. The same code had passed in its pull request.
+2. **Challenge.** A filter was pressed and nothing happened. It looked like a slow machine.
+3. **Root cause.** While a page loads, Payload 3.97.0 hides its menu, draws it open and closes it, and on a computer our own code opens it again. Each time the page jumps aside. A press in that moment lands on the menu, and is lost.
+4. **Action.** The styles hold the page where it will end up until the menu has settled. A test presses as early as it can on a slowed-down browser, at three widths, and counts how often the page moves.
+5. **Outcome.** The new test fails with the old styles and passes with the new ones. Every page of the dashboard had this.
+6. **What we learned.** Repeating the same test on a slowed-down browser failed 11 times out of 11, where a fast one failed now and then.
+7. **Do.** Slow the browser down before calling a failure a race in the test, and log what the press really landed on.
+
+### Every screen worked, and staff still didn't know what to press
+
+1. **Context.** On 26 December 2026 the dashboard could answer questions, take returns, collect wishes and show orders, and all its tests passed.
+2. **Challenge.** The owner looked at the staff screens of the whole ecosystem as a member of staff would, and couldn't tell where a piece of work stood or what came next.
+3. **Root cause.** Each screen was built and tested as a list and a form: everything possible, and no order in it. A count on the first page opened the whole list. A return was a menu of five states. Nobody had walked from one finished task to the next.
+4. **Action.** The steps of each kind of work now stand in one file, and the first page, the lists and the work itself read them from there. One button for the step, whose turn it is, and the next task by itself.
+5. **Outcome.** Walking it also found two gaps no test had asked about: an agreed return could be closed to staff's eyes before the customer was told, and a wish we can't fill disappeared from the list with the customers still waiting.
+6. **What we learned.** "It can be done here" and "people know what to do here" are two different things to test.
+7. **Do.** Test a day's work as one person, from the first page to an empty list, and count the clicks. **Not proven yet:** that new staff manage it without help.
+
+### A hidden box that would have been in plain sight
+
+1. **Context.** On 25 December 2026 the help page got a form with a box that people don't see, to stop programs that fill in forms.
+2. **Challenge.** The newsletter's form has such a box too, with the class `trap`. The new rule for it looked like a copy, and was removed.
+3. **Root cause.** The existing rule was `.join .trap`: it hid the box only inside the newsletter's form. Whoever filled in the visible box would have been told "sent", and nothing would have gone out.
+4. **Action.** The rule now covers both forms, in `src/components/styles/newsletter.css`.
+5. **Outcome.** Found by reading the rule again: the tests of the form send it without a browser. `tests/access/pages.test.ts` now measures the box in one.
+6. **What we learned.** A silent trap that people can see loses real customers' messages, and nobody hears of it.
+7. **Do.** Look at every form with a trap in a real browser, and read the whole selector before calling a rule a copy.
+
+### A name for a colour that was also a number
+
+1. **Context.** The theme Atlas kept its pale grey in a style variable called `--row`. A product without a photo shows a drawn parcel on it.
+2. **Challenge.** On lists the parcel stood there. In the sliding rows on the product page and the basket the same card was an empty white square.
+3. **Root cause.** The shared sliding row uses `--row` too, for how many cards stand side by side. Inside it the colour was the number 5, so the browser dropped the whole background and said nothing.
+4. **Action.** Atlas's colour is now `--mist`, and its own copy of the parcel is gone, because the shared cards draw one.
+5. **Result.** The parcel shows in every row, looked at on the product page, the basket and the front page.
+6. **Do.** Before naming a style variable in a theme, search `src/components/styles` for it. Look at each card in a row that slides as well, not only in a list.
+7. **Evidence.** PR 219; `src/components/styles/catalogue.css` (`.grid.rail.slide`), `src/themes/atlas/styles/`.
 
 ### Cleaning a text changed its figures
 
@@ -271,7 +659,27 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 6. **What we learned.** A setting has a chain: code, example file, compose file, runbook. Each link can be the missing one.
 7. **Do.** When you add a variable, search for the name of an older one and change every file it appears in.
 
+### A shared list that was two lists
+
+1. **Context.** On 25 December 2026 a customer could stop using their account in one shop. The server keeps each customer's Medusa key in memory for a minute, so leaving also has to clear that list.
+2. **Challenge.** In the built app the account page went on showing the orders after the person had left.
+3. **Root cause.** Next.js bundles pages and route handlers apart. A `const` at the top of a file then exists twice in one process: the form cleared one list and the page read the other.
+4. **Action.** The list hangs on `globalThis`, by one name.
+5. **Outcome.** Leaving counts on the next page. A test against the built app holds it.
+6. **What we learned.** "One module, one variable" is true in unit tests and not in the built app.
+7. **Do.** Put state that a form changes and a page reads on `globalThis` or outside the process, and test it with the built app.
+
 ## Releasing
+
+### A restore that worked, and would have stopped the next release
+
+1. **Context.** The dashboard changes its own tables when a new release starts. Going back to an earlier copy of its database had been rehearsed, and passed.
+2. **Challenge.** On 25 December 2026 we read the Medusa team's lesson about restores and tried ours again, with a table added after the copy. The restore said nothing was wrong. The new table was still there, while the list of finished changes said that it had never been made. A member of staff who had been switched off could work again.
+3. **Root cause.** `pg_restore --clean` removes only what the copy contains. The same release, started again later, would make the table a second time and stop: "already exists". Our rehearsal ended at the restore.
+4. **Action.** [The steps](docs/runbooks/HOSTING.md#the-operator-dashboard) now restore into an empty database that takes the old one's place, and say what to do again before staff come back.
+5. **Outcome.** Tried in containers on a small database: the newer table is gone, and making it again works. A cut-off file changes nothing. The dashboard's rehearsal now does the same with the real image, and starts the newer release again afterwards.
+6. **What we learned.** Another team's lesson, tried here, found in minutes what our own passing rehearsal had not.
+7. **Do.** After a restore, rehearse the next release too. Ask of each restore which later decisions it undoes.
 
 ### A tool for removing that forgot the way back
 
@@ -333,7 +741,27 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 6. **What we learned.** Read which plan a feature needs before you design around it.
 7. **Do.** Write the limit of each outside service next to the design that depends on it.
 
+### The way back asked for a yes that nobody could give at night
+
+1. **Context.** On 28 December 2026 the steps for night duty were written by following each one as a person who has just been woken.
+2. **Challenge.** "Going back is allowed" stood in the plan. But the workflow that takes production back to the release before, and the one that takes the shop off its address, each want a link to the owner's yes before they start.
+3. **Root cause.** The rule was made for the way forward, and the way back sits in the same form. Whoever built it could always ask.
+4. **Action.** The owner is asked for one standing yes for the night, in writing, whose link stands in the private list. The workflows stay as they are. ([Support and night duty](docs/operations/SUPPORT-AND-NIGHT-DUTY.md#what-the-owner-decides))
+5. **Outcome.** Written, not yet given by the owner and not tried by a person.
+6. **What we learned.** A guard on a dangerous step also guards the step that ends the danger, unless somebody looks from the other side.
+7. **Do.** Read each emergency step as somebody alone at 3 in the morning: which login, which yes and which other person does it need?
+
 ## Public repository and secrets
+
+### A limit in our code came after the reading
+
+1. **Context.** On 28 December 2026 we reviewed the shop and the dashboard before the work for January 2028.
+2. **Challenge.** Three protections stood in the right file and still came too late, or were never asked.
+3. **Root cause.** Next.js reads a form of up to 10 MB before `proxy.ts` runs. Payload checks which entries may be chosen only when something is published, not for a draft. And Payload calls a preview function with the record the browser sent, not the saved one.
+4. **Action.** A form's length is checked before Next.js hears of it (`src/lib/bodies.ts`). The dashboard's own hooks check what a draft points at (`dashboard/src/same-shop.ts`), and a preview link is made only after the person's rights are checked.
+5. **Outcome.** `tests/unit/bodies.test.ts` and `dashboard/tests/same-shop.test.ts` pass on the built apps.
+6. **What we learned.** A framework decides when our check runs. Reading our own code can't show that.
+7. **Do.** For each check, ask what has already happened when it runs, and who filled in the record it is given. Then try it from outside, on the built app.
 
 ### A database file was committed, and the safety check never looked at it
 
@@ -357,6 +785,86 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 
 ## Working in parallel, people and AI agents
 
+### A checking script that started itself without end
+
+1. **Context.** On 27 December 2026 one of our AI agents wrote a new script to check a live website, and saved it under the name of an older helper.
+2. **Challenge.** The site became slow. The agent reported it as somebody else's fault, and gave a count of its visits that was far too low.
+3. **Root cause.** The new script called a second, that called a third, and the third still called the old name. They started each other without end for about three quarters of an hour. The count came only from the output the agent could see.
+4. **Action.** The site's log and the list of running programs showed the truth, and the agent reported its own mistake.
+5. **Outcome.** The flood is over. GitHub's hourly limit, which all teams share, was used up the same evening, very likely by the same scripts.
+6. **What we learned.** A check can be the attack. When something breaks just after you changed something, you are the first suspect.
+7. **Do.** Look whether a file name is taken before you write. A script that visits a site calls no other script, runs once at a time, has a fixed number of requests, and stops when the site is slow. Try it against a local server and look at the running programs after its first run. When a site gets slow, stop your own programs first, then look. Count requests at the server, not from what the script printed.
+
+### "After the opening" had come to mean a year
+
+1. **Context.** On 27 December 2026 the owner moved the opening from 28 December 2026 to January 2028. We corrected the date in thirteen documents the same hour.
+2. **Challenge.** Many other lines never named the date. They said "after the opening": repairs, trials and requests to other teams that were put off by a few days so as not to disturb it.
+3. **Root cause.** We searched for the old date, not for the words that hung on it. A wait had been written down without its reason, so nobody could tell which ones still made sense.
+4. **Action.** The [roadmap](docs/plan/ROADMAP.md#4-after-the-opening) now says that each such line must be looked at again, and [the rules for documents](DOCUMENTATION_MAINTENANCE.md#regular-review) say what to do when a date moves.
+5. **Outcome.** The lines are found, not yet sorted. DonLoft's lesson 56 made us look.
+6. **What we learned.** Moving a date silently changes every plan that leans on it.
+7. **Do.** Beside each "wait until", write why and for whom. When a date moves, search for the words as well as the number.
+
+### An answer that looked only at what was new
+
+1. **Context.** On 26 December 2026 the owner, who prefers NestJS, asked whether our own back-end logic should move to it. We answered: for new growth features only.
+2. **Challenge.** The owner asked again the same evening, and wanted the whole system explained. The second look reversed the answer.
+3. **Root cause.** The first answer asked where new code should go, and took what was there as settled. Nobody had listed what each program really does. The list showed that the dashboard, chosen to edit shops, had become a second back end: it kept customers' questions, sent wishes to ERPNext and added up totals. No single change had looked like that decision.
+4. **Action.** Everything was counted and sorted by the kind of work, not by its age: what keeps a business record, runs on a schedule, sends messages or must survive a restart goes to the back end. The rest stays. The old decision is marked as replaced, with the reason ([the decision](docs/decisions/nestjs-back-end.md)).
+5. **Outcome.** At most about 1,900 of the dashboard's 8,300 lines and 1,300 of the shop's 20,300 should move, and the specialist systems stay. Two pieces are built, both switched off. Whether the dashboard gets simpler by it is **UNKNOWN** until the old code is gone.
+6. **What we learned.** The owner's question was about the whole, and we had answered a smaller one. A wish for one tool can point at a real fault, also when the tool alone is no reason.
+7. **Do.** Before you defend a choice, list what the system does today, and see whether the reasons for the choice still hold. Look again whenever a program gets a job it wasn't chosen for.
+
+### Building was put off because switching on had to wait
+
+1. **Context.** On 27 December 2026 the first piece of the back end was finished. The second holds customers' names and questions.
+2. **Challenge.** We put the whole second piece off until the first had run on staging, and that waits for the opening.
+3. **Root cause.** Three things were treated as one: writing the code, moving real data and switching it on. Only the last two carry the risk.
+4. **Action.** It was built and tested at once, with made-up customers, behind a setting that is off. Moving data and switching on wait, and need the owner's yes.
+5. **Outcome.** Written and tested the same night. The price: until the old code goes, each change to questions, returns or wishes is made twice.
+6. **What we learned.** "Too early" was true of the switch and not of the work.
+7. **Do.** For anything that waits, ask which part of it waits, and why. Do the rest, and write down what the wait costs.
+
+### A framework with modules doesn't keep modules apart
+
+1. **Context.** On 26 December 2026 the owner asked whether a NestJS modular monolith would keep our business areas apart for years.
+2. **Challenge.** NestJS modules hide classes from each other. They don't hide tables. In a sister project on NestJS with 20 modules, 79 of 127 tables are written by more than one folder.
+3. **Root cause.** All modules share one database login, and one line of SQL is quicker than asking the other module.
+4. **Action.** In `backend/` each area has a schema and a database role of its own, and a test holds the list of who may use whom.
+5. **Outcome.** In the tests, Postgres refuses an area that reads another's table, whatever its code tries. Whether people keep to it over months is **UNKNOWN**.
+6. **What we learned.** A boundary that nothing enforces is a wish. Count what an existing system really does before you copy its shape.
+7. **Do.** Choose the wall first and the framework second. It costs a few lines on the first day, and months later on.
+
+### Nine teams wrote lessons, and hardly anybody read them
+
+1. **Context.** By 25 December 2026 each of nine teams kept good lessons in its own repository.
+2. **Challenge.** The POII team compared them and found the same lessons paid for by up to six teams. We had eight teams' advice from 23 December, and had not looked at what they learned since.
+3. **Root cause.** Writing was in everybody's rules. Reading was in nobody's. New lessons sent to us by two teams waited here with green checks, because no one had the task of looking.
+4. **Action.** One page for all teams, [POII issue 446](https://github.com/WB-DevWorld/POII/issues/446), a [daily round](DOCUMENTATION_MAINTENANCE.md#learning-with-the-other-teams), and a page of [what we took over](docs/lessons/TAKEN-OVER.md).
+5. **Outcome.** The first evening corrected a restore that would have failed us. The same request had reached all teams at once, and several began a shared place within minutes. The others joined the first one.
+6. **What we learned.** A lesson has no value until somebody tries it on their own work.
+7. **Do.** Give reading an owner and a day, as writing has. Look for an open place before you start one.
+
+### An answer to one team that the others needed too
+
+1. **Context.** Nine teams work for the same owner, each in its own conversation.
+2. **Challenge.** The owner told the Delivery Engine's team the Ghana delivery prices and the delivery days. Our shop needed both, and was working with a guess.
+3. **Root cause.** An answer lives where it was given. The other teams can't see it, and would ask again.
+4. **Action.** That team wrote the answer, with its time, on the shared issue. We took it over with its source and did not ask the owner again ([PR 194](https://github.com/WB-DevWorld/Complicated-Storefront/pull/194)).
+5. **Outcome.** One question to the owner instead of two, and the same prices and days in both shops.
+6. **What we learned.** The owner's time is the scarcest thing all teams share.
+7. **Do.** Before you ask the owner, look whether another team has the answer. When you get one that others need, post it the same hour, and write "reported by" beside anything you did not hear yourself.
+
+### A guess that was written as the plan
+
+1. **Context.** On 23 December 2026 our status page said that this project had no shop to launch and needed nothing from the other teams.
+2. **Challenge.** The owner wanted the shop open within days. The other teams had planned without us.
+3. **Root cause.** It was our own conclusion from the documents, and it read like a decision.
+4. **Action.** The page was corrected in the same night, with the old statement named as wrong, and each team got a dated list of what we need ([the requests](docs/plan/REQUESTS-TO-TEAMS.md)).
+5. **Outcome.** The teams answered, but in the days before an opening.
+6. **What we learned.** Nobody corrects a guess that doesn't look like one.
+7. **Do.** Write "we assume" and ask about the assumptions that others plan by, on the first day: what opens, when, and who sells.
+
 ### Files that everybody edits collide
 
 1. **Context.** About ten pieces of work run at the same time.
@@ -376,6 +884,16 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 5. **Outcome.** With the pretend dashboard slowed by 1.5 seconds, three of its four tests failed before the change and all pass after it.
 6. **What we learned.** "It fails by chance" has a cause, and slowing one side down is a quick way to find it.
 7. **Do.** Wait for the exact thing that must have happened. When a stand-in gets a second kind of visitor, look at everything that counts visits.
+
+### A test that failed now and then, and was right
+
+1. **Context.** On 25 December 2026 a pull request that touched no menu failed in the test of the menu form.
+2. **Challenge.** The same test had passed elsewhere, so it looked like a slow machine on GitHub.
+3. **Root cause.** After "Add a link" the form put the cursor in the first field one drawing step later, even when somebody was typing in that row already. Their words landed in the wrong field.
+4. **Action.** The step was repeated on its own, 14 times, with a note of what stood in each field: 5 went wrong. Now the form leaves the cursor alone when that row has it.
+5. **Outcome.** None of 25 went wrong.
+6. **What we learned.** "Now and then" is a number that can be measured, and the state at the moment of failing says more than the error.
+7. **Do.** Repeat the one step alone, many times, before blaming the machine. Code that moves the cursor later must first look where it is.
 
 ### A tool that edits files you didn't touch
 
@@ -416,3 +934,223 @@ What building this platform taught us, kept up to date. Each lesson says what ha
 5. **Outcome.** The trials changed more than the arguments did. Nearly every team took back something it had held an hour before, and several faults in running systems came to light ([what changed minds](docs/decisions/product-and-commerce-architecture.md#what-changed-minds)).
 6. **What we learned.** Ten yeses from one model are one yes. A small test on made-up data is worth more, if its limits are written beside it.
 7. **Do.** Write first positions without seeing the others. Ask each side to break its own proposal. Record who was *not* heard, and never count silence.
+
+### A shop that was published and still not open
+
+1. **Context.** On 25 December 2026 two test brands were made in the dashboard, each on its own domain, with the built shop, the built dashboard and a real Medusa.
+2. **Challenge.** Each part had passed its own tests. Whether a new brand could open without a release had never been tried from end to end.
+3. **Root cause.** The app finds a shop by its record. The route, the certificate, the shop's key and its Paystack set-up come from other places: a file, the server and Medusa's code.
+4. **Action.** The whole path was walked for two brands, and every step that needed a hand was written down in [the known issues](docs/plan/KNOWN-ISSUES.md).
+5. **Outcome.** Both shops opened within 15 seconds in the app. On a real server their domains would have led nowhere, and Paystack refused the new brand.
+6. **What we learned.** "Published" in the dashboard says that the record is good, not that a customer can buy.
+7. **Do.** Call something ready for a new brand only after a brand that nobody prepared has been taken from nothing to a paid order.
+
+### Seven pieces built side by side, joined by one person
+
+1. **Context.** On 25 December 2026 seven agents built the missing parts for many brands at once, each in its own folder, after one short page had fixed the names and rules they shared.
+2. **Challenge.** A usage limit stopped all of them in the same minute, without a report. Four of the parts changed the same files of the dashboard.
+3. **Root cause.** Work that is only in a folder, with no commit and no note, tells nobody how far it is.
+4. **Action.** Every folder was saved as a commit and copied away first. Then one person joined the parts one by one, made one database step in place of five, and ran all tests after each join.
+5. **Outcome.** The joined tests found what no part could see alone: the new rule about proven addresses refused the shops that another part's tests made.
+6. **What we learned.** The shared page of names was worth more than the speed: nothing had to be renamed. Joining took as long as building.
+7. **Do.** Fix the names first, commit early, and keep the number of parts that touch one file to two or three.
+
+### A message that was there, behind the menu
+
+1. **Context.** On a phone some designs keep the search box in the menu. A search without a connection waits, and a bar at the foot of the page says so.
+2. **Challenge.** With the bookshop design nobody could have read that bar, and the check for it ran only with designs whose box stands in the header.
+3. **Root cause.** An open menu lies over everything else on the page, whatever the stylesheet says. The browser's "visible" doesn't ask whether something else covers it.
+4. **Action.** The menu now closes when a search has to wait, for every design whose box is in it (`src/components/finder.tsx`).
+5. **Outcome.** The check opens the menu where it must, and asks what is really on top at the place of the message.
+6. **What we learned.** A test can pass while the customer sees nothing. A picture of the screen at that moment showed it at once.
+7. **Do.** For a message that matters, test with `elementFromPoint` that nothing lies over it. Run the shared checks once with each design that moves a shared part (`DESIGN=<name>`).
+
+### A shop that looked finished with a full catalogue and empty with seven products
+
+1. **Context.** On 25 December 2026 the first design was compared with its references again, this time with what the shop really has on its first days: seven products, no categories, one of them without a photo.
+2. **Challenge.** Every page had passed its tests and looked complete with hundreds of products. With seven, the front page was one row, the product page had a large empty space under the picture, a product without a photo was a grey box, and a wrong address led nowhere.
+3. **Root cause.** The designs had been looked at with a full test catalogue only. Parts that depend on categories, photos or long texts simply stay away when those are missing.
+4. **Action.** Each gap got a part that uses what is there: points from a product's own description, the brands, a drawn parcel, links on the missing page. `tests/web/first-weeks.test.ts` keeps such a shop.
+5. **Outcome.** While building it, a new class name, `closer`, turned out to belong to the enlarged picture already, and covered the product page with a grey box.
+6. **What we learned.** An empty shop is a state of its own, and the first one that customers see.
+7. **Do.** Look at each design with few products as well as many, and search `src` for a class name before using it.
+
+### A rule for each field, and still a draft that carried more
+
+1. **Context.** On 25 December 2026 the dashboard went from four fixed roles to 21 permissions, given for each shop.
+2. **Challenge.** One form holds the look, the menus and the search words of a shop. A marketing manager may publish search words and not the look.
+3. **Root cause.** A rule for each field stops what a person **sends**. It doesn't stop what a draft already **holds** from somebody else, and publishing puts out the whole draft.
+4. **Action.** After each publish, and before it is final, the server compares what was public with what is about to be, part by part, and asks for the permission of every part that differs.
+5. **Outcome.** A test that saves an unfinished look as one person and publishes as another is refused, and says which part is in the way.
+6. **What we learned.** Check the result and not only the request. The same comparison also covers pages, menus and pictures, without a rule for each.
+7. **Do.** Try each permission by whether the thing happened. Some forbidden changes answered 200, because the field was quietly left as it was.
+
+### Two finished parts that were each right, and together were not
+
+1. **Context.** On 25 December 2026 menus and pages of a shop were built side by side, each with its own tests, all green.
+2. **Challenge.** Pages learned to appear, disappear and change their name. Menus learned to link to pages. Neither part knew of the other.
+3. **Root cause.** Joined without a conflict in that file, a menu would still have led customers to a page that is not there now, or round by its old address.
+4. **Action.** One rule in `src/lib/leads.ts` says whether a link leads somewhere and under which name, and texts and menus both ask it. A test holds the two together.
+5. **Outcome.** The joined branch went through the checks once, instead of four pull requests one after another.
+6. **What we learned.** A join without conflicts says nothing about whether the parts agree.
+7. **Do.** After joining, ask of each new thing what the other new thing may do to it, and write that as a test.
+
+### A short class name that seven designs already used
+
+1. **Context.** On 25 December 2026 the account pages got a menu, order cards and progress, styled once for all seven designs.
+2. **Challenge.** In five designs a picture vanished, words flew to the bottom of the page or a paragraph ran out of its box. Every automatic check was green.
+3. **Root cause.** The new parts were called `names`, `pics` and `part`. Designs style those names without saying where they stand.
+4. **Action.** All of the new names begin with `me`. Screenshots of nine pages in every design, phone and desktop, were compared again.
+5. **Outcome.** One set of styles fits all seven designs.
+6. **What we learned.** Accessibility checks don't see a layout that is merely wrong.
+7. **Do.** Give shared parts names of their own, and look at every design before merging.
+
+### A new word that changed the price table
+
+1. **Context.** On 25 December 2026 the account pages got new words in `src/text/account.ts`.
+2. **Challenge.** The price table on product pages said "100 more" instead of "100 or more". Only the check with a real Medusa saw it, before the merge.
+3. **Root cause.** `src/lib/text.ts` joins the words of five areas, and the last one wins without a word. `andMore` was already used in `catalogue.ts`. The same had long hidden the French name of same-day delivery at the checkout.
+4. **Action.** The names were made different, and `tests/unit/words.test.ts` fails when two areas use the same name.
+5. **Outcome.** The table is right again, and French customers read where same-day delivery goes.
+6. **What we learned.** Types don't notice two texts under one name, because both are text.
+7. **Do.** Where parts are joined into one list, test that no name stands in two of them.
+
+### A pretend answer that was kinder than the real one
+
+1. **Context.** On 26 December 2026 the email that calls a customer to collect an order was written. It lists the goods that wait.
+2. **Challenge.** All web tests passed. In the walk through the real systems the email arrived without a single product in it.
+3. **Root cause.** Our pretend Medusa answered with the goods inside each fulfilment. The real one leaves them out for a shop, without an error, even when they are asked for by name.
+4. **Action.** The goods are now counted from the order's own lines, which say how many are packed and how many handed over. The pretend answers look like the real ones.
+5. **Outcome.** The walk checks the product, the store and the last day in the email that was really sent.
+6. **What we learned.** A pretend answer written from the documentation proves only that we agree with ourselves.
+7. **Do.** Look at one real answer before writing the pretend one, and let one test read the final result from the real system.
+
+### Two people who decide, and one who gains
+
+1. **Context.** Payouts and corrections in the [seller ledger](docs/architecture/SELLER-LEDGER.md) need two people. A review on 28 December 2026 looked at who the second one may be.
+2. **Challenge.** The rule was kept by comparing the second person with the first. It said nothing about somebody who works for the store and for the seller who gets the money.
+3. **Root cause.** One person can have rights in several businesses. Each right was checked alone, and nobody asked what they mean together.
+4. **Action.** Whoever works for the seller's business can't approve, mark as paid or decide a correction there, the platform's staff included. The comparison with Paystack now asks for a right of its own.
+5. **Outcome.** Tests try each of these with a person who has both.
+6. **What we learned.** "Two people" is only half of the rule. The other half is that neither decides about their own money.
+7. **Do.** Where money moves, ask of each person who decides: does any of it go to them?
+
+### Five seconds for the clocks, and a question nobody was asked
+
+1. **Context.** On 26 December 2026 AccessLobby registered two more test shops, so one real account could go from shop to shop for the first time.
+2. **Challenge.** The second shop took the person in without its question "Use my account here?". With pretend shops every test of that question had passed.
+3. **Root cause.** The shop tells its own sign-ins from others by the time the password was typed, and allowed 5 seconds for clocks that differ. Whoever changed shop within 5 seconds counted as signed in there. The pretend AccessLobby always answered "an hour ago".
+4. **Action.** The 5 seconds now count only when the shop itself asked for the password. The pretend AccessLobby can say "2 seconds ago", and a test does.
+5. **Outcome.** `tests/live/shared.mjs` passes against the real AccessLobby, with two people and three shops.
+6. **What we learned.** An allowance made for one case was also given to the case it didn't belong to, and there it opened the door.
+7. **Do.** Test a time limit just before and just after it, not only far away from it.
+
+### A change that Medusa took and didn't make
+
+1. **Context.** On 28 December 2026 the back end learned to make sellers' ways of delivery in Medusa ([deliveries](docs/architecture/DELIVERIES.md)).
+2. **Challenge.** All tests with our pretend Medusa passed. On the real 2.24.3 a changed name reached the delivery choice, but not the words that the shopper reads with it.
+3. **Root cause.** Medusa accepts new words for the type of an existing choice, answers 200 and keeps the old ones. They have an address of their own, `/admin/shipping-option-types/{id}`.
+4. **Action.** The engine changes both. The pretend Medusa now ignores what the real one ignores.
+5. **Outcome.** The same test passes against both.
+6. **What we learned.** An answer without an error isn't proof that something changed.
+7. **Do.** After a change through somebody else's interface, read the thing back in the test, and run that test once against the real program.
+
+### Good copies that a new server could not have used
+
+1. **Context.** On 28 December 2026 we built copies that go to a second provider, and tried them the hard way: remove the database, start an empty one, and use nothing but the copy.
+2. **Challenge.** The back end's dump stopped at its first line of rights: `role "…" does not exist`. The same dump had been restored in every rehearsal.
+3. **Root cause.** Roles belong to the whole Postgres, and a dump of one database only names them. Every rehearsal restored beside the old database, where the roles still were.
+4. **Action.** Each copy now holds the list of roles as well, and the daily proof restores into an empty Postgres of its own.
+5. **Outcome.** The try passes on a new server, and it also checks that a role still sees only its own rows.
+6. **What we learned.** A restore on the same server proves the file, not the recovery.
+7. **Do.** Practise with the old machine gone. Whatever you miss then was not in the copy.
+
+### A test that passed only before three in the afternoon
+
+1. **Context.** On 28 December 2026 our tests ran against the real code of Medusa's January release for the first time.
+2. **Challenge.** One failed: the product page and the basket no longer told of same-day delivery.
+3. **Root cause.** The new Medusa leaves same-day delivery out by itself after its hour, and the test ran at about five. It asked that the shop always tells of same-day delivery, if only as "too late".
+4. **Action.** The test now compares both sides at that moment: the checkout offers same-day delivery exactly when the pages tell of it and don't call it too late.
+5. **Outcome.** Written to hold before and after the hour. Run so far in the evening only.
+6. **What we learned.** A morning run would have been green, and the next evening's red would have looked like somebody else's fault.
+7. **Do.** Where a rule depends on the hour, let the test work out what is right now, or set the clock. When another system's release is tried, try it past its hours too.
+
+### "Saved." that nobody had time to read
+
+1. **Context.** On 28 December 2026 a browser test of the sellers' settings failed on GitHub, after passing five times.
+2. **Challenge.** It waited 30 seconds for "Saved.", although the settings were saved.
+3. **Root cause.** The form's `key` was made of the figures it shows. After saving, the page loaded the new figures, React made a new form, and that one knew of no saving. The word showed only for the moment in between, for staff as well as for the test. The form for a person's rights had the same fault.
+4. **Action.** The `key` now stands on the boxes inside the form, so they follow the figures and the word stays. Both tests wait for the new figures and then look for the word.
+5. **Outcome.** The two tests fail with the old forms and pass with the new ones.
+6. **What we learned.** The failing test showed what a person would have seen too. Starting it again would have hidden that.
+7. **Do.** Give a `key` that changes only to what has to start afresh, never to the part that tells the outcome.
+
+### "200" from a place that kept nothing
+
+1. **Context.** On 28 December 2026 our own few lines that send faults to GlitchTip were ready, and every test with a pretend GlitchTip passed.
+2. **Challenge.** The real one answered "200", with a number for each fault, and its list stayed empty.
+3. **Root cause.** GlitchTip only puts a fault in a queue when it answers. We had started it without the part that empties the queue.
+4. **Action.** Started the way the monitoring starts it, all faults were there. The page says which setting it needs.
+5. **Outcome.** We know that our faults arrive in the real thing, in groups and with the line of code.
+6. **What we learned.** "Accepted" is a promise, and nobody hears when it is broken.
+7. **Do.** End a try where a person would look, and not at the answer to the request.
+
+### A database step that only worked where everything had run before
+
+1. **Context.** On 28 December 2026 several finished pieces of the back end were joined. All 320 tests passed on our computer, and on GitHub 33 files of them failed.
+2. **Challenge.** GitHub said `role "backend_sellers" does not exist`.
+3. **Root cause.** Each area's role was made just before that area's own steps. A step of `messages` gives the sellers' role a right, and `messages` comes before `sellers`. Our Postgres still had the role from earlier runs, because roles belong to the whole server.
+4. **Action.** `backend/src/migrate.ts` makes the roles of all areas first, then runs the steps.
+5. **Outcome.** All tests pass on an empty Postgres server of its own.
+6. **What we learned.** An empty database on a used server is not a new server. A first installation would have failed.
+7. **Do.** After joining work with database steps, run the back end's tests once on a fresh server (`initdb` in an empty folder, another port, `TEST_DATABASE_URL`).
+
+### Due now, and yet half a millisecond away
+
+1. **Context.** On 28 December 2026 a test of the trade requests failed on GitHub, and in about one of fifty runs on a busy computer.
+2. **Challenge.** A request was set to be tried "now", and the sender that looked right afterwards found nothing to send.
+3. **Root cause.** The column is a `timestamptz(3)`. Postgres rounds to whole milliseconds, also upwards, so the time that was written lay up to half a millisecond after the `now()` it came from.
+4. **Action.** The sender in `backend/src/service/trade.ts` looks one millisecond ahead.
+5. **Outcome.** 70 runs under load without a failure. On a server the old way only meant five seconds more, until the next round.
+6. **What we learned.** Printing the row and the clock at the moment of the failure showed in one run what guessing had not.
+7. **Do.** When a test must find something due, remember that a shorter column rounds. Repeat a rare failure under load before you call it chance.
+
+### A test that waited for words that were there already
+
+1. **Context.** On 28 December 2026 the browser test of disputes ran out of time in 2 of 19 runs, always beside other tests.
+2. **Challenge.** It never failed alone, so nobody could say where it hung. A limit of nine seconds for each step and a busy computer showed it in the first of ten runs.
+3. **Root cause.** After pressing "Decide", the test waited for "Carried out". The hint beside the button says "it is carried out by itself", and the search ignores capitals. So it waited for nothing, and the seller's page was sometimes loaded before the decision was saved.
+4. **Action.** It waits for a sentence that only stands there afterwards.
+5. **Outcome.** Ten of ten runs pass on the same busy computer.
+6. **What we learned.** Waiting for words proves something only if they weren't on the page before.
+7. **Do.** After a press, wait for what is new. When a test hangs by chance, give each step a short limit, and it names the step.
+
+### Fair turns that made one store wait for itself
+
+1. **Context.** On 28 December 2026 a load test showed that the orders of all stores stood in one line. We gave the reading of an order the turn of its store.
+2. **Challenge.** The other store's order was now done after one second instead of 84. But with a Medusa that takes 150 ms for an answer, the busy store got only 5.6 orders a second, with an almost idle computer.
+3. **Root cause.** One business may take half of a lane's places. The lane for payments had two places, so half was one: its orders were read one after another. Before, that work belonged to nobody in particular, and the tests for turns used short jobs and many businesses, which hides this.
+4. **Action.** A worker does 16 jobs side by side instead of 8, six of them for payments, and a new order is asked from Medusa once instead of twice.
+5. **Outcome.** 16.3 orders a second with the slow Medusa and 46.3 with a quick one, and the other store still waits only a second or two.
+6. **What we learned.** A fair share of very little is very little. Fairness and speed have to be measured together, with one busy store, a quiet one and a slow partner.
+7. **Do.** After a change to lanes or places run `pnpm test:scale orders` twice, the second time with `MEDUSA_MS=150`.
+
+### Fifteen settings that no server would ever have received
+
+1. **Context.** By 28 December 2026 many parts of the back end were built side by side, each switched on by a setting of its own. All were tested and described, and none ran on a server.
+2. **Challenge.** Writing down one order for switching them on showed that 20 settings in `backend/.env.example` were not named in `deploy/dashboard.yml`. Fifteen of them are needed there. Typed on the server, they would have done nothing, and nothing would have said so.
+3. **Root cause.** Compose hands a container only the names its file lists. Every test starts the back end itself, with the settings it needs, so none of them reads that file.
+4. **Action.** The file names 15 of them now, and five stay out on purpose. `tests/unit/release.test.ts` fails when a new setting is neither there nor on a short list of exceptions with their reasons, and `tests/release/switch-on.mjs` switches everything on and off with the real image and compose file.
+5. **Outcome.** The whole order passed on one computer. No server has run it yet.
+6. **What we learned.** "Built, tested and switched off" says nothing about whether it can be switched on.
+7. **Do.** Whoever adds a setting adds it to the example file, and the test asks for the rest. Before many parts go on, walk the way on and the way back with the files that the server gets.
+
+### The question that moved the lists while it was answered
+
+1. **Context.** On 28 December 2026 we built [one person's data](docs/architecture/ONE-PERSONS-DATA.md), which asks the back end first and then the dashboard's own lists.
+2. **Challenge.** Straight after a move to the back end was switched on, a customer's question was found only as "the old copy", and the back end said that it had nothing.
+3. **Root cause.** The dashboard moves its lists when somebody first needs them. That was our own question, one step after the back end had answered. In real use an erasure would have left the moved copy behind and said "Done".
+4. **Action.** `dashboard/src/privacy.ts` lets a move finish before it asks anybody.
+5. **Outcome.** The test that switches the move on finds and erases both copies.
+6. **What we learned.** Work that starts by itself at the first use changes what the first question sees.
+7. **Do.** Whatever reads both sides of a move has to settle first which side counts, and has a test that begins right after the switch.

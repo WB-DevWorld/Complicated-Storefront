@@ -1,18 +1,22 @@
 // Whole orders through CETECH Medusa's real code. Only Paystack is pretend. Start Medusa with tests/real/medusa.sh first.
+import { execFileSync } from "node:child_process"
 import { readFileSync } from "node:fs"
-import { afterAll, beforeAll, expect, it } from "vitest"
+import { afterAll, beforeAll, expect, it, onTestFinished } from "vitest"
 import { judge } from "@/auth/bought"
 import type { Bought } from "@/lib/medusa"
 import { mailbox } from "../web/mail.mjs"
 import { site, startShop, visitor } from "../web/start"
 import { paystack } from "./paystack.mjs"
-import { admin, seed } from "./seed.mjs"
+import { aPhone, admin, seed } from "./seed.mjs"
 
 const url = process.env.MEDUSA_URL ?? "http://localhost:9000"
 let shop: Awaited<ReturnType<typeof startShop>>, call: Awaited<ReturnType<typeof admin>>
-/** Medusa's signed notices, which it sends to the Bridge for now, come to the shop here (BRIDGE_WEBHOOK_URL). */
-const FROM = "orders@shop.test", PASSWORD = "test-only-mail-password", mail = mailbox(9465, FROM, PASSWORD)
+/** Medusa's signed notices to this shop (CETECH_ORDER_WEBHOOK_URL, with every topic in CETECH_ORDER_WEBHOOK_TOPICS). */
+const FROM = "orders@shop.test", PASSWORD = "test-only-mail-password", DESK = "help@shop.test", mail = mailbox(9465, FROM, PASSWORD)
 const mailsTo = (email: string) => mail.state.mails.filter((m) => m.to.includes(email))
+/** The same emails, readable. */
+const toldTo = (email: string) => mailsTo(email).map((m) => words(m.raw.replace(/=\r?\n/g, "").replace(/(?:=[0-9A-F]{2})+/g, (x) => Buffer.from(x.replace(/=/g, ""), "hex").toString())))
+const MOMO = "pp_momo_momo"
 const bank = paystack(9922, url, process.env.PAYSTACK_SECRET_KEY ?? "sk_test_ci_never_charges")
 
 let channelId = ""
@@ -25,8 +29,8 @@ beforeAll(async () => {
   const [north] = JSON.parse(readFileSync("config/test.json", "utf8"))
   shop = await startShop({
     real: { url, key: process.env.MEDUSA_KEY! },
-    record: { medusa: { ...north.medusa, salesChannelId: channel.id }, discountCodes: true, delivery: { riderRegions: ["Greater Accra"], mixedBy: "cb" }, orderEmails: { host: "localhost", port: 9465, from: FROM, passwordEnv: "MAIL_PASSWORD", noticeKeyEnv: "NOTICE_KEY" } },
-    env: { MAIL_PASSWORD: PASSWORD, NOTICE_KEY: process.env.BRIDGE_WEBHOOK_SECRET!, NODE_EXTRA_CA_CERTS: mail.ca },
+    record: { payments: [...north.payments, { provider: MOMO, label: { en: "Send it yourself", fr: "Envoyer soi-même" } }], medusa: { ...north.medusa, salesChannelId: channel.id }, discountCodes: true, delivery: { riderRegions: ["Greater Accra"], mixedBy: "cb" }, orderEmails: { host: "localhost", port: 9465, from: FROM, passwordEnv: "MAIL_PASSWORD", noticeKeyEnv: "NOTICE_KEY", news: true }, shareBasket: true, buyAgain: true, returnRequests: true, campaigns: { days: 30 }, referrals: { days: 30 }, brand: { ...north.brand, email: DESK } },
+    env: { MAIL_PASSWORD: PASSWORD, NOTICE_KEY: process.env.CETECH_ORDER_WEBHOOK_SECRET!, NODE_EXTRA_CA_CERTS: mail.ca },
   })
 }, 60_000)
 afterAll(() => { shop?.stop(); bank.server.close(); mail.server.close() })
@@ -39,7 +43,7 @@ async function add(go: Go, handle: string, quantity: number) {
   return go(`${page}/basket/add`, { variant: field(body, "variant"), handle, quantity: String(quantity) })
 }
 async function toPay(go: Go, email: string, station?: string) {
-  await go(`${page}/checkout/save-address`, { email, first_name: "Ama", last_name: "Test", phone: "+233 20 000 0000", address_1: "1 Test Street", address_2: "", city: "Accra", province: "Greater Accra", postal_code: "" })
+  await go(`${page}/checkout/save-address`, { email, first_name: "Ama", last_name: "Test", phone: aPhone(), address_1: "1 Test Street", address_2: "", city: "Accra", province: "Greater Accra", postal_code: "" })
   const { body } = await go(`${page}/checkout/delivery`)
   expect(body).not.toContain("Delivered to your address")
   const words = station ? "by bus" : "Pick up"
@@ -85,7 +89,17 @@ it("says on the product page and in the basket what delivery costs at the checko
   await toPay(go, someone())
   const checkout = plain((await go(`${page}/checkout/delivery`)).body)
   const asked = [...checkout.matchAll(/<label class="radio">.*?<strong>(.*?)<\/strong>.*?<span class="price">(.*?)<\/span>/gs)].map((m) => [m[1], m[2]])
-  expect(asked.length).toBeGreaterThan(1); expect(choices(ahead)).toEqual(asked); expect(choices(basket)).toEqual(asked)
+  expect(asked.length).toBeGreaterThan(1)
+  // Since its January release Medusa leaves same-day out by itself while it can't arrive today. Nothing is told that Medusa doesn't have.
+  const ask = async (path: string, body?: object) => (await fetch(url + path, { method: body ? "POST" : "GET", headers: { "content-type": "application/json", "x-publishable-api-key": process.env.MEDUSA_KEY! }, body: body && JSON.stringify(body) })).json()
+  const { regions } = await ask("/store/regions"), { cart } = await ask("/store/carts", { region_id: regions.find((x: { currency_code: string }) => x.currency_code === "ghs").id })
+  const has = ((await ask(`/store/shipping-options?cart_id=${cart.id}`)).shipping_options as { name: string }[]).some((o) => o.name.startsWith("Same-day"))
+  // When Medusa has it and it is past its hour by our clock, it is only told of: with its price and that it is too late, and the checkout leaves it out.
+  for (const shown of [ahead, basket]) {
+    const gone = /Too late for today|No delivery today/.test(shown), sameDay = ([name]: (string | undefined)[]) => name!.startsWith("Same-day")
+    expect(choices(shown).some(sameDay)).toBe(has); expect(asked.some(sameDay)).toBe(has && !gone)
+    expect(choices(shown).filter((c) => !gone || !sameDay(c))).toEqual(asked)
+  }
 })
 
 it("shows packs with their pieces, the price of one, and the stock Medusa counts for them", async () => {
@@ -104,6 +118,7 @@ it("shows packs with their pieces, the price of one, and the stock Medusa counts
 
 it("makes one order from a paid basket, and none before it is paid", async () => {
   const go = visitor(), email = someone()
+  await go(`${page}?ref=KOFI2345`); await go(`${page}?utm_source=facebook&utm_medium=paid&utm_campaign=paint_week`)
   await add(go, "emulsion-paint", 10); await toPay(go, email, "VIP, Circle")
   const p = await pay(go)
   expect(p.to).toContain("http://pay.localhost:9922/page/")
@@ -118,7 +133,7 @@ it("makes one order from a paid basket, and none before it is paid", async () =>
   expect((await go(`/shop/payment/return?reference=${p.reference}`)).to).toBe(`${site}${page}/order`)
   const orders = await ordersOf(email)
   expect(orders).toHaveLength(1)
-  expect(orders[0]).toMatchObject({ total: Number(p.total), items: [{ quantity: 10, unit_price: 110 }], shipping_address: { address_1: "1 Test Street", address_2: "Bus station: VIP, Circle" }, metadata: { storefront: "north", locale: "en" } })
+  expect(orders[0]).toMatchObject({ total: Number(p.total), items: [{ quantity: 10, unit_price: 110 }], shipping_address: { address_1: "1 Test Street", address_2: "Bus station: VIP, Circle" }, metadata: { storefront: "north", locale: "en", referral_code: "KOFI2345", referral_at: expect.any(String), campaign_source: "facebook", campaign_medium: "paid", campaign_name: "paint_week", campaign_at: expect.any(String) } })
   // The private link opens the order in a browser that never saw it, and shows nothing about the person.
   const link = (await go(`${page}/order`)).body.match(/href="([^"]+\/order\/[\w-]+)"/)![1]!, seen = (await visitor()(link)).body
   expect(seen).toContain(`GH₵${orders[0]!.total.toLocaleString("en", { minimumFractionDigits: 2 })}`); expect(seen).toContain("Paid")
@@ -129,6 +144,31 @@ it("makes one order from a paid basket, and none before it is paid", async () =>
   expect(judge([order], order.items[0]!.product_id)).toMatchObject({ state: "early" }); expect(judge([order], "prod_other")).toBeNull()
   expect(judge([order], order.items[0]!.product_id, Date.now() + 6 * 86_400_000)).toEqual({ state: "may", order: order.id })
 })
+
+it("puts a sent basket and an earlier order in another person's basket, and tells staff of a return", async () => {
+  const plain = (html: string) => html.replaceAll("<!-- -->", ""), hidden = (html: string) => Object.fromEntries([...html.matchAll(/<input[^>]*name="(q\.[^"]+)"[^>]*value="(\d+)"/g)].map((m) => [m[1]!, m[2]!]))
+  const go = visitor(), email = someone(), count = async (who: Go) => JSON.parse((await who(`${page}/basket/count`)).body).count
+  await add(go, "emulsion-paint", 10); await add(go, "work-gloves", 3)
+  const link = plain((await go(`${page}/basket`)).body).match(/value="([^"]+\/basket\/shared\?p=[\w.-]+)"/)![1]!
+  // Somebody else opens it with goods of their own. Looking changes nothing, and nothing of theirs is lost.
+  const payer = visitor(); await add(payer, "angle-grinder", 1)
+  const list = plain((await payer(link)).body)
+  expect(list).toContain("Emulsion paint"); expect(list).toContain("Your basket already has products in it"); expect(await count(payer)).toBe(1)
+  expect((await payer(`${page}/basket/add`, hidden(list))).to).toBe(`${site}${page}/basket`); expect(await count(payer)).toBe(14); expect(await count(go)).toBe(13)
+  await toPay(go, email); const p = await pay(go); bank.pay(p.reference)
+  expect((await go(`/shop/payment/return?reference=${p.reference}`)).to).toBe(`${site}${page}/order`)
+  const follow = (await go(`${page}/order`)).body.match(/href="([^"]+\/order\/[\w-]+)"/)![1]!, other = visitor()
+  const again = plain((await other(follow)).body).match(/<section class="again">.*?<\/section>/s)![0]
+  expect(again).not.toContain("<li>"); expect(Object.values(hidden(again)).sort()).toEqual(["10", "3"])
+  expect((await other(`${page}/basket/add`, hidden(again))).to).toBe(`${site}${page}/basket`); expect(await count(other)).toBe(13)
+  const form = plain((await other(`${follow}/return`)).body), lines = [...form.matchAll(/name="(r\.[^"]+)"/g)].map((m) => m[1]!)
+  expect(lines).toHaveLength(2)
+  const done = (await other(`${follow}/return/send`, { [lines[0]!]: "2", reason: "wrong", note: "Another colour." })).to!
+  expect(plain((await other(done)).body)).toContain("We have your request")
+  const told = mailsTo(DESK); expect(told).toHaveLength(1); expect(told[0]!.raw).toContain(`Reply-To: ${email}`); expect(told[0]!.raw).toContain("> Another colour.")
+  // Medusa's order is as it was: staff decide.
+  const [{ id }] = await ordersOf(email) as [Order]; expect((await call(`/admin/returns?order_id=${id}`)).returns).toEqual([])
+}, 60_000)
 
 it("refuses a payment of another amount", async () => {
   const go = visitor(), email = someone()
@@ -162,6 +202,40 @@ it("gives an order for a payment made after the basket was changed, even if the 
   expect((await ordersOf(email)).map((o) => o.metadata)).toEqual([{ storefront: "north", locale: "en" }, { storefront: "north", locale: "en" }])
   await expect.poll(() => mailsTo(email).length, { timeout: 20_000, interval: 500 }).toBe(2)
 }, 60_000)
+
+it("keeps VAT, NHIL and GETFund apart when more of the same goods are added, up to the order", async () => {
+  type Taxed = { items: { quantity: number; tax_lines: { code: string }[] }[] }
+  const codes = (t: Taxed) => t.items.map((i) => i.tax_lines.map((x) => x.code).sort())
+  const right = ["GETFUND", "NHIL", "VAT"], email = someone(), go = visitor()
+  // Which tax Medusa writes over another is chance, so once is not enough.
+  for (let n = 0; n < 6; n++) {
+    const each = n ? visitor() : go
+    await add(each, "emulsion-paint", 2); await add(each, "emulsion-paint", 1); await add(each, "emulsion-paint", 1)
+    const id = decodeURIComponent(each.jar.get("sf_north_cart_gh")!).split("~")[0]!
+    const { cart } = await (await fetch(`${url}/store/carts/${id}`, { headers: { "x-publishable-api-key": process.env.MEDUSA_KEY! } })).json() as { cart: Taxed }
+    expect(codes(cart)).toEqual([right]); expect(cart.items[0]!.quantity).toBe(4)
+  }
+  await toPay(go, email); bank.pay((await pay(go)).reference)
+  const { reference } = await pay(go); await go(`/shop/payment/return?reference=${reference}`)
+  const [order] = await ordersOf(email), taxed = (await call(`/admin/orders/${order!.id}?fields=id,*items,*items.tax_lines`)).order as Taxed
+  expect(codes(taxed)).toEqual([right])
+}, 60_000)
+
+it("writes when a paid order is sent, with its tracking, and when money goes back", async () => {
+  const go = visitor(), email = someone()
+  await add(go, "work-gloves", 2); await toPay(go, email, "VIP, Circle")
+  const p = await pay(go); bank.pay(p.reference); await go(`/shop/payment/return?reference=${p.reference}`)
+  const told = () => toldTo(email), count = (n: number) => expect.poll(() => told().length, { timeout: 20_000, interval: 500 }).toBe(n)
+  await count(1)
+  const [{ id }] = await ordersOf(email) as [Order], whole = async () => (await call(`/admin/orders/${id}?fields=id,*items,*fulfillments,*payment_collections.payments`)).order
+  const items = (await whole()).items.map((i: { id: string; quantity: number }) => ({ id: i.id, quantity: i.quantity }))
+  await call(`/admin/orders/${id}/fulfillments`, "POST", { items }); const [parcel] = (await whole()).fulfillments
+  expect(told()).toHaveLength(1) // Packed is not sent.
+  await call(`/admin/orders/${id}/fulfillments/${parcel.id}/shipments`, "POST", { items, labels: [{ tracking_number: "BUS-77", tracking_url: "https://courier.example.test/BUS-77", label_url: "" }] })
+  await count(2); expect(told()[1]).toContain("Your order is on its way"); expect(told()[1]).toContain("BUS-77")
+  await call(`/admin/payments/${(await whole()).payment_collections[0].payments[0].id}/refund`, "POST", { amount: 5 })
+  await count(3); expect(told()[2]).toContain("GH₵5.00")
+}, 90_000)
 
 it("does not sell more than there is", async () => {
   const go = visitor()
@@ -260,7 +334,7 @@ it("shows what Medusa charges during a sale, with the bulk prices that are lower
   } finally { await call(`/admin/price-lists/${list.id}`, "DELETE") }
 })
 
-const address = (email: string, province: string) => ({ email, first_name: "Ama", last_name: "Test", phone: "+233 20 000 0000", address_1: "1 Test Street", address_2: "", city: "Accra", province, postal_code: "" })
+const address = (email: string, province: string) => ({ email, first_name: "Ama", last_name: "Test", phone: aPhone(), address_1: "1 Test Street", address_2: "", city: "Accra", province, postal_code: "" })
 /** The delivery choices on the page: Medusa's id with the words and the price beside it. */
 const choices = async (go: Go) => (await go(`${page}/checkout/delivery`)).body.split('name="option"').slice(1).map((part) => ({ id: part.match(/value="([^"]+)"/)![1]!, words: words(`<${part.split("</label>")[0]}`) }))
 
@@ -292,7 +366,7 @@ it("lets the customer pay the rider in Greater Accra, and asks again when the ad
   const go = visitor(), email = someone()
   await add(go, "angle-grinder", 1); await go(`${page}/checkout/save-address`, address(email, "Greater Accra"))
   const rider = (await choices(go)).find((o) => /Paid to the rider/.test(o.words))
-  // Medusa's code of ca288fa doesn't have the choice yet. Theirs from CM-040 on does, once it is switched on there.
+  // Medusa has the choice, once it is switched on there (CM-040).
   if (!rider) return test.skip()
   expect(rider.words).not.toMatch(/Free|GH₵/)
   await go(`${page}/checkout/save-delivery`, { option: rider.id })
@@ -307,3 +381,138 @@ it("lets the customer pay the rider in Greater Accra, and asks again when the ad
   await expect.poll(() => mailsTo(email).length, { timeout: 20_000, interval: 500 }).toBe(1)
   expect(mailsTo(email)[0]!.raw.replace(/=\r?\n/g, "")).toContain("Paid to the rider")
 })
+
+// Only a throwaway database lets a test move the clock of a payment.
+const sql = (words: string) => execFileSync("psql", [process.env.DATABASE_URL ?? "postgres://medusa:test-only-medusa-password-000001@127.0.0.1:5432/matlao_commerce", "-qc", words])
+const PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+function proof(id: string) {
+  const form = new FormData(); form.set("transaction_id", id); form.set("screenshot", new File([Buffer.from(PNG, "base64")], "shot.png", { type: "image/png" }))
+  return form
+}
+async function byHand() {
+  const go = visitor(), email = someone()
+  await add(go, "work-gloves", 2); await toPay(go, email)
+  expect((await go(`${page}/checkout/start`, { provider: MOMO, total: "60" })).to).toBe(`${site}${page}/order`)
+  const here = (await go(`${page}/order`)).to!, [order] = await ordersOf(email)
+  expect(here).toMatch(/\/order\/[\w-]+\/pay$/)
+  const says = async () => words((await go(here)).body), status = async () => (await call(`/admin/orders/${order!.id}?fields=id,status,payment_status`)).order as { status: string; payment_status: string }
+  return { go, email, here, id: order!.id, says, status }
+}
+const UNPAID = /Paid|Thank you|is confirmed/
+
+it("tells the customer in our own words why Medusa doesn't take an order by hand", async () => {
+  const { go, email } = await byHand()
+  /** Puts so many more in the basket and asks to pay by hand. */
+  const ask = async (more: number, who: string) => {
+    await add(go, "work-gloves", more); await toPay(go, who)
+    const { to } = await go(`${page}/checkout/start`, { provider: MOMO, total: field((await go(`${page}/checkout/pay`)).body, "total") })
+    return [to!.split("error=")[1], words((await go(to!)).body)]
+  }
+  const [open, first] = await ask(1, email); expect(open).toBe("momo_open"); expect(first).toContain("You already have a Mobile Money order that is waiting")
+  const [many, second] = await ask(10, someone()); expect(many).toBe("momo_many"); expect(second).toContain("at most 10 pieces of one product")
+  expect(await ordersOf(email)).toHaveLength(1)
+})
+
+it("makes an order that waits for Mobile Money sent by hand, and calls it paid only when staff confirm", async () => {
+  const { go, email, here, id, says, status } = await byHand(), ID = `T${Date.now()}`
+  const first = await says()
+  for (const said of ["Now send the money", "it is not paid yet", "GH₵60.00", "0200000000", "CI Test Shop"]) expect(first).toContain(said)
+  expect(first).not.toMatch(UNPAID); expect((await status()).payment_status).toBe("authorized")
+  const link = here.replace(/\/pay$/, ""), order = async () => words((await visitor()(link)).body)
+  expect(await order()).toContain("Not confirmed yet"); expect(await order()).not.toMatch(UNPAID)
+  // One email, and it does not thank for money.
+  await expect.poll(() => mailsTo(email).length, { timeout: 20_000, interval: 500 }).toBe(1)
+  expect(mailsTo(email)[0]!.raw).toContain("It is not paid yet")
+  // Too early for more time, then once, then no more.
+  await go(`${here}/longer`, {}); expect((await go(here)).body).not.toContain("/pay/longer")
+  sql(`update momo_payment set expires_at = now() + interval '4 minutes' where order_id = '${id}'`)
+  expect((await go(here)).body).toContain("/pay/longer"); await go(`${here}/longer`, {}); expect((await go(here)).body).not.toMatch(/\/pay\/longer|In the last 5 minutes/)
+  expect((await go(`${here}/sent`, proof(ID))).to).toBe(here)
+  const checking = await says(); expect(checking).toContain("We are checking your payment"); expect(checking).toContain(ID.slice(-4)); expect(checking).not.toContain(ID); expect(checking).not.toMatch(UNPAID)
+  const { momo_payments: payments } = await call("/admin/momo") as { momo_payments: { id: string; order_id: string }[] }
+  await call(`/admin/momo/${payments.find((p) => p.order_id === id)!.id}/confirm`, "POST", {})
+  expect(await says()).toContain("Your payment is confirmed"); expect(await order()).toContain("Payment: Paid"); expect((await status()).payment_status).toBe("captured")
+  expect((await go(`${page}/order`)).body).toContain("Thank you. We have your order.")
+  await expect.poll(() => mailsTo(email).length, { timeout: 20_000, interval: 500 }).toBe(2); expect(mailsTo(email)[1]!.raw).toContain("Your payment is confirmed")
+  // An order was confirmed with this ID, so it pays no other. (Before that, Medusa's January release takes it and warns the staff.)
+  const other = await byHand()
+  expect((await other.go(`${other.here}/sent`, proof(ID))).to).toBe(`${other.here}?error=momo_used`)
+})
+
+it("says when staff could not confirm the money, and when the time is over, and asks for no more", async () => {
+  const no = await byHand(); await no.go(`${no.here}/sent`, proof(`R${Date.now()}`))
+  const { momo_payments: payments } = await call("/admin/momo") as { momo_payments: { id: string; order_id: string }[] }
+  await call(`/admin/momo/${payments.find((p) => p.order_id === no.id)!.id}/reject`, "POST", { reason: "No money came with this ID" })
+  const said = await no.says(); expect(said).toContain("We could not confirm your payment"); expect(said).toContain("No money came with this ID"); expect(said).not.toMatch(UNPAID)
+  expect((await no.status()).status).toBe("canceled")
+  await expect.poll(() => mailsTo(no.email).length, { timeout: 20_000, interval: 500 }).toBe(2); expect(toldTo(no.email)[1]).toMatch(/Your order is cancelled[\s\S]*If you sent money, please tell us/)
+  const late = await byHand()
+  sql(`update momo_payment set expires_at = now() - interval '1 second' where order_id = '${late.id}'`)
+  // At once, before Medusa's own clock has cancelled it, and after.
+  for (const moment of ["before", "after"]) {
+    const over = await late.says(); expect(over, moment).toContain("This order was cancelled"); expect(over).not.toContain("0200000000"); expect(over).not.toMatch(UNPAID)
+    if (moment === "before") await expect.poll(async () => (await late.status()).status, { timeout: 90_000, interval: 2000 }).toBe("canceled")
+  }
+}, 120_000)
+
+it("leads the customer to the step that helps when a price or the delivery is gone as they press pay, and lets them pay after it", async () => {
+  // Goods of its own, so that no other test meets the change.
+  const [old] = (await call("/admin/products?handle=angle-grinder&fields=id,shipping_profile.id")).products
+  const { stock_locations: [store] } = await call(`/admin/stock-locations?name=${encodeURIComponent("Consolidated Businesses store")}`)
+  const make = async (title: string) => {
+    const handle = `${title.toLowerCase()}-${Date.now()}`
+    const { product } = await call("/admin/products", "POST", { title, handle, status: "published", options: [{ title: "Size", values: ["One"] }], shipping_profile_id: old.shipping_profile.id, sales_channels: [{ id: channelId }], metadata: { company: "cb" },
+      variants: [{ title: "One", sku: handle, options: { Size: "One" }, manage_inventory: true, prices: [{ currency_code: "ghs", amount: 40 }] }] })
+    // Nothing without a price stays behind: the check of the whole shop comes after these tests.
+    onTestFinished(async () => { await call(`/admin/products/${product.id}`, "DELETE") })
+    const { variants: [v] } = await call(`/admin/products/${product.id}/variants?fields=id,inventory_items.inventory_item_id`)
+    await call(`/admin/inventory-items/${v.inventory_items[0].inventory_item_id}/location-levels`, "POST", { location_id: store.id, stocked_quantity: 100 })
+    return { handle, title, cost: (amount?: number) => call(`/admin/products/${product.id}/variants/${v.id}`, "POST", { prices: amount ? [{ currency_code: "ghs", amount }] : [] }) }
+  }
+  const lamp = await make("Lamp"), rope = await make("Rope"), go = visitor(), email = someone()
+  await add(go, lamp.handle, 1); await add(go, rope.handle, 2); await toPay(go, email)
+  const press = async () => {
+    const total = field((await go(`${page}/checkout/pay`)).body, "total")
+    return { total, press: async () => (await go(`${page}/checkout/start`, { provider: "pp_matlao-paystack_paystack", total })).to! }
+  }
+  const first = await press(); expect(first.total).toBe("120")
+  await lamp.cost(55)
+  expect(await first.press()).toBe(`${site}${page}/checkout/pay?error=total`)
+  const second = await press(); expect(second.total).toBe("135")
+  await rope.cost()
+  expect(await second.press()).toBe(`${site}${page}/basket?error=no_price`)
+  // The basket says which one, as soon as the prices kept for a moment are read again.
+  let body = ""
+  await expect.poll(async () => (body = (await go(`${page}/basket?error=no_price`)).body), { timeout: 90_000, interval: 3000 }).toContain("This one has no price now.")
+  expect(body).toContain("A product in your basket has no price any more")
+  const told = body.split("<li").filter((part) => part.includes('class="notice">This one has no price now.'))
+  expect(told).toHaveLength(1); expect(told[0]).toContain(rope.title)
+  // The basket can still be changed, and without the rope it can be paid.
+  const line = body.split("<li").find((part) => part.includes(rope.title) && part.includes('name="line"'))?.match(/name="line"[^>]*value="([^"]+)"/)?.[1]
+  expect(line).toBeTruthy()
+  expect((await go(`${page}/basket/update`, { line: line!, quantity: "0" })).to).toBe(`${site}${page}/basket`)
+  const third = await press(); expect(third.total).toBe("55")
+  const to = await third.press(); expect(to).toContain("localhost:9922")
+}, 120_000)
+
+it("sells no more pieces than there are when a basket holds boxes and single pieces of one thing", async () => {
+  const { products: [plug] } = await call("/admin/products?handle=wall-plug&fields=id"), { variants } = await call(`/admin/products/${plug.id}/variants?fields=id,title,*inventory_items`)
+  const of = (title: string) => variants.find((v: { title: string }) => v.title === title) as { id: string; inventory_items: { inventory_item_id: string }[] }
+  const box = of("6 mm, Box of 50"), one = of("6 mm, Single"), item = one.inventory_items[0]!.inventory_item_id
+  const { inventory_item: { location_levels: [level] } } = await call(`/admin/inventory-items/${item}?fields=*location_levels`)
+  const have = (pieces: number) => call(`/admin/inventory-items/${item}/location-levels/${level.location_id}`, "POST", { stocked_quantity: pieces })
+  onTestFinished(async () => { await have(level.stocked_quantity) })
+  await have(level.reserved_quantity + 120)
+  const go = visitor(), put = (variant: string, quantity: number) => go(`${page}/basket/add`, { variant, handle: "wall-plug", quantity: String(quantity) })
+  expect((await put(box.id, 2)).to).not.toContain("error=")
+  // 30 more than the 100 in the boxes is too many, also from a long list. 20 is all there is.
+  expect((await put(one.id, 30)).to).toContain("error=stock")
+  await go(`${page}/basket/add`, { [`q.${one.id}`]: "30" }); expect((await go(`${page}/basket`)).body).not.toContain("6 mm, Single")
+  expect((await put(one.id, 20)).to).not.toContain("error=")
+  await toPay(go, someone())
+  // Somebody else took ten meanwhile: the customer hears it before paying.
+  await have(level.reserved_quantity + 110)
+  expect((await pay(go)).to).toBe(`${site}${page}/basket?error=stock`)
+  await have(level.reserved_quantity + 120)
+  expect((await pay(go)).to).toContain("localhost:9922")
+}, 60_000)

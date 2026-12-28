@@ -1,0 +1,5 @@
+# Which server, which account and the state itself never come here: the repository is public.
+.terraform/
+*.tfstate*
+*.tfvars
+*.tfplan

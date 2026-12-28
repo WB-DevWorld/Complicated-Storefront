@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
+import { ReadAbout } from "@/components/articles"
 import { factsFor, listFacts, pricesFor } from "@/commerce/list"
 import { isFiltered, readQuery } from "@/components/catalogue/query"
 import { brands, categories, ENOUGH } from "@/lib/catalogue"
@@ -32,5 +33,6 @@ export default async function BrandPage(props: Props) {
     <Breadcrumbs where={w} items={[{ name: seoText(w.lang).brands, tail: "/brands" }, { name, tail }]} />
     <List facts={await listFacts(w, { kind: "brand", name, tail, query, scope, intro: first ? own.intro : null, prices: `brands/${brand.handle}`,
       below: kinds.map((c) => ({ id: c.id, name: c.name, href: `${w.path}/categories/${encodeURIComponent(c.handle)}/${brand.handle}` })) })} />
+    {first && <ReadAbout w={w} to={`/brands/${brand.handle}`} />}
   </>
 }

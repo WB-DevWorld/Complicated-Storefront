@@ -288,8 +288,12 @@ it("offers the real delivery choices only, and takes the bus station to the orde
   await toPay(go)
   const page = (await go("/shop/gh/en/checkout/delivery")).body
   expect(page).toContain("so_bus"); expect(page).not.toContain("so_old")
-  expect((await go("/shop/gh/en/checkout/save-delivery", { option: "so_old" })).to).toContain("error=details")
+  expect((await go("/shop/gh/en/checkout/save-delivery", { option: "so_old" })).to).toContain("error=delivery_again")
   expect((await go("/shop/gh/en/checkout/save-delivery", { option: "so_bus", station: " " })).to).toContain("error=station")
+  // Only the station is missing, so "by bus" stays chosen and the cursor is in the station's box.
+  const again = (await go("/shop/gh/en/checkout/delivery?error=station")).body, input = (at: string) => again.match(new RegExp(`<input[^>]*${at}[^>]*>`))![0]
+  expect(input('value="so_bus"')).toContain("checked"); expect(input('value="so_1"')).not.toContain("checked")
+  expect(input('name="station"')).toMatch(/aria-invalid="true"/); expect(input('name="station"')).toMatch(/autofocus/i)
   await go("/shop/gh/en/checkout/save-delivery", { option: "so_bus", station: "VIP, Circle" })
   const sent = () => [...shop.back.state.carts.values()].at(-1).shipping_address
   expect(sent()).toMatchObject({ first_name: "Ama", address_1: "1 Test Street", address_2: "Bus station: VIP, Circle" })
@@ -299,6 +303,24 @@ it("offers the real delivery choices only, and takes the bus station to the orde
   expect((await go("/shop/gh/en/checkout")).body).toContain('value="Near the market"')
   await go("/shop/gh/en/checkout/save-delivery", { option: "so_1", station: "VIP, Circle" })
   expect(sent().address_2).toBe("Near the market")
+})
+
+it("shows the chosen delivery in the basket too, and calls a price of nothing free everywhere", async () => {
+  shop.back.state.pickup = true
+  const go = visitor(), at = "/shop/gh/en", amounts = (html: string) => html.replaceAll("<!-- -->", "").match(/<dl>.*?<\/dl>/s)![0].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()
+  await go(`${at}/basket/add`, { variant: "variant_1", handle: "paint", quantity: "10" })
+  expect(amounts((await go(`${at}/basket`)).body)).toBe("Subtotal GH₵1,100.00 Delivery Not chosen yet Total GH₵1,100.00")
+  await go(`${at}/checkout/save-address`, address)
+  await go(`${at}/checkout/save-delivery`, { option: "so_1" })
+  expect(amounts((await go(`${at}/basket`)).body)).toBe("Subtotal GH₵1,100.00 Delivery Next day GH₵50.00 Total GH₵1,150.00")
+  await go(`${at}/checkout/save-delivery`, { option: "so_pickup" })
+  for (const path of ["/basket", "/checkout/pay"]) {
+    const { body } = await go(at + path)
+    expect(amounts(body), path).toMatch(/^Subtotal GH₵1,100\.00 Delivery .+ Free Total GH₵1,100\.00$/); expect(body, path).not.toContain("GH₵0.00")
+  }
+  shop.back.state.pickup = false
+  // No longer on offer: it has to be chosen again, and the basket says so.
+  expect(amounts((await go(`${at}/basket`)).body)).toContain("Not chosen yet")
 })
 
 it("says when there is not enough stock, and keeps the basket", async () => {
@@ -312,6 +334,35 @@ it("has no box for a discount code, and takes none, until the shop switches it o
   const go = visitor(); await toPay(go)
   expect((await go("/shop/gh/en/basket/code", { code: "TEN", at: "basket" })).to).toBe(`${site}/shop/gh/en/basket`)
   const { body } = await go("/shop/gh/en/basket"); expect(body).not.toContain("Discount"); expect(body).toContain("GH₵1,100.00")
+})
+
+it.each([
+  ["total_changed", "checkout/pay?error=total", "The total has changed. Please check it before you pay."],
+  ["no_price", "basket?error=no_price", "A product in your basket has no price any more"],
+  ["no_delivery", "checkout/delivery?error=delivery_again", "Your delivery choice is not offered for this order any more."],
+])("leads to the step that helps when Medusa answers %s as the payment starts", async (code, step, words) => {
+  const go = visitor(), { state } = shop.back; onTestFinished(() => { state.starts = ""; state.each = 0 })
+  await toPay(go); state.starts = code
+  const { to } = await go("/shop/gh/en/checkout/start", start); expect(to).toBe(`${site}/shop/gh/en/${step}`)
+  const { status, body } = await go(to!.slice(site.length)); expect(status).toBe(200); expect(body).toContain(words)
+  state.starts = ""
+  // The basket stands. A new total is on the page, and has to be the one that is agreed to.
+  const total = body.match(/name="total"[^>]*value="([^"]+)"/)?.[1] ?? start.total
+  if (code === "total_changed") {
+    expect(total).toBe("1350"); expect(body).toContain("GH₵1,350.00")
+    expect((await go("/shop/gh/en/checkout/start", start)).to).toBe(`${site}/shop/gh/en/${step}`)
+  }
+  expect((await go("/shop/gh/en/checkout/start", { ...start, total })).to).toContain("http://pay.localhost")
+})
+
+it("shows the new total first when another request already heard from Medusa that it changed, and then goes on with the same payment", async () => {
+  const go = visitor(), { state } = shop.back; onTestFinished(() => { state.heard = false; state.each = 0 })
+  await toPay(go); state.heard = true
+  expect((await go("/shop/gh/en/checkout/start", start)).to).toBe(`${site}/shop/gh/en/checkout/pay?error=total`)
+  expect((await go("/shop/gh/en/checkout/pay?error=total")).body).toContain("GH₵1,350.00")
+  const made = state.source
+  expect((await go("/shop/gh/en/checkout/start", { ...start, total: "1350" })).to).toContain("http://pay.localhost")
+  expect(state.source).toBe(made)
 })
 
 it("goes back to the basket when Medusa finds too little stock as the payment starts", async () => {
@@ -414,3 +465,14 @@ it("offers other products under the basket, full or empty", async () => {
   const go = visitor()
   expect((await go("/shop/gh/en/basket")).body).toContain("New in the shop")
 })
+
+it("waits a moment when Medusa is too busy, and never calls that sold out, not found or unpaid", async () => {
+  const go = visitor(), state = shop.back.state; onTestFinished(() => { state.busy = 0; state.patience = "1" })
+  state.busy = 2; expect((await visitor()("/shop/gh/en/basket/add", { variant: "variant_1", handle: "paint", quantity: "10" })).to).toBe(`${site}/shop/gh/en/basket`)
+  await toPay(go); expect((await go("/shop/gh/en/checkout/start", start)).to).toContain("pay.localhost")
+  // Longer than a customer waits.
+  Object.assign(state, { busy: 1e6, patience: "60" })
+  expect((await go("/shop/gh/en/basket/add", { variant: "variant_1", handle: "paint", quantity: "1" })).to).toContain("error=no_answer")
+  const page = await go("/shop/gh/en/products/paint"); expect([200, 500, 503]).toContain(page.status); expect(page.body).not.toMatch(/Out of stock|page was not found/i)
+  expect((await go("/shop/payment/return")).to).toMatch(/waiting$/)
+}, 30_000)

@@ -15,6 +15,8 @@ export type Source = (typeof SOURCES)[number]
 export const searchWords = z.string().min(2).max(60).regex(/^[\p{L}\p{M}' -]+$/u)
 /** Medusa's number of a product. */
 export const productId = z.string().regex(/^[\w-]{1,64}$/)
+/** One of the shop's own texts, by its address: "articles/how-to" or "pages/about". */
+export const textName = z.string().regex(/^(articles|pages)\/[a-z0-9-]{1,60}$/)
 const many = z.int().min(1).max(1_000_000_000)
 
 const row = z.strictObject({
@@ -28,6 +30,10 @@ const row = z.strictObject({
   emptyFor: z.record(searchWords, many),
   /** Pieces ordered of each product. Left out when there are none, so that an older dashboard still takes the rest. */
   sold: z.record(productId, many).optional(),
+  /** For each of the shop's own texts: how often it was opened, what brought the visits that began there, and how often a product was opened from it. Left out when there are none. */
+  reads: z.record(textName, many).optional(),
+  landed: z.record(z.string().regex(new RegExp(`^(${SOURCES.join("|")}) (articles|pages)/[a-z0-9-]{1,60}$`)), many).optional(),
+  led: z.record(textName, many).optional(),
 })
 export type Row = z.infer<typeof row>
 /** The numbers are what to add to the day. A batch that comes twice has the same `batch`, and counts once. */

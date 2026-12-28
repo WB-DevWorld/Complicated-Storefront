@@ -1,8 +1,11 @@
+import { WhenBack } from "@/components/wanted"
+import { Fact } from "@/components/catalogue/fact"
+import { Heed } from "@/components/catalogue/heed"
 import Link from "next/link"
 import { Suspense } from "react"
 import { extrasOf, kindOf } from "@/commerce/extras"
 import type { ProductFacts } from "@/commerce/product"
-import { Brand, Icon, Notice, Pending } from "@/components"
+import { Brand, Icon, Notice } from "@/components"
 import { Buy } from "@/components/catalogue/buy"
 import { Description } from "@/components/catalogue/description"
 import { Gallery } from "@/components/catalogue/gallery"
@@ -11,7 +14,7 @@ import { keepWords } from "@/components/catalogue/keep-words"
 import { Products } from "@/components/catalogue/product-card"
 import { Recent } from "@/components/catalogue/recent"
 import { Counts } from "@/components/catalogue/signals"
-import { isColour, Swatch } from "@/components/catalogue/swatch"
+import { Values } from "@/components/catalogue/values"
 import { Blocks, pageOf } from "@/components/content"
 import { byCode, listing, specificationsOf } from "@/lib/catalogue"
 import type { Product } from "@/lib/medusa"
@@ -21,13 +24,13 @@ import { Breadcrumbs } from "@/seo/structured"
 import { clip, plain } from "@/seo/words"
 import { Spots } from "./live"
 import { Mark, markFor, markIn, type MarkName } from "./marks"
-import { askedIn, openingOf, pointsOf } from "@/commerce/points"
+import { askedIn, openingOf, pointsOf, repeats } from "@/commerce/points"
 import type { AtlasSettings } from "./settings"
 import { Confidence, Pays, Seller, Sending, Wholesale } from "./sides"
 import { atlasText } from "./text"
 import { shortOf, toldBy } from "./told"
 
-const GLANCE = 4, /** More choices than this stand in a box that scrolls, so that the button stays near the price. */ MANY = 16, BRIEF = 18, NEED = 3, ROW = 12, /** So few more rows stand with the first ones, not behind "See all". */ SPARE = 2, SHORT = 190, /** Fewer of the shop's other products don't make a row. */ OTHERS = 4, /** Questions of the shop's own help page that open right here. */ ASKED = 6, /** With fewer facts, the product's number joins them. */ BARE = 4
+const GLANCE = 4, BRIEF = 18, NEED = 3, ROW = 12, /** So few more rows stand with the first ones, not behind "See all". */ SPARE = 2, SHORT = 190, /** Fewer of the shop's other products don't make a row. */ OTHERS = 4, /** Questions of the shop's own help page that open right here. */ ASKED = 6, /** With fewer facts, the product's number joins them. */ BARE = 4
 /** The shop's own pages that belong under "Delivery and returns", when it has them. */
 const POLICIES = /^(delivery|shipping|returns?|refunds?|warranty|payment)(-|$)/, QUESTIONS = /^(faq|questions|help)(-|$)/
 
@@ -36,7 +39,7 @@ export function AtlasProduct({ facts: x, settings }: { facts: ProductFacts; sett
   const { w, price, stock, specs, files, videos, pictures: shown, title } = x, { shop, country, lang, t, path } = w, words = atlasText(lang)
   const extra = extrasOf(x.product, country, lang), found = pointsOf(x.description)
   // The product's own points come first. The first list in its text stands in for them.
-  const points = extra.features.length ? extra.features : found.points, rest = extra.features.length && !twice(extra.features, found.points) ? (x.description ?? "") : found.rest
+  const points = extra.features.length ? extra.features : found.points, rest = extra.features.length && !repeats(extra.features, found.points) ? (x.description ?? "") : found.rest
   const codes = new Map(specificationsOf(x.product).map((s) => [s.name, s.code])), mark = (name: string) => markFor(name, codes.get(name))
   const kind = kindOf(x.product.variants.find((v) => v.id === x.variant), lang)
   const all = keyFacts(x, extra, words, specs.length ? [] : toldBy(points, lang)), /** The brand alone stands under the name already. */ facts = all.length === 1 && all[0]!.value === x.brand?.name ? [] : all.length < BARE && x.code ? [...all, { name: words.sku, value: x.code }] : all, most = facts.length > settings.specs + SPARE ? settings.specs : facts.length, short = extra.summary ?? openingOf(rest, SHORT)
@@ -53,7 +56,7 @@ export function AtlasProduct({ facts: x, settings }: { facts: ProductFacts; sett
   const asked = extra.questions.length + general.length > 0
   const spots = [over && { id: "overview", name: words.overview }, facts.length > 0 && { id: "specs", name: t.specs }, (x.rating || x.review) && { id: "reviews", name: x.rating ? `${words.reviews} (${x.rating.count})` : words.reviews }, files.length + videos.length > 0 && { id: "files", name: files.length ? t.files : t.videos }, policies.length > 0 && { id: "policies", name: words.delivery }, asked && { id: "faq", name: words.faq }].filter((s) => !!s)
   const links = (list: typeof files) => <ul className="files">{list.map((f) => <li key={f.url}><a href={f.url} rel="noopener" target="_blank"><Icon name="file" />{f.title}</a></li>)}</ul>
-  const table = (list: typeof facts) => <table><tbody>{list.map((s, i) => <tr key={i}><th scope="row">{s.name}</th><td>{s.value}</td></tr>)}</tbody></table>
+  const table = (list: typeof facts) => <table><tbody>{list.map((s, i) => <Fact key={i} {...s} all={t.seeAll} />)}</tbody></table>
 
   return <>
     <Breadcrumbs where={w} items={[...x.way.map((c) => ({ name: c.name, tail: `/categories/${encodeURIComponent(c.handle)}` })), { name: title.split(" – ")[0]!, tail: `/products/${encodeURIComponent(x.handle)}` }]} />
@@ -83,15 +86,15 @@ export function AtlasProduct({ facts: x, settings }: { facts: ProductFacts; sett
           {kind.saleEnds && <p className="ends">{words.offerEnds} <time dateTime={kind.saleEnds.toISOString()}>{kind.saleEnds.toLocaleDateString(lang, { day: "numeric", month: "long", timeZone: "UTC" })}</time></p>}
           {price?.everybody && <p>{t.yourPrice}. <span className="soft">{t.publicPrice}: {price.everybody}. {t.yourPriceMore}</span></p>}
           {price?.pack && <p>{price.pack.pieces} {t.piecesInPack}, {price.pack.each} {t.forOne}</p>}
+          {price?.unit && <p className="soft">{price.unit}</p>}
           {price?.local && <p className="soft">{t.about} {price.local.amount}. {t.rateAt} {price.local.at}. {t.yourBank}</p>}
         </div>
         {short && <p className="brief">{short}</p>}
         {x.choices.map((g, i) => <div className="option" key={i}>
           <h2>{g.title}{g.chosen && <span>: {g.chosen}</span>}</h2>
-          <ul className="choices" data-many={g.values.length > MANY ? "" : undefined}>{g.values.map((c) => <li key={c.value + c.variant}>
-            <Link href={c.href} replace scroll={false} prefetch={false} aria-current={c.selected ? "true" : undefined} data-out={c.available ? undefined : ""}>{isColour(g.option) && <Swatch value={c.value} />}{c.value}{c.instead && <small> ({c.instead})</small>}{!c.available && <span className="unseen">, {t.outOfStock}</span>}<Pending /></Link>
-          </li>)}</ul>
+          <Values group={g} t={t} />
         </div>)}
+        <Heed notices={x.notices} title={t.heed} />
         <Buy key={x.variant} words={{ bulk: words.bulkTable, ...(price?.pack ? x.stepWords : { pieces: t.quantity, priceEach: words.eachPrice }), saving: words.saving }} steps={x.steps.map((s) => (s.to === null ? { ...s, pieces: `${s.from}+` } : s))}
           form={x.buy && { ...x.buy, words: { quantity: t.quantity, add: t.add, buyNow: t.buyNow, fewer: t.fewer, more: t.more } }}
           bar={price && { title, price: price.now, picture: shown[0] }}
@@ -103,15 +106,16 @@ export function AtlasProduct({ facts: x, settings }: { facts: ProductFacts; sett
             <tbody>{x.several.map((k) => <tr key={k.id}><td>{k.title}</td><td>{k.price}</td>
               <td><input type="number" name={`q.${k.id}`} aria-label={`${t.quantity}, ${k.title}`} min={0} max={k.max} inputMode="numeric" placeholder="0" /></td></tr>)}</tbody>
           </table><button>{t.addAll}</button></form></details>}
+        <WhenBack facts={x} />
         {!x.canPay && <p className="panel">{t.noCheckout}</p>}
         {x.refused && <p className="panel">{x.refused}</p>}
         {!x.buy && x.ask && <p className="go"><a className="button" href={x.ask} rel="nofollow noopener" target="_blank"><Mark name="whatsapp" />{t.askWhatsApp}</a></p>}
-        <Wholesale w={w} />
+        <Wholesale w={w} variant={x.variant} />
       </div>
 
       <div className="terms">
-        <Seller w={w} seller={stock?.yes ? stock.seller : undefined} />
-        {x.buy && <Suspense><Sending w={w} region={x.region} company={x.company} seller={stock?.seller} more={policies[0] && `${path}/pages/${policies[0].name}`} /></Suspense>}
+        <Seller w={w} seller={stock?.yes ? stock.seller : undefined} page={stock?.sellerPage} />
+        {x.buy && <Suspense><Sending w={w} region={x.region} company={x.company} place={x.place} collect={x.collect} seller={stock?.seller} more={policies[0] && `${path}/pages/${policies[0].name}`} /></Suspense>}
         <Confidence w={w} ask={x.ask} policies={policies} />
         <Pays w={w} />
       </div>
@@ -138,24 +142,24 @@ export function AtlasProduct({ facts: x, settings }: { facts: ProductFacts; sett
   </>
 }
 
-/** Most of a text's own list is said by the points already. */
-const twice = (said: string[], listed: string[]) => { const key = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim(), all = new Set(said.map(key)); return listed.length > 0 && listed.filter((s) => all.has(key(s))).length * 2 > listed.length }
 /** A long list without groups stands in two columns. */
 const halves = (all: { name: string; value: string }[]) => { const half = Math.ceil(all.length / 2); return [all.slice(0, half), all.slice(half)].map((specs, i) => ({ group: "", key: i, specs })) }
 /** Brand, model and kind first, then what the product's record lists. Nothing twice. */
 function keyFacts(x: ProductFacts, extra: ReturnType<typeof extrasOf>, words: ReturnType<typeof atlasText>, told: { name: string; value: string }[]) {
-  const listed = [...x.specs.flatMap((g) => g.specs), ...told], has = (name: string) => listed.some((s) => s.name.toLowerCase() === name.toLowerCase())
+  // Who gives a warranty belongs to how long it is.
+  const named = (code: string) => specificationsOf(x.product).find((s) => s.code === code)?.name, giver = named("warranty_by"), term = named("warranty"), lines = x.specs.flatMap((g) => g.specs), by = giver && term && lines.find((s) => s.name === giver)?.value
+  const listed = [...(by ? lines.flatMap((s) => (s.name === giver ? [] : [s.name === term ? { ...s, value: `${s.value} (${by})` } : s])) : lines), ...told], has = (name: string) => listed.some((s) => s.name.toLowerCase() === name.toLowerCase())
   const own = [{ name: x.w.t.brand, value: x.brand?.name }, { name: words.model, value: extra.model }].flatMap((s) => (s.value && !has(s.name) ? [{ name: s.name, value: s.value }] : []))
   const uses = extra.applications.length > 0 && !has(words.suits) ? [{ name: words.suits, value: extra.applications.join(", ") }] : []
   const first = [/^(brand|marque)$/i, /^(model|mod.le)$/i, /^type$/i], all = [...own, ...listed, ...uses]
   const rank = (name: string) => { const i = first.findIndex((r) => r.test(name)); return i < 0 ? first.length : i }
   return all.sort((a, b) => rank(a.name) - rank(b.name))
 }
-/** "Quick-On Connection" and "2 Years Warranty" read as people say them. A figure of anything else follows its name: "Battery 5000 mAh". */
-const glanceWords = ({ name, value }: { name: string; value: string }, lang: string, yes: string) => (value === yes ? name : lang !== "en" || (/^\d/.test(value) && !/warranty|guarantee/i.test(name)) ? `${name} ${value}` : /^material$/i.test(name) ? `Made of ${value}` : `${value} ${name}`)
-/** Four specifications short enough for a drawing, each with a drawing of its own where there are enough. */
+/** "Quick-On Connection" and "2 Years Warranty" read as people say them, so "Connection Type" loses its last word. A figure of anything else follows its name: "Battery 5000 mAh". */
+const glanceWords = ({ name: full, value }: { name: string; value: string }, lang: string, yes: string, name = full.replace(/\s+type$/i, "")) => (value === yes ? full : lang !== "en" || (/^\d/.test(value) && !/warranty|guarantee/i.test(name)) ? `${name} ${value}` : /^material$/i.test(name) ? `Made of ${value}` : `${value} ${name}`)
+/** Four specifications short enough for a drawing, each with a drawing of its own where there are enough. "Size: One" tells nobody anything. */
 function glanceOf(all: { name: string; value: string }[], markOf: (name: string) => string) {
-  const short = all.filter((s) => s.value.length <= BRIEF && s.name.length <= BRIEF && !/^(brand|marque|model|mod.le|sku|type)$/i.test(s.name)), seen = new Set<string>()
+  const short = all.filter((s) => s.value.length <= BRIEF && s.name.length <= BRIEF && !/^(brand|marque|model|mod.le|sku|type)$/i.test(s.name) && !(/^(size|taille)$/i.test(s.name) && /^(one|one size|taille unique)$/i.test(s.value))), seen = new Set<string>()
   const own = short.filter((s) => { const mark = markOf(s.name); return !seen.has(mark) && seen.add(mark) })
   return [...own, ...short.filter((s) => !own.includes(s))].slice(0, GLANCE)
 }

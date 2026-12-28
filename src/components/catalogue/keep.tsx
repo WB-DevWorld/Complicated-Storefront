@@ -1,6 +1,7 @@
 "use client"
 import { useRouter } from "next/navigation"
 import { useEffect } from "react"
+import { Count, type CountWords } from "../basket-count"
 import { Icon } from "../icons"
 import { type Memory, remembered, toggle, useRemembered } from "./memory"
 
@@ -22,10 +23,7 @@ export function Keep({ shop, path, id, name, words: t, small }: Props) {
 }
 
 /** How many products are on a list, for the button that leads there. */
-export function KeptCount({ shop, list, words }: { shop: string; list: Memory; words: string }) {
-  const n = useRemembered(shop, list)?.length ?? 0
-  return <span className="badge"><span aria-hidden>{n}</span><span className="unseen">{n} {words}</span></span>
-}
+export const KeptCount = ({ shop, list, words }: { shop: string; list: Memory; words: CountWords }) => <Count n={useRemembered(shop, list)?.length ?? 0} words={words} />
 
 /** A page of remembered products has them in its address, so the server draws it and the address can be shared. This fills them in. */
 export function FromMemory({ shop, list, here }: { shop: string; list: Memory; here: string }) {

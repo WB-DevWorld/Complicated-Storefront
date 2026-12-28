@@ -4,6 +4,7 @@ import { choices, pick } from "@/components/catalogue/choices"
 import { attachments, isPackChoice, piecesIn, specifications } from "@/components/catalogue/facts"
 import { mostOf, sale, sellable } from "@/components/catalogue/offer"
 import { menuCategories, trail, tree } from "@/components/catalogue/tree"
+import { sellerOf } from "@/lib/all-stores"
 import { brandHandle, brandOf, listing, shownCode, type Scope } from "@/lib/catalogue"
 import { countryName, localCurrency } from "@/lib/countries"
 import { isAvailable, market, product, type Product, sellsIn } from "@/lib/medusa"
@@ -11,9 +12,12 @@ import { money, quantitySteps } from "@/lib/money"
 import { about, one, type Search, where } from "@/lib/page"
 import { dated, ratesFor } from "@/lib/rates"
 import { mayWrite, ratingOf } from "@/lib/reviews"
-import { sellerFor, sendTo } from "@/lib/seller"
+import { placeOn, collected, sellerFor, sendTo, soldAs } from "@/lib/seller"
 import { picturesOf } from "@/media/pictures"
 import { productWords } from "@/seo/words"
+import { noticesOf } from "./notices"
+import { unitPrice } from "./unit-price"
+import { wholesaleFrom, wholesaleLink, withWholesale } from "./wholesale"
 
 type Params = Promise<{ storefront: string; country: string; lang: string; handle: string }>
 /** So few are left that the page says how many. */
@@ -65,16 +69,20 @@ export async function productFacts(params: Params, search: Search) {
   const asked = one(s.v), v = pick(p.variants, asked), amount = v?.calculated_price?.calculated_amount
   const print = (n: number) => money(n, currency, lang)
   const off = sale(v), pieces = piecesIn(v), words = productWords(p, country, lang), brand = brandOf(p), seller = sellerFor(shop, currency, p, v)
+  // Only in a shop with several sellers. Another business is known only there, by its place.
+  const who = await sellerOf(shop, currency, p, v), soldBy = (placeOn(shop, p) && soldAs(shop, currency, p, v)) || (seller.name ?? who?.name)
   const goes = m.canPay ? sendTo(shop, country, p) : "yes"
   // Nobody sells it here, or it may not leave the country: it is shown, and can't be ordered.
   const canBuy = m.canPay && goes === "yes", inStock = Boolean(v && isAvailable(v) && seller.sold)
   const left = v?.manage_inventory && !v.allow_backorder ? v.inventory_quantity ?? 0 : undefined
+  const each = amount === undefined ? undefined : unitPrice(p, v, amount)
   const local = amount === undefined ? null : about(rates, amount, currency, country, lang)
   // The longest way down the tree says most about the product.
   const way = (p.categories ?? []).map((c) => trail(tree(all), c.handle)).sort((a, b) => b.length - a.length)[0] ?? []
   // Others of its kind, or of its brand while it is in no category.
   const maker = brand && brandHandle(brand), near: Scope | null = way.length ? { categoryIds: [way.at(-1)!.id] } : brand ? { brands: [brand] } : null
   const steps = quantitySteps(v?.prices, currency, off ? amount : undefined), single = steps.find((x) => x.from === 1)?.amount
+  const bulk = withWholesale(steps, wholesaleFrom(v)), apart = bulk.at(-1)?.wholesale ? wholesaleLink(w, v!.id, bulk.at(-1)!.from) : null
   const kinds = canBuy ? sellable(shop, currency, p).slice(0, KINDS) : []
   return {
     w, selling: { w, currency, rates }, region: m.region,
@@ -98,16 +106,22 @@ export async function productFacts(params: Params, search: Search) {
       now: print(amount), was: off ? print(off.was) : undefined, percent: off && off.off > 0 ? off.off : undefined,
       /** What everybody else pays, when this business has a price of its own. */
       everybody: v?.public_amount === undefined ? undefined : print(v.public_amount),
+      /** What a litre or a kilo costs, ready to print. Every design shows it under the price. */
+      unit: each && `${print(each.amount)} ${t[each.per]}`,
       pack: pieces ? { pieces, each: print(amount / pieces) } : undefined,
       local: local && rates ? { amount: local, at: `${dated(rates, currency, localCurrency(country)!).toLocaleString(lang, { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" })} UTC` } : undefined,
     },
-    /** What one costs when more are bought. On a pack the steps count packs, and the price of one piece stands beside it. `less` is how much lower that is than the price of one, ready to print, where it is lower. */
-    steps: steps.map(({ from, to, amount: a }) => ({ from, to, pieces: to === null ? `${from} ${t.andMore}` : from === to ? `${from}` : `${from} – ${to}`, price: print(a) + (pieces ? ` (${print(a / pieces)} ${t.forOne})` : ""), less: single === undefined ? undefined : lower(single, a, lang) })),
+    /** What one costs when more are bought. On a pack the steps count packs, and the price of one piece stands beside it. `less` is how much lower that is than the price of one, ready to print, where it is lower. `ask` stands in the row where wholesale begins, and leads to asking for a price. */
+    steps: (apart ? bulk : steps).map(({ from, to, amount: a }) => ({ ask: to === null && apart ? apart : undefined, from, to, pieces: to === null ? `${from} ${t.andMore}` : from === to ? `${from}` : `${from} – ${to}`, price: print(a) + (pieces ? ` (${print(a / pieces)} ${t.forOne})` : ""), less: single === undefined ? undefined : lower(single, a, lang) })),
     /** What the steps count and price: packs, or pieces. */
     stepWords: { pieces: pieces ? t.packs : t.pieces, priceEach: pieces ? t.pricePack : t.priceEach },
     /** Who sells it, as Medusa writes it: the delivery panel shows only what that company offers. */
     company: seller.code,
-    stock: v && { yes: inStock, left: inStock && left !== undefined && left <= FEW ? left : undefined, seller: seller.name ?? undefined },
+    /** The place of another business that sells it here, null for the shop's own goods. Undefined where only one sells. */
+    place: placeOn(shop, p),
+    /** Nobody brings it: the customer comes for it. */
+    collect: collected(shop, p),
+    stock: v && { yes: inStock, left: inStock && left !== undefined && left <= FEW ? left : undefined, seller: soldBy, /** The page about that seller, in a shop with several. */ sellerPage: who ? `${path}/sellers/${who.handle}` : undefined },
     choices: choices(p, v).map((g) => ({ title: isPackChoice(g.title) ? t.packSize : g.title ?? t.choices, option: g.title, chosen: g.chosen, values: g.values.map((c) => ({ ...c, href: `${here}?v=${c.variant}` })) })),
     /** The form that puts it in the basket: `variant`, `handle` and `quantity`, and `now` = 1 to go straight to checkout. Undefined when it can't be bought. */
     buy: v && amount !== undefined && inStock && canBuy ? { action: `${path}/basket/add`, variant: v.id, handle, max: mostOf(v) } : undefined,
@@ -119,13 +133,18 @@ export async function productFacts(params: Params, search: Search) {
     /** Why it can't be ordered to this country, in the shop's words. */
     refused: goes === "yes" ? undefined : `${goes === "ask" ? t.askFirst : t.notSent} ${countryName(country, lang)}.`,
     ask: shop.brand.whatsapp ? `https://wa.me/${shop.brand.whatsapp}?${new URLSearchParams({ text: `${t.askAbout} ${words.title}${v && shownCode(v) ? ` (${shownCode(v)})` : ""} ${w.url}/products/${encodeURIComponent(handle)}` })}` : undefined,
+    /** What to know before buying. Every design shows all of them, before its button for the basket (components/catalogue/heed.tsx). */
+    notices: noticesOf(p, t),
     specs: specifications(p, t), files: attachments(p, "documents"), videos: attachments(p, "videos"),
     rating: ratingOf(shop, p.id), review: mayWrite(shop) ? `${here}/review` : undefined,
     /** Others of its kind, asked for only when a page wants them. Never a reason to lose the page. */
-    related: near && (async (most = NEAR): Promise<Product[]> => {
-      const found = await listing(shop, m.region, { ...near, filters: { inStock: true }, sort: "newest", limit: NEAR + 1, offset: 0 }).catch(() => null)
-      return found?.products.filter((x) => x.id !== p.id).slice(0, most) ?? []
-    }),
+    related: near && ((most = NEAR) => besides(near, most)),
+    /** The shop's newest that can be bought here, for a product that has no others of its kind. */
+    newest: (most = NEAR) => besides({}, most),
+  }
+  async function besides(scope: Scope, most: number): Promise<Product[]> {
+    const found = await listing(shop, m.region, { ...scope, filters: { inStock: true }, sort: "newest", limit: NEAR + 1, offset: 0 }).catch(() => null)
+    return found?.products.filter((x) => x.id !== p.id).slice(0, most) ?? []
   }
 }
 export type ProductFacts = Awaited<ReturnType<typeof productFacts>>

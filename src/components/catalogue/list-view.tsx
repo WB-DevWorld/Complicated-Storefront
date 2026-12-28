@@ -7,6 +7,7 @@ import { partsOf } from "../designs"
 import { listOf } from "../designs/shared"
 import { Icon } from "../icons"
 import { Pending } from "../pending"
+import { NotHere } from "../wanted"
 import { Columns } from "./columns"
 import { Description } from "./description"
 import { FilterForm, ListFrame } from "./filter-form"
@@ -14,6 +15,7 @@ import { KindsBelow } from "./near"
 import { NewRow } from "./new-row"
 import { Products } from "./product-card"
 import { Range } from "./range"
+import { StillNot } from "./still-not"
 import { Swatch } from "./swatch"
 
 type Where = ReturnType<typeof place>
@@ -27,21 +29,28 @@ const BRANDS = 24, KINDS = 8
  * collections, search and all products. In some designs its name is in the bar above the products, and what is
  * said about it comes after them, so that the products begin on the first screen of a phone.
  */
-export async function ListView({ facts }: { facts: ListPageFacts }) {
-  const { w, kind, name, category, up, found } = facts, { titled, after } = listOf(w.shop.brand.design), { CategoryTop, Shelf } = partsOf(w.shop)
+export async function ListView({ facts, children }: { facts: ListPageFacts; /** What else a search found, right after the products. */ children?: ReactNode }) {
+  const { w, kind, name, category, up, found } = facts, look = listOf(w.shop.brand.design), { CategoryTop, Shelf } = partsOf(w.shop)
+  // A seller's page is about the seller first, so its name and words stand above the products in every design.
+  const { titled, after } = kind === "seller" ? { titled: false, after: false } : look
   const top = category && CategoryTop ? <CategoryTop w={w} handle={category.handle} title={name} example={await category.example()} up={up} /> : <h1>{name}</h1>
   const intro = facts.intro ? <div className="intro"><p>{facts.intro}</p></div> : facts.description && <div className="intro"><Description source={facts.description} /></div>
   const about = <About facts={facts} />, heading = titled ? <h1>{name}</h1> : null
   return <>
-    {!titled && <>{top}{intro}</>}
+    {!titled && <>{top}{facts.note && <p className="soft">{facts.note}</p>}{intro}</>}
     {kind === "category" ? <KindsBelow w={w} links={facts.below} seen={facts.belowSeen} />
       : (kind === "all" || kind === "search") && Shelf ? <Shelf w={w} />
       : facts.below.length > 0 && <ul className="subs"><Links list={facts.below} /></ul>}
     {!after && about}
     {!found ? <>{heading}<Away w={w} tail={facts.tail} /></>
-      : found.empty === "words" ? <>{heading}<div className="nothing"><h2>{w.t.noneFor} “{facts.query.q}”</h2><p>{w.t.tryThis}</p><MainKinds w={w} list={found.instead} /></div><NewRow w={w} /></>
+      : found.empty === "words" ? <>{heading}<div className="nothing">
+        <h2>{w.t.noneFor} “{facts.query.q}”</h2>
+        {found.meant.length > 0 && <p className="row meant"><span>{w.t.didYouMean}</span>{found.meant.map(({ q, ...to }) => <Link key={q} className="button" {...to} prefetch={false}>{q}</Link>)}</p>}
+        <p>{w.t.tryThis}</p><MainKinds w={w} list={found.instead} /><StillNot w={w} q={facts.query.q!} />
+      </div><NewRow w={w} /></>
       : found.empty === "list" ? <>{heading}<div className="nothing"><p>{w.t.empty}</p></div></>
-      : <List w={w} found={found} near={facts.near} heading={heading} />}
+      : <List w={w} found={found} near={facts.near} heading={heading} q={facts.query.q} />}
+    {children}
     {(titled || after) && <div className="said-after">{titled && intro}{after && about}</div>}
   </>
 }
@@ -63,10 +72,10 @@ function About({ facts: { about } }: { facts: ListPageFacts }) {
   </>
 }
 
-function List({ w, found, near, heading }: { w: Where; found: Found; near: ListPageFacts["near"]; heading: ReactNode }) {
+function List({ w, found, near, heading, q }: { w: Where; q?: string; found: Found; near: ListPageFacts["near"]; heading: ReactNode }) {
   const { t, shop } = w, { products, filters, used, clear, pages, prev, next, show } = found, look = listOf(shop.brand.design)
   return <>
-    {found.partly && <p>{t.closest}</p>}
+    {found.partly && <><p>{t.closest}</p><NotHere w={w} what={q} /></>}
     <ListFrame className={filters ? `list with${look.above ? " above" : ""}` : "list"}>
     {filters && <Filters w={w} filters={filters} near={near} folded={look.folded} />}
     <div>
@@ -85,7 +94,7 @@ function List({ w, found, near, heading }: { w: Where; found: Found; near: ListP
       </ul>}
       {found.empty && <div className="nothing"><p>{t.noneFiltered}</p><p><Link className="button" {...clear} prefetch={false}>{t.clearAll}</Link></p></div>}
       <h2 className="unseen">{t.products}</h2>
-      <Products list={products} {...found.selling} first />
+      <Products list={products} versions={found.versions} {...found.selling} first />
       {pages.length > 0 && <nav className="pages" aria-label={t.pages}>
         {prev && <a {...prev}>{t.prev}</a>}
         {pages.map((p, i) => !p ? <span key={`gap${i}`} aria-hidden>…</span>

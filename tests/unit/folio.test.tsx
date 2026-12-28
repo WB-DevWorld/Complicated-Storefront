@@ -5,7 +5,7 @@ import { expect, it, vi } from "vitest"
 import { parseStorefronts } from "@/lib/config"
 import type { Product } from "@/lib/medusa"
 import { place } from "@/lib/page"
-import type { Section } from "@/settings/content"
+import { contentSettings, type Section } from "@/settings/content"
 
 process.env.SESSION_SECRET = "test-only"
 vi.mock("next/font/google", () => { const font = () => ({ variable: "f" }); return { Albert_Sans: font, Inter: font, Cabin: font, Figtree: font, IBM_Plex_Sans: font, Instrument_Sans: font, Mulish: font, Urbanist: font, Work_Sans: font } })
@@ -16,7 +16,7 @@ vi.mock("@/lib/catalogue", async (load) => ({ ...(await load<object>()), brands:
 vi.mock("next/navigation", () => ({ useRouter: () => ({}), usePathname: () => "/", useSearchParams: () => new URLSearchParams() }))
 vi.mock("@/lib/rates", () => ({ ratesFor: async () => null }))
 const { FolioCategories, FolioClosing, FolioFooter, FolioHeader, FolioLead, FolioShelves } = await import("@/components/designs/folio")
-const { Maker } = await import("@/themes/folio/maker")
+const { Maker, onePerson } = await import("@/themes/folio/maker")
 const { Feedback } = await import("@/themes/folio/feedback")
 
 const raw = JSON.parse(readFileSync("config/test.json", "utf8"))
@@ -101,8 +101,45 @@ it("shows the newest articles above the footer unless staff turn them off, and s
   expect(renderToStaticMarkup(<>{FolioClosing({ w })}</>)).toBe("")
   expect(renderToStaticMarkup(<FolioHeader w={with_({ folio: { names: "always" } })} categories={[]} />)).toContain('data-names="always"')
 })
-it("names the shop's pages elsewhere in the footer, and only those people know", () => {
+it("names the shop's pages elsewhere in the footer, and only those people know", async () => {
   const own = { ...w, shop: { ...w.shop, brand: { ...w.shop.brand, sameAs: ["https://www.facebook.com/shop", "https://notfacebook.com/shop", "https://www.wikidata.org/wiki/Q1", "https://x.com/shop"] } } }
-  const html = renderToStaticMarkup(<FolioFooter w={own} categories={[]} />)
+  const html = await new Response((await prerender(<FolioFooter w={own} categories={[]} />)).prelude).text()
   expect([...html.matchAll(/rel="noopener">([^<]+)</g)].map((m) => m[1])).toEqual(["Facebook", "X"])
+})
+it("fills a staff banner without a picture with covers, and no cover twice", () => {
+  const say = (en: string) => ({ title: { en }, text: {} }), banner = { kind: "banners", banners: [say("One"), say("Two"), say("Three"), say("Four")] } as unknown as Section
+  const html = drawn([1, 2, 3, 4, 5].map((n) => book(n)), banner), images = (part: string) => count(part, /<img/g)
+  expect(html.split('<section class="banner"').slice(1).map(images)).toEqual([3, 1, 1, 0])
+  expect(html).not.toContain("/products/book-")
+  expect(count(html, /class="covers/g)).toBe(4)
+})
+it("links an author, but not several names in one text", async () => {
+  expect(["Ama Ata", "J. R. Mensah", "Andrea Etienne"].map(onePerson)).toEqual([true, true, true])
+  expect(["Ama Ata, Kofi Mensah", "Ama Ata and Kofi Mensah", "Ama Ata & Kofi Mensah", "Ama Ata; Kofi Mensah"].map(onePerson)).toEqual([false, false, false, false])
+  made.products = [book(1), book(2)]
+  const el = await Maker({ w, region: { id: "r", currency_code: "ghs" } as never, author: { field: "Author", names: ["Ama Ata, Kofi Mensah"] }, product: "p1" })
+  expect(el).toBeNull()
+})
+it("lists a page of the shop once in the menu, also when staff put it there themselves", () => {
+  const link = { label: { en: "Everything we sell" }, to: "/products" }
+  const own = { ...w, shop: { ...w.shop, content: { ...w.shop.content, menu: [link] } } }
+  const html = renderToStaticMarkup(<FolioHeader w={own} categories={[]} />)
+  expect(count(html, /href="[^"]*\/products"/g)).toBe(1)
+  expect(html).toContain("Everything we sell")
+  expect(count(renderToStaticMarkup(<FolioHeader w={w} categories={[]} />), /href="[^"]*\/products"/g)).toBe(1)
+})
+it("lets its own words and its brands pass by in a shop without categories", async () => {
+  const said = { ...w, shop: { ...w.shop, brand: { ...w.shop.brand, tagline: { en: "Books by the sea" } } } }
+  const drawn = async (region?: object) => new Response((await prerender(<FolioShelves rows={[]} region={region as never} selling={{ w: said, currency: "ghs", rates: null }} />)).prelude).text()
+  expect(await drawn({ id: "r", currency_code: "ghs" })).toMatch(/class="band".*Books by the sea/)
+  expect(await drawn()).not.toContain("band")
+})
+it("names a tab after the categories only where the menu has some", () => {
+  const menus = contentSettings.parse({ menus: [{ place: "header", items: [{ label: { en: "Quick order" }, to: "/quick-order" }] }] }).menus
+  const staffs = { ...w, shop: { ...w.shop, content: { ...w.shop.content, menus } } }, some = [{ id: "c1", name: "Fiction", handle: "fiction", children: [] }]
+  const header = (at: typeof w, list: typeof some) => renderToStaticMarkup(<FolioHeader w={at} categories={list as unknown as Parameters<typeof FolioHeader>[0]["categories"]} />)
+  expect(count(header(w, some), /role="tab"/g)).toBe(2)
+  const plain = header(staffs as typeof w, [])
+  expect(count(plain, /role="tab"/g)).toBe(0)
+  expect(plain).toMatch(/class="chart".*Quick order.*Compare/)
 })

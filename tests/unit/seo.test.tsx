@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs"
 import { renderToStaticMarkup } from "react-dom/server"
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import { parseStorefronts, type Storefront } from "@/lib/config"
-import type { Product } from "@/lib/medusa"
+import { ownWords, type Product } from "@/lib/medusa"
 import { place } from "@/lib/page"
 import { llmsTxt, readSitemapName, robotsTxt, sitemap, sitemapNames } from "@/seo/files"
 import { chooseMeta, countryMeta, homeMeta, listingMeta, productMeta, searchMeta, writtenMeta } from "@/seo/metadata"
@@ -50,6 +50,17 @@ describe("words", () => {
     const local = { ...own, metadata: { ...own.metadata, cetech_local_texts: [{ kind: "country", country: "GH", locale: "en", text: { seo_title: "Paint in Accra" } }] } } as Product
     expect(productWords(local, "gh", "en").seoTitle).toBe("Paint in Accra")
     expect(productMeta(gh, own)).toMatchObject({ title: expect.stringContaining("Paint, 4 litres"), openGraph: { title: expect.not.stringContaining("4 litres") } })
+  })
+  it("never uses the words another shop has for the same product", () => {
+    const words = (title: string, more = {}) => ({ kind: "everywhere", locale: "en", text: { title }, ...more })
+    const at = (...rows: unknown[]) => productWords(ownWords(north)({ ...paint, metadata: { ...paint.metadata, cetech_local_texts: rows } } as Product), "gh", "en").title
+    expect(at(words("Theirs", { only_here: true, channels: ["sc_other"] }), words("Everybody's"))).toBe("Everybody's")
+    expect(at(words("Ours", { only_here: true, channels: ["sc_other", "sc_north"] }), words("Everybody's"))).toBe("Ours")
+    // ERPNext knows no shop for these words, so no shop shows them.
+    expect(at(words("Nobody's", { only_here: true, channels: [] }))).toBe("Paint")
+    // As it is sent today: one shop's words, without its channel.
+    expect(at(words("Today's", { only_here: true }))).toBe("Today's")
+    expect(at(null, "x", words("Good"))).toBe("Good")
   })
   it("ignores fields of the wrong shape", () => {
     for (const wrong of ["x", [], null, { "en-GH": null }, { "en-GH": "x" }]) expect(productWords({ ...paint, metadata: { cetech_search: wrong } } as Product, "gh", "en")).toMatchObject({ title: "Paint", seoTitle: undefined, metaDescription: undefined })
@@ -109,9 +120,18 @@ describe("structured data", () => {
     expect(group.hasVariant.map((v: any) => v.offers.url)).toEqual([`${base}/gh/en/products/paint?v=a`, `${base}/gh/en/products/paint?v=c`])
     expect(group.hasVariant[0]).toMatchObject({ color: "Red" }); expect(group.hasVariant[0]).not.toHaveProperty("Litres")
   })
+  it("says new, used or refurbished only when somebody said so", () => {
+    const of = (value?: string) => (data({ ...paint, metadata: { ...paint.metadata, cetech_specifications: value ? [{ code: "condition", name: "Condition", value }] : [] } } as Product)[0] as any).offers.itemCondition
+    expect([of("New"), of("Used"), of("Refurbished"), of()]).toEqual(["https://schema.org/NewCondition", "https://schema.org/UsedCondition", "https://schema.org/RefurbishedCondition", undefined])
+  })
   it("claims no stock where nobody can buy, and nothing at all without a price", () => {
     expect(ofType(data(paint, false), "Offer")[0]).not.toHaveProperty("availability")
     expect(data({ ...paint, variants: [variant("a", { calculated_price: price(0) })] } as Product)).toEqual([])
+  })
+  it("names a seller's picture by the shop's own address", () => {
+    vi.stubEnv("SESSION_SECRET", "test-only")
+    const own = `own:///${"a".repeat(64)}/clay-pot.webp`, said = JSON.stringify(data({ ...paint, thumbnail: own, images: [{ url: own }] }))
+    expect(said).toContain("/media/960/"); expect(said).not.toContain("own:"); expect(sitemap(gh.shop, { country: gh.country, lang: gh.lang }, [{ ...paint, thumbnail: own }])).not.toContain("own:"); vi.unstubAllEnvs()
   })
   it("can't be broken out of", () => expect(renderToStaticMarkup(ProductData({ where: gh, product: { ...paint, title: "</script><script>x" } })!)).not.toContain("</script><script>"))
 })

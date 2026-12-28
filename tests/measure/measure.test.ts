@@ -44,7 +44,7 @@ it("counts exactly one of each step for one order, however often its pages are o
   for (let i = 0; i < 2; i++) await tab.evaluate(() => fetch("/shop/gh/en/basket/add", { method: "POST", headers: { accept: "application/json" }, body: new URLSearchParams({ variant: "variant_1", handle: "paint", quantity: "1" }) }).then((r) => r.json()))
   await tab.goto(`${site}/shop/gh/en/basket`, { referer: `${site}/shop/gh/en/products/paint` }); await tab.waitForTimeout(2000)
   await tab.locator('main a[href$="/checkout"]').first().click(); await tab.waitForURL(/checkout$/); await tab.reload()
-  for (const [name, value] of Object.entries({ email: "ama@example.test", first_name: "Ama", last_name: "Test", phone: "+233 20 000 0000", address_1: "1 Test Street", city: "Accra" })) await tab.locator(`main [name=${name}]`).fill(value)
+  for (const [name, value] of Object.entries({ email: "ama@example.test", name: "Ama Test", phone: "+233 20 000 0000", address_1: "1 Test Street", city: "Accra" })) await tab.locator(`main [name=${name}]`).fill(value)
   await tab.locator("main [name=province]").selectOption("Greater Accra")
   await tab.locator('form[action$="/save-address"] button').click(); await tab.waitForURL(/checkout\/delivery$/)
   await tab.locator("[name=option]").first().check(); await tab.locator('form[action$="/save-delivery"] button').click(); await tab.waitForURL(/checkout\/pay$/); await tab.reload()
@@ -62,7 +62,8 @@ it("counts exactly one of each step for one order, however often its pages are o
   for (const b of desk.state.batches) expect(totalsSchema.safeParse(b).success).toBe(true)
   // The pieces of that one order, once.
   expect((desk.state.batches as Totals[]).flatMap((b) => b.totals).flatMap((r) => (r.sold ? [r.sold] : []))).toEqual([{ prod_1: 2 }])
-  expect(JSON.stringify(desk.state.batches)).not.toMatch(/example\.test|Ama|Test Street|233|cart_|order_|Mozilla/)
+  // Without the batch's own random number, which can hold "233" by chance. The schema above has checked its form.
+  expect(JSON.stringify((desk.state.batches as Totals[]).map(({ batch: _, ...kept }) => kept))).not.toMatch(/example\.test|Ama|Test Street|233|cart_|order_|Mozilla/)
 }, 180_000)
 
 it("shows what was sold, and how many look at a product while two people do", async () => {

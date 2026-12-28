@@ -12,7 +12,7 @@ import type { Section } from "@/settings/content"
 /** The usual home page, for every design whose theme doesn't draw its own. */
 export async function HomeView({ facts }: { facts: HomeFacts }) {
   const { w, region, canPay, selling, all, top, sets } = facts, { shop, lang, t, path } = w
-  const { Lead, Title, Categories, Newest, Shelves, Scene, order, many, kinds: most, rails, stories } = partsOf(shop)
+  const { Lead, Title, Stories, Categories, Newest, Shelves, Scene, order, many, kinds: most, rails, stories } = partsOf(shop)
   const newest = await facts.newest(top.length ? many : 24)
   const Own = homeOf(shop)
   if (Own) return <Own w={w} selling={selling} region={region ?? undefined} canPay={canPay} all={all} top={top} sets={sets} newest={newest} />
@@ -52,7 +52,7 @@ export async function HomeView({ facts }: { facts: HomeFacts }) {
       }
       case "promises": return <Promises w={w} part={part} />
       case "words": return <HomeWords w={w} part={part} />
-      case "articles": return <HomeArticles w={w} part={part} most={stories} Heading={Title} />
+      case "articles": return <HomeArticles w={w} part={part} most={stories} Heading={Title} Cards={Stories} />
       case "categories": return Categories && top.length > 0 ? <Categories w={w} top={kinds} examples={examples} counts={counts} /> : top.length > 0 && <section aria-labelledby="kinds" className="section">
         <header><h2 id="kinds">{t.categories}</h2><Link href={`${path}/categories`} prefetch={false}>{t.seeAll}</Link></header>
         <ul className="tiles">{top.slice(0, 8).map((c) => <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}<Icon name="next" /><Pending /></Link></li>)}</ul>
@@ -64,14 +64,14 @@ export async function HomeView({ facts }: { facts: HomeFacts }) {
         </section> : <div className="nothing"><p>{t.empty}</p></div>}
         {region && !canPay && <p className="panel">{t.noCheckout}</p>}
       </>
-      case "shelves": return full && <Shelves rows={top.slice(0, rails).map((c) => row(c.name, `/categories/${c.handle}`, { categoryIds: branch(all, c.id) }))} selling={selling} />
+      case "shelves": return full && <Shelves rows={top.slice(0, rails).map((c) => row(c.name, `/categories/${c.handle}`, { categoryIds: branch(all, c.id) }))} selling={selling} newest={newest.products} region={region ?? undefined} />
       case "category": case "collection": { const one = rowOf(part); return full && one && <Shelf row={one} selling={selling} Heading={Title} /> }
     }
   }
   return <>
     <Lead w={w} top={top} banner={banner} newest={full ? newest.products : []} brands={full ? newest.facets.brands : []} selling={selling} examples={examples} counts={counts} />
     {parts.map((part, i) => <Part key={i} part={part} />)}
-    {!shop.content.home.length && <HomeArticles w={w} most={stories} Heading={Title} />}
+    {!shop.content.home.length && <HomeArticles w={w} most={stories} Heading={Title} Cards={Stories} />}
     {region && !canPay && !parts.some((p) => p.kind === "newest") && <p className="panel">{t.noCheckout}</p>}
   </>
 }

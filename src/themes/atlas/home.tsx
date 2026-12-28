@@ -11,7 +11,7 @@ import { Recent } from "@/components/catalogue/recent"
 import type { Branch } from "@/components/catalogue/tree"
 import { Banner, Banners, Go, HomeWords, Promises, said } from "@/components/content"
 import { branch, brandHandle, countOfEach, firstOfEach, forSale, listing } from "@/lib/catalogue"
-import { countryName } from "@/lib/countries"
+import { countryName, listOfCountries } from "@/lib/countries"
 import type { Product, Region } from "@/lib/medusa"
 import { money, quantitySteps } from "@/lib/money"
 import type { place } from "@/lib/page"
@@ -194,6 +194,6 @@ function Doors({ w }: { w: Where }) {
   const { shop, country, lang, t, path } = w, words = atlasText(lang)
   return <div className="doors">
     {tradeForm(w) && <section><span className="dot"><Mark name="building" /></span><div><h2>{words.tradeTitle}</h2><p>{t.tradeWhy}</p></div><Link className="button quiet" href={`${path}/account/trade`} prefetch={false}>{t.tradeGo}</Link></section>}
-    <section><span className="dot"><Mark name="globe" /></span><div><h2>{words.world} {countryName(country, lang)}</h2><p>{words.worldMore}</p></div><a className="button quiet" href={shop.publicPath || "/"}>{t.changeCountry}</a></section>
+    <section><span className="dot"><Mark name="globe" /></span><div><h2>{words.world} {countryName(country, lang)}</h2><p>{words.worldMore}</p></div><a className="button quiet" href={listOfCountries(shop)}>{t.changeCountry}</a></section>
   </div>
 }

@@ -145,6 +145,32 @@ describe("the installed app without a connection", () => {
     expect(await page.isVisible("text=Add to basket")).toBe(true)
     expect(await page.isVisible("text=This is a saved copy")).toBe(false)
   })
+  /** Some designs keep the search box in the menu on a phone. */
+  const openBox = async (on: Page) => { if (!(await on.locator('[role="combobox"]:visible').count())) await on.locator("header button.all").click() }
+  const box = () => page.locator('[role="combobox"]:visible').first(), waits = () => page.locator("text=Your search starts when it is back")
+  it("runs the last search sent without a connection once it is back", async () => {
+    await page.goto(home); await openBox(page); await context.setOffline(true)
+    await box().fill("bucket"); await box().press("Enter"); await waits().waitFor()
+    // Nothing lies over it: some designs search from a menu that covers the page.
+    expect(await waits().evaluate((e) => { const at = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(at.x + at.width / 2, at.y + at.height / 2)) })).toBe(true)
+    await openBox(page); await box().fill("paint"); expect(await waits().isVisible()).toBe(false)
+    await box().press("Enter"); await waits().waitFor(); expect(page.url()).toBe(home)
+    await context.setOffline(false); await page.waitForURL(`${home}/search?q=paint`)
+    expect(await page.locator('main a[href*="/products/"]').count()).toBeGreaterThan(0)
+  })
+  it("leaves a search alone when somebody has typed something else since", async () => {
+    await page.goto(home); await openBox(page); await context.setOffline(true)
+    await box().fill("paint"); await box().press("Enter"); await waits().waitFor(); await openBox(page); await box().fill("paint br")
+    await context.setOffline(false); await page.waitForTimeout(6000) // Longer than it takes to ask again.
+    expect(page.url()).toBe(home); expect(await box().inputValue()).toBe("paint br")
+  })
+  it("searches in a browser that says it is offline when it isn't", async () => {
+    const wrong = await browser.newContext({ ...PHONE, serviceWorkers: "block" }), at = await wrong.newPage()
+    await at.addInitScript(() => Object.defineProperty(navigator, "onLine", { get: () => false }))
+    await at.goto(home); await at.locator(".app-bar-offline").waitFor(); await openBox(at)
+    const field = at.locator('[role="combobox"]:visible').first(); await field.fill("paint"); await field.press("Enter")
+    await at.waitForURL(`${home}/search?q=paint`); await wrong.close()
+  })
   it("runs from its kept files alone, so a saved copy still looks right", async () => {
     await context.setOffline(true)
     await page.goto(product)
@@ -160,15 +186,60 @@ describe("the installed app without a connection", () => {
   })
 })
 
+describe("pictures that were taken down", () => {
+  const broken = (page: Page) => page.evaluate(() => [...document.images].filter((i) => i.complete && !i.naturalWidth).length)
+  it("leave the empty picture box, and never the browser's broken-picture sign", async () => {
+    const context = await browser.newContext({ viewport: { width: 1200, height: 900 }, serviceWorkers: "block" }), page = await context.newPage()
+    await context.route("**/media/**", (r) => r.fulfill({ status: 404 }))
+    // Once without waiting for scripts, and once with pictures that fail long after them.
+    for (const late of [false, true]) {
+      if (late) { await context.unroute("**/media/**"); await context.route("**/media/**", async (r) => { await new Promise((go) => setTimeout(go, 1500)); await r.fulfill({ status: 404 }) }) }
+      for (const url of [home, product, `${home}/categories/paints`, studio, `${studio}/products/paint`]) {
+        await page.goto(url); await page.locator("main span.pic:visible").first().waitFor()
+        await expect.poll(() => broken(page), { message: url }).toBe(0)
+      }
+    }
+    await page.goto(product); await page.click("text=Add to basket"); await page.locator("dialog.tray li span.pic").waitFor()
+    await page.goto(`${home}/basket`); await page.locator(".bag span.pic").first().waitFor(); expect(await broken(page)).toBe(0)
+    await page.goto(`${home}/checkout`); await page.locator("main span.pic").first().waitFor({ state: "attached" }); expect(await broken(page)).toBe(0)
+    await context.close()
+  }, 60_000)
+  it("go from a phone that kept them, after a day", async () => {
+    const context = await browser.newContext(PHONE), page = await context.newPage()
+    await page.goto(home); await page.evaluate(() => navigator.serviceWorker.ready.then(() => {})); await page.waitForTimeout(500)
+    const { resizedPath } = await import("@/media/address"), { parseStorefronts } = await import("@/lib/config"), { readFileSync } = await import("node:fs")
+    process.env.SESSION_SECRET = "test-only"
+    const north = parseStorefronts(JSON.parse(readFileSync("config/test.json", "utf8")))[0]!, path = (name: string) => resizedPath(north, 400, `http://127.0.0.1:4950/${name}.jpg`)
+    // Kept two days ago: one that is gone since, one that is still there.
+    const has = (at: string) => page.evaluate(async (at) => (await (await caches.open("sf:north:pictures-1")).match(at))?.headers.get("x-old") ?? null, at)
+    for (const at of [path("gone"), path("photo-1")]) {
+      await page.evaluate(async (at) => (await caches.open("sf:north:pictures-1")).put(at, new Response("old", { headers: { "content-type": "image/webp", "x-old": "yes", date: new Date(Date.now() - 2 * 86_400_000).toUTCString() } })), at)
+      expect(await page.evaluate(async (at) => (await fetch(at)).text(), at)).toBe("old")
+      await expect.poll(() => has(at), { timeout: 10_000 }).toBeNull()
+    }
+    const left = await page.evaluate(async ([a, b]) => { const c = await caches.open("sf:north:pictures-1"); return [!!(await c.match(a!)), !!(await c.match(b!))] }, [path("gone"), path("photo-1")])
+    expect(left).toEqual([false, true])
+    await context.close()
+  })
+})
+
 it("sends a picture that can't be resized to its own site, and refuses made-up addresses", async () => {
   const { resizedPath } = await import("@/media/address"), { parseStorefronts } = await import("@/lib/config"), { readFileSync } = await import("node:fs")
   process.env.SESSION_SECRET = "test-only"
   const north = parseStorefronts(JSON.parse(readFileSync("config/test.json", "utf8")))[0]!
-  const get = (path: string) => fetch(`http://127.0.0.1:4000${path}`, { redirect: "manual" })
+  const get = (path: string, headers = {}) => fetch(`http://127.0.0.1:4000${path}`, { redirect: "manual", headers })
   const good = await get(resizedPath(north, 400, "http://127.0.0.1:4950/photo-1.jpg"))
   expect([good.status, good.headers.get("content-type")]).toEqual([200, "image/webp"])
-  expect(good.headers.get("cache-control")).toContain("immutable")
+  // No longer than two days in all, so that a picture that was taken down doesn't stay in copies.
+  expect(good.headers.get("cache-control")).toBe("public, max-age=86400, stale-while-revalidate=86400")
+  const again = await get(resizedPath(north, 400, "http://127.0.0.1:4950/photo-1.jpg"), { "if-none-match": `W/${good.headers.get("etag")}` })
+  expect([again.status, again.headers.get("etag"), await again.text()]).toEqual([304, good.headers.get("etag"), ""])
   const gone = await get(resizedPath(north, 400, "http://127.0.0.1:4950/gone.jpg"))
-  expect([gone.status, gone.headers.get("location")]).toEqual([307, "http://127.0.0.1:4950/gone.jpg"])
+  expect([gone.status, gone.headers.get("location")]).toEqual([404, null])
+  const strange = await get(resizedPath(north, 400, "http://127.0.0.1:4950/not-a-picture.jpg"))
+  expect([strange.status, strange.headers.get("location")]).toEqual([307, "http://127.0.0.1:4950/not-a-picture.jpg"])
+  // While the picture's site is away, nobody loses the copy they hold.
+  const held = await get(resizedPath(north, 400, "http://127.0.0.1:4950/not-a-picture.jpg"), { "if-none-match": '"0123456789abcdefghijkl"' })
+  expect(held.status).toBe(304)
   expect((await get(resizedPath(north, 400, "http://127.0.0.1:4950/photo-1.jpg").replace("/400/", "/640/"))).status).toBe(404)
 })

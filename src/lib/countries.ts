@@ -9,6 +9,11 @@ export function countryOpen(s: Storefront, code: string) {
   return isCountry(code) && !s.excludedCountries.includes(code)
 }
 
+/** The country a shop opens in without a question: the only one where people can check out. */
+export const onlyCountry = (s: Storefront) => (s.checkoutCountries.length === 1 && countryOpen(s, s.checkoutCountries[0]!) ? s.checkoutCountries[0] : undefined)
+/** The list of every country. A shop that opens straight in one has it at an address of its own. */
+export const listOfCountries = (s: Storefront) => (onlyCountry(s) ? `${s.publicPath}/countries` : s.publicPath || "/")
+
 /** The languages a country's version has, its main one first. */
 export function languagesFor(s: Storefront, code: string): Language[] {
   const chosen = s.countryLanguages[code]

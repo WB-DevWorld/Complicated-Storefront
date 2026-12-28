@@ -2,10 +2,10 @@
 import { useEffect, useState } from "react"
 
 /** What the header knows of the basket. `total` is written on the server, and empty for an empty basket. Left out, it isn't known yet. */
-export type Held = { count: number; total?: string; /** The shop could not be asked, as without a connection: a nought would be a guess. */ lost?: boolean }
+export type Held = { count: number; total?: string }
 let asked: Promise<Held> | undefined
 const none: Held = { count: 0 }
-const ask = (url: string) => fetch(url, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((x): Held => ({ count: Number(x?.count) || 0, total: String(x?.total ?? "") }), () => ({ count: 0, lost: true }))
+const ask = (url: string) => fetch(url, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((x): Held => ({ count: Number(x?.count) || 0, total: String(x?.total ?? "") }), () => none)
 /** Tells the header what is in the basket now. */
 export const tellBasket = (now: Held) => dispatchEvent(new CustomEvent("basket", { detail: now }))
 
@@ -24,10 +24,13 @@ function useHeld(url: string) {
   return held
 }
 
-export function BasketCount({ url, words, zero }: { url: string; words: string; /** Show a nought too. */ zero?: boolean }) {
-  const { count, lost } = useHeld(url)
-  return count > 0 || (zero && !lost) ? <span className="badge"><span aria-hidden>{count > 99 ? "99+" : count}</span><span className="unseen">{count} {words}</span></span> : null
+/** For one, and for more than one. */
+export type CountWords = [one: string, many: string]
+/** A small number on a link of the header or the bottom bar, and the whole number in words for who hears the page. Nothing for none, or while nobody knows. */
+export function Count({ n, words: [one, many] }: { n: number; words: CountWords }) {
+  return n > 0 ? <span className="badge"><span aria-hidden>{n > 99 ? "99+" : n}</span><span className="unseen">{n} {n === 1 ? one : many}</span></span> : null
 }
+export const BasketCount = ({ url, words }: { url: string; words: CountWords }) => <Count n={useHeld(url).count} words={words} />
 /** The basket's name, and in its place what the goods in it come to, once that is known. The name stays for those who hear the page. */
 export function BasketTotal({ url, name }: { url: string; name: string }) {
   const { count, total } = useHeld(url)

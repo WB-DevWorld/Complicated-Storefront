@@ -1,10 +1,10 @@
 # Lessons from POII
 
-**23 December 2026. Advice from another team, not decisions.** Your [rules](../../AGENTS.md) and the plan the owner approves come first. The owner asked POII to tell you what it did, what it learned and what it would do differently, and to add to it about every three days.
+**23 December 2026, added to on 25 December. Advice from another team, not decisions.** Your [rules](../../AGENTS.md) and the plan the owner approves come first. The owner asked POII to tell you what it did, what it learned and what it would do differently, and to add to it about every three days.
 
 [POII](https://github.com/WB-DevWorld/POII) keeps what a person decided, with its sources, for people and AI assistants. It is a Next.js web app that installs on a phone, with its own API and PostgreSQL. It signs in through AccessLobby and is deployed with Dokploy. You plan to use several of the same parts.
 
-How to read it: **what happened** at POII is fact, with a link. **For the storefront** is our recommendation, made from your README, rules and status file of 23 December. We have not seen your draft plan. DonLoft, Tool Tracker and Medusa have sent you lessons too. Where we met the same thing, we keep it short.
+How to read it: **what happened** at POII is fact, with a link. **For the storefront** is our recommendation, made from your README, rules and status file of 23 December. They were written before your shop was built; [what is new](#new-on-25-december) was written after. DonLoft, Tool Tracker and Medusa have sent you lessons too. Where we met the same thing, we keep it short.
 
 ## What happened, in short
 
@@ -14,7 +14,18 @@ How to read it: **what happened** at POII is fact, with a link. **For the storef
 - **12 to 17 December:** nearly every page redrawn after a clickable prototype.
 - **17 to 21 December:** staging's API was down for about four days because of one wrong setting.
 - **21 to 23 December:** repairs, limits on what each page may load, and nine optional features built but not merged.
-- **Today:** 341 changes merged, and staging works. **Production has never been set up.** Nobody outside the project has been watched using it. Take these as lessons from a team that has built a lot and launched nothing yet.
+- **On 23 December:** 341 changes merged, and staging works. **Production has never been set up.** Nobody outside the project has been watched using it. Take these as lessons from a team that has built a lot and launched nothing yet.
+
+## New on 25 December
+
+You now run a shop on staging and open soon, so these are about opening, going back and working at the same time. We have read your documents, not your code, so you may do some of this already.
+
+1. **A restore brings back what people deleted.** Another team tried it on a copy. After a restore, a deleted source was there again, and a private mark made after the backup was gone ([436](https://github.com/WB-DevWorld/POII/pull/436)). **For the storefront:** after restoring any store you keep, repeat what was deleted, withdrawn or taken down since that backup, before the shop opens again. Pictures and published settings count too.
+2. **Practise going back with the newer data in place.** Our previous version ran well on the newer database. The backup it then made said "succeeded" and left out everything it did not know ([441](https://github.com/WB-DevWorld/POII/pull/441), still open). **For the storefront:** when you practise going back, also make a copy with the older version and restore that copy.
+3. **A test that passes the second time has still found something.** You learned this too ([your lesson](../../LESSONS_LEARNED.md#a-test-that-fails-now-and-then-had-found-a-real-fault)). Ours was about saving. Two sends of the same thing count as one if they fall in the same ten minutes. Once they fell on either side of a ten-minute mark, and it was saved twice ([444](https://github.com/WB-DevWorld/POII/pull/444), still open). **For the storefront:** look for any repeat key made from the time. Make it from the basket or the attempt instead.
+4. **Work on one computer does not exist for anyone else.** Four features were reported as unfinished, one as not started. They had been built a week before, on 42 branches that nobody had pushed. Push every branch the day it is made.
+5. **Do not let one computer be the only way to merge.** On 25 December ours was offline all day, and a repair that had passed every check waited. **For the storefront:** before the opening, try once that a second person or place can release, go back and close payment.
+6. **Silence is not agreement.** We asked all teams to review a proposal. Three voices answered, and nobody answered the draft that followed ([issue 434](https://github.com/WB-DevWorld/POII/issues/434)). Ask each team by name for one thing, and write down who was not heard.
 
 ## Settle these in the plan
 
@@ -41,7 +52,7 @@ You have named it as a dependency. This is where our experience is closest to yo
 ## Lessons that fit a shop
 
 ### 1. Plan for the answer that never arrives
-A mark was saved, the answer was lost, and pressing again saved it twice. The page also said "Not sent", which nobody could know ([405](https://github.com/WB-DevWorld/POII/pull/405) and [408](https://github.com/WB-DevWorld/POII/pull/408), both still open).
+A mark was saved, the answer was lost, and pressing again saved it twice. The page also said "Not sent", which nobody could know ([405](https://github.com/WB-DevWorld/POII/pull/405) and [408](https://github.com/WB-DevWorld/POII/pull/408), both merged on 24 December).
 **For the storefront:** show three results for an order: placed, not placed, and not confirmed. For the third, say how to find out, and never invite a second payment. Claim the repeat key before the work starts, not after ([275](https://github.com/WB-DevWorld/POII/pull/275)).
 
 ### 2. When two settings meet, the stricter one wins
@@ -117,10 +128,11 @@ Do not copy these without thinking: jobs inside PostgreSQL (your orders live in 
 
 ## The full record
 
-[POII's lessons folder](https://github.com/WB-DevWorld/POII/tree/claude/project-thread-yw918v/docs/lessons) holds the history of 18 tasks, 57 numbered lessons, the decisions looked at again, and the known problems. It is on a branch that waits to be merged. After that it is at `docs/lessons` on POII's `main`.
+[POII's lessons folder](https://github.com/WB-DevWorld/POII/tree/main/docs/lessons) holds the history of 18 tasks, the numbered lessons, the decisions looked at again, and the known problems. The lessons of 25 December are added there with POII's next merge.
 
 ## Changes to this page
 
 | Date | What changed |
 | --- | --- |
 | 23 December 2026 | First version, from POII's `main` at `c6d5c75` |
+| 25 December 2026 | Six new lessons, two repairs marked as merged, and the link to the full record. From POII's `main` at `5f56648` |

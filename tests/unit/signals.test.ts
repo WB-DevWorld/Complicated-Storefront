@@ -1,6 +1,8 @@
 import { beforeEach, expect, it, vi } from "vitest"
 import type { Storefront } from "@/lib/config"
-import { clock, countsOf, customersOf, daysText, placeOf, roundly, sameDayOf } from "@/lib/signals"
+import type { Delivery } from "@/lib/medusa"
+import { clock, countsOf, customersOf, daysLine, daysText, placeOf, roundly, sameDayOf } from "@/lib/signals"
+import { text } from "@/lib/text"
 import { askSold, mostSold } from "@/measure/sold"
 import { countPieces, take } from "@/measure/tally"
 import { isOpen, TURN, viewing } from "@/measure/viewing"
@@ -66,6 +68,16 @@ it("offers the same day and the store only where the goods are", () => {
   expect(placeOf(at(s))).toMatchObject({ address: "1 Test Street, Accra", closed: "Sunday", hours: [{ time: "7:00 AM – 5:30 PM" }, { days: "Wednesday", time: "7:00 AM – 4:45 PM" }] })
   expect(placeOf(at(s))!.map).toContain("1+Test+Street")
   expect(sameDayOf(at(s, "de"))).toBeNull(); expect(placeOf(at(s, "de"))).toBeNull()
+})
+it("says on which days it delivers, near the shop only and not when everything is picked up", () => {
+  const line = (days: string[] | undefined, lang: "en" | "fr" = "en", country = "gh", codes = ["one-delivery-next-day", "one-pickup"]) => {
+    const s = { ...shop(), delivery: { ways: ["order"], days } } as unknown as Storefront
+    return daysLine({ shop: s, country, lang, t: text(lang) }, codes.map((code) => ({ id: code, name: code, type: { code } }) as Delivery))
+  }
+  const week = ["mon", "tue", "wed", "thu", "fri", "sat"]
+  expect(line(week)).toBe("We deliver Monday to Saturday."); expect(line(week, "fr")).toBe("Nous livrons du lundi au samedi.")
+  expect(line(["mon", "wed", "fri"])).toBe("We deliver on Monday, Wednesday, and Friday."); expect(line(["sat"], "fr")).toBe("Nous livrons le samedi.")
+  expect(line(undefined)).toBeNull(); expect(line(week, "en", "de")).toBeNull(); expect(line(week, "en", "gh", ["one-pickup"])).toBeNull(); expect(line(week, "en", "gh", [])).toBeNull()
 })
 it("says the hour as people there write it", () => { expect(clock("15:00", "en")).toBe("3:00 PM"); expect(clock("07:05", "fr")).toBe("7:05") })
 it("takes Google's rating only with the number of reviews behind it, and shows no mark nobody ticked", () => {
