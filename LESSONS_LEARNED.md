@@ -1144,3 +1144,13 @@ Some lessons stand in the file under another subject than here.
 5. **Outcome.** The whole order passed on one computer. No server has run it yet.
 6. **What we learned.** "Built, tested and switched off" says nothing about whether it can be switched on.
 7. **Do.** Whoever adds a setting adds it to the example file, and the test asks for the rest. Before many parts go on, walk the way on and the way back with the files that the server gets.
+
+### The question that moved the lists while it was answered
+
+1. **Context.** On 28 December 2026 we built [one person's data](docs/architecture/ONE-PERSONS-DATA.md), which asks the back end first and then the dashboard's own lists.
+2. **Challenge.** Straight after a move to the back end was switched on, a customer's question was found only as "the old copy", and the back end said that it had nothing.
+3. **Root cause.** The dashboard moves its lists when somebody first needs them. That was our own question, one step after the back end had answered. In real use an erasure would have left the moved copy behind and said "Done".
+4. **Action.** `dashboard/src/privacy.ts` lets a move finish before it asks anybody.
+5. **Outcome.** The test that switches the move on finds and erases both copies.
+6. **What we learned.** Work that starts by itself at the first use changes what the first question sees.
+7. **Do.** Whatever reads both sides of a move has to settle first which side counts, and has a test that begins right after the switch.

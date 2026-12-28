@@ -131,7 +131,7 @@ There is no advertising and no tracking by others in the code today. Two ways of
 
 1. Require green checks and a pull request for `main` in GitHub's settings.
 2. Turn on GitHub's own scanning for secrets and package faults, and private reports of weaknesses.
-3. A privacy page for each shop, and a written answer to "please delete my data", agreed with Medusa's and ERPNext's teams, before customers order.
+3. A privacy page for each shop, and before customers order an answer to "please delete my data". [Our own part of it](../architecture/ONE-PERSONS-DATA.md) is built and off. Medusa's and ERPNext's teams have to agree to theirs, and a lawyer to [what stays](../architecture/ONE-PERSONS-DATA.md#what-a-lawyer-has-to-confirm).
 4. A test by somebody outside, before the shop takes much money.
 5. An inventory of packages (SBOM) and signed images with each release.
 

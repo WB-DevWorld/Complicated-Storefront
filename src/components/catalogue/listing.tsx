@@ -37,7 +37,7 @@ export async function Listing({ w, tail, title, query, heading, scope = {}, near
     q: query.q, guess: Boolean(nothing), ...scope, sort: query.sort ?? (query.q ? "relevance" : "newest"), limit: each, offset: (query.page - 1) * each,
     filters: asFilters(query),
   })
-  const { products, count, facets, partly } = found
+  const { products, versions, count, facets, partly } = found
   await counted?.(count)
   const total = (s: Facets["specifications"][number]) => s.values.reduce((n, v) => n + v.count, 0)
   // Specifications only make sense among products of one kind, so a list of everything doesn't offer them.
@@ -72,7 +72,7 @@ export async function Listing({ w, tail, title, query, heading, scope = {}, near
       </ul>}
       {count === 0 && <div className="nothing"><p>{t.noneFiltered}</p><p><Link className="button" rel="nofollow" prefetch={false} href={link(cleared(query))}>{t.clearAll}</Link></p></div>}
       <h2 className="unseen">{t.products}</h2>
-      <Products list={products} w={w} currency={currency} rates={rates} first />
+      <Products list={products} versions={versions} w={w} currency={currency} rates={rates} first />
       {last > 1 && <nav className="pages" aria-label={t.pages}>
         {query.page > 1 && <a rel={isFiltered(query) ? "nofollow prev" : "prev"} href={link({ ...query, page: query.page - 1 })}>{t.prev}</a>}
         {pageNumbers(query.page, last).map((n, i) => n === null ? <span key={`gap${i}`} aria-hidden>…</span>
