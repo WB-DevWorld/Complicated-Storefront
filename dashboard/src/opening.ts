@@ -204,6 +204,11 @@ const writePlans: Endpoint = { path: "/opening/plans", method: "post", handler: 
   if (!isOwner(req.user)) refuse("Only the platform owner writes the plans.")
   if (!openingOn()) refuse("Opening shops isn't switched on here.", 409)
   if (x.do === "offer") { const p = await askOpening<Plan>("plans/change", { by: who, plan: known(x.plan), offered: x.offered === true }); await note(req, { what: "money", words: `${p.offered ? "Offers" : "No longer offers"} the plan ${p.name}` }); return Response.json({ done: true }) }
+  if (x.do === "rate") {
+    const base = known(x.base), currency = known(x.currency), rate = typeof x.rate === "string" && /^\d{1,9}(\.\d{1,6})?$/.test(x.rate.trim()) ? Number(x.rate) : 0
+    if (!rate) refuse("Write a number such as 12.35, without a sign or a comma", 400)
+    await askOpening("plans/rate", { by: who, base, currency, rate }); await note(req, { what: "money", words: `Said that 1 ${base} is ${rate} ${currency} for the plans` }); return Response.json({ done: true })
+  }
   const name = text(x.name, 80) ?? refuse("Write the plan's name, with at most 80 letters", 400), words = typeof x.words === "string" && x.words.trim().length <= 500 ? x.words.trim() : refuse("The words about it may have at most 500 letters", 400)
   const currency = typeof x.currency === "string" && /^[A-Z]{3}$/.test(x.currency) ? x.currency : refuse("Write the currency with three capital letters, such as GHS", 400), digits = digitsOf(currency)
   const terms: PlanTerms = {
@@ -235,5 +240,7 @@ export async function moneyOf(req: PayloadRequest, shop: Shop): Promise<Money | 
   const banks = currency ? await askOpening<{ banks: Bank[] }>("receiving/banks", { currency }, 10_000).then((x) => x.banks, () => []) : []
   return { of, state, ...list, choices: list.choices.filter((c) => c.place === of.place), plan, banks, currency }
 }
-/** What a business can choose from. */
-export const plansOffered = async () => (await askOpening<{ plans: Plan[] }>("plans/offered", { kind: "single" })).plans
+/** What a business of this country can choose from, with what it costs there. */
+export const plansOffered = async (country: string) => (await askOpening<{ plans: Plan[] }>("plans/offered", { kind: "single", country: country.toUpperCase() })).plans
+export type Rates = { rates: { base: string; currency: string; rate: number; at: string }[]; /** Without these, some plans can't be offered everywhere. */ missing: { base: string; currency: string }[] }
+export const ratesSaid = () => askOpening<Rates>("plans/rates", {})

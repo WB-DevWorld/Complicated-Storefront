@@ -17,17 +17,18 @@ function Plans({ plans, now }: { plans: Shown[]; now?: string | null }) {
 }
 const keyOf = (name: string) => name.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^[^a-z]+/, "").slice(0, 32).replace(/-+$/, "")
 
-export function NewShop({ brands, plans, domain }: { brands: { id: number; name: string }[]; plans: Shown[]; domain: string }) {
-  const [name, setName] = useState(""), [typed, setTyped] = useState<string | null>(null), [busy, setBusy] = useState(false), [bad, setBad] = useState(""), key = typed ?? keyOf(name)
+export function NewShop({ brands, domain }: { brands: { id: number; name: string; plans: Shown[] }[]; domain: string }) {
+  // What a plan costs goes by the company's country.
+  const [of, setOf] = useState(brands[0]!), [name, setName] = useState(""), [typed, setTyped] = useState<string | null>(null), [busy, setBusy] = useState(false), [bad, setBad] = useState(""), key = typed ?? keyOf(name)
   const go = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault(); const form = new FormData(event.currentTarget); setBusy(true); setBad("")
-    try { location.assign((await send<{ to: string }>("/opening/start", { brand: Number(form.get("brand") ?? brands[0]!.id), name, key, plan: form.get("plan") })).to) } catch (e) { setBad((e as Error).message); setBusy(false) }
+    try { location.assign((await send<{ to: string }>("/opening/start", { brand: of.id, name, key, plan: form.get("plan") })).to) } catch (e) { setBad((e as Error).message); setBusy(false) }
   }
   return <form className="people-form" onSubmit={go}>
-    {brands.length > 1 && <label>Company <select name="brand">{brands.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label>}
+    {brands.length > 1 && <label>Company <select value={of.id} onChange={(e) => setOf(brands.find((b) => b.id === Number(e.target.value))!)}>{brands.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label>}
     <label>The name customers see <input value={name} onChange={(e) => setName(e.target.value)} required maxLength={80} autoComplete="off" /></label>
     <label>Its short name <input value={key} onChange={(e) => setTyped(e.target.value.toLowerCase())} required maxLength={32} pattern="[a-z][a-z0-9-]{0,30}[a-z0-9]" autoComplete="off" autoCapitalize="none" spellCheck={false} /><small>{key ? `Its address: ${key}.${domain}. ` : ""}It can’t be changed once the shop is public.</small></label>
-    <Plans plans={plans} />
+    <Plans key={of.id} plans={of.plans} />
     <button className="btn btn--style-primary btn--size-medium" disabled={busy}>{busy ? "One moment…" : "Make the shop"}</button><Bad>{bad}</Bad>
   </form>
 }
@@ -83,6 +84,12 @@ export function PlanForm({ plan }: { plan?: Written }) {
     <fieldset><legend>At most</legend>{box("products", "Products", { inputMode: "numeric" })}{box("people", "People who work in it", { inputMode: "numeric" })}{box("domains", "Web domains of its own", { inputMode: "numeric" })}<small>Empty: as many as they like. The number of products holds nobody back yet.</small></fieldset>
     <fieldset><legend>Kind of shop</legend><label><input type="checkbox" name="marketplace" defaultChecked={plan?.marketplace} /> Also for a marketplace, where other businesses sell too</label></fieldset>
     <button className="btn btn--style-primary btn--size-medium" disabled={busy}>{plan ? "Save" : "Write the plan"}</button>{bad}</form>
+}
+/** How much of a country's money one of the plan's currency is. */
+export function RateForm({ base, currency }: { base: string; currency: string }) {
+  const { go, busy, bad } = useDo("/opening/plans")
+  return <form className="people-form" onSubmit={async (e) => { e.preventDefault(); const form = e.currentTarget; if (await go({ do: "rate", base, currency, rate: new FormData(form).get("rate") })) form.reset() }}>
+    <label>{currency} for one {base} <input name="rate" inputMode="decimal" required autoComplete="off" maxLength={16} /></label><button className="btn btn--style-secondary btn--size-medium" disabled={busy}>Use this rate</button>{bad}</form>
 }
 export function Settle({ path, charge }: { path: string; charge: string }) {
   const { go, busy, bad } = useDo(path), [why, setWhy] = useState(""), press = (how: "paid" | "waived") => () => void go({ do: "settle", charge, how, why })

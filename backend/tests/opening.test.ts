@@ -98,7 +98,8 @@ it("leaves nothing behind when the plan doesn't fit, and lets no stopped or fore
 })
 
 it("says why customers can't pay: a look, another currency, a stopped account", async () => {
-  const business = await trader(), { store, place } = (await begin(business)).body, of = { business, store }, missing = async () => (await ask("state", of)).body.missing
+  // In Ghana the third can't happen: a plan with a fixed amount in foreign money can't be chosen there.
+  const business = (await registry.makeBusiness({ name: "Ama Clay Works", country: "KE", by })).id, { store, place } = (await begin(business)).body, of = { business, store }, missing = async () => (await ask("state", of)).body.missing
   const strange = await account(business, "YAW STRANGER"); await accounts.choose(business, place, { account: strange, by }); expect(await missing()).toEqual(["look"])
   await accounts.setStatus(business, strange, { status: "usable", by }); expect(await missing()).toEqual([])
   await plans.choose(business, store, { plan: await offer({ currency: "USD" }), by }); expect(await missing()).toEqual(["currency"])

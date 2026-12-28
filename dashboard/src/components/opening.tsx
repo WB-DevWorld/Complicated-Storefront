@@ -2,9 +2,9 @@ import type { AdminViewServerProps } from "payload"
 import { isOwner, isStopped, owns } from "../access"
 import { forStaff } from "../called"
 import { platformDomain } from "../hosts"
-import { type Account, brandsToOpen, digitsOf, type Held, type Money, moneyOf, openingOn, type Plan, plansOffered, plansWritten, SAYS, type Waiting, type Way, wayOf, whatWaits } from "../opening"
+import { type Account, brandsToOpen, digitsOf, type Held, type Money, moneyOf, openingOn, type Plan, plansOffered, plansWritten, type Rates, ratesSaid, SAYS, type Waiting, type Way, wayOf, whatWaits } from "../opening"
 import { setupLink } from "../setup"
-import { InviteOpener, NewAccount, NewShop, PlanChoice, PlanForm, Settle, type Written } from "./opening-actions"
+import { InviteOpener, NewAccount, NewShop, PlanChoice, PlanForm, RateForm, Settle, type Written } from "./opening-actions"
 import { price } from "./orders"
 import { Button } from "./request-actions"
 import { dayOf } from "./when"
@@ -29,12 +29,12 @@ export async function OpenPage(props: AdminViewServerProps) {
   const { req } = props.initPageResult, { payload, user } = req, owner = isOwner(user), brands = await brandsToOpen(payload, user)
   const frame = (inside: React.ReactNode) => <Work props={props} title="Open a new shop">{inside}</Work>
   if (!openingOn()) return frame(<p>{owner ? "Not switched on. The back end, a VAULT_KEY and a PLATFORM_DOMAIN come first: docs/architecture/OPENING-A-STORE.md." : "This isn't switched on here. Ask the platform owner for a new shop."}</p>)
-  let plans: Plan[]
-  try { plans = await plansOffered() } catch (error) { return frame(<Trouble error={error} />) }
+  const plans: Record<number, Plan[]> = {}
+  try { const of = new Map(await Promise.all([...new Set(brands.map((b) => b.country!))].map(async (c) => [c, await plansOffered(c)] as const))); for (const b of brands) plans[b.id] = of.get(b.country!)! } catch (error) { return frame(<Trouble error={error} />) }
   return frame(<>
     {!brands.length ? <p>{owner ? "No company may open shops by itself yet. Under Brands, open a company, tick “May open its own shops” and choose its country." : "You can’t open a shop now. The platform approves a company first, and then invites somebody who opens its shops."}</p>
-      : !plans.length ? <p>{owner ? "There is no plan to choose yet. The platform’s owner writes the plans and their prices first." : "Shops can’t be opened yet, because there is no plan to choose. The platform owner knows."}</p>
-        : <Card title="A new shop" icon="shops"><p>You get a shop with an address of its own. Nobody sees it until you publish it.</p><NewShop brands={brands.map((b) => ({ id: b.id, name: b.name }))} plans={plans.map(shown)} domain={platformDomain()!} /></Card>}
+      : !brands.some((b) => plans[b.id]!.length) ? <p>{owner ? "There is no plan to choose yet. The platform’s owner writes the plans and their prices first." : "Shops can’t be opened yet, because there is no plan to choose. The platform owner knows."}</p>
+        : <Card title="A new shop" icon="shops"><p>You get a shop with an address of its own. Nobody sees it until you publish it.</p><NewShop brands={brands.filter((b) => plans[b.id]!.length).map((b) => ({ id: b.id, name: b.name, plans: plans[b.id]!.map(shown) }))} domain={platformDomain()!} /></Card>}
     {owner && brands.length > 0 && <Card title="Who may open shops" icon="brands"><p>These companies are approved. Invite the person who opens a company’s shops. They own every shop that they open.</p><InviteOpener brands={brands.map((b) => ({ id: b.id, name: b.name }))} /></Card>}
   </>)
 }
@@ -47,8 +47,8 @@ export async function PlansPage(props: AdminViewServerProps) {
   const { user } = props.initPageResult.req, frame = (inside: React.ReactNode) => <Work props={props} title="Plans">{inside}</Work>
   if (!isOwner(user)) return frame(<p>Only the platform owner writes the plans.</p>)
   if (!openingOn()) return frame(<p>Not switched on. The back end, a VAULT_KEY and a PLATFORM_DOMAIN come first: docs/architecture/OPENING-A-STORE.md.</p>)
-  let plans: Plan[], waits: Waiting
-  try { [plans, waits] = await Promise.all([plansWritten(), whatWaits()]) } catch (error) { return frame(<Trouble error={error} />) }
+  let plans: Plan[], waits: Waiting, money: Rates
+  try { [plans, waits, money] = await Promise.all([plansWritten(), whatWaits(), ratesSaid()]) } catch (error) { return frame(<Trouble error={error} />) }
   const at = (key: string) => `/admin/money?shop=${encodeURIComponent(key)}`
   return frame(<>
     {(waits.stores.length > 0 || waits.accounts.length > 0) && <Card title="Waits for you" icon="setup"><ul>
@@ -59,6 +59,10 @@ export async function PlansPage(props: AdminViewServerProps) {
       <p className="soft">Shops keep the terms they agreed to. A change counts for whoever chooses the plan afterwards.</p>
       {plans.map((p) => <details key={p.id}><summary>Change {p.name}</summary><PlanForm plan={asTyped(p)} /></details>)}
     </Card>
+    {(money.rates.length > 0 || money.missing.length > 0) && <Card title="Prices in a country’s own money" icon="money">
+      <p>In Ghana a price may not stand in a foreign currency, so businesses there see and pay cedis. Each price is worked out from the plan’s own, in whole cedis. A plan with a price and no rate isn’t offered there, and neither is one with a fixed amount of each sale.</p>
+      {[...money.missing.map((m) => ({ ...m, rate: null, at: null })), ...money.rates].map((r) => <div key={`${r.base} ${r.currency}`}><p>{r.rate ? <><b>1 {r.base} is {r.rate} {r.currency}</b>, since {dayOf(r.at)}. A new rate counts for every month that is charged after it.</> : <b role="status">Nobody has said yet how many {r.currency} one {r.base} is.</b>}</p><RateForm base={r.base} currency={r.currency} /></div>)}
+    </Card>}
     <Card title="A new plan" icon="setup"><p>Nobody sees it until you offer it.</p><PlanForm /></Card>
   </>)
 }

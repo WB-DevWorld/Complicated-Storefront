@@ -106,7 +106,7 @@ it("lets the platform owner write the plans, and shows what waits for them", asy
   await form.getByLabel("Name", { exact: true }).fill("Growing"); await form.getByLabel("Currency").fill("GHS"); await form.getByLabel("Price for each month").fill("12,50"); await form.getByRole("button", { name: "Write the plan" }).click(); await form.getByRole("alert").filter({ hasText: "without a sign or a comma" }).waitFor()
   await form.getByLabel("Price for each month").fill("12.50"); await form.getByLabel("Share of each sale").fill("0.07"); await form.getByLabel("Products").fill("40"); await form.getByLabel("The lower price").fill("20"); await form.getByLabel("Months at a lower price").fill("3"); await form.getByRole("button", { name: "Write the plan" }).click(); await form.getByRole("alert").filter({ hasText: "above the price" }).waitFor(); await form.getByLabel("The lower price").fill("1.50"); await form.getByRole("button", { name: "Write the plan" }).click()
   const row = p.getByRole("row", { name: /Growing/ }); await row.getByText("Not offered").waitFor(); expect(await row.innerText()).toMatch(/12\.50 a month, and 0\.07% of each sale/); await checked(p, "opening-12-plans")
-  await row.getByRole("button", { name: "Offer it" }).click(); await row.getByRole("button", { name: "Stop offering" }).waitFor(); const id = board.back!.sql("select id from plans.plans where name = 'Growing'").at(-1)!; expect((await back("plans/offered", { kind: "single" })).plans.find((x: { id: string }) => x.id === id).terms).toMatchObject({ price: 1250, introMonths: 3, introPrice: 150, percent: 7, fixed: 0, limits: { products: 40, people: null, domains: null } })
+  await row.getByRole("button", { name: "Offer it" }).click(); await row.getByRole("button", { name: "Stop offering" }).waitFor(); const id = board.back!.sql("select id from plans.plans where name = 'Growing'").at(-1)!; expect((await back("plans/offered", { kind: "single", country: "GH" })).plans.find((x: { id: string }) => x.id === id).terms).toMatchObject({ price: 1250, introMonths: 3, introPrice: 150, percent: 7, fixed: 0, limits: { products: 40, people: null, domains: null } })
   // What was written comes back as it was typed.
   await p.getByText("Change Growing").click(); const had = p.locator("details", { hasText: "Change Growing" }); expect(await had.getByLabel("Price for each month").inputValue()).toBe("12.50"); await had.getByLabel("Price for each month").fill("15"); await had.getByRole("button", { name: "Save" }).click(); await p.getByRole("row", { name: /15\.00 a month/ }).waitFor()
 
@@ -118,15 +118,19 @@ it("lets the platform owner write the plans, and shows what waits for them", asy
   await p.reload(); await p.getByLabel("Why, or how it was paid").fill("Paid by transfer"); await checked(p, "opening-14-charge"); await p.getByRole("button", { name: "It is paid" }).click(); await expect.poll(() => board.back!.sql("select status || ' ' || settled_why from plans.charges").at(-1)).toBe("paid Paid by transfer"); await p.getByRole("cell", { name: "Paid", exact: true }).waitFor(); expect(errors).toEqual([])
 }, 60_000)
 
-it("takes an account in the money of the company's country, whatever the plan is priced in", async () => {
+it("shows a dollar price in cedis in Ghana, once the platform owner has said the rate, and takes an account in the country's money", async () => {
   const dollars = await makePlan("Dollars", { currency: "USD", price: 3900, trialDays: 0, introMonths: 0, introPrice: 0 }), of = async (country: string, name: string, key: string) => {
     const id = (await platform.call("POST", "/brands", { name, status: "active", opens: true, country })).body.doc.id as number, c = await invited(`${name} Opener`, id)
     expect((await c.call("POST", "/opening/start", { brand: id, name, key, plan: dollars })).status).toBe(200); const p = await as(c); await p.goto(`${ORIGIN}/admin/money?shop=${key}`); return { c, p, id: (await shopNamed(key)).id }
   }
-  const { c, p, id } = await of("GH", "Kente House", "kente-house"); await p.getByText(/39\.00 a month/).first().waitFor(); await p.getByLabel("Network").selectOption("MTN")
+  // Without a rate nobody in Ghana sees the plan or can take it.
+  const first = await as(platform); await first.goto(`${ORIGIN}/admin/plans`); await first.getByText("Nobody has said yet how many GHS one USD is.").waitFor(); expect((await back("plans/offered", { kind: "single", country: "GH" })).plans.some((x: { id: string }) => x.id === dollars)).toBe(false)
+  expect((await ama.call("POST", "/opening/plans", { do: "rate", base: "USD", currency: "GHS", rate: "99" })).status).toBe(403)
+  await first.getByLabel("GHS for one USD").fill("12,5"); await first.getByRole("button", { name: "Use this rate" }).click(); await first.getByRole("alert").filter({ hasText: "without a sign or a comma" }).waitFor(); await first.getByLabel("GHS for one USD").fill("12"); await first.getByRole("button", { name: "Use this rate" }).click(); await first.getByText("1 USD is 12 GHS").waitFor(); await checked(first, "opening-15-rate")
+  const { c, p, id } = await of("GH", "Kente House", "kente-house"); await p.getByText(/468\.00 a month/).first().waitFor(); expect(await p.locator(".work").innerText()).not.toMatch(/\$|USD/); await p.getByLabel("Network").selectOption("MTN")
   bank.state.names.set("0244999999", "KENTE HOUSE"); expect((await c.call("POST", `/shops/${id}/opening`, { do: "add", currency: "GHS", bank: "MTN", account: "0244999999", nameThere: "KENTE HOUSE" })).status).toBe(200)
   const { business, store } = JSON.parse(board.back!.sql("select json_build_object('business', business, 'store', id) from registry.stores where key = 'kente-house'")[0]!); expect((await back("opening/state", { business, store })).missing).toEqual([])
-  const away = await of("FR", "Paris Shop", "paris-shop"); await away.p.getByText("doesn’t pay out in your company’s country yet").waitFor()
+  const paris = await of("FR", "Paris Shop", "paris-shop"); await paris.p.getByText(/39\.00 a month/).first().waitFor(); await paris.p.getByText("doesn’t pay out in your company’s country yet").waitFor()
 })
 
 it("holds a shop to the people and domains of its plan, and takes nothing away", async () => {
