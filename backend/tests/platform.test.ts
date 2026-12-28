@@ -123,7 +123,10 @@ it("takes the turn from the event, from the transaction or from who says it, and
 it("asks another system with no transaction open, and once although several workers look", async () => {
   await clear()
   let asked = 0, open = -1
-  const make = () => { const e = new Events(db); e.onAsking(paid, "sales", "ask", { ask: async ({ order }) => { asked++; open = (await db.pool.query("select count(*)::int n from pg_stat_activity where datname = current_database() and state like 'idle in transaction%'")).rows[0].n; await new Promise((r) => setTimeout(r, 50)); return `answer ${order}` }, keep: async (tx, _, answer) => { await tx.query(keep, [answer]) } }); return e }
+  const make = () => { const e = new Events(db); e.onAsking(paid, "sales", "ask", { ask: async ({ order }) => { asked++
+    // The other worker may be between two steps of its own look for a moment. One that this worker left open stays open for as long as it asks.
+    for (let i = 0; i < 20 && open !== 0; i++) { open = (await db.pool.query("select count(*)::int n from pg_stat_activity where datname = current_database() and state like 'idle in transaction%'")).rows[0].n; if (open) await new Promise((r) => setTimeout(r, 10)) }
+    await new Promise((r) => setTimeout(r, 50)); return `answer ${order}` }, keep: async (tx, _, answer) => { await tx.query(keep, [answer]) } }); return e }
   const [one, two] = [make(), make()]
   await db.as("sales", (tx) => one.say(tx, paid, { order: "5" })); const { id } = (await one.due("usual", 1))[0]!
   await Promise.all([one.run(id), two.run(id), two.runOne()])

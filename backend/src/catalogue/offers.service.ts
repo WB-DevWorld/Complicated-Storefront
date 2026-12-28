@@ -1,6 +1,7 @@
 import { Inject, Injectable, type OnModuleInit } from "@nestjs/common"
 import { Database, decimalsOf, Events, historyOf, newId, type PlaceId, refuse, type StoreId, type Tx } from "../platform/index.js"
-import { type Place, Registry, selling } from "../registry/index.js"
+import { Engine, engineDone, engineRefused } from "../engine/index.js"
+import { type Place, placeChanged, Registry, selling } from "../registry/index.js"
 import { type Code, CODES } from "./codes.js"
 import { offerChanged } from "./events.js"
 import type { Of, Seller, What } from "./shapes.js"
@@ -43,12 +44,40 @@ function countOf(typed: string): number {
  */
 @Injectable()
 export class Offers implements OnModuleInit {
-  constructor(@Inject(Database) private readonly db: Database, @Inject(Events) private readonly events: Events, @Inject(Registry) private readonly registry: Registry) {}
+  constructor(@Inject(Database) private readonly db: Database, @Inject(Events) private readonly events: Events, @Inject(Registry) private readonly registry: Registry, @Inject(Engine) private readonly engine: Engine) {}
   /** A place that may not sell now can still prepare its offers. `shown` asks whether it may. */
   onModuleInit() {
     this.events.on(selling, "catalogue", "place", async (tx, { place }) => {
       for (const { id } of await tx.query<{ id: string }>("select id from catalogue.offers where place = $1 and state = 'live' order by id", [place])) await this.events.say(tx, offerChanged, { offer: id })
     })
+    // Its name stands beside each offer in Medusa, also of one that is paused.
+    this.events.on(placeChanged, "catalogue", "place-name", async (tx, { place }) => {
+      for (const { id } of await tx.query<{ id: string }>("select id from catalogue.offers where place = $1 and released is not null order by id", [place])) await this.send(tx, id)
+    })
+    this.events.on(offerChanged, "catalogue", "to-medusa", (tx, { offer }) => this.send(tx, offer))
+    this.events.on(engineDone, "catalogue", "in-medusa", async (tx, { kind, id, medusa }) => {
+      if (kind !== "offer") return
+      // Said only the first time: from now on it can be bought.
+      const [was] = await tx.query<{ item: string | null }>("select item from catalogue.offers where id = $1 for update", [id])
+      await tx.query("update catalogue.offers set item = $2, refused = null where id = $1 and (item is distinct from $2 or refused is not null)", [id, medusa])
+      if (was && was.item !== medusa) await this.events.say(tx, offerChanged, { offer: id })
+    })
+    this.events.on(engineRefused, "catalogue", "refused", async (tx, { kind, id, why }) => { if (kind === "offer") await tx.query("update catalogue.offers set refused = $2 where id = $1", [id, why]) })
+  }
+
+  /** What Medusa should have of this offer now. Never a word or a version that the store hasn't let through. */
+  private async send(tx: Tx, id: string) {
+    // Locked before it is read, so that what is read last is also asked for last.
+    const [o] = await tx.query<Offer>(`select ${OFFER} from catalogue.offers where id = $1 for update`, [id])
+    if (!o?.released) return
+    const said = await this.values(tx, [id], true), x = said(id), versions = ((await this.versions(tx, [id])).get(id) ?? []).filter((v) => v.released)
+    const counts = new Map((await tx.query<{ version: string; which: string; pieces: string | null }>("select distinct on (version) version, id::text which, amount::text pieces from catalogue.figures where offer = $1 and what = 'stock' order by version, id desc", [id])).map((c) => [c.version, c]))
+    const open = versions.some((v) => !v.off && v.price !== null), at = (await this.registry.place(o.place))!, of = { business: o.business, about: "" }
+    if (!o.item) await this.engine.want(tx, { ...of, kind: "shipping-profile", id: o.place, facts: {} })
+    await this.engine.want(tx, { ...of, kind: "offer", id, facts: {
+      store: o.store, place: o.place, seller: at.name, handle: o.handle, language: o.language, title: x.name!, description: x.description ?? null, pictures: x.pictures ?? [], currency: o.currency, onSale: o.state === "live" && at.sells && open,
+      versions: versions.map((v) => ({ id: v.id, name: said(id, v.id).choice ?? null, price: v.price === null ? null : Number(v.price), off: v.off, counted: { which: counts.get(v.id)?.which ?? "0", pieces: Number(counts.get(v.id)?.pieces ?? 0) } })),
+    } })
   }
 
   /** For the seller of a place. `shop`: the store's short name, for the dashboard's history. */
