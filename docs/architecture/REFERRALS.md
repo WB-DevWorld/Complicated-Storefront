@@ -1,21 +1,22 @@
 # Referrals, partners, points and memberships
 
-Rewarding people who bring customers, and customers who come back. **Two parts are built: following a referral link to its order, and partners with their codes in the dashboard. Following links is off in every shop.** No reward, commission rate, point value, membership price or payout is decided. Those are the owner's.
+Rewarding people who bring customers, and customers who come back. **Built: following a referral link to its order, partners with their codes in the dashboard, and, with the back end, what partners earn and who approved it. All of it is off in every shop.** No reward, commission rate, point value, membership price or payout is decided, and the program has no rate of its own. Those are the owner's.
 
 ## Who owns what
 
-**RECOMMENDED**, 25 December 2026. The ERPNext and Bridge teams are asked in [section 9 of the requests](../plan/REQUESTS-TO-TEAMS.md#9-referrals-partners-and-points) and have not answered ([their issue](https://github.com/WB-DevWorld/CETECH-ERPNext/issues/192)).
+**RECOMMENDED**, 25 December 2026, and changed on 28 December: the back end now works out what a partner earned, staff approve it, and ERPNext books and pays. The debt so stands in one place, the books. The ERPNext and Bridge teams are asked in [section 9 of the requests](../plan/REQUESTS-TO-TEAMS.md#9-referrals-partners-and-points) and have not answered ([their issue](https://github.com/WB-DevWorld/CETECH-ERPNext/issues/192)).
 
 | Fact | Owner | Why there |
 |---|---|---|
 | Which link brought an order | The order itself, in Medusa: `metadata.referral_code` and `metadata.referral_at` | It travels with the order, so nobody keeps a second list |
 | Which codes exist in a shop, and whose they are | The operator dashboard, under Referral partners. Once it is switched, [the back end](#kept-by-the-back-end), on the same page | Each shop's own staff make and stop them |
-| A partner's rate, what they have earned, what was paid to them | ERPNext: its Sales Partner has a code of up to 8 characters and a rate, and works the commission out on the order and the invoice | It is money in the books, with tax to keep back and returned goods to take off |
+| A partner's percentage and days to wait, what each order earned, and who approved it | [The back end](#what-a-partner-earns), on the same page | It knows the code, the campaign, the refunds and the partner's own orders. ERPNext would have to be told all of that |
+| The debt to a partner, tax to keep back, and the payment | ERPNext. Staff write the approved amount there, and its number beside it here | It is money in the books |
 | Points, levels, expiry | ERPNext's Loyalty Program (the owners' earlier direction: loyalty starts in ERPNext) | Points are a debt of the company, and the till must see the same balance |
 | A discount for the friend who was invited | A promotion in Medusa | Medusa works out every price. Not before [M11](../plan/REQUESTS-TO-TEAMS.md) is live: read [Discounts](DISCOUNTS.md) |
 | A member's own prices | A customer group in Medusa with its price list, as for [trade prices](../plan/REQUESTS-TO-TEAMS.md#8-trade-prices-for-business-customers) | The same thing under another name |
 
-This shop never works out a reward and never shows an amount that ERPNext didn't give it.
+The shop itself never works out a reward and shows no amount of one.
 
 **Read in the code of ERPNext version 16 on 25 December 2026, not run.** A loyalty program belongs to one company. Points are made when an invoice is submitted, on its whole total, tax and delivery included, less what was returned. An invoice whose points were spent can't be cancelled before the later invoice is. On our shop several companies may sell in one basket, so points would sit in several books: the ERPNext team has to say how.
 
@@ -44,7 +45,7 @@ The page asks Medusa for the orders of the last 7 to 365 days and sorts those wi
 | Don't count | Cancelled, paid back, or made with the partner's own email |
 | Of no partner | A code that isn't on the list, or an order from before the code was made or after its last day. So nobody inherits the orders of an earlier owner of the same code |
 
-With `money.see`, it also shows the goods of the paid orders: after discounts, without tax and delivery, each currency by itself. With `orders.see`, a partner's page lists the single orders, without the customers' names. **Neither works out a reward.** A partner who orders with another email isn't noticed: whoever pays should look at the orders first. Limits of one look: the newest 2,000 orders, and the page says when there are more.
+With `money.see`, it also shows the goods of the paid orders: after discounts, without tax and delivery, each currency by itself. With `orders.see`, a partner's page lists the single orders, without the customers' names. **Neither works out a reward.** That is a part of its own, [below](#what-a-partner-earns). A partner who orders with another email isn't noticed: whoever pays should look at the orders first. Limits of one look: the newest 2,000 orders, and the page says when there are more.
 
 The history of the shop names the code and never the partner. Partners are in the file with the shop's own data, and come back with [a shop from a copy](../runbooks/HOSTING.md).
 
@@ -64,7 +65,35 @@ The history of the shop names the code and never the partner. Partners are in th
 - **What differs:** no limit of 2,000 orders, and an amount is rounded to the smallest coin for each order before it is added.
 - **While the back end is away,** the page says so, and so does the download of the shop's own copy, which would not be whole. Following links and ordering don't need it.
 - **[A shop from a copy](../runbooks/HOSTING.md)** doesn't bring these partners back: they are in the back end's database. Nothing for that is built.
+- **[What a partner earns](#what-a-partner-earns)** exists only here. Going back to the dashboard's own list hides it, and nothing of it is lost.
 - **Until the old code goes,** a rule about what counts is changed in both places: `referredOf()` in `dashboard/src/orders.ts` and `backend/src/partners/partners.service.ts`.
+
+## What a partner earns
+
+**Built and tested on one computer with made-up partners and orders, off everywhere.** It comes with `BACKEND_PARTS=partners`, on the page of each partner. Nothing is paid by this program.
+
+1. **Terms.** Staff write down a percentage, the days to wait and the first day they hold for. Without terms an order earns nothing, and nothing is filled in beforehand. Terms are never changed. New ones stand beside the old ones, and the terms of the day (UTC) an order was placed count. They can't begin on a day from which an order was decided about already.
+2. **What counts.** The goods after discounts, without tax and delivery, for as much of the order as was paid and not paid back. Each order is rounded to the smallest coin, half a coin up. Each currency stays by itself.
+3. **Approval.** An order is ready once it is paid, its days to wait are over, counted from when it was placed, and `Sales.completeUntil()` says that everything up to the end of those days is known. Staff approve single orders or all that are ready. What they saw is sent along: when a figure, or the reason why a person has to look, is different by then, nothing is written and the page shows the new state.
+4. **What a person decides.** Orders with the partner's own email, those partly paid back and those whose payment went wrong are never in "all that are ready". Each needs its own yes, or "Earns nothing", which is final.
+5. **Afterwards.** When an approved order is cancelled, paid back or otherwise worth something else, the difference is offered as a line of its own, with the percentage that was approved. Lines are never changed: the database refuses it.
+6. **Handing on.** What is approved is added up for each partner and currency. Staff write it into ERPNext and then put ERPNext's number here, once: a number stands for one amount. While goods of an approved order came back and that isn't approved yet, nothing is handed on in that currency. When more came back than was earned since, the minus waits for the next orders.
+
+| An order isn't offered when | |
+|---|---|
+| Its campaign link is newer than the partner's | As in [the profit report](BACK-END.md#how-the-profit-report-counts), so that nobody pays twice for one order. A campaign counts for 30 days |
+| The code didn't belong to the partner on that day | The same rule as in the table above |
+| It says no shop, and two shops share the sales channel | It could earn in both |
+
+**One difference to the profit report:** it credits a partner's link for 30 days. A shop may follow links for up to 90, and then an older link still earns here.
+
+**Who may do it.** Terms take `referrals.manage`. Approving and handing on take `referrals.approve`, which brings `money.see` along. Of the ready-made roles, the store owner and the administrator have it. A shop where one person sets the percentage and another approves gives the two permissions to two people. Without `money.see` the page shows no amount, and without `orders.see` only how many orders there are.
+
+**Removing a partner** is refused once something was decided about their orders: who was paid for what has to stay readable. A last day stops them. Before that, their terms go with them.
+
+**Not there yet:** these lines in the shop's own copy, a page for the partner, and a way to put right a wrong number of ERPNext.
+
+In the back end: `earnings.ts` has the rules, `earnings.service.ts` the decisions, `migrations/partners/0003_earnings.sql` the tables. In the dashboard: `partner-earnings.tsx`. Tests: `backend/tests/earnings.test.ts`, `dashboard/tests/partner-earnings.test.ts`.
 
 ## Matlao
 
@@ -81,7 +110,7 @@ Leave it out to switch it off. Cookies that are there already then count for not
 
 | Piece | Waits for |
 |---|---|
-| Partners' commission in ERPNext | The teams' answers, then the owner's rate |
+| The first partner's terms, and how ERPNext books and pays them | The owner's percentage, and the ERPNext team's answer to R2 |
 | A customer's own link on the account page, and who came by it | The owner's decision on what a customer gets for it: a link without a reward behind it is decoration. It also needs a limit, or people would invite themselves |
 | Points, paying with points, memberships, badges | The design is in [Points and memberships](POINTS-AND-MEMBERSHIPS.md) |
 

@@ -57,6 +57,9 @@ const LINES: Record<string, { with: (x: Theirs) => object } | { plain: object } 
   "POST partners/list": { plain: { shop } }, "POST partners/make": { plain: { shop, person, name: "Esi", code: "ESI2345" } },
   "POST partners/change": { with: ({ code }) => ({ shop, person, code, name: "Taken over" }) }, "POST partners/remove": { with: ({ code }) => ({ shop, person, code }) },
   "POST partners/report": { with: ({ channel }) => ({ shop, channel, unmarked: true, from: "2026-12-01T00:00:00Z" }) },
+  "POST partners/earnings": { with: ({ channel }) => ({ shop, channel, unmarked: true }) }, "POST partners/terms": { with: ({ code }) => ({ shop, person, code, from: day, rate: 500, waitingDays: 1 }) },
+  "POST partners/decide": { with: ({ code }) => ({ shop, channel: "sc_north", unmarked: true, person, code, items: [{ order: "south", state: "ready", step: 1, base: 1000, rate: 500, amount: 50, do: "approve" }] }) },
+  "POST partners/hand-on": { with: ({ code }) => ({ shop, channel: "sc_north", unmarked: true, person, code, currency: "GHS", amount: 50, upTo: "9", reference: "ACC-1" }) },
   "POST service/ask": { with: ({ ref }) => ({ do: "look", shop, ref }) }, "POST service/mails": { plain: { shops: [shop] } },
   "POST service/requests": { plain: { shop, person: 7, view: "waiting", page, find: SECRET } }, "POST service/requests/next": { with: ({ ref }) => ({ shop, person: 7, after: ref, view: "waiting" }) }, "POST service/requests/stands": { with: ({ ref }) => ({ shop, ref }) },
   "POST service/requests/pulse": { plain: { shop, hours: null } }, "POST service/requests/one": { with: ({ ref }) => ({ shop, ref }) }, "POST service/requests/act": { with: ({ ref }) => ({ shop, ref, person, body: { do: "remove" } }) }, "POST service/requests/all": { plain: { shop } },
@@ -75,11 +78,12 @@ const LINES: Record<string, { with: (x: Theirs) => object } | { plain: object } 
 /** More that one address can do. */
 const MORE: [string, (x: Theirs) => object][] = [
   ["receiving/choose", ({ place }) => ({ ...own(), by, place, account: two.made.north.account })], ["receiving/choose", ({ account }) => ({ ...own(), by, place: two.made.north.place, account })], ["plans/settle", ({ charge }) => ({ ...own(), by, charge, how: "paid", why })],
+  ["partners/earnings", ({ code }) => ({ shop, channel: "sc_north", unmarked: true, code })],
   ...["business", "place"].flatMap((kind): [string, (x: Theirs) => object][] => { const at = (x: Theirs) => ({ [kind]: x[kind as "business" | "place"] }); return [["registry/people", (x) => ({ at: at(x) })], ["registry/people/give", (x) => ({ at: at(x), person: x.helper, holds: { rights: ["offers.see"] } })], ["registry/people/take", (x) => ({ at: at(x), person: x.helper })]] }),
   ...["write", "rate", "leave"].map((what): [string, (x: Theirs) => object] => ["service/ask", ({ ref }) => ({ do: what, shop, ref, ...(what === "write" ? { same: once, words: "Hello" } : what === "rate" ? { helped: false } : {}) })]),
   ["service/ask", ({ message }) => ({ do: "take", shop, message })], ["service/ask", ({ message }) => ({ do: "mailed", shop, message, sent: true })], ["service/ask", ({ want }) => ({ do: "back", shop, want, country: "gh", words: { en: "Here", fr: "Ici" } })],
   ["parts/list", ({ seller: place }) => ({ at: { place }, view: "all" })], ["parts/one", ({ seller: place, part }) => ({ at: { place }, part })], ["parts/refund", ({ store, part }) => ({ at: { store }, part, goods: 1, delivery: 0 })], ["parts/claim", ({ loose }) => ({ at: mine(), part: two.made.north.part, refund: loose })],
-  ["ledger/balances", ({ seller: place }) => ({ at: { place } })], ["ledger/payouts", ({ store }) => ({ at: { store } })], ["ledger/payouts/approve", ({ store, payout }) => ({ store, id: payout })], ["ledger/payouts/propose", ({ store, seller: place }) => ({ store, id: number, place, currency: GHS })],
+  ["ledger/balances", ({ seller: place }) => ({ at: { place } })], ["ledger/statement", ({ seller: place }) => ({ at: { ...mine(), place } })], ["ledger/statement", ({ store, seller: place }) => ({ at: { store, place } })], ["ledger/payouts", ({ store }) => ({ at: { store } })], ["ledger/payouts/approve", ({ store, payout }) => ({ store, id: payout })], ["ledger/payouts/propose", ({ store, seller: place }) => ({ store, id: number, place, currency: GHS })],
   ...["close", "answer", "note", "urgent"].map((what): [string, (x: Theirs) => object] => ["service/requests/act", ({ ref }) => ({ shop, ref, person, body: { do: what, words: "Hello", on: true } })]),
 ]
 

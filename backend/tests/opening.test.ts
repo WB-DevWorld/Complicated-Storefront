@@ -1,9 +1,10 @@
 // From an approved business to a store that sells, without us. With MEDUSA_TRIAL_URL and MEDUSA_TRIAL_KEY Medusa is a real one.
+import { randomUUID } from "node:crypto"
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest"
 import { type BusinessId, Database, Events, Rounds } from "../src/platform/index.js"
 import { Plans } from "../src/plans/index.js"
 import { ReceivingAccounts } from "../src/receiving/index.js"
-import { Registry } from "../src/registry/index.js"
+import { Registry, Rights } from "../src/registry/index.js"
 import { type Admin, pretendAdmin } from "./medusa-admin.js"
 import { PAYSTACK_KEY, pretendPaystack } from "./paystack.js"
 import { BACKEND_KEY, startBackend } from "./start.js"
@@ -41,6 +42,17 @@ it("knows a brand of the dashboard as one business, and follows its status", asy
   expect((await ask("find", { business, key })).body).toEqual({ store: { id: store, place } }); expect((await ask("find", { business: await trader(), key })).body).toEqual({ store: null })
   expect((await ask("business", { ...x, name: "Ama's Clay", legalName: "Ama Clay Ltd", status: "suspended" })).body).toEqual({ business }); expect(await registry.business(business)).toMatchObject({ name: "Ama's Clay", legalName: "Ama Clay Ltd", status: "suspended" })
   expect((await begin(business)).status).toBe(409); await ask("business", x); expect((await begin(business)).status).toBe(200)
+})
+
+it("makes whoever opens a store its owner, and nobody of the platform", async () => {
+  const rights = on.app.get(Rights), business = await trader(), [ama, efua, staff] = [randomUUID(), randomUUID(), randomUUID()], before = process.env.OWNER_PERSON_ID; process.env.OWNER_PERSON_ID = staff
+  try {
+    const key = name(), { store } = (await begin(business, { key, by: ama })).body, mine = async (p: string) => (await rights.mine(p)).map((m) => [m.store, m.owner]); expect(await mine(ama)).toEqual([[store, true]])
+    // Asking again, or by another person, gives nobody anything. A second store of the business is its opener's only.
+    await begin(business, { key, by: efua }); expect(await mine(efua)).toEqual([]); const second = (await begin(business, { by: efua })).body.store; expect(await mine(efua)).toEqual([[second, true]]); expect(await mine(ama)).toEqual([[store, true]])
+    expect(await rights.may(ama, "sellers.decide", { store })).toBe(true); expect(await rights.may(ama, "sellers.decide", { store: second })).toBe(false)
+    const third = (await begin(business, { by: staff })).body.store; expect(await rights.people({ store: third })).toEqual([])
+  } finally { if (before === undefined) delete process.env.OWNER_PERSON_ID; else process.env.OWNER_PERSON_ID = before }
 })
 
 it("stays the same store when the dashboard sends its whole list of brands and shops", async () => {

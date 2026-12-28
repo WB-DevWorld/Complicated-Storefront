@@ -2,7 +2,7 @@
 
 An approved business chooses a name and a plan and adds an account. The back end makes everything the store needs in Medusa, and the business publishes it. Nobody of the platform has to do anything after the approval. The area `opening` in `backend/` leads it, and the dashboard has the pages. Code: `backend/src/opening/`, `backend/migrations/opening/`, `dashboard/src/opening.ts`, `dashboard/src/components/opening.tsx`.
 
-**State, 28 December 2026: built, switched off, and on no server.** VERIFIED by `backend/tests/opening.test.ts`, with a pretend Medusa, and with a real 2.24.3 on one computer before `label` and `returnTo` were added to the channel, and by `dashboard/tests/opening.test.ts`, which walks from the invitation to a public shop in a browser. Paystack was a pretend one every time.
+**State, 28 December 2026: built, switched off, and on no server.** VERIFIED by `backend/tests/opening.test.ts`, with a pretend Medusa, and with a real 2.24.3 on one computer, and by `dashboard/tests/opening.test.ts`, which walks from the invitation to a public shop in a browser. Paystack was a pretend one every time.
 
 ## The way
 
@@ -40,6 +40,7 @@ The dashboard needs all of these, or the pages stay away: `opening` in `BACKEND_
 
 - **Only an active business opens a store**, and at most five by itself (`OPENING_STORES`). The platform can make more for it in the registry.
 - **A short name** has 2 to 40 small letters, digits and single lines, because it becomes part of an address. Names such as `admin` and `pay` are the platform's.
+- **Whoever opens a store becomes its owner** in [the registry](BACK-END.md#businesses-stores-and-seller-places), of this store only. The dashboard keeps its own list of who works in a shop. Taking somebody out there doesn't take them out of the registry yet, so do both.
 - **Asking twice makes nothing twice.** The same short name of the same business gives the store that is there.
 - **Nobody can pay in a store that isn't open.** Whenever the account, the plan, or the right to sell changes, the back end tells Medusa's sales channel who is paid and what the platform takes. When one of them is missing, it takes the account away. So a suspended business stops selling without anybody touching its store.
 - **A payment never waits for the back end.** Medusa reads what stands in its own channel, under `core`: `receiving`, `percent`, `fixed`, `currency`, `label` (the store's short name, which marks its payments at Paystack) and `returnTo`.

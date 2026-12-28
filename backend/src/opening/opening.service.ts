@@ -3,7 +3,7 @@ import { Engine, engineDone, engineRefused, MAIN, type Pay } from "../engine/ind
 import { planChanged, Plans } from "../plans/index.js"
 import { type BusinessId, Database, Events, type PlaceId, refuse, type StoreId, type Tx } from "../platform/index.js"
 import { accountChanged, ReceivingAccounts } from "../receiving/index.js"
-import { type BusinessStatus, Registry, selling, type Store, storeChanged, type StoreKind } from "../registry/index.js"
+import { type BusinessStatus, Registry, Rights, selling, type Store, storeChanged, type StoreKind } from "../registry/index.js"
 
 type Row = { store: StoreId; business: BusinessId; country: string; city: string | null; channel: string | null; stockPlace: string | null; token: string | null; returnTo: string | null; stuck: Record<string, string>; pays: boolean | null }
 /** Why customers can't pay. For people, in the order in which a business puts them right. */
@@ -11,13 +11,15 @@ export type Missing = "plan" | "account" | "look" | "stopped" | "currency"
 const ROW = `store, business, country, city, channel, stock_place as "stockPlace", token, return_to as "returnTo", stuck, pays`
 /** These would stand in the platform's own addresses, or make customers think that a store is the platform. */
 const NOT_THESE = new Set(["account", "accounts", "admin", "api", "app", "assets", "auth", "blog", "cdn", "customers", "dashboard", "help", "login", "mail", "media", "pay", "payments", "platform", "preview", "shop", "shops", "smtp", "staging", "static", "status", "store", "stores", "support", "test", "www"])
+/** AccessLobby's number of a person. Everything else that asks is a program. */
+const PERSON = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/
 /** How many stores a business opens by itself. The platform can still make more for it. */
 const mostStores = () => { const n = Number(process.env.OPENING_STORES || 5); return Number.isSafeInteger(n) && n >= 0 ? n : 5 }
 
 /** From an approved business to a store that sells, without us. Each step can be asked for again; nothing is made twice. */
 @Injectable()
 export class Openings implements OnModuleInit {
-  constructor(@Inject(Database) private readonly db: Database, @Inject(Events) private readonly events: Events, @Inject(Registry) private readonly registry: Registry, @Inject(Engine) private readonly engine: Engine, @Inject(ReceivingAccounts) private readonly accounts: ReceivingAccounts, @Inject(Plans) private readonly plans: Plans) {}
+  constructor(@Inject(Database) private readonly db: Database, @Inject(Events) private readonly events: Events, @Inject(Registry) private readonly registry: Registry, @Inject(Rights) private readonly rights: Rights, @Inject(Engine) private readonly engine: Engine, @Inject(ReceivingAccounts) private readonly accounts: ReceivingAccounts, @Inject(Plans) private readonly plans: Plans) {}
   onModuleInit() {
     const on = this.events
     on.on(engineDone, "opening", "made", async (tx, x) => { if (x.about === "opening") await this.made(tx, x) })
@@ -62,6 +64,8 @@ export class Openings implements OnModuleInit {
       const store = await this.registry.makeStore({ business, key: x.key, name: x.name, kind: x.kind, by: x.by }, tx)
       await tx.query("insert into opening.openings (store, business, begun_by, country, city) values ($1, $2, $3, $4, $5)", [store.id, business, x.by, x.country ?? of.country, x.city || null])
       await this.plans.choose(business, store.id, { plan: x.plan, by: x.by }, tx)
+      // Whoever opens it owns it. The platform's own people reach it anyway, and then the business names its owner later.
+      if (PERSON.test(x.by) && !(await this.rights.isPlatform(x.by, tx))) await this.rights.give(x.by, { store: store.id }, { owner: true }, "opening", tx)
       await this.wantChannel(tx, store, null, null)
       return { store: store.id, place: store.own }
     })
