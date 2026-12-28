@@ -61,7 +61,7 @@ it("changes, deletes and plants nothing in another business's rows, even without
 
 /** Their rows name the business themselves, because it is known before there is a shop in the dashboard. */
 it("keeps the accounts, plans and openings of a business from every other one", async () => {
-  const { rows: tables } = await db.pool.query<{ area: Area; name: string }>("select n.nspname area, c.relname name from pg_class c join pg_namespace n on n.oid = c.relnamespace where c.relkind = 'r' and c.relrowsecurity and n.nspname in ('receiving', 'plans', 'opening')"); expect(tables).toHaveLength(7)
+  const { rows: tables } = await db.pool.query<{ area: Area; name: string }>("select n.nspname area, c.relname name from pg_class c join pg_namespace n on n.oid = c.relnamespace where c.relkind = 'r' and c.relrowsecurity and n.nspname in ('receiving', 'plans', 'opening')"); expect(tables).toHaveLength(8)
   for (const { area, name } of tables) {
     const at = `${area}.${name}`, all = async (reach: Whom) => (await db.within(reach, area, (tx) => tx.query<{ row: string; business: string }>(`select business, t::text as row from ${at} t order by 2`))), south = () => all({ business: whom.south.business }), before = await south()
     expect(before.length, `${at}: add rows for both shops in two-shops.ts`).toBeGreaterThan(0); expect((await all({ business: whom.north.business })).map((r) => r.business), at).toEqual(before.map(() => whom.north.business))

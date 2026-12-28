@@ -9,9 +9,9 @@ import { Registry } from "./registry.service.js"
  */
 export const RIGHTS = {
   "seller.see": "place", "seller.profile": "place", "seller.people": "place", "seller.disputes": "place", "seller.close": "place",
-  "orders.see": "place", "orders.send": "place", "orders.refund": "place", "offers.see": "place", "offers.edit": "place", "money.see": "place",
+  "orders.see": "place", "orders.send": "place", "orders.refund": "place", "offers.see": "place", "offers.edit": "place", "money.see": "place", "account.see": "place", "account.change": "place",
   "sellers.see": "store", "sellers.invite": "store", "sellers.decide": "store", "offers.decide": "store", "disputes.decide": "store", "ratings.moderate": "store",
-  "payouts.propose": "store", "payouts.approve": "store", "ledger.correct": "store", "ledger.rules": "store", "store.people": "store", "orders.rules": "store",
+  "payouts.propose": "store", "payouts.approve": "store", "ledger.correct": "store", "ledger.rules": "store", "store.people": "store", "orders.rules": "store", "plan.see": "store", "plan.change": "store", "store.open": "store",
 } as const satisfies Record<string, "place" | "store">
 export type Right = keyof typeof RIGHTS
 export const ALL_RIGHTS = Object.keys(RIGHTS) as [Right, ...Right[]]

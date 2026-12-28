@@ -35,12 +35,16 @@ export class Openings implements OnModuleInit {
    * The business of a brand in the dashboard, where the platform's owner approves it. Makes it the first time, and
    * brings its names and status up to date after that. `status` is what the brand is there.
    */
-  async business(x: { brand: string; name: string; legalName: string | null; country: string; status: BusinessStatus; by: string }): Promise<{ business: BusinessId }> {
+  async business(x: { brand: string; name: string; legalName: string | null; country: string; status: BusinessStatus; by: string; /** Everybody who may open its stores, by AccessLobby's number. */ openers: string[] }): Promise<{ business: BusinessId }> {
     const known = { system: "dashboard", kind: "brand", theirs: x.brand }
     // One that never was approved needs no lasting id.
     if (x.status !== "active" && !(await this.registry.known(known))) refuse("This business isn't approved.", 409)
     const { id } = await this.registry.makeBusiness({ name: x.name, legalName: x.legalName, country: x.country, known, by: x.by })
     await this.registry.changeBusiness(id, { name: x.name, legalName: x.legalName, status: x.status, by: x.by })
+    await this.db.within({ business: id }, "opening", async (tx) => {
+      await tx.query("delete from opening.openers where business = $1 and person <> all($2::uuid[])", [id, x.openers])
+      await tx.query("insert into opening.openers (business, person) select $1, unnest($2::uuid[]) on conflict do nothing", [id, x.openers])
+    })
     return { business: id }
   }
   /** The store with this short name, only for the business whose it is. */
@@ -52,7 +56,8 @@ export class Openings implements OnModuleInit {
   /** Begins a store. Asking again with the same short name gives the one that is there. */
   async begin(business: BusinessId, x: { key: string; name: string; kind: StoreKind; plan: string; country?: string; city?: string; by: string }) {
     const of = await this.registry.business(business)
-    if (!of) return refuse("There is no such business.", 404)
+    // One that isn't there and one that isn't theirs sound the same.
+    if (!of || !(await this.mayBegin(business, x.by))) return refuse("There is no such business, or you may not open stores for it.", 404)
     if (of.status !== "active") refuse(`This business is ${of.status}.`, 409)
     if (NOT_THESE.has(x.key)) refuse("Choose another short name. The platform uses this one itself.", 409)
     return this.db.within({ business }, "opening", async (tx) => {
@@ -69,6 +74,10 @@ export class Openings implements OnModuleInit {
       await this.wantChannel(tx, store, null, null)
       return { store: store.id, place: store.own }
     })
+  }
+
+  private async mayBegin(business: BusinessId, person: string) {
+    return this.rights.isOwner(person) || (PERSON.test(person) && (await this.db.within({ business }, "opening", (tx) => tx.query("select 1 from opening.openers where business = $1 and person = $2", [business, person]))).length > 0)
   }
 
   /** How far it is, for the page. */
