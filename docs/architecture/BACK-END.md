@@ -75,6 +75,7 @@ An area is made when its first feature is built, never empty in advance. The are
 | What a listener writes happens once. What it does outside may happen twice, so it carries a key | The worker finishes the job in the listener's own transaction. Outside effects: review |
 | Amounts are whole minor units beside a currency. Two currencies are never added | `minorOf` in `backend/src/platform/money.ts`; the sums: review |
 | Only the dashboard's server gets in, with the key in `BACKEND_KEY`. The dashboard checks a person's right first | `FromDashboard` in `backend/src/platform/door.ts`. Every area that answers the dashboard uses it |
+| Who asks comes from the dashboard's server, as AccessLobby's number for the person, and never from the browser or in the question itself. A request that names nobody gets nothing | `@Who()` in `backend/src/platform/who.ts`, `whoAsks` in `dashboard/src/auth.ts`. That a call for a person uses it: review |
 | No name, email, phone or address without a written reason | `sales` never keeps one, and a test holds the exact list of what it asks for. For the partners' report it asks Medusa for the email on an order, only to say whether it is the partner's own |
 | A report never shows a part of the orders as if it were all | `Sales.completeUntil()` says up to when every order is here. That a report asks it: review |
 | An email goes out once. Whoever moves it out of "waiting" sends it, and nobody takes over one that is being sent | The database, and `backend/tests/messages.test.ts` |
