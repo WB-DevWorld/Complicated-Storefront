@@ -23,6 +23,7 @@ Some lessons stand in the file under another subject than here.
 - ["Saved." that nobody had time to read](#saved-that-nobody-had-time-to-read)
 - [A form that was pressed before its script ran](#a-form-that-was-pressed-before-its-script-ran)
 - [Medusa left out the amounts, and called an order delivered that wasn't](#medusa-left-out-the-amounts-and-called-an-order-delivered-that-wasnt)
+- [A new version of a product that Medusa never counted](#a-new-version-of-a-product-that-medusa-never-counted)
 - [What a store's key can read in Medusa](#what-a-stores-key-can-read-in-medusa)
 - [Made-up products that were nearly all the same](#made-up-products-that-were-nearly-all-the-same)
 - [A random number that held the forbidden one](#a-random-number-that-held-the-forbidden-one)
@@ -203,6 +204,16 @@ Some lessons stand in the file under another subject than here.
 5. **Outcome.** The whole way passed: one payment for two sellers, parcels, refunds and cancelling. The same trial showed two more surprises. The order's status is "delivered" when one seller's parcel arrived and the other's was never sent. And `total` falls after a refund, while the lines keep their amounts.
 6. **What we learned.** A missing amount must stop the work. And the status of a whole order says nothing about one seller's part of it.
 7. **Do.** Run each new reading of Medusa once against a real one before it is merged, and teach the pretend one what you saw.
+
+### A new version of a product that Medusa never counted
+
+1. **Context.** On 28 December 2026 the back end began to put [outside sellers' offers](docs/architecture/OFFERS.md#in-medusa) into Medusa 2.24.3, first on a local copy.
+2. **Challenge.** We changed a product by sending its whole list of versions. Every answer was 200, but the version that was new in the list had no stock item, so its pieces could never be counted.
+3. **Root cause.** Medusa makes stock items only where versions are added by themselves. The same call also deletes each version that isn't named, answers 500 "unknown error" when one comes without its options, and has refused changed option names since 2.16.
+4. **Action.** New versions go through `variants/batch`, new names through `options/batch` as `{ "value": … }`, and all others with the product, each with its options. A version is never deleted: Medusa's code for sending a paid order reads its stock item.
+5. **Outcome.** The same tests pass on the real Medusa and on our pretend one, which now has these oddities (`backend/tests/medusa-products.ts`).
+6. **What we learned.** "200" says that the request was understood, not that the thing can be sold.
+7. **Do.** After writing to Medusa, read back what a customer needs: price, stock item, count and status.
 
 ### What a store's key can read in Medusa
 

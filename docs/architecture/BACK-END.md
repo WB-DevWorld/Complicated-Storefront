@@ -44,7 +44,7 @@ flowchart LR
 | `platform` | Database, jobs, events, amounts, health. Later: sign-in of staff and services, history | Nothing | Built, without sign-in. The dashboard keeps the history, and `platform/history.ts` hands it the lines |
 | `registry` | Businesses, stores, seller places and their terms, their lasting ids, what other systems call them, and who may do what there ([how](#businesses-stores-and-seller-places)) | `platform` only. Every area may use it | Built. The other areas ask it whose their rows are. The dashboard tells it of brands and shops with `BACKEND_PARTS=registry`, off until then |
 | `sales` | What Medusa says about orders. The only area that reads orders there | `registry` | Built, switched off |
-| `engine` | What we make in Medusa, and which of our ids is which of Medusa's. The only area that writes there | `platform` only | Built for a store's sales channel, key and stock place, for parcels and refunds, and for ways of delivery |
+| `engine` | What we make in Medusa, and which of our ids is which of Medusa's. The only area that writes there | `platform` only | Built for a store's sales channel, key and stock place, for a seller's shipping profile and offers, for parcels and refunds, and for ways of delivery |
 | `receiving` | Where a business's money goes: its accounts at Paystack, and which one counts for which store or seller ([how](RECEIVING-ACCOUNTS.md)) | `registry`, `messages` | Built, tried with a pretend Paystack only |
 | `plans` | What a store may use and pays for, and what it owes for each month ([how](PLANS.md)) | `registry` | Built. No plan exists until the owner types one, and charging is off |
 | `opening` | How far a store is that a business opens by itself, and what Medusa is told about who is paid there ([how](OPENING-A-STORE.md)) | `registry`, `engine`, `receiving`, `plans` | Built. The dashboard's pages for it are switched off |
@@ -59,7 +59,7 @@ flowchart LR
 | `advertising` | Advertisers, places, bookings, views and clicks, what to bill | `platform` only | Planned |
 | `engagement` | Contests, giveaways, polls, surveys, rewards. Points themselves stay in ERPNext | `sales` | Planned |
 | `content` | Sponsored and paid content, memberships: terms and ends. The texts stay in the dashboard | `sales`, `advertising` | Planned |
-| `catalogue` | What outside businesses sell: products, offers, prices, counts, and where each value came from. Never our own companies' products ([offers](OFFERS.md)) | `registry` | Built, with the store's page in the dashboard, switched off |
+| `catalogue` | What outside businesses sell: products, offers, prices, counts, and where each value came from. Never our own companies' products ([offers](OFFERS.md)) | `registry`, `engine` | Built, with the store's page in the dashboard, switched off |
 | `sellers` | How another business comes to sell in a store: invitations, applications, terms, why somebody is stopped, limits ([how](SELLERS.md)). Planned: disputes and ratings of sellers | `platform`, `registry`. Later the parts of an order | Built, switched off: no store takes sellers yet |
 | `stock` | What each sales channel has in stock, as Medusa said at the last look, and the days without. Medusa stays the owner | `registry` | Built, switched off ([how it reads](STORE-REVIEWS.md#how-stock-is-read)) |
 | `insight` | Revenue generated, revenue attributed, profit; what sells and what is missing. Reads from all, and nothing reads from it | All others | Both reports are built, with their pages in the dashboard, switched off. Profit waits for costs. [What sells](STORE-REVIEWS.md) uses the lines of `parts` as soon as it reads orders |
@@ -238,7 +238,7 @@ Another area wants a thing there, such as a sales channel for a new store. It ca
 - **Medusa away** means the job waits. **Medusa says no** (400, 404, 422) means that trying again won't help: the asking area is told, and the reason is in `engine.links`.
 - **A sales channel carries `core` in its metadata:** `store`, `kind`, and who gets the money (`receiving`, `percent` in hundredths, `fixed` in minor units, `currency`). Medusa's payment module is to read it there, so that a single-brand store sells while the back end is away. It doesn't yet: [M15](../plan/REQUESTS-TO-TEAMS.md). No store's key can read it ([what we tried](../../LESSONS_LEARNED.md#what-a-stores-key-can-read-in-medusa)).
 
-**A new kind** is one file in `backend/src/engine/kinds/` and one line in its `index.ts`. **Trying it on a real Medusa:** `MEDUSA_TRIAL_URL=… MEDUSA_TRIAL_KEY=… pnpm vitest run tests/engine.test.ts` in `backend/`, with a throwaway copy, because it makes channels and keys there.
+**A new kind** is one file in `backend/src/engine/kinds/` and one line in its `index.ts`. **Trying it on a real Medusa:** `MEDUSA_TRIAL_URL=… MEDUSA_TRIAL_KEY=… pnpm vitest run engine` in `backend/`, with a throwaway copy, because it makes channels and keys there.
 
 ## The way there
 

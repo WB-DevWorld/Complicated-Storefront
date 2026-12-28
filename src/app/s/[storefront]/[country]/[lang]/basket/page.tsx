@@ -16,7 +16,7 @@ import { paymentsClosed } from "@/lib/config"
 import { riderPaid, shortFor } from "@/lib/delivery"
 import { deliveryInBasket } from "@/lib/delivery-ahead"
 import { sums } from "@/lib/discount"
-import { type Cart, cart, kindOf, market } from "@/lib/medusa"
+import { type Cart, cart, kindOf, market, realPrice } from "@/lib/medusa"
 import { money } from "@/lib/money"
 import { about, one, type Params, type Search, where } from "@/lib/page"
 import { quoteLink } from "@/lib/quotes"
@@ -36,7 +36,7 @@ export default async function Basket({ params, searchParams }: { params: Params;
   const { shop, country, lang, t, path } = w
   const id = await read(shop, "cart", country)
   const [c, rates] = await Promise.all([id ? cart(shop, id) : null, ratesFor(shop)])
-  const notice = <Notice t={t} code={one((await searchParams).error)} />
+  const error = one((await searchParams).error), notice = <Notice t={t} code={error} />
   if (!c || c.completed_at || !c.items.length) return <><Way w={w} at={0} />{notice}<div className="nothing"><Icon name="basket" /><h1>{t.basketEmpty}</h1><p><Link className="button" href={path}>{t.keepShopping}</Link></p></div>
     <Suspense><AlsoLike w={w} rates={rates} /></Suspense></>
   const [sellers, sending, known] = await Promise.all([soldBy(shop, c), deliveryInBasket(shop, country, c), productsIn(shop, country, c)])
@@ -44,6 +44,8 @@ export default async function Basket({ params, searchParams }: { params: Params;
   const method = c.shipping_methods[0], way = sending.find((o) => o.id === method?.shipping_option_id), chosen = Boolean(method && (way || !sending.length))
   const m = (n: number) => money(n, c.currency_code, lang), s = sums(c, chosen), local = about(rates, s.total, c.currency_code, country, lang)
   const quote = quoteLink(w, c.items), told = toldAbroad(w, c.currency_code)
+  // Which one it is, when the shop was told that something has no price any more.
+  const priceless = (i: Cart["items"][number]) => error === "no_price" && known.get(i.product_id)?.variants.some((v) => v.id === i.variant_id && !realPrice(v.calculated_price))
   const line = (id: string, name: string) => ({ action: `${path}/basket/update`, line: id, name, words: { quantity: t.quantity, fewer: t.fewer, more: t.more, update: t.update, remove: t.remove, failed: t.e_no_answer } })
   return <>
     <Way w={w} at={0} />
@@ -54,7 +56,7 @@ export default async function Basket({ params, searchParams }: { params: Params;
         <ul>{c.items.map((i) => <li key={i.id}>
           <LineRemove {...line(i.id, i.product_title)} />
           <LinePicture w={w} line={i} sizes="6rem" />
-          <div className="what"><h2><Link href={`${path}/products/${i.product_handle}`}>{i.product_title}</Link></h2>{kindOf(i) && <p className="soft">{kindOf(i)}</p>}<Heed small title={t.heed} notices={noticesOf(known.get(i.product_id) ?? { metadata: null }, t)} /></div>
+          <div className="what"><h2><Link href={`${path}/products/${i.product_handle}`}>{i.product_title}</Link></h2>{kindOf(i) && <p className="soft">{kindOf(i)}</p>}<Heed small title={t.heed} notices={noticesOf(known.get(i.product_id) ?? { metadata: null }, t)} />{priceless(i) && <p className="notice">{t.noPriceNow}</p>}</div>
           <p><span className="label">{t.price}</span>{m(i.unit_price)}</p>
           <div><span className="label" aria-hidden>{t.quantity}</span><LineQuantity {...line(i.id, i.product_title)} quantity={i.quantity} /></div>
           <p><span className="label">{t.subtotal}</span><span className="price">{m(i.original_total ?? i.total)}</span></p>

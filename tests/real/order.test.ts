@@ -1,7 +1,7 @@
 // Whole orders through CETECH Medusa's real code. Only Paystack is pretend. Start Medusa with tests/real/medusa.sh first.
 import { execFileSync } from "node:child_process"
 import { readFileSync } from "node:fs"
-import { afterAll, beforeAll, expect, it } from "vitest"
+import { afterAll, beforeAll, expect, it, onTestFinished } from "vitest"
 import { judge } from "@/auth/bought"
 import type { Bought } from "@/lib/medusa"
 import { mailbox } from "../web/mail.mjs"
@@ -389,14 +389,14 @@ it("makes an order that waits for Mobile Money sent by hand, and calls it paid o
   expect((await go(here)).body).toContain("/pay/longer"); await go(`${here}/longer`, {}); expect((await go(here)).body).not.toMatch(/\/pay\/longer|In the last 5 minutes/)
   expect((await go(`${here}/sent`, proof(ID))).to).toBe(here)
   const checking = await says(); expect(checking).toContain("We are checking your payment"); expect(checking).toContain(ID.slice(-4)); expect(checking).not.toContain(ID); expect(checking).not.toMatch(UNPAID)
-  // The same ID for another order.
-  const other = await byHand()
-  expect((await other.go(`${other.here}/sent`, proof(ID))).to).toBe(`${other.here}?error=momo_used`)
   const { momo_payments: payments } = await call("/admin/momo") as { momo_payments: { id: string; order_id: string }[] }
   await call(`/admin/momo/${payments.find((p) => p.order_id === id)!.id}/confirm`, "POST", {})
   expect(await says()).toContain("Your payment is confirmed"); expect(await order()).toContain("Payment: Paid"); expect((await status()).payment_status).toBe("captured")
   expect((await go(`${page}/order`)).body).toContain("Thank you. We have your order.")
   expect(mailsTo(email)).toHaveLength(1)
+  // An order was confirmed with this ID, so it pays no other. (Before that, Medusa's January release takes it and warns the staff.)
+  const other = await byHand()
+  expect((await other.go(`${other.here}/sent`, proof(ID))).to).toBe(`${other.here}?error=momo_used`)
 })
 
 it("says when staff could not confirm the money, and when the time is over, and asks for no more", async () => {
@@ -412,4 +412,44 @@ it("says when staff could not confirm the money, and when the time is over, and 
     const over = await late.says(); expect(over, moment).toContain("This order was cancelled"); expect(over).not.toContain("0200000000"); expect(over).not.toMatch(UNPAID)
     if (moment === "before") await expect.poll(async () => (await late.status()).status, { timeout: 90_000, interval: 2000 }).toBe("canceled")
   }
+}, 120_000)
+
+it("leads the customer to the step that helps when a price or the delivery is gone as they press pay, and lets them pay after it", async () => {
+  // Goods of its own, so that no other test meets the change.
+  const [old] = (await call("/admin/products?handle=angle-grinder&fields=id,shipping_profile.id")).products
+  const { stock_locations: [store] } = await call(`/admin/stock-locations?name=${encodeURIComponent("Consolidated Businesses store")}`)
+  const make = async (title: string) => {
+    const handle = `${title.toLowerCase()}-${Date.now()}`
+    const { product } = await call("/admin/products", "POST", { title, handle, status: "published", options: [{ title: "Size", values: ["One"] }], shipping_profile_id: old.shipping_profile.id, sales_channels: [{ id: channelId }], metadata: { company: "cb" },
+      variants: [{ title: "One", sku: handle, options: { Size: "One" }, manage_inventory: true, prices: [{ currency_code: "ghs", amount: 40 }] }] })
+    // Nothing without a price stays behind: the check of the whole shop comes after these tests.
+    onTestFinished(async () => { await call(`/admin/products/${product.id}`, "DELETE") })
+    const { variants: [v] } = await call(`/admin/products/${product.id}/variants?fields=id,inventory_items.inventory_item_id`)
+    await call(`/admin/inventory-items/${v.inventory_items[0].inventory_item_id}/location-levels`, "POST", { location_id: store.id, stocked_quantity: 100 })
+    return { handle, title, cost: (amount?: number) => call(`/admin/products/${product.id}/variants/${v.id}`, "POST", { prices: amount ? [{ currency_code: "ghs", amount }] : [] }) }
+  }
+  const lamp = await make("Lamp"), rope = await make("Rope"), go = visitor(), email = someone()
+  await add(go, lamp.handle, 1); await add(go, rope.handle, 2); await toPay(go, email)
+  const press = async () => {
+    const total = field((await go(`${page}/checkout/pay`)).body, "total")
+    return { total, press: async () => (await go(`${page}/checkout/start`, { provider: "pp_matlao-paystack_paystack", total })).to! }
+  }
+  const first = await press(); expect(first.total).toBe("120")
+  await lamp.cost(55)
+  expect(await first.press()).toBe(`${site}${page}/checkout/pay?error=total`)
+  const second = await press(); expect(second.total).toBe("135")
+  await rope.cost()
+  expect(await second.press()).toBe(`${site}${page}/basket?error=no_price`)
+  // The basket says which one, as soon as the prices kept for a moment are read again.
+  let body = ""
+  await expect.poll(async () => (body = (await go(`${page}/basket?error=no_price`)).body), { timeout: 90_000, interval: 3000 }).toContain("This one has no price now.")
+  expect(body).toContain("A product in your basket has no price any more")
+  const told = body.split("<li").filter((part) => part.includes('class="notice">This one has no price now.'))
+  expect(told).toHaveLength(1); expect(told[0]).toContain(rope.title)
+  // The basket can still be changed, and without the rope it can be paid.
+  const line = body.split("<li").find((part) => part.includes(rope.title) && part.includes('name="line"'))?.match(/name="line"[^>]*value="([^"]+)"/)?.[1]
+  expect(line).toBeTruthy()
+  expect((await go(`${page}/basket/update`, { line: line!, quantity: "0" })).to).toBe(`${site}${page}/basket`)
+  const third = await press(); expect(third.total).toBe("55")
+  const to = await third.press(); expect(to).toContain("localhost:9922")
 }, 120_000)
