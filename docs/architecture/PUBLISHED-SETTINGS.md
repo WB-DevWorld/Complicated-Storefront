@@ -17,6 +17,7 @@
 | A record takes another shop's host and path | Refused, as above. |
 | A record names another shop's key | Refused, as above. Otherwise it would show that brand's products. |
 | There are hundreds of shops | Each record is checked once, so new settings hold up the pages for a fraction of a second. A test holds 400 shops under 1.5 seconds. |
+| There are thousands of shops | **Not solved.** See [how many shops this can carry](#how-many-shops-this-can-carry). |
 
 `/healthz` says where the settings came from: `file`, `dashboard` or `copy`. The shop sends the reasons for refusals back with its next request, in `x-refused`. `/healthz/shops` tells [how each shop is](#how-each-shop-is).
 
@@ -30,6 +31,19 @@ What a record still can't do, whatever `SETTINGS_MAY_SELL` says:
 - **Use another shop's key.** The names for Medusa, customers, sign-in and the mail password belong to one shop: the file's shops first, then the shop whose id the name begins with, then whoever used it first. Shops of the file that share a name keep sharing it. `MEDUSA_URL` and the newsletter's names are for all.
 - **Send a password to a stranger.** The mail service gets the password, and the record names the mail service. So a record must name its own shop's password, such as `BLUE_DOOR_MAIL_PASSWORD` for the shop `blue-door`. The file's password goes only to the service, port and sender in the file.
 - **Count visitors in silence.** New `visitors` count only once the shop has a page named `privacy` (or `privacy-policy`). Until then the record is used without them, and the dashboard is told why. The same holds for `referrals`.
+
+## How many shops this can carry
+
+After any change in any shop, each server gets the records and drafts of **all** shops, and checks them before it answers visitors again. Measured on 27 December 2026 on a four-core machine, with copies of the pottery test shop (`pnpm test:scale`, `tests/scale/shops.test.ts`):
+
+| Shops | Sent to each server | Nobody is answered for |
+|---|---|---|
+| 10 | 0.3 MB | under 0.1 s |
+| 100 | 2.8 MB | 0.2 s |
+| 1,000 | 28 MB | about 1.5 s |
+| 5,000 | 142 MB | about 7 s |
+
+The network and the dashboard's own work come on top. So this way is right for tens of shops. **RECOMMENDED** before there are hundreds: a server asks for one shop by its address and keeps it for a while.
 
 ## Keys that staff type in the dashboard
 

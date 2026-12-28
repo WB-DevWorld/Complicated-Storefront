@@ -28,12 +28,12 @@ That login makes and drops databases, so never point it at a server that holds a
 
 1. Its name in `AREAS` in `src/platform/database.ts`.
 2. A folder in `src/` with a module and an `index.ts`. Others may use only what `index.ts` gives out.
-3. A folder in `migrations/` with `0001_….sql`. All its tables are in the schema of the same name. Never change a file that has run.
+3. A folder in `migrations/` with `0001_….sql`. All its tables are in the schema of the same name. Never change a file that has run. Rows of a business get [its columns and the wall](../docs/architecture/BACK-END.md#a-table-with-a-businesss-rows).
 4. One line in `src/app.module.ts`, and one in `MAY_USE` in `tests/areas.test.ts` with the areas it uses.
 
 ```ts
-// All or nothing, and only this area's tables.
-await this.db.as("partners", async (tx) => {
+// All or nothing, only this area's tables, and of them only what this business may reach.
+await this.db.within({ business }, "partners", async (tx) => {
   await tx.query("insert into partners.claims (id, order_id) values ($1, $2)", [id, order])
   await this.events.say(tx, claimMade, { claim: id })
 })
