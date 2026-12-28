@@ -17,7 +17,8 @@ umask 077
 [ ! -e copy ] || stop "there is a folder \"copy\" here already. Look what it is, and move it away"
 mkdir copy
 
-docker run --rm --user 0 --network host --env-file bucket.env -v "$PWD/key.txt:/key.txt:ro" -v "$PWD/copy:/copy" "$image" node fetch.mjs fetch "$name" "$wanted" /copy
+# As whoever runs this, so that the opened files are theirs and nobody else can read them.
+docker run --rm --user "$(id -u):$(id -g)" --network host --env-file bucket.env -v "$PWD/key.txt:/key.txt:ro" -v "$PWD/copy:/copy" "$image" node fetch.mjs fetch "$name" "$wanted" /copy
 [ -f copy/settings.env ] || stop "this copy holds no settings"
 # This server sends no copies until somebody types the bucket's settings: a practice must never write among the real copies.
 sed -e '/^COMPOSE_PROFILES=/s/elsewhere//' -e '/^COMPOSE_PROFILES=/s/,,/,/' -e '/^COMPOSE_PROFILES=/s/",/"/' -e '/^COMPOSE_PROFILES=/s/,"/"/' copy/settings.env > settings.env
