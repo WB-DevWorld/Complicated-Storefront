@@ -6,6 +6,7 @@ import type { SignIn } from "@/settings/auth"
 import { bind, doorKit, doorUrl, halves, openPass, outOfDoor, unbind } from "./door"
 import { createAccessLobby, type AccessLobby, type Session, type SignInErrorKind } from "./kit/index.mjs"
 import { anyPlace, placeOf, returnPath } from "./place"
+import { signInFailed } from "@/lib/trouble"
 
 /**
  * AccessLobby's kit gives its cookies fixed names and the whole host name. A shop can share its
@@ -28,7 +29,7 @@ function kit(shop: Storefront, auth: SignIn) {
     signedOutPath: `${shop.publicPath}/account/signed-out`,
     organization: auth.organizations, website: auth.website,
     // `cause` can hold private data, so it stays out of the log.
-    onError: ({ kind, code, requestId }) => console.error(JSON.stringify({ event: "sign_in_failed", storefront: shop.id, kind, code, requestId })),
+    onError: ({ kind, code, requestId }) => { signInFailed(kind); console.error(JSON.stringify({ event: "sign_in_failed", storefront: shop.id, kind, code, requestId })) },
     errorPage: (error, request) => goTo(problemUrl(shop, request, error.kind)),
   })
   services.set(shop.id, { settings, made })

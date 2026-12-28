@@ -110,7 +110,7 @@ ${labels.map((l) => `      ${l}`).join("\n")}`
   // "settings" is the one place that lasts, for SETTINGS_COPY and the pictures staff uploaded. The folder is the
   // image's own user's already, so the volume is too, also when a release from before it runs.
   const volumes = [...(brands ? [["settings", "/home/node"]] : []), ...(mails ? [["order-email-marks", marks]] : [])]
-  const fill = { "@RECORDS@": environments[environment], "@SECRETS@": [...secrets.map((v) => `    ${v}: \${${v}:?Set ${v} in the Environment tab}`), ...(mails ? [`    ORDER_EMAIL_MARKS: ${marks}`] : [])].join("\n"),
+  const fill = { "@ENVIRONMENT@": environment, "@RECORDS@": environments[environment], "@SECRETS@": [...secrets.map((v) => `    ${v}: \${${v}:?Set ${v} in the Environment tab}`), ...(mails ? [`    ORDER_EMAIL_MARKS: ${marks}`] : [])].join("\n"),
     "@MARKS@": volumes.length ? `\n  volumes: [${volumes.map((v) => `"${v.join(":")}"`).join(", ")}]` : "", "@VOLUME@": volumes.length ? `\n\nvolumes:\n${volumes.map(([v]) => `  ${v}:`).join("\n")}` : "",
     "@PAYMENTS_CLOSED@": isClosed(copies) ? '"yes"' : "${PAYMENTS_CLOSED:-}", "@COPIES@": services.join("\n"), "@INSIDE@": site?.inside ?? "", "@PREVIEW@": site ? `https://${site.preview}` : "" }
   return write("deploy/compose.yml", fill, brands)

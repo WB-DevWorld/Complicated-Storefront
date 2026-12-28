@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, expect, it, vi } from "vitest"
 import { Database, Events } from "../src/platform/index.js"
+import { Registry } from "../src/registry/index.js"
 import { orderChanged, Sales } from "../src/sales/index.js"
 import { factsOf } from "../src/sales/medusa.js"
 import { NOTICE_KEY, orderOf, startBackend } from "./start.js"
@@ -54,6 +55,17 @@ it("refuses a notice that isn't signed by our Medusa, is old, or is no notice", 
   expect((await on.notice("order.placed", "order_2", { key: "x" })).status).toBe(404)
   process.env.MEDUSA_NOTICE_KEY = NOTICE_KEY
   expect(await events.runOne()).toBe(false)
+})
+
+it("reads the orders of each store in its own turn, whoever has many waiting", async () => {
+  const registry = on.app.get(Registry, { strict: false }), owner = await registry.makeBusiness({ name: "Turns", country: "GH", by: "test" }), store = await registry.makeStore({ business: owner.id, key: "turns", name: "Turns", by: "test" })
+  await registry.name(store.id, { system: "medusa", kind: "sales_channel", theirs: "sc_turns" }, "test")
+  on.medusa.orders.set("order_kept", orderOf("order_kept", { sales_channel_id: "sc_turns" })); await on.notice("order.placed", "order_kept"); await work()
+  for (const [order, channel] of [["order_a", "sc_turns"], ["order_b", "sc_of_nobody"], ["order_kept", undefined], ["order_unheard", undefined]] as const) await on.notice("order.placed", order, { channel })
+  const { rows } = await db.pool.query("select said->>'order' id, turn from platform.jobs where done_at is null order by 1")
+  // By the notice's channel, or else by what we keep of the order.
+  expect(rows).toEqual([{ id: "order_a", turn: owner.id }, { id: "order_b", turn: "sc_of_nobody" }, { id: "order_kept", turn: owner.id }, { id: "order_unheard", turn: "" }])
+  await work()
 })
 
 it("loses nothing while Medusa is away", async () => {
