@@ -7,7 +7,13 @@ const HOUR = 3_600_000
 const MAX_AGE = 48 * HOUR
 const kept = new Map<string, { until: number; value: Rates | null }>()
 
+/** Some sources send a row for each currency, each with its day. Only the newest day's count: an older one has no date of its own on the page. */
+function fromRows(rows: { date?: string; base?: string; quote?: string; rate?: number }[]) {
+  const date = rows.map((r) => r?.date ?? "").sort().at(-1), base = rows.find((r) => r?.date === date)?.base
+  return { base, date, rates: Object.fromEntries(rows.flatMap((r) => (r?.date === date && r.base === base && r.quote ? [[r.quote.toUpperCase(), Number(r.rate)]] : []))) }
+}
 export function readRates(body: unknown): Rates | null {
+  if (Array.isArray(body)) return body.length ? readRates(fromRows(body)) : null
   const b = body as { base?: string; base_code?: string; date?: string; time_last_update_unix?: number; rates?: Record<string, number> } | null
   const base = b?.base ?? b?.base_code
   const at = b?.time_last_update_unix ? new Date(b.time_last_update_unix * 1000) : new Date(b?.date ?? NaN)

@@ -4,6 +4,7 @@ import Link from "next/link"
 import { redirect } from "next/navigation"
 import { KeepOrder } from "@/auth/keep-order"
 import { Summary, Way } from "@/components/checkout"
+import { toldAbroad } from "@/lib/abroad"
 import { buyerOf } from "@/lib/buyer"
 import { order, placedOrder } from "@/lib/medusa"
 import { unpaidMomo } from "@/lib/momo"
@@ -27,7 +28,7 @@ export default async function OrderPage({ params }: { params: Params }) {
   if (!o) redirect(`${url}/basket`)
   // An order made before it is paid has a page of its own, which never says thank you too early.
   if (await unpaidMomo(shop, o)) redirect(`${orderLink(url, shop, o.id)}/pay`)
-  const sellers = await soldBy(shop, o), buyer = placed ? buyerOf(placed) : undefined
+  const sellers = await soldBy(shop, o), buyer = placed ? buyerOf(placed) : undefined, [duties] = toldAbroad(w, o.currency_code)
   return <>
     <Way w={w} at={2} />
     <div className="till">
@@ -36,7 +37,7 @@ export default async function OrderPage({ params }: { params: Params }) {
         <p><a href={orderLink(url, shop, o.id)}>{t.follow}</a><br /><span className="soft">{t.followWhy} {t.linkPrivate}</span></p>
         <KeepOrder w={w} o={o} />
         <p><Link className="button" href={path}>{t.keepShopping}</Link></p></div>
-      <Summary w={w} of={o} delivered>{sellers.length > 0 && <p className="soft">{soldLine(w, sellers)}</p>}</Summary>
+      <Summary w={w} of={o} delivered>{duties && <p className="soft">{duties}</p>}{sellers.length > 0 && <p className="soft">{soldLine(w, sellers)}</p>}</Summary>
     </div>
   </>
 }
