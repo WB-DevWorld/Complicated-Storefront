@@ -27,7 +27,7 @@ const shopNamed = async (key: string) => (await platform.call("GET", `/shops?dra
 
 beforeAll(async () => {
   medusa = await pretendAdmin(); bank = await pretendPaystack()
-  Object.assign(settings, { PLATFORM_DOMAIN: "shops.test", VAULT_KEY: "test-only-vault-test-only-vault-1234", OPENING_LIKE: "north", BACKEND_PARTS: "opening", MEDUSA_URL: medusa.url, MEDUSA_ADMIN_KEY: medusa.key, RECEIVING_KEY: PAYSTACK_KEY, RECEIVING_URL: bank.url,
+  Object.assign(settings, { PLATFORM_DOMAIN: "shops.test", VAULT_KEY: "test-only-vault-test-only-vault-1234", OPENING_LIKE: "north", BACKEND_PARTS: "opening delivery", MEDUSA_URL: medusa.url, MEDUSA_ADMIN_KEY: medusa.key, RECEIVING_KEY: PAYSTACK_KEY, RECEIVING_URL: bank.url,
     // Nobody answers at that port. What was to go out is read in the database.
     MAIL_SENDERS: JSON.stringify({ platform: { name: "The platform", address: ORIGIN, host: "localhost", port: 1, from: "help@platform.test" } }), MAIL_PASSWORDS: "platform=test-only" })
   board = await startDashboard(settings, true); platform = await board.signIn(board.owner); bank.state.names.set(NUMBER, "AMA CLAY WORKS")
@@ -79,6 +79,25 @@ it("makes a changed account wait, and shows it to every owner", async () => {
   expect(board.sql(`select words from history where what = 'money' order by id desc limit 1`)[0]).toContain("Asked for another account"); await a.getByRole("button", { name: "Take it back" }).click(); await a.getByText("Wasn’t it you?").waitFor({ state: "detached" })
   await makePlan("Large", { price: 9000, percent: 100, limits: { products: null, people: null, domains: null } }); await a.reload(); await a.getByText("Change the plan").click(); await a.getByRole("radio", { name: /Large/ }).check(); await a.getByRole("button", { name: "Choose this plan" }).click(); await expect.poll(() => a.locator(".facts").last().innerText()).toContain("Large"); await checked(a, "opening-11-plan")
 })
+
+it("lets the owner say where the shop delivers and what it costs", async () => {
+  const id = (await shopNamed("ama-clay")).id, path = `/shops/${id}/delivery`, kept = () => board.back!.sql("select name || '|' || way || '|' || array_to_string(regions, ',') || '|' || price || '|' || coalesce(free_from::text, '') || '|' || currency || '|' || live from delivery.options order by name")
+  const a = await as(ama, 390, "dark"); await a.goto(`${ORIGIN}/admin/setup?shop=ama-clay&step=address`); await a.locator(".setup-tasks li", { hasText: "Say where you deliver" }).getByRole("link").first().click(); await a.getByText("Customers can’t order before").waitFor()
+  await a.getByRole("radio", { name: /the next day/ }).check(); await a.getByRole("radio", { name: "Only some regions" }).check(); await a.getByRole("checkbox", { name: "Greater Accra" }).check(); await a.getByRole("checkbox", { name: "Ashanti" }).check()
+  await a.getByLabel("Price in GHS").fill("30,5"); await a.getByRole("button", { name: "Add it" }).click(); await a.getByRole("alert").filter({ hasText: "without a sign or a comma" }).waitFor(); await a.getByLabel("Price in GHS").fill("30.50"); await a.getByLabel("Free for orders from").fill("500"); await checked(a, "delivery-1-first")
+  await a.getByRole("button", { name: "Add it" }).click(); await a.getByRole("heading", { name: "Add another way" }).waitFor(); expect(kept()).toEqual(["Next-day delivery|next-day|Ashanti,Greater Accra|3050|50000|GHS|true"])
+  // The rider is paid at the door, so there is no price to write.
+  const more = a.locator("form").last(); await more.getByRole("radio", { name: /A rider brings it/ }).check(); expect(await more.getByLabel("Price in GHS").count()).toBe(0); await more.getByRole("button", { name: "Add it" }).click(); await a.getByText("The customer pays the rider").waitFor()
+  const row = a.getByRole("row", { name: /Next-day delivery/ }); await row.getByRole("button", { name: "Switch off" }).click(); await row.getByText("Switched off").waitFor(); await a.getByText("Change “Next-day delivery”").click(); const had = a.locator("details", { hasText: "Change “Next-day delivery”" }); expect(await had.getByLabel("Price in GHS").inputValue()).toBe("30.50")
+  // A change of the price leaves it switched off.
+  await had.getByLabel("Price in GHS").fill("35"); await had.getByRole("button", { name: "Save" }).click(); await row.getByText("35.00").waitFor(); await checked(a, "delivery-2-list"); expect(kept()).toEqual(["By rider, paid to the rider|rider||0||GHS|true", "Next-day delivery|next-day|Ashanti,Greater Accra|3500|50000|GHS|false"])
+  await a.goto(`${ORIGIN}/admin/setup?shop=ama-clay&step=address`); await a.locator(".setup-tasks li[data-done]", { hasText: "Say where you deliver" }).waitFor()
+
+  const way = { do: "save", way: "standard", name: "Delivery", words: "", where: "all", regions: [], price: "10", freeFrom: "" }
+  for (const [x, words] of [[{ way: "teleport" }, "Choose what kind"], [{ name: " " }, "Write the name"], [{ where: "some" }, "at least one region"], [{ where: "some", regions: ["Atlantis"] }, "from the list"], [{ price: "" }, "Write the price"], [{ id: "dlo_00000000-0000-4000-8000-000000000000" }, "no such way"], [{ way: "pickup", name: "Collect" }, "Pick up"]] as const) { const no = await ama.call("POST", path, { ...way, ...x }); expect(no.status, words).toBeGreaterThanOrEqual(400); expect(said(no)).toContain(words) }
+  // Only the owner of this shop, and never of one that the platform made.
+  const stranger = await invited("Yaw Other"); expect((await stranger.call("POST", path, way)).status).toBe(403); expect((await platform.call("POST", `/shops/${(await shopNamed("north")).id}/delivery`, way)).status).toBe(409); expect(kept()).toHaveLength(2); expect(errors).toEqual([])
+}, 90_000)
 
 it("lets in nobody whom the platform didn't approve", async () => {
   const id = (await shopNamed("ama-clay")).id, person = board.lobby.person("Kofi Manager"); await platform.call("POST", "/staff", { name: "Kofi Manager", person: person.id, shops: [{ shop: id, role: "administrator" }] })
