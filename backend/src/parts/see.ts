@@ -131,7 +131,7 @@ export class See implements OnModuleInit {
       division = quote.division
       for (const p of parts) p.id = division.parts.find((q) => q.place === p.place)!.part
     } else if (Number(order.total) > 0) {
-      const fees = feesOf((await this.accounts.of(store.id, places)).fee, parts.map((p) => p.total), o.currency)
+      const fees = feesOf((await this.accounts.of(store.id, places, { currency: o.currency, test: order.test, at: new Date(o.placedAt) }, tx)).fee, parts.map((p) => p.total), o.currency)
       // We divided nothing at Paystack, whatever would have been right.
       division = await this.ledger.divide({ store: store.id, business: store.business, currency: o.currency, test: order.test, account: null, parts: parts.map(({ id, place, business, goods, delivery, tax }, i) => ({ part: id, place, business, goods, delivery, tax, terms: facts.get(place)!.terms, fee: fees[i]!, account: null })) })
     }
