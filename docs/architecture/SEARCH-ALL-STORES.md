@@ -27,6 +27,8 @@ The shop's server (`src/lib/all-stores.ts`) reads what Medusa shows to every vis
 
 **A store, a country and a currency.** A store's goods are kept once for each currency. A list says in which country the store sells in which currency. **Where a store has two price regions with one currency,** the one with most countries counts, and people in the countries of the other don't find that store here: better than a wrong price. A price can be about ten minutes old, and the product's own page has the last word.
 
+**No wall yet.** Stores stand here by their short names, because today's shops have no record in the [registry](BACK-END.md#businesses-stores-and-seller-places). So its tables are on the list of those without [a wall](BACK-END.md#a-table-with-a-businesss-rows) in `backend/tests/registry.test.ts`. They hold only what every visitor may see. The rows get their business, store and place, and the wall, when the search is joined to the registry.
+
 ## How it is filled
 
 1. Every minute a shop's server names the stores that take part and asks which of them need reading (`search/turn`). Each store is given to one server at a time, for 15 minutes at most.

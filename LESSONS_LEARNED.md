@@ -42,6 +42,7 @@ Some lessons stand in the file under another subject than here.
 
 **[Building the app](#building-the-app)**
 
+- [A limit that was tested, and was not the one we need](#a-limit-that-was-tested-and-was-not-the-one-we-need)
 - [A copy that may be kept for ever can't be taken back](#a-copy-that-may-be-kept-for-ever-cant-be-taken-back)
 - [A new word that changed the price table](#a-new-word-that-changed-the-price-table)
 - [A short class name that seven designs already used](#a-short-class-name-that-seven-designs-already-used)
@@ -315,6 +316,16 @@ Some lessons stand in the file under another subject than here.
 7. **Do.** Look for a single backslash in every query written between backticks, and test each pattern with a value that it must change.
 
 ## Building the app
+
+### A limit that was tested, and was not the one we need
+
+1. **Context.** The dashboard sends the records of all shops to each server of the shop. A test holds that 400 shops are taken in within 1.5 seconds.
+2. **Challenge.** The platform is meant for many more brands than that. On 27 December 2026 we asked for the first time what happens there.
+3. **Root cause.** The number in the test was one that the code could pass. Nobody had compared it with the plan, and the test's green mark looked like an answer.
+4. **Action.** `tests/scale/shops.test.ts` measures up to 5,000 shops, and the result stands in [published settings](docs/architecture/PUBLISHED-SETTINGS.md#how-many-shops-this-can-carry). The design itself is not changed yet.
+5. **Outcome.** 1,000 shops stop a server for about 1.5 seconds after each change, and 5,000 for about 7.
+6. **What we learned.** Work that grows with the number of all shops, done each time one shop changes, is quick for years and then stops everybody.
+7. **Do.** Write the number from the business plan into a test of size, also when the code fails it, and say what will be built before that number is reached.
 
 ### A copy that may be kept for ever can't be taken back
 
