@@ -22,6 +22,7 @@ Some lessons stand in the file under another subject than here.
 
 - [Medusa left out the amounts, and called an order delivered that wasn't](#medusa-left-out-the-amounts-and-called-an-order-delivered-that-wasnt)
 - [What a store's key can read in Medusa](#what-a-stores-key-can-read-in-medusa)
+- [A name on the order that the customer could write](#a-name-on-the-order-that-the-customer-could-write)
 - [An order's last change didn't move when it was paid](#an-orders-last-change-didnt-move-when-it-was-paid)
 - [No orders and one cost looked like a loss](#no-orders-and-one-cost-looked-like-a-loss)
 - [Two programs that could both send the same email](#two-programs-that-could-both-send-the-same-email)
@@ -195,6 +196,16 @@ Some lessons stand in the file under another subject than here.
 5. **Outcome.** No answer held the mark. Medusa leaves the field out without an error. Another team of ours found the other side: the metadata of a delivery option is always sent to shoppers.
 6. **What we learned.** An empty answer can mean "not there" or "you may not see it". Only a mark that surely is there tells them apart.
 7. **Do.** Ask again after each Medusa update, before you keep anything private in a record that shoppers' records link to.
+
+### A name on the order that the customer could write
+
+1. **Context.** On 28 December 2026 every row in the back end got the id of the business it belongs to. An order carries its sales channel and, in its metadata, the short name of the shop.
+2. **Challenge.** The first plan took the short name first and the channel second, because the name is more exact where two shops share a channel.
+3. **Root cause.** Medusa's store address lets a customer's browser write a basket's metadata, and it goes along to the order. With a changed name an order, and its figures, would have moved to another company.
+4. **Action.** The channel decides whose an order is. The name only chooses between shops of the same company. A test places an order in one company's channel with the other's name.
+5. **Outcome.** It was changed before anything used it. Another thread that had been told the first rule was told the new one.
+6. **What we learned.** A field that we write ourselves isn't ours when others can write it too.
+7. **Do.** Before a fact decides whose something is, ask who can write it. If a customer can, it may choose only among what is theirs anyway.
 
 ### An order's last change didn't move when it was paid
 

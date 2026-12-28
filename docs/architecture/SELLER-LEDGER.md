@@ -70,15 +70,19 @@ Payments are ours when the reference begins with `core-` or `metadata.source` is
 
 ## Asking it
 
-For the dashboard's server, which has checked who the person is and what they may do. Each question says `for`: `"platform"`, or `{business, store?, place?}`. Shapes: `backend/src/ledger/ledger.controller.ts`.
+For the dashboard's server, which names the person in `x-person` ([who may do what](BACK-END.md#who-may-do-what)). The ledger asks the registry whether this person may. Every question names a `store` or a `place`. Shapes: `backend/src/ledger/ledger.controller.ts`.
 
-| Address | Answers |
-|---|---|
-| `POST /ledger/balances`, `/statement` | What belongs to each seller and is free; every movement of one seller |
-| `POST /ledger/payouts`, and `/propose`, `/approve`, `/paid`, `/stop` | Payouts. A seller sees them and can't decide |
-| `POST /ledger/corrections`, and `/ask`, `/decide` | Corrections |
-| `POST /ledger/rules`, and `/set` | A store's rules. **`/set` is for the platform's staff only: the dashboard must check that** |
-| `POST /ledger/compared`, and `/explain` | The last comparisons and open differences. Also for the platform's staff only |
+| Address | Answers | Right |
+|---|---|---|
+| `POST /ledger/balances`, `/payouts`, with `at: {store}` or `at: {place}` | What belongs to each seller and is free; payouts | `money.see` there. A seller sees only their own, and not who decided |
+| `POST /ledger/statement`, with `at: {place}` | Every movement of one seller | `money.see` |
+| `POST /ledger/payouts/propose` | | `payouts.propose` in the store |
+| `POST /ledger/payouts/approve`, `/paid`, `/stop` | | `payouts.approve` in the store |
+| `POST /ledger/corrections` | Corrections | `money.see` in the store |
+| `POST /ledger/corrections/ask`, `/decide` | | `ledger.correct` in the store |
+| `POST /ledger/rules` | A store's rules | `money.see` in the store |
+| `POST /ledger/rules/set` | | The platform's own staff, with `ledger.rules` |
+| `POST /ledger/compared`, `/explain` | The last comparisons and open differences | The platform's own staff, whatever their rights |
 
 ## Switching it on
 

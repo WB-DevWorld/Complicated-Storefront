@@ -33,14 +33,16 @@ export class Payouts {
       const [had] = await tx.query<Row>("select * from ledger.payouts where id = $1", [x.id])
       if (had) return had.place === x.place && had.currency === x.currency ? this.told(had) : refuse("Another payout has this number", 409)
       const seller = await this.registry.place(x.place as PlaceId, tx)
-      if (!seller || !decides(whom, seller.host)) return refuse("There is no such seller", 404)
+      if (!seller || !decides(whom, seller)) return refuse("There is no such seller", 404)
       if (await this.barred(seller.id, tx)) refuse(BARRED, 409)
       if ((await tx.query("select 1 from ledger.payouts where place = $1 and currency = $2 and test = $3 and state in ('proposed', 'approved')", [x.place, x.currency, test])).length) refuse("Another payout to this seller isn't finished", 409)
       const free = (await balancesOf(tx, test, { places: [x.place] })).find((b) => b.currency === x.currency)?.free ?? 0
       if (free < (await rulesNow(tx, seller.store)).leastPayout) refuse("There is not enough to pay out yet", 409)
-      const [row] = await tx.query<Row>("insert into ledger.payouts (id, place, business, host, store, currency, test, amount, proposed_by) values ($1, $2, $3, $4, $5, $6, $7, $8, $9) returning *", [x.id, x.place, seller.business, seller.host, seller.store, x.currency, test, free, by])
-      await this.move(tx, row!, "set_aside", by, [{ account: "place", place: x.place, amount: -free }, { account: "on_its_way", place: x.place, amount: free }])
-      return this.told(row!)
+      const [row] = await tx.query<Row>("insert into ledger.payouts (id, place, business, host, store, currency, test, amount, proposed_by) values ($1, $2, $3, $4, $5, $6, $7, $8, $9) on conflict (id) do nothing returning *", [x.id, x.place, seller.business, seller.host, seller.store, x.currency, test, free, by])
+      // Somebody else has it, whom this one can't see.
+      if (!row) return refuse("Another payout has this number", 409)
+      await this.move(tx, row, "set_aside", by, [{ account: "place", place: x.place, amount: -free }, { account: "on_its_way", place: x.place, amount: free }])
+      return this.told(row)
     })
   }
 
@@ -86,7 +88,7 @@ export class Payouts {
     const test = x.test ?? !forReal()
     return this.for(whom, async (tx) => {
       const seller = await this.registry.place(x.place as PlaceId, tx)
-      if (!seller || !decides(whom, seller.host)) return refuse("There is no such seller", 404)
+      if (!seller || !decides(whom, seller)) return refuse("There is no such seller", 404)
       if (seller.business === seller.host) refuse("The store's own goods have no balance of their own", 409)
       await tx.query("insert into ledger.corrections (id, place, business, host, store, currency, test, amount, why, proposed_by) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) on conflict (id) do nothing", [x.id, x.place, seller.business, seller.host, seller.store, x.currency, test, x.amount, x.why, by])
       const [row] = await tx.query<Fix>("select * from ledger.corrections where id = $1", [x.id])
@@ -97,7 +99,7 @@ export class Payouts {
   decide(whom: For, by: Who, id: string, yes: boolean) {
     return this.for(whom, async (tx) => {
       const [c] = await tx.query<Fix>("select * from ledger.corrections where id = $1 for update", [id])
-      if (!c || !decides(whom, c.host)) return refuse(NO_FIX, 404)
+      if (!c || !decides(whom, c)) return refuse(NO_FIX, 404)
       if (c.state !== "proposed") return c.state === (yes ? "approved" : "refused") ? this.fix(c) : refuse("This correction was decided already", 409)
       if (yes && c.proposed_by === by) refuse(SECOND, 409)
       const [row] = await tx.query<Fix>("update ledger.corrections set state = $2, decided_by = $3, decided_at = now() where id = $1 returning *", [id, yes ? "approved" : "refused", by])
@@ -112,7 +114,7 @@ export class Payouts {
   private change(whom: For, id: string, work: (tx: Tx, p: Row) => Promise<void>) {
     return this.for(whom, async (tx) => {
       const [p] = await tx.query<Row>("select * from ledger.payouts where id = $1 for update", [id])
-      if (!p || !decides(whom, p.host)) return refuse(NONE, 404)
+      if (!p || !decides(whom, p)) return refuse(NONE, 404)
       this.real(p.test)
       await work(tx, p)
       return this.told((await tx.query<Row>("select * from ledger.payouts where id = $1", [id]))[0]!)
@@ -123,11 +125,11 @@ export class Payouts {
   }
   /** A seller sees that it was decided, and not by whom. */
   private told(p: Row, whom?: For) {
-    const people = !whom || decides(whom, p.host)
+    const people = !whom || decides(whom, p)
     return { id: p.id, place: p.place, currency: p.currency, test: p.test, amount: Number(p.amount), state: p.state, proposedAt: iso(p.proposed_at), approvedAt: iso(p.approved_at), endedAt: iso(p.ended_at), reference: p.reference, why: p.why, ...(people ? { proposedBy: p.proposed_by, approvedBy: p.approved_by, endedBy: p.ended_by } : {}) }
   }
   private fix(c: Fix, whom?: For) {
-    const people = !whom || decides(whom, c.host)
+    const people = !whom || decides(whom, c)
     return { id: c.id, place: c.place, currency: c.currency, test: c.test, amount: Number(c.amount), why: c.why, state: c.state, proposedAt: iso(c.proposed_at), decidedAt: iso(c.decided_at), ...(people ? { proposedBy: c.proposed_by, decidedBy: c.decided_by } : {}) }
   }
 }

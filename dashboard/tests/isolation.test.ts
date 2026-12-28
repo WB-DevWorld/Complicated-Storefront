@@ -1,5 +1,6 @@
 // Three shops with something of every kind, and each owner tried on everything of the others. A new collection that belongs to a shop fails here until it is added.
 import { readFileSync } from "node:fs"
+import sharp from "sharp"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import { ORIGIN, published, startDashboard } from "./start"
 
@@ -84,4 +85,22 @@ it("no role of one shop can be given in another", async () => {
 it("each owner reads only the own shop's history, and what the shops get never mixes", async () => {
   for (const s of SHOPS) { const docs = await listed(owner[s], "history"); expect(docs.length).toBeGreaterThan(0); expect(docs.filter((d) => d.shop !== id[s])).toEqual([]) }
   for (const record of (await published()).body.drafts as { id: Shop }[]) for (const other of SHOPS.filter((s) => s !== record.id)) expect(JSON.stringify(record), `${record.id} holds ${other}`).not.toMatch(new RegExp(`(Page|Article|Topic|Menu|Link|Words) of ${other}`))
+})
+it("a draft that points at another shop's things shows nothing of them, and can't go public", async () => {
+  const picture = (await owner.south.upload(id.south, "Picture of south", await sharp({ create: { width: 60, height: 40, channels: 3, background: "#884400" } }).png().toBuffer())).body.doc
+  const theirs = { picture: picture.id, topics: [has.south.topics], related: [has.south.articles] }
+  for (const [field, value] of Object.entries(theirs)) {
+    const at = `/articles/${has.north.articles}`, saved = await owner.north.call("PATCH", `${at}?draft=true&depth=2`, { [field]: value })
+    // Refused at once, or kept as a bare number that opens nothing.
+    for (const a of [saved, await owner.north.call("GET", `${at}?draft=true&depth=5`), await owner.north.call("GET", "/articles?draft=true&depth=5")]) expect(JSON.stringify(a.body), field).not.toMatch(/of south/)
+    expect((await owner.north.call("PATCH", at, { [field]: value, _status: "published" })).status, field).toBeGreaterThanOrEqual(400)
+    expect(JSON.stringify((await published()).body.drafts.find((r: { id: string }) => r.id === "north")), field).not.toMatch(/of south/)
+    await owner.north.call("PATCH", `${at}?draft=true`, { [field]: field === "picture" ? null : [] })
+  }
+})
+it("sorting and searching by what lies behind a link is refused where the person may not read it", async () => {
+  // The order of an answer would tell what is in it, although the answer itself leaves it out.
+  for (const path of ["pages?sort=changedBy.email", "pages?sort=-shop.brand.notes", "articles?sort=changedBy.person", "history?sort=staff.email", "pages?where[changedBy.email][like]=a", "pages?where[shop.brand.notes][like]=a", "history?where[staff.email][like]=a"]) {
+    const { status, body } = await owner.north.call("GET", `/${path}&draft=true&depth=0`); expect(status, `${path} ${JSON.stringify(body).slice(0, 200)}`).toBeGreaterThanOrEqual(400)
+  }
 })

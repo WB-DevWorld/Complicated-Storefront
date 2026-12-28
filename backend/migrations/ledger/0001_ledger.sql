@@ -47,6 +47,8 @@ create table ledger.entries (
   cause text not null unique,
   kind text not null check (kind in ('sale', 'share', 'fee', 'refund', 'taken_back', 'set_aside', 'paid_out', 'given_back', 'correction')),
   business platform.business_id not null, host platform.business_id not null, store platform.store_id not null references registry.stores,
+  -- The seller's, when it moves a seller's money. Somebody who may only see that place reaches no other entry.
+  place platform.place_id,
   currency text not null check (currency ~ '^[A-Z]{3}$'),
   test boolean not null,
   order_id text, part text, note text,
