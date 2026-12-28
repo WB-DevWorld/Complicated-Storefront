@@ -26,7 +26,7 @@ Each file begins with its settings, such as `RATES` or `ORDERS`. The last two ne
 | 500 pages a second | One copy: **35 a second**, in both tries. At 40 it passed in one of two tries, at 45 not. Repeated on the same day: 30 passed in all five tries, 35 in two of four. Two copies: 65 a second, and 70 in neither of two tries. 42 to 47 ms of processor time for a page | About 15 copies and 21 to 23 cores for the pages alone, without Medusa, and with nothing to spare | **Not on one computer like this.** More copies help: two made nearly twice as much. More than two were not tried |
 | 1,000 stores | All 1,000 in the settings of every test. With 50 of them visited, as above. With all of them visited, one copy with the image's memory made 10 pages a second, not 20 (97 ms of processor time for a page, because lists are read again). With 2,500 MB, before this change: 20, not 30 | | **Yes** |
 | 500,000 products over 1,000 shops | One copy with the image's memory (256 MB for its own objects) showed the list of all 1,000 shops, one after the other, and never took more than 339 MB. The first page of a shop took 0.2 seconds. It keeps about 58,000 products and reads the others again when somebody asks. To keep all 500,000 a copy needs 2,500 MB and takes 2.0 GB | | **Yes** |
-| 500,000 products in one shop | The list takes 1.4 GB. Reading it takes 18 seconds and 2,500 questions to Medusa. A page of all products takes 3.3 seconds, a search 1.1 | | **No.** See below |
+| 500,000 products in one shop | The list takes 1.4 GB. Reading it takes 18 to 22 seconds and 2,500 questions to Medusa. A page of all products is quick once it was made, a search takes 0.4 seconds | | **No,** because of the memory. See below |
 | 20,000 orders in an hour | All 20,000 in **24 minutes** with two workers, 13.7 a second, every count exact. One worker: 8.9 a second (500 orders). At a steady 5.6 a second one worker was done with an order after 0.8 seconds, 95% within 1.7. With a Medusa that takes 150 ms for an answer, one worker made 2.8 a second, which is too few, and three made 8.0 | | **Yes**, with a quick Medusa or several workers |
 | One store with 200 sellers | Orders of two sellers each, and one order with goods of all 200. No order was lost or doubled, also when a notice came twice | | **Yes** |
 | Search over 500,000 offers | A usual word 33 to 44 ms, the most common one 206, ten words 395. With 20 people asking at once: 67 mixed answers a second, 95% within 0.7 seconds | | **Yes** for usual words |
@@ -54,14 +54,17 @@ Times in ms, without drawing the page. In a copy of the shop, one with 10,000 pr
 
 | Products | Memory of the list, MB | Reading it, s | All products, by name | One category | Search, one common word |
 |---|---|---|---|---|---|
-| 50,000 | 137 | 1.6 | 174 | 16 | 78 |
-| 100,000 | 274 | 3.1 | 406 | 41 | 184 |
-| 200,000 | 548 | 6.3 | 935 | 107 | 405 |
-| 500,000 | 1,374 | 17.9 | 3,290 | 341 | 1,095 |
+| 10,000 | 28 | 0.4 | under 1 | under 1 | 14 |
+| 50,000 | 137 | 2.1 | under 1 | under 1 | 36 |
+| 100,000 | 275 | 4.6 | under 1 | under 1 | 80 |
+| 200,000 | 549 | 8.3 | under 1 | under 1 | 137 |
+| 500,000 | 1,377 | 22.3 | under 1 | under 1 | 404 |
+
+Measured again on 28 December 2026 after a repair: before it, each page view sorted and counted all products anew, 174 ms at 50,000 and 3,290 at 500,000. The first page after each reading still does ([those times](../architecture/PHONES-SPEED-PICTURES.md#with-many-products)). 1,000 shops with 500 products each still fit in one copy: 341 MB at most. How many pages a second a copy with one large shop makes was measured only before the repair, and those are the numbers above the table.
 
 **How much a copy keeps:** `src/lib/keep.ts` gives lists and products half of what the process may use for its own objects, counted in products, and lets go first what nobody asked for longest. More memory for a copy means fewer questions to Medusa, and nothing else has to be set.
 
-**Where it stops:** `src/lib/catalogue.ts` keeps every product of a visited shop in the memory of each copy, and goes through all of them for each list, while everybody else waits. That is quick up to about 10,000 products in a shop ([more on this](../architecture/PHONES-SPEED-PICTURES.md#with-many-products)).
+**Where it stops:** `src/lib/catalogue.ts` keeps every product of a visited shop in the memory of each copy. It sorts and counts them once for each reading, while everybody else waits. That is quick up to about 50,000 products in a shop, and nothing is built for more until such a shop is planned ([more on this](../architecture/PHONES-SPEED-PICTURES.md#with-many-products)).
 
 ### Orders
 
@@ -74,7 +77,7 @@ Times in ms, without drawing the page. In a copy of the shop, one with 10,000 pr
 
 500,000 offers came in within 52 to 57 seconds through the back end's own address, and the database had 628 MB. Three things to know:
 
-- **Right after the first filling** the most common word took 11 seconds, until Postgres had counted the small table of countries. It does that by itself within about a minute, and `analyze` does it at once.
+- **Right after the first filling** the most common word took 11 seconds, until Postgres had counted the small table of countries. The back end now has them counted at once (`search.count_anew()`), and the same word took 0.33 seconds in [another measurement](../architecture/SEARCH-ALL-STORES.md#why-postgres-and-no-search-engine).
 - The made-up words are few, about 1,000, so a slip of the finger is easier to understand here than in a real shop.
 - The slowest question that a page asks has ten words. Postgres' plan shows why: 53,000 offers have one of them, and all are read, sorted and counted to show 24.
 

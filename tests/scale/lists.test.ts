@@ -38,11 +38,13 @@ const region = { id: "reg", currency_code: "ghs", countries: [{ iso_2: "gh" }] }
 const table: Record<string, Record<string, string>> = {}
 const note = (what: string, value: string) => { (table[what] ??= {})[size] = value }
 async function time(what: string, work: () => unknown) {
+  const start = performance.now()
   await work()
+  const first = performance.now() - start
   const took: number[] = []
   for (let i = 0; i < TIMES; i++) { const began = performance.now(); await work(); took.push(performance.now() - began) }
   took.sort((a, b) => a - b)
-  note(what, `${took[Math.floor(TIMES / 2)]!.toFixed(1)} (${took.at(-1)!.toFixed(1)})`)
+  note(what, `${took[Math.floor(TIMES / 2)]!.toFixed(1)} (${took.at(-1)!.toFixed(1)}), first ${first.toFixed(0)}`)
 }
 
 it.each(SIZES)("lists and search with %i products", { timeout: 600_000 }, async (n) => {
@@ -58,6 +60,8 @@ it.each(SIZES)("lists and search with %i products", { timeout: 600_000 }, async 
   note("… of that, longest time nobody else is answered: ms", longest.toFixed(0)); note("Questions to Medusa for one reading", String(asked))
   expect(list).toHaveLength(n)
   note("Memory the list holds: MB", (held() - before).toFixed(0)); pages = new Map()
+
+  const start = performance.now(); find([...list], "drill"); note("Collecting the words, at the first search after a reading: ms", (performance.now() - start).toFixed(0))
 
   const some = list[Math.floor(n / 2)]!, brand = some.brand!, category = some.categories[0]!, groups = categories.slice(0, 20).map((c) => ({ id: c.id, categoryIds: [c.id, ...categories.filter((x) => x.parent_category_id === c.id).map((x) => x.id)] }))
   const searches = { "one common word": "drill", "three words": `${brand} drill`, "a product's own code": `PIM-${n - 7}`, "a word spelled wrongly": "helmmet", "words nobody sells": "xylophone zebra", "a long question of ten words": "where can i buy strong yellow helmet lamp drill charger ladder shovel kettle" }
@@ -79,5 +83,5 @@ it.each(SIZES)("lists and search with %i products", { timeout: 600_000 }, async 
 })
 afterAll(() => {
   const sizes = SIZES.map(String)
-  console.log([`Node ${process.version}, ${cpus()[0]?.model}, ${cpus().length} cores, ${Math.round(totalmem() / 2 ** 30)} GB`, "Milliseconds: the middle of 15 (the longest)", "", `| | ${sizes.map((n) => Number(n).toLocaleString("en")).join(" | ")} |`, `|---|${sizes.map(() => "---|").join("")}`, ...Object.entries(table).map(([what, by]) => `| ${what} | ${sizes.map((n) => by[n] ?? "").join(" | ")} |`)].join("\n"))
+  console.log([`Node ${process.version}, ${cpus()[0]?.model}, ${cpus().length} cores, ${Math.round(totalmem() / 2 ** 30)} GB`, "Milliseconds: the middle of 15 (the longest), and the first time after a reading", "", `| | ${sizes.map((n) => Number(n).toLocaleString("en")).join(" | ")} |`, `|---|${sizes.map(() => "---|").join("")}`, ...Object.entries(table).map(([what, by]) => `| ${what} | ${sizes.map((n) => by[n] ?? "").join(" | ")} |`)].join("\n"))
 })

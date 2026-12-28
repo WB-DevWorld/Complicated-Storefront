@@ -27,6 +27,7 @@ Some lessons stand in the file under another subject than here.
 - [Nobody asked again, and the email was gone](#nobody-asked-again-and-the-email-was-gone)
 - [A form that was pressed before its script ran](#a-form-that-was-pressed-before-its-script-ran)
 - [Medusa left out the amounts, and called an order delivered that wasn't](#medusa-left-out-the-amounts-and-called-an-order-delivered-that-wasnt)
+- [A delivery that stayed after its goods had left the basket](#a-delivery-that-stayed-after-its-goods-had-left-the-basket)
 - [A new version of a product that Medusa never counted](#a-new-version-of-a-product-that-medusa-never-counted)
 - [What a store's key can read in Medusa](#what-a-stores-key-can-read-in-medusa)
 - [The measurement had tidied up first](#the-measurement-had-tidied-up-first)
