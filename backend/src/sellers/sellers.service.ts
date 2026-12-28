@@ -2,7 +2,7 @@ import { createHash, randomBytes } from "node:crypto"
 import { Inject, Injectable, type OnModuleInit } from "@nestjs/common"
 import { z } from "zod"
 import { type BusinessId, Database, historyOf, newId, type PlaceId, refuse, Rounds, type StoreId, type Tx } from "../platform/index.js"
-import { type PlaceStatus, Registry, type Store as Known } from "../registry/index.js"
+import { type Holds, type PlaceStatus, Registry, Rights, type Store as Known } from "../registry/index.js"
 import { type Detail, DETAILS, type Seller, type Staff } from "./shapes.js"
 import { type Where, Whose } from "./whose.js"
 
@@ -15,8 +15,8 @@ type Application = { id: string; store: StoreId; number: number; status: "fillin
 type Act = "approve" | "return" | "refuse" | "suspend" | "resume" | "close"
 /** What people see: how far the application is, and after the approval how the place stands. */
 type State = Exclude<Application["status"], "approved"> | PlaceStatus
-/** How much a seller may do. Empty: as much as they like. */
-export type Limits = { isNew: boolean; /** Offers at the same time. */ offers: number | null; /** Paid orders that aren't sent yet. */ orders: number | null }
+/** How much a seller may do, for the pages. Empty: as much as they like. For other areas the registry says it. */
+type Limits = { isNew: boolean; /** Offers at the same time. */ offers: number | null; /** Paid orders that aren't sent yet. */ orders: number | null }
 
 const NEVER: Settings = { open: false, checked_by: "store", judged_by: "store", trial: false, commission: null, payout_days: 7, new_payout_days: 14, new_days: 90, new_offers: 50, new_orders: 20 }
 const SETTINGS = Object.keys(NEVER) as (keyof Settings)[]
@@ -28,6 +28,8 @@ const LENGTH: Record<Detail, number> = { name: 80, company: 160, registration: 6
 const NEEDED = { name: "the name customers see", country: "the country", address: "the address", contact: "who to talk to", email: "an email address", phone: "a phone number", goods: "what you want to sell" } as const
 /** Who the seller is. It was checked, so after the approval only the store can have it changed. */
 const CHECKED: Detail[] = ["name", "company", "registration", "tax", "country"]
+/** What somebody who helps a seller may do. Money, the seller's details, its people and leaving are the owner's. */
+const HELPER: Holds = { rights: ["seller.see", "seller.disputes", "offers.see", "offers.edit"] }
 const DAY = 86_400_000, HOUR = 3600, LINK_DAYS = 7, MOST_OPEN = 50, MOST_HELPERS = 20, NOTICE = 30
 const TOKEN = /^[A-Za-z0-9_-]{43}$/, printOf = (token: string) => createHash("sha256").update(token).digest("hex")
 const NONE = "There is no such seller here.", MOVED = "Something changed here meanwhile. Load the page again.", OVER = "This can't be changed any more."
@@ -59,7 +61,7 @@ const DECIDE: Record<Act, { from: State[]; says: string; reason: boolean }> = {
 /** How a business comes to sell in a store: invitation, application, terms, the check. And afterwards why it may or may not. */
 @Injectable()
 export class Sellers implements OnModuleInit {
-  constructor(@Inject(Database) private readonly db: Database, @Inject(Registry) private readonly registry: Registry, @Inject(Whose) private readonly whose: Whose, @Inject(Rounds) private readonly rounds: Rounds) {}
+  constructor(@Inject(Database) private readonly db: Database, @Inject(Registry) private readonly registry: Registry, @Inject(Rights) private readonly rights: Rights, @Inject(Whose) private readonly whose: Whose, @Inject(Rounds) private readonly rounds: Rounds) {}
   private readonly in = <T>({ business, store }: Where, work: (tx: Tx) => Promise<T>) => this.db.within({ business, store }, "sellers", work)
   /** For the staff of one store. */
   private async at<T>(shop: string, work: (tx: Tx, store: Known) => Promise<T>) {
@@ -82,12 +84,20 @@ export class Sellers implements OnModuleInit {
 
   onModuleInit() { this.rounds.every("sellers.terms", () => HOUR, () => this.lapse()) }
 
-  // ---- For other areas
+  // ---- What the registry holds for other areas
 
-  /** What this place may do at most. Null: nobody joined with this place, as in a store with one seller. */
-  async limitsOf(id: PlaceId): Promise<Limits | null> {
-    const place = await this.registry.place(id)
-    return place && this.in({ business: place.host, store: place.store }, async (tx) => { const [a] = await tx.query<Application>(`select ${COLUMNS} from sellers.applications where place = $1 order by closed, approved_at desc limit 1`, [id]); return a ? limitsOf(a, await settingsOf(tx)) : null })
+  /** How much a new seller may do, and until when. Written with whatever changes it. */
+  private async cap(tx: Tx, id: string, by: string) {
+    const [a] = await tx.query<Application>(`select ${COLUMNS} from sellers.applications where id = $1 and status = 'approved' and not closed`, [id])
+    if (!a?.place) return
+    const s = await settingsOf(tx), free = a.limits === "lifted"
+    await this.registry.setLimits(a.place, { offers: free ? null : s.new_offers, orders: free ? null : s.new_orders, until: free || a.limits === "kept" ? null : newUntil(a, s), by }, tx)
+  }
+  /** Everybody who works for this seller, and nobody from an earlier time in the same place. */
+  private async letIn(tx: Tx, id: string, place: PlaceId) {
+    const people = await tx.query<{ person: string; role: "owner" | "helper" }>("select person, role from sellers.people where application = $1 order by role desc", [id])
+    for (const p of people) await this.rights.give(p.person, { place }, p.role === "owner" ? { owner: true } : HELPER, "sellers", tx)
+    for (const old of await this.rights.people({ place }, tx)) if (!people.some((p) => p.person === old.person)) await this.rights.take(old.person, { place }, "sellers", tx)
   }
 
   // ---- For a store's staff
@@ -116,7 +126,10 @@ export class Sellers implements OnModuleInit {
       await tx.query(`insert into sellers.stores (${SETTINGS.join(", ")}) values (${SETTINGS.map((_, i) => `$${i + 1}`).join(", ")}) on conflict (store) do update set ${SETTINGS.map((k) => `${k} = excluded.${k}`).join(", ")}, updated_at = now()`, [...SETTINGS.map((k) => now[k])])
       const say: Partial<Record<keyof Settings, string>> = { open: now.open ? "Opened the store to sellers" : "Stopped new sellers from joining", checked_by: `New sellers are checked by the ${now.checked_by}`, judged_by: `Disputes are judged by the ${now.judged_by}`, trial: now.trial ? "Selling by others is a trial here" : "Ended the trial of selling by others", commission: `New sellers are offered a commission of ${(now.commission ?? 0) / 100}%`, payout_days: `New sellers are offered a payout ${now.payout_days} days after delivery`, new_payout_days: `While a seller is new, its payout waits ${now.new_payout_days} days after delivery` }
       for (const k of changed) if (say[k]) await history.note(tx, shop, person, "sellers", say[k]!)
-      if (changed.some((k) => ["new_days", "new_offers", "new_orders"].includes(k))) await history.note(tx, shop, person, "sellers", `Limits for new sellers: ${now.new_offers} offers and ${now.new_orders} open orders, for ${now.new_days} days`)
+      if (changed.some((k) => ["new_days", "new_offers", "new_orders"].includes(k))) {
+        for (const { id } of await tx.query<{ id: string }>("select id from sellers.applications where status = 'approved' and not closed order by id")) await this.cap(tx, id, person.account)
+        await history.note(tx, shop, person, "sellers", `Limits for new sellers: ${now.new_offers} offers and ${now.new_orders} open orders, for ${now.new_days} days`)
+      }
       return { done: true }
     })
   }
@@ -173,6 +186,7 @@ export class Sellers implements OnModuleInit {
         if (!terms!.lawyer && !settings.trial) refuse("The terms have to be checked by a lawyer first.", 409)
         const { seller, place } = await this.place(tx, store, a, person)
         await tx.query("update sellers.applications set status = 'approved', seller = $2, place = $3, approved_at = now(), reason = null, updated_at = now() where id = $1", [a.id, seller, place])
+        await this.cap(tx, a.id, person.account); await this.letIn(tx, a.id, place)
       } else await this.move(tx, a, person.account, act === "return" ? { status: "filling", ended_by: null, reason } : act === "refuse" ? { status: "refused", ended_by: side, reason } : act === "suspend" ? { stopped_by: side, reason } : act === "resume" ? { stopped_by: null, reason: null } : { closed: true, ended_by: side, reason })
       await step(tx, a.id, side, person.name, act, reason)
       await history.note(tx, shop, person, "sellers", `${rule.says} seller ${a.number}`)
@@ -184,6 +198,7 @@ export class Sellers implements OnModuleInit {
       const a = await inStore(tx, id, true)
       if (a.limits === limits) return { done: true }
       await tx.query("update sellers.applications set limits = $2, updated_at = now() where id = $1", [a.id, limits])
+      await this.cap(tx, a.id, person.account)
       await step(tx, a.id, sideOf(person), person.name, `limits_${limits ?? "usual"}`, null)
       await history.note(tx, shop, person, "sellers", limits === "lifted" ? `Took the limits for new sellers off seller ${a.number}` : limits === "kept" ? `Keeps the limits for new sellers on seller ${a.number}` : `Seller ${a.number} has the usual limits again`)
       return { done: true }
@@ -224,6 +239,8 @@ export class Sellers implements OnModuleInit {
         await one(tx, id, true) // One after the other, so that the count is right.
         if ((await tx.query("select 1 from sellers.people where application = $1", [id])).length > MOST_HELPERS) refuse(`At most ${MOST_HELPERS} people can help one seller.`, 409)
         await tx.query("insert into sellers.people (application, person, name, role) values ($1, $2, $3, 'helper')", [id, person.id, person.name])
+        const a = (await one(tx, id))!
+        if (a.place && !a.closed) await this.rights.give(person.id, { place: a.place }, HELPER, "sellers", tx)
         await step(tx, id, "seller", person.name, "joined", null)
       } else {
         await alone(tx, store.id)
@@ -329,6 +346,7 @@ export class Sellers implements OnModuleInit {
     return this.own(person, id, who === person.id ? undefined : "owner", async (tx, a) => {
       const [gone] = await tx.query<{ name: string }>("delete from sellers.people where application = $1 and person = $2 and role = 'helper' returning name", [id, who])
       if (!gone) refuse("This person doesn't help here, or is the owner", 404)
+      if (a.place) await this.rights.take(who, { place: a.place }, "sellers", tx)
       await step(tx, id, "seller", person.name, "left", gone!.name)
       return { done: true }
     })
@@ -380,8 +398,9 @@ async function whole(tx: Tx, a: Application) {
     steps: await tx.query<{ side: Side; who: string | null; what: string; reason: string | null; at: Date }>("select side, who, what, reason, at from sellers.steps where application = $1 order by id desc limit 200", [a.id]),
   }
 }
+const newUntil = (a: Application, s: Settings) => new Date(a.approved_at!.getTime() + s.new_days * DAY)
 function limitsOf(a: Application, s: Settings): Limits {
-  const isNew = a.limits === "lifted" ? false : a.limits === "kept" || !a.approved_at || a.approved_at.getTime() + s.new_days * DAY > Date.now()
+  const isNew = a.limits === "lifted" ? false : a.limits === "kept" || !a.approved_at || newUntil(a, s).getTime() > Date.now()
   return { isNew, offers: isNew ? s.new_offers : null, orders: isNew ? s.new_orders : null }
 }
 

@@ -1,7 +1,8 @@
 // Sellers of a marketplace: joining by invitation, the check, the terms, stopping, and nobody reaching what isn't theirs.
+import { createHash } from "node:crypto"
 import { afterAll, beforeAll, expect, it } from "vitest"
 import { Database, newPlaceId, type PlaceId } from "../src/platform/index.js"
-import { Registry } from "../src/registry/index.js"
+import { Registry, Rights } from "../src/registry/index.js"
 import { Sellers } from "../src/sellers/index.js"
 import { BACKEND_KEY, startBackend } from "./start.js"
 
@@ -22,7 +23,9 @@ const post = (what: string, body: object, key = BACKEND_KEY) => fetch(`${on.addr
 const ask = async (what: string, body: object) => { const a = await post(what, body), text = await a.text(); return { status: a.status, body: text ? JSON.parse(text) : null } }
 const staff = { id: 7, name: "Efua Staff", account: "acc-efua", platform: false }, boss = { id: 1, name: "Platform Boss", account: "acc-boss", platform: true }
 const store = (what: string, body: object, person: object | null = staff, shop = "market") => ask(`store/${what}`, { shop, ...(person ? { person } : {}), ...body })
-const mine = (what: string, who: string, body: object = {}) => ask(`mine/${what}`, { person: { id: who, name: `Person ${who}` }, ...body })
+/** A person's number at AccessLobby, always the same for one name. */
+const pid = (who: string) => createHash("sha256").update(who).digest("hex").replace(/^(.{8})(.{4})(.{4})(.{4})(.{12}).*/, "$1-$2-$3-$4-$5")
+const mine = (what: string, who: string, body: object = {}) => ask(`mine/${what}`, { person: { id: pid(who), name: `Person ${who}` }, ...body })
 const details = { name: "Ama Pots", company: "Ama Pots Ltd", country: "GH", address: "1 Clay Road, Accra", contact: "Ama", email: "ama@example.test", phone: "+233200000001", goods: "Clay pots" }, offer = { commission: 1250, payout_days: 7, new_payout_days: 14, new_days: 90 }
 const open = async (shop: string) => {
   expect((await store("settings", { open: true, trial: true, commission: 1250 }, boss, shop)).status).toBe(200)
@@ -82,8 +85,8 @@ it("answers nobody about a seller or a store that isn't theirs", async () => {
   await open("other"); const id = await seller("esi"), theirs = await seller("yaw", "other"), n = (await store("invite", {}, staff, "other")).body
   const invitation = (await store("list", {}, null, "other")).body.invitations[0].id; expect(n.token).toHaveLength(43)
   const helper = (await mine("invite", "yaw", { id: theirs })).body.token, open1 = (await mine("one", "yaw", { id: theirs })).body.invitations[0].id
-  for (const [what, body] of [["one", {}], ["save", { details: { phone: "1" } }], ["agree", { terms: 1 }], ["send", { offer }], ["act", { do: "pause" }], ["invite", {}], ["withdraw", { invitation: open1 }], ["remove", { who: "yaw" }]] as const) expect(await mine(what, "esi", { id: theirs, ...body }), what).toEqual({ status: 404, body: { error: "There is no such seller here." } })
-  expect((await mine("withdraw", "esi", { id, invitation: open1 })).status).toBe(404); expect((await mine("remove", "esi", { id, who: "yaw" })).status).toBe(404)
+  for (const [what, body] of [["one", {}], ["save", { details: { phone: "1" } }], ["agree", { terms: 1 }], ["send", { offer }], ["act", { do: "pause" }], ["invite", {}], ["withdraw", { invitation: open1 }], ["remove", { who: pid("yaw") }]] as const) expect(await mine(what, "esi", { id: theirs, ...body }), what).toEqual({ status: 404, body: { error: "There is no such seller here." } })
+  expect((await mine("withdraw", "esi", { id, invitation: open1 })).status).toBe(404); expect((await mine("remove", "esi", { id, who: pid("yaw") })).status).toBe(404)
   for (const [what, body] of [["one", { id: theirs }], ["decide", { id: theirs, person: staff, do: "suspend", reason: "x" }], ["limits", { id: theirs, person: staff, limits: "lifted" }], ["withdraw", { invitation, person: staff }]] as const) for (const person of [null]) expect((await store(what, body, person)).status, what).toBe(404)
   expect(await stateOf(theirs, "other")).toBe("active"); expect((await mine("list", "esi")).body.sellers.map((s: { id: string }) => s.id)).toEqual([id]); expect(JSON.stringify((await store("list", {}, null)).body)).not.toContain(theirs)
   expect((await mine("accept", "yaw", { token: helper })).status).toBe(409)
@@ -109,11 +112,14 @@ it("lets a seller pause, come back and leave for good", async () => {
   // Still paused, as the seller wanted it.
   await store("decide", { id, do: "resume" }); expect(await stateOf(id)).toBe("paused"); expect((await placeOf(id)).status).toBe("paused"); await act("resume"); expect((await placeOf(id)).status).toBe("active")
   expect((await mine("accept", "akua", { token: (await store("invite", {})).body.token })).status).toBe(409)
+  const { token } = (await mine("invite", "akua", { id })).body; expect((await mine("accept", "yesterday", { token })).status).toBe(200)
   expect((await act("leave")).status).toBe(200); expect((await mine("save", "akua", { id, details: { phone: "1" } })).status).toBe(409); expect(await stateOf(id)).toBe("closed")
   // Who comes back is the same business in the same place, on the terms of that day.
   const was = await placeOf(id); expect(was.status).toBe("closed"); await store("settings", { commission: 1000 })
   const next = await come("akua"); await mine("save", "akua", { id: next, details }); await agree("akua", next); expect((await mine("send", "akua", { id: next, offer: { ...offer, commission: 1000 } })).status).toBe(200); expect((await store("decide", { id: next, do: "approve" })).status).toBe(200); await store("settings", { commission: 1250 })
   expect(await placeOf(next)).toMatchObject({ id: was.id, business: was.business, status: "active" }); expect((await registry.termsOf(was.id))!.commission).toBe(1000); expect(await stateOf(id)).toBe("closed")
+  // Whoever helped in the earlier time has nothing there any more.
+  expect((await on.app.get(Rights).people({ place: was.id })).map((p) => [p.person, p.owner])).toEqual([[pid("akua"), true]])
   // In another store it is the same business too, with a place of its own there.
   const there = await placeOf(await seller("akua", "other")); expect(there.business).toBe(was.business); expect(there.id).not.toBe(was.id)
 })
@@ -123,11 +129,13 @@ it("lets only the owner change things, and helpers help", async () => {
   expect((await ask("mine/look", { token })).body).toMatchObject({ helper: true, seller: "Ama Pots" })
   expect((await mine("accept", "kwame", { token })).status).toBe(200)
   expect((await mine("one", "kwame", { id })).body).toMatchObject({ role: "helper", invitations: [] })
-  for (const [what, body] of [["save", { details: { phone: "1" } }], ["act", { do: "leave" }], ["invite", {}], ["remove", { who: "adwoa" }]] as const) expect((await mine(what, "kwame", { id, ...body })).status, what).toBe(403)
-  expect((await mine("remove", "adwoa", { id, who: "adwoa" })).status).toBe(404)
+  for (const [what, body] of [["save", { details: { phone: "1" } }], ["act", { do: "leave" }], ["invite", {}], ["remove", { who: pid("adwoa") }]] as const) expect((await mine(what, "kwame", { id, ...body })).status, what).toBe(403)
+  expect((await mine("remove", "adwoa", { id, who: pid("adwoa") })).status).toBe(404)
   // What was checked stays, and the rest can change.
   expect((await mine("save", "adwoa", { id, details: { name: "Other" } })).status).toBe(409); expect((await mine("save", "adwoa", { id, details: { phone: "" } })).status).toBe(400); expect((await mine("save", "adwoa", { id, details: { phone: "+233200000009" } })).status).toBe(200)
-  expect((await mine("remove", "kwame", { id, who: "kwame" })).status).toBe(200); expect((await mine("one", "kwame", { id })).status).toBe(404)
+  const rights = on.app.get(Rights), { id: place } = await placeOf(id), may = (who: string, right: "offers.edit" | "money.see" | "seller.people" | "sellers.see") => rights.may(pid(who), right, { place })
+  expect([await may("kwame", "offers.edit"), await may("kwame", "money.see"), await may("adwoa", "money.see"), await may("adwoa", "seller.people"), await may("adwoa", "sellers.see")]).toEqual([true, false, true, true, false])
+  expect((await mine("remove", "kwame", { id, who: pid("kwame") })).status).toBe(200); expect(await may("kwame", "offers.edit")).toBe(false); expect((await mine("one", "kwame", { id })).status).toBe(404)
 })
 
 it("suspends whoever doesn't agree to new terms in time, and only until they do", async () => {
@@ -144,11 +152,13 @@ it("suspends whoever doesn't agree to new terms in time, and only until they do"
 })
 
 it("keeps limits for new sellers until the days are over, or somebody lifts them", async () => {
-  const id = await seller("maame"), place = (await placeOf(id)).id, limits = () => sellers.limitsOf(place), by = (limits: string | null) => store("limits", { id, limits })
-  expect(await limits()).toEqual({ isNew: true, offers: 50, orders: 20 }); await by("lifted"); expect(await limits()).toEqual({ isNew: false, offers: null, orders: null })
-  await by(null); await store("settings", { new_offers: 5 }); expect(await limits()).toMatchObject({ offers: 5 })
-  await db.as("sellers", (tx) => tx.query("update sellers.applications set approved_at = now() - interval '91 days' where id = $1", [id])); expect((await limits())!.isNew).toBe(false)
-  await by("kept"); expect((await limits())!.isNew).toBe(true); expect(await sellers.limitsOf(newPlaceId())).toBeNull()
+  const id = await seller("maame"), place = (await placeOf(id)).id, limits = () => registry.limitsOf(place), by = (limits: string | null) => store("limits", { id, limits }), shown = async () => (await store("one", { id }, null)).body.limits
+  const until = async () => (await db.pool.query("select limits_until from registry.places where id = $1", [place])).rows[0].limits_until, none = { offers: null, orders: null }
+  expect(await limits()).toEqual({ offers: 50, orders: 20 }); expect(Math.round(((await until()).getTime() - Date.now()) / 86_400_000)).toBe(90); await by("lifted"); expect(await limits()).toEqual(none); expect((await shown()).isNew).toBe(false)
+  await by(null); await store("settings", { new_offers: 5 }); expect(await limits()).toEqual({ offers: 5, orders: 20 }); expect(await shown()).toEqual({ isNew: true, offers: 5, orders: 20 })
+  // The days are over, also when nobody writes anything on that day.
+  await db.as("sellers", (tx) => tx.query("update sellers.applications set approved_at = now() - interval '91 days' where id = $1", [id])); await store("settings", { new_orders: 9 }); expect(await limits()).toEqual(none); expect((await shown()).isNew).toBe(false)
+  await by("kept"); expect(await limits()).toEqual({ offers: 5, orders: 9 }); expect(await until()).toBeNull()
 })
 
 it("writes the history without a name of any seller, and keeps no link", async () => {

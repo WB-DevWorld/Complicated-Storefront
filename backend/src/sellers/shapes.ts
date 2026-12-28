@@ -6,7 +6,7 @@ export const shop = z.string().regex(/^[a-z0-9-]+$/).max(100), id = idShape("app
 /** Staff, as the dashboard knows them. `account`: AccessLobby's number. `platform`: a platform owner, who can overrule the store. */
 export const staff = z.strictObject({ id: z.int().positive(), name: z.string().min(1).max(300), account: z.string().min(1).max(100), platform: z.boolean() })
 /** Somebody who sells, by AccessLobby's number. The dashboard read it from their own session. */
-export const seller = z.strictObject({ id: z.string().min(1).max(100), name: z.string().min(1).max(300) })
+export const seller = z.strictObject({ id: z.string().regex(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/), name: z.string().min(1).max(300) })
 export type Staff = z.infer<typeof staff>
 export type Seller = z.infer<typeof seller>
 

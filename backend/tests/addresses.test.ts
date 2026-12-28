@@ -5,7 +5,7 @@ import { METHOD_METADATA, PATH_METADATA } from "@nestjs/common/constants.js"
 import { ModulesContainer } from "@nestjs/core"
 import { afterAll, beforeAll, expect, it } from "vitest"
 import { AREAS } from "../src/platform/database.js"
-import { same, SECRET, twoShops } from "./two-shops.js"
+import { same, SECRET, SELLER, twoShops } from "./two-shops.js"
 
 let two: Awaited<ReturnType<typeof twoShops>>
 beforeAll(async () => { two = await twoShops() })
@@ -15,7 +15,7 @@ const shop = "north", person = { id: 7, name: "Efua Helper" }, page = 1, days = 
 type Theirs = { ref: string; entry: string; code: string; want: number; message: number; channel: string; app: string; invitation: number }
 /** Ids that nobody has. */
 const NOBODY: Theirs = { ref: "ZZZZZZZZ", entry: randomUUID(), code: "NOBODY99", want: 999_999, message: 999_999, channel: "sc_nobody", app: `app_${randomUUID()}`, invitation: 999_999 }
-const once = same(), staff = { ...person, account: "acc-efua", platform: true }, seller = { id: "seller-north", name: "Hello" }
+const once = same(), staff = { ...person, account: "acc-efua", platform: true }, seller = { id: SELLER.north, name: "Hello" }
 
 /**
  * `with`: names something by its id. North asks with south's, and with one that nobody has: both must hear the same.
@@ -48,7 +48,7 @@ const LINES: Record<string, { with: (x: Theirs) => object } | { plain: object } 
   "POST sellers/mine/look": { whole: "Whoever has a link may read whose it is. It is as long as a key (tests/sellers.test.ts)" }, "POST sellers/mine/accept": { whole: "The same" }, "POST sellers/mine/list": { plain: { person: seller } },
   "POST sellers/mine/one": { with: ({ app }) => ({ person: seller, id: app }) }, "POST sellers/mine/save": { with: ({ app }) => ({ person: seller, id: app, details: { name: "Taken over" } }) }, "POST sellers/mine/agree": { with: ({ app }) => ({ person: seller, id: app, terms: 1 }) },
   "POST sellers/mine/send": { with: ({ app }) => ({ person: seller, id: app, offer: { commission: 1000, payout_days: 7, new_payout_days: 14, new_days: 90 } }) }, "POST sellers/mine/act": { with: ({ app }) => ({ person: seller, id: app, do: "leave" }) },
-  "POST sellers/mine/invite": { with: ({ app }) => ({ person: seller, id: app }) }, "POST sellers/mine/withdraw": { with: ({ app, invitation }) => ({ person: seller, id: app, invitation }) }, "POST sellers/mine/remove": { with: ({ app }) => ({ person: seller, id: app, who: "seller-south" }) },
+  "POST sellers/mine/invite": { with: ({ app }) => ({ person: seller, id: app }) }, "POST sellers/mine/withdraw": { with: ({ app, invitation }) => ({ person: seller, id: app, invitation }) }, "POST sellers/mine/remove": { with: ({ app }) => ({ person: seller, id: app, who: SELLER.south }) },
 }
 /** More that one address can do. */
 const MORE: [string, (x: Theirs) => object][] = [

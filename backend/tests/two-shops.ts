@@ -6,6 +6,8 @@ import { BACKEND_KEY, orderOf, startBackend } from "./start.js"
 
 /** Stands in what the shop "south" has written, so that an answer to anybody else that has it is a leak. */
 export const SECRET = "Southern secret"
+/** Who sells in each, by the number that AccessLobby would give. */
+export const SELLER = { north: "00000000-0000-4000-8000-00000000000a", south: "00000000-0000-4000-8000-00000000000b" }
 export const same = () => randomBytes(32).toString("base64url")
 
 /**
@@ -46,7 +48,7 @@ export async function twoShops() {
   }
   // Sellers in both, as they join: one has applied, and one link is open.
   for (const shop of ["north", "south"] as const) {
-    const words = shop === "south" ? SECRET : "Hello", staff = { ...person, account: "acc-efua", platform: true }, seller = { id: `seller-${shop}`, name: words }
+    const words = shop === "south" ? SECRET : "Hello", staff = { ...person, account: "acc-efua", platform: true }, seller = { id: SELLER[shop], name: words }
     await registry.changeStore(whom[shop].store as never, { kind: "marketplace", by })
     await ask("sellers/store/settings", { shop, person: staff, open: true, trial: true, commission: 1000 }); await ask("sellers/store/terms", { shop, person: staff, words, lawyer: false })
     const { token } = await ask("sellers/store/invite", { shop, person: staff, note: words }), { id } = await ask("sellers/mine/accept", { person: seller, token })

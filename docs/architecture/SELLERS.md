@@ -66,7 +66,11 @@ A new seller is offered two figures: the days from delivery until payout while n
 
 ## Limits for new sellers
 
-For the first 90 days a seller may have 50 offers at once and 20 paid orders that aren't sent yet. The three numbers are settings of the store. Staff can lift the limits early for one seller, or keep them on. `Sellers.limitsOf(place)` says what counts. *The numbers are the builders' choice.* **Nothing asks for them yet:** offers and orders are other areas, which refuse what goes beyond.
+For the first 90 days a seller may have 50 offers at once and 20 paid orders that aren't sent yet. The three numbers are settings of the store. Staff can lift the limits early for one seller, or keep them on. The registry holds what counts, with its last day: `Registry.limitsOf(place)`. This area writes it there at the approval and with each change of the settings or of one seller. *The numbers are the builders' choice.* Offers and orders are other areas, which refuse what goes beyond.
+
+## What a seller's people may do
+
+This area keeps who works for a seller, and gives each of them their rights in the registry, from the approval on: the one who joined is the owner, and a helper gets `seller.see`, `seller.disputes`, `offers.see` and `offers.edit`. Money, the seller's details, its people and leaving stay the owner's. Other areas ask only `Rights.must` with the person's number at AccessLobby. Whoever is removed loses the rights in the same moment, and nobody keeps any from an earlier time in the same place.
 
 ## What is kept about people
 
