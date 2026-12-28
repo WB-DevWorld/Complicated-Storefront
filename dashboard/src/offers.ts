@@ -11,8 +11,8 @@ import { sent } from "./together"
  * is shown before a person of the shop has looked. This file asks who may. Off until BACKEND_PARTS names `catalogue`.
  */
 export const offersOn = () => (process.env.BACKEND_PARTS ?? "").split(/\s+/).includes("catalogue") && backendOf() !== null
-const { ask, change, follow } = partOf("catalogue", { own: [], away: "The sellers' offers can't be reached right now. Try again in a few minutes, and look first whether your last change is there." })
-export { follow as followOffers }
+const part = partOf("catalogue", { own: [], away: "The sellers' offers can't be reached right now. Try again in a few minutes, and look first whether your last change is there." }), { ask, change } = part
+export const followOffers = part.follow, askOffers = part.ask
 
 type Version = { id: string; choice?: string; barcode?: string; code: string | null; /** Whole minor units. */ price: number | null; stock: number | null; off: boolean; released: boolean }
 export type Offer = { id: string; seller: string; handle: string; language: string; currency: string; name?: string; description?: string; brand?: string; pictures?: string[]; asked: string; revision: number; versions: Version[] }

@@ -2,7 +2,7 @@
 
 How a business that isn't one of our own companies puts a product on sale in a store: what is kept, who sees it when, and what waits. The code is `backend/src/catalogue/`.
 
-**State, 28 December 2026: built and tested on one computer, switched off, on no server.** Sending to Medusa is tried against a local copy of ours. The store's page for looking at offers is there, the seller's own page isn't. Which businesses, stores and seller places there are, and whether a place may sell now, comes from the [registry](BACK-END.md).
+**State, 28 December 2026: built and tested on one computer, switched off, on no server.** Sending to Medusa is tried against a local copy of ours. The seller's own pages and the store's page for looking at offers are there. Which businesses, stores and seller places there are, and whether a place may sell now, comes from the [registry](BACK-END.md).
 
 **What it is not.** Our own companies' products come from the PIM and ERPNext through the Bridge. They are never entered here, and an outsider's goods never go into the PIM or ERPNext.
 
@@ -33,6 +33,13 @@ A taken-off version stays, because orders name it. Its code is free again. Two p
 **Only new goods, by the piece.** The database refuses another condition, because a used phone would look new. Whether goods may be sold at all (medicine, for example) is judged by the person who looks: no list of forbidden kinds is built yet.
 
 **Where the store looks:** the dashboard's page **Sellers' offers** (`dashboard/src/offers.ts`), for whoever has the permission `offers.decide` in that shop: owners, administrators, store managers and product managers. It shows what waits, the longest first, and beside each change what shoppers see now. A seller's picture opens only as a part of an offer that waits in that shop. The page is there when `BACKEND_PARTS` on the dashboard names `catalogue`, and it shows a shop whose short name the registry knows as a store.
+
+**Where the seller works:** the tab **Offers** of their place at `/selling` (`dashboard/src/selling-offers.ts`, and `components/selling-offers.tsx` and `selling-offer-form.tsx`). Whoever has the right `offers.edit` there writes, and `offers.see` alone only shows. An owner has both. At each request the back end is asked what the person may do there, and the place comes from its answer, never from the page. It needs both `sellers` and `catalogue` in `BACKEND_PARTS`.
+
+- **Money and language** come from the store's record: the money of the countries where people may pay, and the language of its product texts.
+- **Pictures** are drawn again like those of staff, so no place or camera of a phone stays in them. 15 MB at most, and 300 a day for each seller, counted by the running server. They are in no list of the shop's own pictures.
+- **A count is sent only when somebody typed one.** Else each new price would put back pieces that were sold since.
+- **Asking the store saves first**, so nothing that was typed is lost or left out.
 
 **A new seller has a limit** of offers at once, which the store sets ([registry](BACK-END.md)). What is on sale, paused or waiting for the store counts. It is looked at when the seller asks and again when the store lets a new offer through, never for a change of one that is on sale.
 
@@ -77,8 +84,6 @@ Odd things of Medusa 2.24.3 that cost time are in [lessons learned](../../LESSON
 
 | | Waits for |
 |---|---|
-| Which person may edit which place | The rights in the registry |
-| The seller's own page: writing offers and uploading pictures | The seller screens at `/selling` |
 | Reading the real stock back for the seller's page | Next here, after the page |
 | The shop showing an offer's pictures from the dashboard | The shop's part |
 | More details, by kind of product; what each store can sell | The trial with twenty products |
