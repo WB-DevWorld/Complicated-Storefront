@@ -1,7 +1,7 @@
 import { randomBytes, randomUUID } from "node:crypto"
 import { expect } from "vitest"
 import { Database, Events, type Whom } from "../src/platform/index.js"
-import { Registry, Rights } from "../src/registry/index.js"
+import { People, Registry, Rights } from "../src/registry/index.js"
 import { BACKEND_KEY, orderOf, startBackend } from "./start.js"
 
 /** Stands in what the shop "south" has written, so that an answer to anybody else that has it is a leak. */
@@ -47,6 +47,8 @@ export async function twoShops() {
   // One owner of each business, and a helper of each.
   const owners = { north: randomUUID(), south: randomUUID() }, helpers = { north: randomUUID(), south: randomUUID() }, rights = on.app.get(Rights)
   for (const shop of ["north", "south"] as const) { await rights.give(owners[shop], { business: whom[shop].business }, { owner: true }, by); await rights.give(helpers[shop], { store: whom[shop].store }, { rights: ["sellers.see"] }, owners[shop]) }
+  const south = { store: whom.south.store }, who = { id: owners.south, name: SECRET }
+  await on.app.get(People).invite(who, south, { rights: ["sellers.see"] }, SECRET); const invitation = (await on.app.get(People).team(who, south)).invitations[0]!.id
   await work(); expect(made.south.want).toBeGreaterThan(0)
-  return { on, db, registry, whom, owners, helpers, made, post, ask, work, day, person, by }
+  return { on, db, registry, whom, owners, helpers, invitation, made, post, ask, work, day, person, by }
 }
