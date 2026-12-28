@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common"
 import { InsightModule } from "./insight/index.js"
+import { LedgerModule } from "./ledger/index.js"
 import { MarketingModule } from "./marketing/index.js"
 import { MeasuringModule } from "./measuring/index.js"
 import { MessagesModule } from "./messages/index.js"
@@ -10,5 +11,5 @@ import { SalesModule } from "./sales/index.js"
 import { ServiceModule } from "./service/index.js"
 
 /** One line for each business area. The rules between them: docs/architecture/BACK-END.md. */
-@Module({ imports: [PlatformModule, RegistryModule, SalesModule, MeasuringModule, ServiceModule, MarketingModule, PartnersModule, InsightModule, MessagesModule] })
+@Module({ imports: [PlatformModule, RegistryModule, SalesModule, MeasuringModule, ServiceModule, MarketingModule, PartnersModule, InsightModule, MessagesModule, LedgerModule] })
 export class AppModule {}

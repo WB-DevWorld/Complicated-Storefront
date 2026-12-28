@@ -28,6 +28,7 @@ flowchart LR
 |---|---|---|
 | Orders, payments, refunds, discounts | Medusa | Keeps a copy of the amounts to count with, without the customer |
 | Costs, books, invoices, commission owed and paid, points | ERPNext | Reads them. Hands over what should be booked |
+| What a seller in a marketplace store earned, and what they are owed | **The back end** ([ledger](SELLER-LEDGER.md)) | |
 | Products, texts, pictures, stock | PIM and ERPNext, through Medusa | Keeps only their numbers |
 | Who a person is | AccessLobby | Keeps only AccessLobby's number |
 | Shops, staff, roles, articles, reviews | The dashboard | Never decides who may do what: the dashboard checks the right and then asks |
@@ -40,6 +41,7 @@ flowchart LR
 |---|---|---|---|
 | `platform` | Database, jobs, events, amounts, health. Later: sign-in of staff and services, history | Nothing | Built, without sign-in. The dashboard keeps the history, and `platform/history.ts` hands it the lines |
 | `registry` | Businesses, stores, seller places and their terms, their lasting ids, and what other systems call them ([how](#businesses-stores-and-seller-places)) | `platform` only. Every area may use it | Built. Nothing fills it yet |
+| `ledger` | What each seller, store and the platform earned, payouts, and the nightly comparison with Paystack ([how](SELLER-LEDGER.md)) | `registry` | Built, switched off. Nothing gives it orders yet |
 | `sales` | What Medusa says about orders. The only area that talks to Medusa | `platform` | Built, switched off |
 | `measuring` | Day totals: visits, steps to an order, searches without a result, pieces sold, texts read. No person in them | `platform` only | Built, switched off |
 | `service` | What customers ask: questions, returns, wishes, and the wishes' way to ERPNext. Names and contacts are in it | `messages` | Built, switched off |

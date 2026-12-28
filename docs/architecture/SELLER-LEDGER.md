@@ -1,0 +1,86 @@
+# What each seller, store and the platform earned
+
+When several businesses sell in one store, one payment belongs to several people. The area `ledger` of [the back end](BACK-END.md) works out who gets what, keeps every movement for ever, prepares payouts, and compares itself each night with Paystack.
+
+**State, 28 December 2026: built and tested on one computer with made-up sellers and a pretend Paystack. On no server. Nothing gives it orders yet. It refuses real payments and sends no money.** Never tried with an account at Paystack, not even a test one.
+
+## Who does what
+
+| Fact | Kept by |
+|---|---|
+| Which order parts there are, what was delivered, returned or disputed | `parts` (being built). It tells the ledger by five events and is never asked back |
+| Commission, and after how many days a seller is paid | `registry`: the terms of the seller place. `parts` hands them over with the payment |
+| Whether a seller is suspended | `registry`, asked at every payout |
+| What belongs to whom, payouts, corrections, differences from Paystack | `ledger` |
+| The books of a company | ERPNext. The ledger isn't bookkeeping and writes no invoice |
+
+## From a payment to a payout
+
+1. **Before the payment** `parts` calls `Ledger.divide` with every part: goods after the seller's discounts, delivery and tax, each in whole minor units. The answer says what Paystack should give to whom. `parts` keeps it.
+2. **When the order is paid** it says `orderPaid` with that answer unchanged. So later changes of terms or rules never touch an order that is paid.
+3. **Afterwards** it says `partRefunded`, `partDelivered`, `partClosed` (the time for returns is over) and `partHeld` (a return or dispute is open, or no longer). Each may come twice, and each may come before the payment: it then waits.
+4. **A payout** is everything of one seller that is free at that moment. One person proposes it, another approves it. Then a person pays it outside this program and writes down the bank's reference.
+
+An example: goods 100.00, delivery 20.00, tax 5.00, commission 10%, the platform's fee 2%. The seller gets 115.00, the store 8.00, the platform 2.00. When the customer sends half the goods back, the seller gives back 45.00, the store 4.00 and the platform 1.00.
+
+**Commission** counts on goods, on delivery only when the terms say so, and never on tax. It is worked out once for each part and rounded once, half up. After a refund it is worked out again for what remains, and the difference goes back. A store's own goods have no commission.
+
+## Rules that can change without new code
+
+Paystack and a lawyer haven't answered yet who bears a refund, and whether a seller's share may wait. So these are settings of each store (`ledger.rules`). Only the platform's staff change them, and old ones stay on record.
+
+| Setting | Choices, the usual one first | Meaning |
+|---|---|---|
+| `way` | `divided`, `later` | Paystack gives each seller their share at once, or it stays in the main account until a payout |
+| `freeWhen` | `closed`, `delivered`, `paid` | From when a payout may take the money, plus the days in the terms |
+| `feeBearer` | `store`, `sellers`, `platform` | Who bears Paystack's fee |
+| `refundFrom` | `main`, `accounts` | From where Paystack takes a refund. A fact about Paystack, so it counts at once for old orders too |
+| `commissionBack` | yes, no | Whether commission goes back with a refund |
+| `leastPayout` | 1 | The smallest payout, in minor units |
+
+**Debt.** When a refund comes after the seller had their share, they owe it. The next payments keep it back, never more than the share. A seller who sells nothing more keeps owing: somebody has to ask them for it.
+
+## How it stays right
+
+- **Every entry adds up.** What is in the main account (`main`) or was paid outside Paystack (`cash`) equals what belongs to sellers, stores and the platform. Postgres refuses an entry that doesn't.
+- **Nothing is changed or deleted.** Postgres refuses that too, even to the tables' own login. A mistake is answered by a correction, with a reason and a second person's yes.
+- **Nothing counts twice.** Each entry names its cause, and a cause exists once. The same order or refund with other figures is a fault that a person sees.
+- **A seller sees only their own rows.** The store's owner sees all sellers of the store, but not the platform's. [Row rules](BACK-END.md#businesses-stores-and-seller-places) in Postgres do this, and the tests attack them. Rows stay with the businesses they were booked for, also when a store is sold.
+- **Test and real money never mix.** Every row says which it is.
+
+## The comparison with Paystack
+
+Each night after 02:00 UTC it reads the payments and refunds of the last 7 days, and whatever differed before. It only reads.
+
+| Difference | Meaning |
+|---|---|
+| `missing_here` | Paystack has a payment of ours that isn't booked. One that is less than an hour old isn't counted yet |
+| `missing_there` | We booked a payment that Paystack doesn't know, or that didn't succeed |
+| `amount`, `share`, `fee`, `refund` | The two figures differ. For a share it names the receiving account |
+
+It changes nothing to make both agree. A difference stays on the list until a later night finds it gone. A person can write beside it why it is there. It adds two things that only Paystack knows: its fee, and what a store with one seller was really given, because such a store sells without asking the back end first.
+
+Payments are ours when the reference begins with `core-` or `metadata.source` is in `LEDGER_SOURCES`. All others are only counted.
+
+## Asking it
+
+For the dashboard's server, which has checked who the person is and what they may do. Each question says `for`: `"platform"`, or `{business, store?, place?}`. Shapes: `backend/src/ledger/ledger.controller.ts`.
+
+| Address | Answers |
+|---|---|
+| `POST /ledger/balances`, `/statement` | What belongs to each seller and is free; every movement of one seller |
+| `POST /ledger/payouts`, and `/propose`, `/approve`, `/paid`, `/stop` | Payouts. A seller sees them and can't decide |
+| `POST /ledger/corrections`, and `/ask`, `/decide` | Corrections |
+| `POST /ledger/rules`, and `/set` | A store's rules. **`/set` is for the platform's staff only: the dashboard must check that** |
+| `POST /ledger/compared`, and `/explain` | The last comparisons and open differences. Also for the platform's staff only |
+
+## Switching it on
+
+Settings are in `backend/.env.example`: `PAYSTACK_SECRET_KEY`, `LEDGER_SOURCES`, `LEDGER_COMPARE`. A live key is ignored unless `LEDGER_LIVE=yes`, which waits for the owner.
+
+## Open
+
+- **UNKNOWN: who bears the refund of a divided payment, and may a share wait?** Paystack's public pages didn't say on 28 December 2026. Its support has to be asked, and a lawyer whether we may hold others' money. Until then only test keys.
+- **UNKNOWN: a fee larger than the store's share.** With `feeBearer: store` and a small commission, Paystack's fee can be more than what the store gets. Try it with a test account first.
+- **UNKNOWN: tax on commission.** The ledger books none.
+- **Not built:** pages in the dashboard, sending transfers, what a store's monthly plan costs, and comparing Paystack's settlements to the banks.
