@@ -18,6 +18,7 @@ export const PERMISSIONS = {
   "referrals.manage": ["Search engines and marketing", "Make and stop the referral codes of partners, and see how many orders each brought"],
   "referrals.approve": ["Search engines and marketing", "Approve what referral partners earned, and hand it on to ERPNext to be paid"],
   "wants.manage": ["Products and stock", "See what customers ask for that the shop doesn't have, without their names, and say how far buying it is"],
+  "offers.decide": ["Products and stock", "Look at what other businesses want to sell in this shop, and let it be shown or send it back"],
   "products.see": ["Products and stock", "See products, prices and stock"],
   "orders.see": ["Orders", "See orders, with the name, phone and address to send them to"],
   "orders.download": ["Orders", "Download orders as a file"],
@@ -74,8 +75,8 @@ export function whole(list: readonly unknown[]): Permission[] {
 export const READY = {
   owner: { name: "Store owner", say: "Everything in this shop. Only an owner makes another owner, and this role can't be changed.", may: ALL },
   administrator: { name: "Store administrator", say: "Everything, except over the owners.", may: ALL },
-  manager: { name: "Store manager", say: "Runs the shop day by day: look, content, menus, orders, customers' questions and numbers. Not people, domains or roles.", may: whole([...PUBLISHES, "reviews.decide", "support.answer", "wants.manage", "referrals.manage", "shop.close", "products.see", "orders.download", "reports.see", "history.see"]) },
-  products: { name: "Product manager", say: "Sees products and stock and what customers ask for, writes about products and looks after reviews. Products themselves are changed in the PIM and ERPNext.", may: whole(["wants.manage", "products.see", "content.edit", "reviews.decide", "reports.see"]) },
+  manager: { name: "Store manager", say: "Runs the shop day by day: look, content, menus, orders, customers' questions and numbers. Not people, domains or roles.", may: whole([...PUBLISHES, "reviews.decide", "support.answer", "wants.manage", "offers.decide", "referrals.manage", "shop.close", "products.see", "orders.download", "reports.see", "history.see"]) },
+  products: { name: "Product manager", say: "Sees products and stock and what customers ask for, writes about products, looks after reviews and checks what other businesses want to sell. The shop's own products are changed in the PIM and ERPNext.", may: whole(["wants.manage", "offers.decide", "products.see", "content.edit", "reviews.decide", "reports.see"]) },
   orders: { name: "Order manager", say: "Sees orders, customers, products and amounts, and answers customers.", may: whole(["support.answer", "wants.manage", "orders.see", "customers.see", "products.see", "money.see"]) },
   content: { name: "Content editor", say: "Writes pages and articles as drafts. Somebody else makes them public.", may: whole(["content.edit"]) },
   marketing: { name: "Marketing manager", say: "Publishes content, menus and search words, looks after referral partners, and sees the numbers.", may: whole(["content.publish", "menus.publish", "search.publish", "reviews.decide", "referrals.manage", "reports.see"]) },

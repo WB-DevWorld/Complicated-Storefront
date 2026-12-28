@@ -79,6 +79,17 @@ function groupsOf(synonyms: string[][]) {
   return had
 }
 
+/** The same search with each phrase of it said as the shop's synonyms say it, for an index that doesn't know them. */
+export function inOtherWords(typed: string, synonyms: string[][], most = 10): string[] {
+  const wanted = telling(typed), forms = wanted.map(one), others = new Set<string>()
+  for (const group of groupsOf(synonyms)) for (const phrase of group) {
+    if (!phrase.every((p) => forms.includes(p.many))) continue
+    const rest = wanted.filter((_, i) => !phrase.some((p) => p.many === forms[i]))
+    for (const other of group) if (other !== phrase) others.add([...other.map((p) => p.word), ...rest].join(" ").slice(0, 200))
+  }
+  return [...others].slice(0, most)
+}
+
 /**
  * What a list of products says: every word with its form for one of them, and for each such form the products that
  * have it, in their order. `much` is 3 for a product with it in the name or the brand and 1 for the rest, as in

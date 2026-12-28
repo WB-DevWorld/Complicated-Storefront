@@ -29,7 +29,9 @@ flowchart LR
 | Orders, payments, refunds, discounts | Medusa | Keeps a copy of the amounts to count with, without the customer |
 | Costs, books, invoices, commission booked and paid, points | ERPNext | Reads them. Hands over what should be booked |
 | A partner's terms, what each order earned them, and who approved it | **The back end** | Staff approve in the dashboard and write the sum into ERPNext ([how](REFERRALS.md#what-a-partner-earns)) |
+| What a seller in a marketplace store earned, and what they are owed | **The back end** ([ledger](SELLER-LEDGER.md)) | |
 | Products, texts, pictures, stock | PIM and ERPNext, through Medusa | Keeps only their numbers |
+| What outside businesses sell, and its price | **The back end** ([offers](OFFERS.md)) | |
 | Who a person is | AccessLobby | Keeps only AccessLobby's number |
 | Shops, staff, roles, articles, reviews | The dashboard | Never decides who may do what: the dashboard checks the right and then asks |
 | Customers' questions, returns, wishes; day totals; referral partners | The dashboard until each has moved ([the steps](#the-way-there)), then **the back end** | |
@@ -41,7 +43,10 @@ flowchart LR
 |---|---|---|---|
 | `platform` | Database, jobs, events, amounts, health. Later: sign-in of staff and services, history | Nothing | Built, without sign-in. The dashboard keeps the history, and `platform/history.ts` hands it the lines |
 | `registry` | Businesses, stores, seller places and their terms, their lasting ids, what other systems call them, and who may do what there ([how](#businesses-stores-and-seller-places)) | `platform` only. Every area may use it | Built. The other areas ask it whose their rows are. The dashboard tells it of brands and shops with `BACKEND_PARTS=registry`, off until then |
-| `sales` | What Medusa says about orders. The only area that talks to Medusa | `registry` | Built, switched off |
+| `sales` | What Medusa says about orders. It only reads there | `registry` | Built, switched off |
+| `engine` | What we make in Medusa, and which of our ids is which of Medusa's. The only area that writes there | `platform` only | Built for a store's sales channel, key and stock place. Nothing asks for them yet |
+| `parts` | Whose the goods, parcels, returns and refunds of an order are, and how a payment is divided ([how](ORDER-PARTS.md)) | `registry`, `engine`, `ledger`, `sales` | Built, switched off. No seller's account is known yet, so no payment can be divided |
+| `ledger` | What each seller, store and the platform earned, payouts, and the nightly comparison with Paystack ([how](SELLER-LEDGER.md)) | `registry` | Built, switched off. `parts` gives it orders |
 | `measuring` | Day totals: visits, steps to an order, searches without a result, pieces sold, texts read. No person in them | `registry` | Built, switched off |
 | `service` | What customers ask: questions, returns, wishes, and the wishes' way to ERPNext. Names and contacts are in it | `registry`, `messages` | Built, switched off |
 | `messages` | Every email, once each: who may send, what was sent. What bounces later isn't seen yet | `platform` only | Built for staff's answers, switched off: until then the shop's server sends them. Order emails with step 5 |
@@ -50,7 +55,9 @@ flowchart LR
 | `advertising` | Advertisers, places, bookings, views and clicks, what to bill | `platform` only | Planned |
 | `engagement` | Contests, giveaways, polls, surveys, rewards. Points themselves stay in ERPNext | `sales` | Planned |
 | `content` | Sponsored and paid content, memberships: terms and ends. The texts stay in the dashboard | `sales`, `advertising` | Planned |
+| `catalogue` | What outside businesses sell: products, offers, prices, counts, and where each value came from. Never our own companies' products ([offers](OFFERS.md)) | `registry` | Built, with the store's page in the dashboard, switched off |
 | `insight` | Revenue generated, revenue attributed, profit. Reads from all, and nothing reads from it | All others | The report is built, with its page in the dashboard, switched off. It waits for costs |
+| `search` | A copy of what stores show to everybody, to find goods over all of them. It can be read again at any time | `platform` only; `registry` and `catalogue` once they exist | [Built](SEARCH-ALL-STORES.md), with its pages in the shop. Off until `BACKEND_PARTS` names `search` |
 
 An area is made when its first feature is built, never empty in advance. The areas for businesses, stores, sellers, offers, parts of an order and the ledger, and what they agreed on: [Stores and sellers](STORES-AND-SELLERS.md).
 
@@ -112,6 +119,8 @@ await this.db.within({ business }, "parts", (tx) => tx.query("select … from pa
 // Together with the caller's own change, or not at all: every function of the registry takes the open transaction last.
 await this.db.within({ business }, "sellers", async (tx) => { …; await this.registry.changePlace(place, { status: "paused", by }, tx) })
 ```
+
+Work for one `place` reaches no row of a table without that column, so a table that is joined to a seller's rows needs `place` too.
 
 Write the `where` all the same: the wall is the second line, and an index needs it. An id from an address or a form is a question: look up whose it is before you work for it.
 
@@ -199,6 +208,17 @@ The dashboard's server asks for the person who is signed in (`askBackend` with `
 4. When something fails, the job waits and tries again, 16 times over about 38 hours. Then it waits for a person, and `/healthz` counts it.
 
 **Known gaps.** A part of a payment, or a refund that was owed, more than 90 days after the order is missed unless a notice comes. An order that can't be understood stops the look, and its number is in the log (`order_not_understood`): the facts then stand still instead of hiding it. Medusa sends its notices only to the Bridge today, so there are none here yet.
+
+## How something is made in Medusa
+
+Another area wants a thing there, such as a sales channel for a new store. It calls `Engine.want` in the transaction that made it necessary, with our own id, the facts and a word of its own (`about`). The worker makes it and says `engine.done` with Medusa's number, or `engine.refused` with the reason.
+
+- **Nothing is made twice.** Each kind looks first for what it made before: by the number we kept, else by our id, which it leaves on the thing. So a job may be cut off right after Medusa did its part, and run again.
+- **An older wish never undoes a newer one,** also when it waited and comes later.
+- **Medusa away** means the job waits. **Medusa says no** (400, 404, 422) means that trying again won't help: the asking area is told, and the reason is in `engine.links`.
+- **A sales channel carries `core` in its metadata:** `store`, `kind`, and who gets the money (`receiving`, `percent` in hundredths, `fixed` in minor units, `currency`). Medusa's payment module is to read it there, so that a single-brand store sells while the back end is away. It doesn't yet: [M15](../plan/REQUESTS-TO-TEAMS.md). No store's key can read it ([what we tried](../../LESSONS_LEARNED.md#what-a-stores-key-can-read-in-medusa)).
+
+**A new kind** is one file in `backend/src/engine/kinds/` and one line in its `index.ts`. **Trying it on a real Medusa:** `MEDUSA_TRIAL_URL=… MEDUSA_TRIAL_KEY=… pnpm vitest run tests/engine.test.ts` in `backend/`, with a throwaway copy, because it makes channels and keys there.
 
 ## The way there
 
