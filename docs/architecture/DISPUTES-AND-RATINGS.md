@@ -17,7 +17,7 @@ Only for goods of other businesses in a [marketplace](SELLERS.md). What the stor
 | `over` | Withdrawn, agreed or judged | For good. While the days last, a new one can be opened |
 
 - **Opened** from the payment until 14 days after delivery, one at a time for each part. Goods that weren't sent yet can only be late. A closed part can't be disputed, so days longer than the store's days for returns have no effect.
-- **The part's money waits** from the first word to the end. `parts` holds it, in the same database transaction.
+- **The part's money waits** from the first word to the end: no payout takes it. `parts` holds it, in the same database transaction. Where Paystack divides each payment, [the seller has it already](SELLERS.md#when-a-seller-is-paid).
 - **An agreement ends it at once:** the customer accepts the seller's offer, or the seller pays back all that was asked. Reading and answering needs the right `seller.disputes`, and offering or paying `orders.refund` too ([who may do what](BACK-END.md#who-may-do-what)).
 - **The platform's word is final.** It can also decide in place of the store. In a store where `judged_by` is the platform, staff can only read and write.
 - **Nobody judges their own seller**, or one they work for. [What that covers](SELLERS.md#who-decides).

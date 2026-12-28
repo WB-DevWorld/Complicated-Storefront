@@ -41,6 +41,9 @@ it("lets the owner add a product and put it on sale without asking anybody", asy
   await expect.poll(() => p.locator(".offer-pictures img").first().evaluate((i) => (i as unknown as { naturalWidth: number }).naturalWidth)).toBe(700)
   // New words are shown by the second button, not by saving alone.
   await p.getByLabel("Name of the product").fill("Clay soup bowl"); await p.getByRole("button", { name: "Save", exact: true }).click(); await p.getByText("Changes that customers don’t see yet").waitFor(); await p.getByRole("button", { name: "Save and show to customers" }).click(); await p.getByText("On sale", { exact: true }).waitFor()
+  // On a slow connection what was refused shows only with the new form, or the next words would be typed into the old one.
+  let go = () => {}; const wait = new Promise<void>((done) => { go = done }), refused = p.getByText("Customers see everything already."), answered = p.waitForResponse((r) => r.url().endsWith("/offers/release")); await p.route((url) => url.searchParams.has("_rsc"), async (r) => { await wait; await r.continue() })
+  await p.getByRole("button", { name: "Save and show to customers" }).click(); expect((await answered).status()).toBe(400); await p.waitForTimeout(300); expect(await refused.count()).toBe(0); go(); await refused.waitFor(); await p.unrouteAll()
   expect(await p.content()).not.toMatch(/the store to look|Your offers|this offer/)
   await p.getByRole("link", { name: "All products" }).click(); await p.getByText("Clay soup bowl").waitFor(); await shot("own-list")
   await p.setViewportSize({ width: 390, height: 844 }); await p.getByRole("link", { name: "Clay soup bowl" }).click(); await p.getByRole("button", { name: "Pause this product" }).waitFor(); await shot("own-phone"); expect(await p.evaluate("document.documentElement.scrollWidth <= innerWidth")).toBe(true)
