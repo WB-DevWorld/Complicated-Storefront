@@ -155,6 +155,7 @@ erDiagram
 | `…/account/trade` | A business asks for trade prices |
 | `…/account/join`, `…/account/leave` | A customer of another shop starts or stops using their account here |
 | `…/shops` | Other shops that chose to be found. 404 where the shop shows none |
+| `…/shops/search`, `…/shops/offers` | [One search over all of them](SEARCH-ALL-STORES.md), and what each asks for the same product. 404 while it is off |
 | `…/pages/<name>` | Pages written by staff |
 | `…/articles`, `…/articles/<name>` | Articles written by staff, newest first, 12 on a page (`?page=`). One whose time has not come, or is over, answers 404. An earlier name leads to the new one |
 | `…/articles/topics/<name>` | The articles about one topic |
@@ -230,6 +231,7 @@ The dashboard asks Medusa's **admin** API for a brand's [orders, products and st
 | `POST SETTINGS_URL/reviews` with the key | Finds, saves or deletes one customer's own review. A saved one waits for staff |
 | `POST SETTINGS_URL/totals` with the key | Adds a batch of [day totals](MEASURING.md#how-it-travels). 204 when it is kept, 400 when it can never fit |
 | `GET SETTINGS_URL/sold` with the key | [Pieces sold](TRUST-AND-SERVICE.md#how-sold-is-counted) of each product, for the shops that show them |
+| `POST SETTINGS_URL/all-stores/<turn, goods, done, search or compare>` with the key | [The search over all stores](SEARCH-ALL-STORES.md): which stores to read, their goods, and questions. Shapes in `src/settings/all-stores.ts`. 404 while it is off, 409 when another server reads that store |
 | `POST SETTINGS_URL/requests` with the key | Begins a [customer's request](CUSTOMER-SUPPORT.md), shows it, adds to it, or takes an answer to email it |
 | `GET SETTINGS_URL/requests` with the key | The answers that still have to go out by email, and in `awaited` what customers wait for, to be looked up in Medusa. With `do: "back"` the shop says that it is there again |
 | `GET SETTINGS_URL/requests` with the key | The answers that still have to go out by email |
@@ -284,7 +286,7 @@ GitHub's own secrets and variables are in [hosting](../runbooks/HOSTING.md).
 
 ## The back end
 
-On no server yet. Its settings are in `backend/.env.example`, its tables in `backend/migrations/`, one folder for each area. It answers `GET /healthz` and `POST /medusa/notices` ([how an order arrives](BACK-END.md#how-an-order-arrives)). For the dashboard's server only, with `BACKEND_KEY`: `POST /measuring/add`, `carry`, `report`, `reads`, `sold` and `all` (shapes in `backend/src/measuring/shapes.ts`), and `POST /service/…` for [what customers ask](BACK-END.md#how-what-customers-ask-is-switched): `ask` and `mails` with what the shop sends, the rest for staff's pages (`backend/src/service/service.controller.ts`). `POST /partners/list`, `make`, `change`, `remove` and `report` for [referral partners](REFERRALS.md#kept-by-the-back-end), `POST /insight/profit`, and `POST /marketing/spending/write`, `take-back` and `list` for the page Sales and profit. `POST /catalogue/…` for [offers of outside businesses](OFFERS.md) (`backend/src/catalogue/catalogue.controller.ts`). In the dashboard, staff's own changes come to `POST /api/shops/<number>/partners`, `/spending` and `/offers`. `POST /service/carry` and `/partners/carry` take over once what the dashboard held. All of it is a POST, so that no name or number stands in a log of addresses. A refusal that a person should read is `{"error": "…"}`. Without the key on its server these are 404, with a wrong one 401. Its log events: `database_lost`, `job_failed`, `job_gave_up`, `order_not_understood`, `round_failed`, `wants_not_sent`, `worker_failed`.
+On no server yet. Its settings are in `backend/.env.example`, its tables in `backend/migrations/`, one folder for each area. It answers `GET /healthz` and `POST /medusa/notices` ([how an order arrives](BACK-END.md#how-an-order-arrives)). For the dashboard's server only, with `BACKEND_KEY`: `POST /measuring/add`, `carry`, `report`, `reads`, `sold` and `all` (shapes in `backend/src/measuring/shapes.ts`), and `POST /service/…` for [what customers ask](BACK-END.md#how-what-customers-ask-is-switched): `ask` and `mails` with what the shop sends, the rest for staff's pages (`backend/src/service/service.controller.ts`). `POST /partners/list`, `make`, `change`, `remove` and `report` for [referral partners](REFERRALS.md#kept-by-the-back-end), `POST /insight/profit`, and `POST /marketing/spending/write`, `take-back` and `list` for the page Sales and profit. `POST /catalogue/…` for [offers of outside businesses](OFFERS.md) (`backend/src/catalogue/catalogue.controller.ts`). `POST /search/turn`, `goods` and `done` fill [the search over all stores](SEARCH-ALL-STORES.md), and `/search/search` and `compare` answer it. In the dashboard, staff's own changes come to `POST /api/shops/<number>/partners`, `/spending` and `/offers`. `POST /service/carry` and `/partners/carry` take over once what the dashboard held. All of it is a POST, so that no name or number stands in a log of addresses. A refusal that a person should read is `{"error": "…"}`. Without the key on its server these are 404, with a wrong one 401. Its log events: `database_lost`, `job_failed`, `job_gave_up`, `order_not_understood`, `round_failed`, `wants_not_sent`, `worker_failed`.
 
 ## Log events
 
@@ -312,6 +314,8 @@ One JSON line each, with an `event`. What to do about them: [operations](../oper
 | `renew_failed` | A kept answer could not be renewed |
 | `delivery_ahead_failed` | Medusa gave no delivery choices for the product page, or for the basket (`basket`). The page then shows none |
 | `settings_unavailable`, `settings_refused`, `settings_copy_failed` | The dashboard can't be reached, a record broke a rule, or the copy could not be written |
+| `all_stores_not_read`, `all_stores_silent` | A store could not be read for the [search over all stores](SEARCH-ALL-STORES.md), with the store and why, and is tried again; or that search did not answer a page. Never what was searched |
+| `all_stores_failed` | From the dashboard: the back end didn't answer about that search |
 | `sold_unavailable` | The pieces sold could not be read. The last ones stay |
 | `reviews_unavailable`, `review_not_saved` | The approved reviews could not be read, or a customer's review could not be saved |
 | `totals_not_sent`, `totals_refused` | The dashboard did not take the day totals: they are sent again, or were dropped |
