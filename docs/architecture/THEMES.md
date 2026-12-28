@@ -46,8 +46,9 @@ A setting is a choice, a number, yes or no, a colour or a short text. Pictures, 
    - Never hand `facts` whole to a "use client" component, only the single words and prices it shows. `to` and `form.boxes` hold the customer's name, address, phone and email, and `alike` gives whole products with trade prices.
    - The first theme with its own `Checkout` brings a web test that walks all three steps in that theme, without scripts, to the payment page. The word list in `tests/unit/themes.test.ts` shows that a word is in the file, not that the form sends it.
    - The shop's header, menus and footer are hidden while an element with the class `phases` is on the page (`styles/checkout.css`), so give the steps that class and draw `<CheckoutTop>`, or a way back of your own.
-6. Interactive parts stand in a "use client" file, asked for through `next/dynamic` in another "use client" file. Otherwise every shop downloads them.
-7. A line in the registry, and the steps in [designs](DESIGNS.md#adding-one) for its name, its stylesheet and the dashboard.
+6. Search `src/components` for a class name before a theme uses it. A theme's styles hold for the whole page, so a name the shared menu or quick look also uses [changes them too](../../LESSONS_LEARNED.md#the-list-whose-styles-reached-into-the-menu). Run all of `tests/access` for the design after new styles.
+7. Interactive parts stand in a "use client" file, asked for through `next/dynamic` in another "use client" file. Otherwise every shop downloads them.
+8. A line in the registry, and the steps in [designs](DESIGNS.md#adding-one) for its name, its stylesheet and the dashboard.
 
 ## Who owns what
 
