@@ -10,10 +10,10 @@
 
 | # | What | Who owes it | State on 28 December |
 |---|---|---|---|
-| M1 | One order in our shop on staging, paid with Paystack's test card, arriving in ERPNext's staging for the right company and total; then its refund and credit note | A person who pays; then this project, Medusa and ERPNext | **Can be done now.** Walked up to Paystack's page only. The common walk is planned for Tuesday 29 December, 10:00 ([issue 206](https://github.com/WB-DevWorld/CETECH-ERPNext/issues/206)) |
+| M1 | One order in our shop on staging, paid with Paystack's test card, arriving in ERPNext's staging for the right company and total; then its refund and credit note | A person who pays; then this project, Medusa and ERPNext | **Can be done now.** Walked up to Paystack's page only. The practice order is proposed for Monday 4 January 2027, 10:00 UTC, not confirmed yet ([issue 206](https://github.com/WB-DevWorld/CETECH-ERPNext/issues/206)) |
 | M2 | The right seller on each product | ERPNext and Medusa | **Settled for the start** ([issue 116](https://github.com/WB-DevWorld/CETECH-ERPNext/issues/116)) |
 | M3 | Goods: real cost, counted stock, checked by a second person. A few products are enough to begin | The owner and the shop's staff | Not done |
-| M4 | ERPNext, PIM and Bridge on production, reading the shops' orders | ERPNext team | On staging: PIM 0.43.0 with Bridge 0.37.3. On production by its plan today, 11:30 to 12:30. Reading our shop's orders comes with M7 and M10 |
+| M4 | ERPNext, PIM and Bridge on production, reading the shops' orders | ERPNext team | On staging: PIM 0.43.0 with Bridge 0.37.3. No new version was installed on production on 28 December (seen by Medusa, 13:20); that team is back on Wednesday 30 December in the evening. Reading our shop's orders comes with M7 and M10 |
 | M5 | A production server for our shop | The owner, then this project | **Waits for the owner** |
 | M6 | The contact, delivery and privacy pages | The owner approves the words | Drafts |
 | M7 | Products, prices, stock and tax at production Medusa, then our check of every product | Bridge, Medusa, then this project | After M3 and M4 |
@@ -30,10 +30,10 @@ Our documents say in 36 places that something waits until after the opening. Tha
 
 | What | Who | Next step |
 |---|---|---|
-| A promotion that ends while a customer pays (M11 of the requests), and the message for a placed order (M9) | Medusa | Ask which release holds them and when it reaches staging |
-| Finding a guest's order by number and phone; a guest's order in a later account; a new email address taken over from the sign-in | Medusa, then this shop | The same question. Then we try both halves together. The link stays on Medusa's order; no new tables in our back end for it |
-| "Collected" and "Ready to collect" | Medusa, Bridge | The same question |
-| Hour and town checked by the system; single open days | Medusa | Review of their draft; then we read the open days |
+| A promotion that ends while a customer pays (M11 of the requests), and the message for a placed order (M9) | Medusa | Promotions: live on staging and production since 26 Dec. Messages (paid, ready to collect, sent, cancelled, refunded): in Medusa's January release, sent once we say when we take them ([answer, 28 Dec](https://github.com/WB-DevWorld/CETECH_Medusa/issues/95)) |
+| Finding a guest's order by number and phone; a guest's order in a later account; a new email address taken over from the sign-in | Medusa, then this shop | The first two are in Medusa's January release; the changed email comes in the one after it ([answer, 28 Dec](https://github.com/WB-DevWorld/CETECH_Medusa/issues/95)). Then we try both halves together. The link stays on Medusa's order; no new tables in our back end for it |
+| "Collected" and "Ready to collect" | Medusa, Bridge | "Ready to collect" is in the January release, when the Bridge marks it. "Collected" has no message; it can be read on the order ([answer, 28 Dec](https://github.com/WB-DevWorld/CETECH_Medusa/issues/95)) |
+| Hour and town checked by the system; single open days | Medusa | In the January release: the hour, single open days, and Greater Accra or not. The name of the town isn't checked ([answer, 28 Dec](https://github.com/WB-DevWorld/CETECH_Medusa/issues/95)). Then we read the open days |
 | Categories sent to the shop; shared stock of packs and loose pieces | Bridge, Medusa | Ask for a date. Packs stay off until it is repaired. First settle with Medusa how two shops can use the same category address: in a local trial a second shop could not, and each shop's key saw all categories |
 | Pictures that stay in our copies after they were taken down | This shop, later the PIM and Bridge | **Merged 27 Dec** ([328](https://github.com/WB-DevWorld/Complicated-Storefront/pull/328)), not on staging: copies are kept a day, not a year. Still open: a message from the Bridge when a picture is taken down |
 | A copy of the dashboard's database before each release, made from outside | This project, hosting | **Merged 27 Dec** ([327](https://github.com/WB-DevWorld/Complicated-Storefront/pull/327)), not on staging. It protects from the second dashboard release on |
