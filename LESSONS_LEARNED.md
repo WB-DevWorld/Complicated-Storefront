@@ -20,6 +20,7 @@ Some lessons stand in the file under another subject than here.
 
 **[Tests that tell the truth](#tests-that-tell-the-truth)**
 
+- [A message that a fast answer wiped away](#a-message-that-a-fast-answer-wiped-away)
 - [A form that was pressed before its script ran](#a-form-that-was-pressed-before-its-script-ran)
 - [Medusa left out the amounts, and called an order delivered that wasn't](#medusa-left-out-the-amounts-and-called-an-order-delivered-that-wasnt)
 - [What a store's key can read in Medusa](#what-a-stores-key-can-read-in-medusa)
@@ -182,6 +183,16 @@ Some lessons stand in the file under another subject than here.
 7. **Do.** Before you put another system's id in an address, an email or a log, find out what that system gives to somebody who holds it.
 
 ## Tests that tell the truth
+
+### A message that a fast answer wiped away
+
+1. **Context.** On 28 December 2026 seven pull requests were joined and tested together. A test of the sellers' screens waited 30 seconds for "Saved." and never saw it. Alone, the same test passed.
+2. **Challenge.** It looked like a slow computer, and running it again would have made it green.
+3. **Root cause.** React builds a form anew when its `key` changes, and this form's key was made of the very figures that it saves. "Saved." stood there only until the page had read the new figures, a moment later. Staff saw a blink too.
+4. **Action.** The form has no such key any more. Its test first waits for the new figures and then looks for "Saved.": it failed before the repair, and passes now.
+5. **Outcome.** Repaired in `dashboard/src/components/sellers.tsx`. The form for a person's rights in `business/[id]/page.tsx` is made the same way by its code, and is not repaired yet.
+6. **What we learned.** A test that fails only now and then can show a fault that people see every time.
+7. **Do.** Don't make a form's `key` of what the form saves. Before running a test again, ask what would have to be true for it to fail.
 
 ### A form that was pressed before its script ran
 
