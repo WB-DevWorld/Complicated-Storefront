@@ -7,8 +7,30 @@ import { AREAS } from "../src/platform/database.js"
 /**
  * Which area may use which. NestJS alone doesn't keep areas apart, so this list does. An area may always use the
  * platform. Everything else is a line here, which a reviewer sees. Two areas that need each other speak by events.
+ * One line for each area, so that two pull requests about different areas don't collide.
  */
-const MAY_USE: Record<string, string[]> = { platform: [], registry: [], engine: [], receiving: ["registry", "messages"], plans: ["registry"], opening: ["registry", "engine", "receiving", "plans"], parts: ["registry", "engine", "receiving", "plans", "ledger", "sales"], delivery: ["registry", "engine", "parts", "sales"], sales: ["registry"], measuring: ["registry"], service: ["registry", "messages"], messages: [], ledger: ["registry"], marketing: ["registry"], partners: ["registry", "sales"], stock: ["registry"], insight: ["registry", "engine", "sales", "marketing", "measuring", "parts", "stock"], catalogue: ["registry", "engine", "stock"], search: ["registry"], sellers: ["registry", "parts", "messages"] }
+const MAY_USE: Record<string, string[]> = {
+  platform: [],
+  registry: [],
+  engine: [],
+  receiving: ["registry", "messages"],
+  plans: ["registry"],
+  opening: ["registry", "engine", "receiving", "plans"],
+  parts: ["registry", "engine", "receiving", "plans", "ledger", "sales"],
+  delivery: ["registry", "engine", "parts", "sales"],
+  sales: ["registry"],
+  measuring: ["registry"],
+  service: ["registry", "messages"],
+  messages: [],
+  ledger: ["registry", "plans"],
+  marketing: ["registry"],
+  partners: ["registry", "sales"],
+  stock: ["registry"],
+  insight: ["registry", "engine", "sales", "marketing", "measuring", "parts", "stock"],
+  catalogue: ["registry", "engine", "stock"],
+  search: ["registry"],
+  sellers: ["registry", "parts", "ledger", "messages"],
+}
 
 const src = fileURLToPath(new URL("../src", import.meta.url)), migrations = fileURLToPath(new URL("../migrations", import.meta.url))
 const filesIn = (folder: string, end: string) => readdirSync(folder, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(end)).map((f) => ({ name: f, area: f.includes("/") ? f.split("/")[0]! : "", text: readFileSync(join(folder, f), "utf8") }))

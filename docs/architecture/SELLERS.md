@@ -27,6 +27,7 @@ Nobody signs in to Medusa for any of this, and nobody ever will.
 
 - **Sellers are no staff.** They sign in with AccessLobby, and the page knows them only by that session. The back end checks at each question whether they work for the seller they name. Somebody else's place is answered like one that doesn't exist.
 - **A store with one seller shows no word of this:** no menu entry, no page, and no permission in its list of roles.
+- **From a place to its disputes:** the page `/business/<place>` links to `/business/<place>/disputes`, which leads on to the seller's own page.
 - **Another part of selling adds its page** (offers, orders, money) as one line in `TABS` in `dashboard/src/app/(selling)/selling/[id]/page.tsx`.
 - **The terms start with a draft** (`DRAFT` in `dashboard/src/components/seller-words.tsx`) that says about itself that no lawyer has checked it. The pages are in English only.
 
@@ -40,6 +41,8 @@ Nobody signs in to Medusa for any of this, and nobody ever will.
 | Who judges a dispute? | `judged_by`: the same ([how a dispute goes](DISPUTES-AND-RATINGS.md)) | The store |
 
 **The platform can overrule the store in both, and never the other way round.** What the platform refused, suspended or closed, only the platform can take back. The two settings, and whether a store takes sellers at all, are the platform's. *The owner hasn't confirmed this split yet. It is a setting, so another answer needs no new code.*
+
+**Nobody decides in favour of their own seller.** Staff may sell in the store they work for. Whoever applied, or has any right at that business, can't approve, send back, end a suspension, change limits, judge a dispute, write in it as staff, look after its emails, or read ratings for the store. Another person does it. This counts for the platform's people too. Suspending, refusing and closing stay possible, so that a seller can't stop staff by giving them a right. Two things it can't see: a second account of the same person, and a change of the store's settings, which count for all sellers and stand in the history.
 
 ## States
 
@@ -85,6 +88,25 @@ Whoever applied is no more than the others afterwards. Once removed, they see no
 ## What is kept about people
 
 A seller's contact person, address, email and phone, registration and tax number, and the names of those who applied, agreed or changed something. Who works there is the registry's, and the store's staff read their names too. The store's staff and the platform see them, and the seller's own people. **No bank account is kept here.** The history names a seller only by its number in the store, and the seller never reads which person of the staff decided.
+
+## Emails to sellers
+
+**Built, off in every store, never tried with a real mail service.** Code: `backend/src/sellers/notices.ts`. The platform switches them on for each store, under Sellers, Terms and settings. That is refused without a sender for the store in `MAIL_SENDERS` and `DASHBOARD_ORIGIN` on the back end. What happened before that moment is never told.
+
+| About | When | Once for each |
+|---|---|---|
+| A new order | Its part is paid | Part |
+| The order is cancelled | The whole part is, and the seller had the email above | Part |
+| A return | Somebody asked for one | Return |
+| A payout | Staff wrote down that it was paid | Payout |
+
+- **In it:** the order's number, pieces, an amount and a link. Never the customer's name, address or words. In a trial or with test money the subject begins with "[Test]".
+- **Language:** English or French, as the seller chose under Your details, or else French in countries where French is spoken, and English elsewhere. Their screens are in English only.
+- **None is lost:** each begins as a job, written together with the change itself, and is tried again for about a day and a half. Then it lies with `messages`, which tries for 72 hours. **None goes out twice:** its key is there for ever.
+- **To whom:** the email address of the seller's application. Without one nothing is sent, and `seller_not_told` stands in the log. Someone who helps the seller gets none.
+- **Not told:** goods of the store's own business, and the cancelling of only some pieces. A seller who cancels or writes down a return gets the email too.
+
+[Emails about disputes](DISPUTES-AND-RATINGS.md#emails) don't depend on this setting.
 
 ## Walls
 

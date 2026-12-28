@@ -55,7 +55,7 @@ An arrow in one direction only. Whoever needs the other direction says an event.
 | `plans` | `registry` |
 | `catalogue` | `registry`, `engine` |
 | `opening` | `registry`, `engine`, `receiving`, `plans` |
-| `ledger` | `registry`, only to hear when a place may no longer sell. Terms and amounts are handed to it |
+| `ledger` | `registry`, only to hear when a place may no longer sell. `plans`, only for its two events about a store's monthly charge. Terms and amounts are handed to it |
 | `parts` | `registry`, `engine`, `receiving`, `plans`, `sales`, `ledger` |
 | `delivery` | `registry`, `engine`, `parts`, and `sales` only for product codes. Nothing uses `delivery` |
 | `sellers` | `registry`, `parts`, and `messages` for emails about disputes |

@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { event } from "../platform/index.js"
+import { event, type PlaceId } from "../platform/index.js"
 import { divisionShape } from "./shares.js"
 
 const id = z.string().min(1).max(200), at = z.iso.datetime({ offset: true }), amount = z.int().min(0)
@@ -24,3 +24,6 @@ export const partDelivered = event<Said<"partDelivered">>("ledger.part_delivered
 export const partClosed = event<Said<"partClosed">>("ledger.part_closed")
 /** An open return or dispute: its money isn't paid out meanwhile. */
 export const partHeld = event<Said<"partHeld">>("ledger.part_held")
+
+/** Said by the ledger itself: a person has sent a seller their money. */
+export const payoutPaid = event<{ payout: string; place: PlaceId; currency: string; amount: number; test: boolean }>("ledger.payout_paid")

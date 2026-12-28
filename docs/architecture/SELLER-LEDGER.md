@@ -11,6 +11,7 @@ When several businesses sell in one store, one payment belongs to several people
 | Which order parts there are, what was delivered, returned or disputed | [`parts`](ORDER-PARTS.md). It tells the ledger by five events and is never asked back |
 | Commission, and after how many days a seller is paid | `registry`: the terms of the seller place. `parts` hands them over with the payment |
 | Whether a seller is suspended | `registry`, asked at every payout |
+| What a store owes for each month of its plan, and whether it is settled | [`plans`](PLANS.md). It tells the ledger by two events |
 | What belongs to whom, payouts, corrections, differences from Paystack | `ledger` |
 | The books of a company | ERPNext. The ledger isn't bookkeeping and writes no invoice |
 
@@ -19,13 +20,15 @@ When several businesses sell in one store, one payment belongs to several people
 1. **Before the payment** `parts` calls `Ledger.divide` with every part: goods after the seller's discounts, delivery and tax, each in whole minor units. The answer says what Paystack should give to whom. `parts` keeps it.
 2. **When the order is paid** it says `orderPaid` with that answer unchanged. So later changes of terms or rules never touch an order that is paid.
 3. **Afterwards** it says `partRefunded`, `partDelivered`, `partClosed` (the time for returns is over) and `partHeld` (a return, a refund or a dispute is open, or no longer). Each may come twice, and each may come before the payment: it then waits.
-4. **A payout** is everything of one seller that is free at that moment. One person proposes it, another approves it. Then a person pays it outside this program and writes down the bank's reference.
+4. **A payout** is everything of one seller that is free at that moment. One person proposes it, another approves it. Nobody approves or marks as paid what goes to a business they work for, nor decides a correction about it. Then a person pays it outside this program and writes down the bank's reference.
 
 An example: goods 100.00, delivery 20.00, tax 5.00, commission 10%, the platform's fee 2%. The seller gets 115.00, the store 7.50, the platform 2.50. When the customer sends half the goods back, the seller gives back 45.00, the store 4.00 and the platform 1.00.
 
 **Commission** counts on goods, on delivery only when the terms say so, and never on tax. It is worked out once for each part and rounded once, half up. After a refund it is worked out again for what remains, and the difference goes back. A store's own goods have no commission.
 
 **The platform's fee**, by the store's plan, counts on the whole payment, with delivery and tax. For a store with one seller Medusa works it out by itself, and both have to come to the same number. No percentage is chosen yet.
+
+**A store's plan.** What a store owes for a month stands on an account of its own, `plan`. It is never kept back from sales: whether that may be done is a question for the owner and a lawyer, and it could be asked for twice. Only `plans` ends it, as paid (the money came in outside a sale) or let go. Its charges are switched off.
 
 ## Rules that can change without new code
 
@@ -82,7 +85,7 @@ For the dashboard's server, which names the person in `x-person` ([who may do wh
 | `POST /ledger/corrections/ask`, `/decide` | | `ledger.correct` in the store |
 | `POST /ledger/rules` | A store's rules, and whether this person may change them | `money.see` in the store |
 | `POST /ledger/rules/set`, with the rules looked at as `was` | Refuses when somebody else changed them meanwhile | The platform's own staff, with `ledger.rules` |
-| `POST /ledger/compared`, `/explain` | The last comparisons and open differences | The platform's own staff, whatever their rights |
+| `POST /ledger/compared`, `/explain` | The last comparisons and open differences | The platform's own staff, with `money.see` to look and `ledger.correct` to explain |
 
 ## The pages
 
@@ -110,4 +113,4 @@ Settings are in `backend/.env.example`: `PAYSTACK_SECRET_KEY`, `LEDGER_SOURCES`,
 - **UNKNOWN: does a payment with several receivers follow the same rule for a small share as one with a single receiver?** Only that one is documented. Try both with a test account.
 - **Not built: paying out what a store itself has left.** Payouts are for sellers. With `later`, or without a receiving account, the store's money waits in the main account and its balance says how much.
 - **UNKNOWN: tax on commission.** The ledger books none.
-- **Not built:** sending transfers, what a store's monthly plan costs, and comparing Paystack's settlements to the banks.
+- **Not built:** sending transfers, and comparing Paystack's settlements to the banks.

@@ -4,7 +4,7 @@ import config from "@payload-config"
 import { APIError, getPayload } from "payload"
 import { Button } from "../../../../components/request-actions"
 import { Disputes, MyDispute, MyRatings } from "../../../../components/seller-disputes"
-import { countryOf, DETAIL, percent, SIDE, STATE, stepOf, TONE } from "../../../../components/seller-words"
+import { DETAIL, percent, shownOf, SIDE, STATE, stepOf, TONE } from "../../../../components/seller-words"
 import { Agree, DetailsForm, SendIt } from "../../../../components/selling-actions"
 import { dayOf, timeOf } from "../../../../components/when"
 import { Badge, Facts, n } from "../../../../components/work"
@@ -54,7 +54,7 @@ const agreedNow = ({ terms, agreed }: ForSeller) => terms !== null && agreed[0]?
 const TheTerms = ({ x: { terms } }: { x: ForSeller }) => terms && <>{!terms.lawyer && <p className="desk-bad"><b>This is a draft.</b> No lawyer has checked it. It is only for a trial with sellers the store knows.</p>}
   <div className="words" tabIndex={0} role="region" aria-label="The terms">{terms.words}</div><p className="soft">Version {terms.version}, public since {dayOf(terms.published_at)}</p></>
 const Money = ({ commission, payout_days: days, new_payout_days: first, new_days: long }: { commission: number | null; payout_days: number | null; new_payout_days: number | null; new_days: number | null }) => <Facts list={[["The store keeps", `${percent(commission)} of each sale`], ["You are paid", `${days} days after delivery`], ["While you are new", long ? `${first} days after delivery, for the first ${long} days` : null]]} />
-const What = ({ x: { seller: a } }: { x: ForSeller }) => <Facts list={DETAILS.map((d) => [d === "goods" ? "What you sell" : DETAIL[d], d === "country" ? countryOf(a.country) : a[d]])} />
+const What = ({ x: { seller: a } }: { x: ForSeller }) => <Facts list={DETAILS.map((d) => [d === "goods" ? "What you sell" : DETAIL[d], shownOf(d, a)])} />
 const Leave = ({ id, label, ask }: { id: string; label: string; ask: string }) => <Button path="/selling/act" body={{ id, do: "leave" }} label={label} ask={ask} />
 
 function Filling({ x }: { x: ForSeller }) {

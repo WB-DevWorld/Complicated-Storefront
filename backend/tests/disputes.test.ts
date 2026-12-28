@@ -7,6 +7,7 @@ import { Database, Events } from "../src/platform/index.js"
 import { type Place, Registry, type Right, Rights, type Store } from "../src/registry/index.js"
 import { ratingChanged, Ratings, Sellers } from "../src/sellers/index.js"
 import { Disputes } from "../src/sellers/disputes.service.js"
+import { payoutPaid } from "../src/ledger/index.js"
 import { Letters } from "../src/sellers/letters.js"
 import { orderWith, pretendOrders } from "./medusa-orders.js"
 import { BACKEND_KEY, startBackend } from "./start.js"
@@ -175,6 +176,15 @@ it("counts every real buyer's stars, and shows words only after staff have read 
   expect(on.app.get(Sellers, { strict: false })).toBeDefined()
 })
 
+it("lets nobody of the staff judge, or read a buyer's words, about a seller that is their own", async () => {
+  const { a, dispute } = await quarrel(), ama = { ...efua, account: pid("ama") }, own = { status: 403, body: { error: expect.stringContaining("Somebody else has to decide") } }; await good(mine("ama", "answer", { dispute, do: "say", words: "No" }))
+  for (const person of [ama, { ...ama, platform: true }]) for (const [what, body] of [["judge", { amount: 0, reason: "x" }], ["say", { words: "The store says" }], ["letter", { key: "x", do: "told" }]] as const) expect(await store(what, { person, id: dispute, ...body }), what).toEqual(own)
+  await good(customer("rate", { part: a, stars: 1, words: "Broken" })); const [r] = (await db.pool.query("select id from sellers.ratings where part = $1", [a])).rows
+  expect(await store("read", { person: ama, id: r.id, what: "words", text: "Broken", reason: "fake" })).toEqual(own)
+  // Somebody who sells here too judges about the others.
+  await good(store("judge", { person: { ...efua, account: pid("kofi") }, id: dispute, amount: 0, reason: "x" })); await good(store("read", { person: { ...efua, account: pid("kofi") }, id: r.id, what: "words", text: "Broken" }))
+})
+
 it("tells each side by email, once, and lets days begin only when the letter was sent", async () => {
   Object.assign(process.env, { DASHBOARD_ORIGIN: "https://desk.example", MAIL_SENDERS: JSON.stringify({ market: { name: "The market", address: "https://market.example/shop", host: "127.0.0.1", port: 1, from: "help@market.example" } }), MAIL_PASSWORDS: "market=x" })
   const letters = on.app.get(Letters, { strict: false }), rows = async (d: string) => (await db.pool.query("select key, address, subject, words, state from messages.mails where key like $1 order by id", [`dispute|${d}|%`])).rows, went = (d: string, state = "sent") => db.pool.query("update messages.mails set state = $2, began_at = now(), done_at = now() where key like $1 and state = 'waiting'", [`dispute|${d}|%`, state])
@@ -199,11 +209,43 @@ it("tells each side by email, once, and lets days begin only when the letter was
     await good(store("judge", { person: efua, id: dispute, amount: 5000, reason: "x" })); await letters.due(); await db.pool.query("update messages.mails set state = 'sent' where key like $1", [`dispute|${dispute}|%|decided|seller`]); await letters.due(); expect(await days(dispute)).toMatchObject({ state: "decided", due_at: null })
     await went(dispute); await letters.due(); expect((await days(dispute)).due_at).not.toBeNull(); await later(dispute, "due_at"); await letters.due(); expect((await rows(dispute)).filter((m) => m.key.includes("|over|")).map((m) => m.address).sort()).toEqual(["ama@example.com", buyer]); expect((await seen(dispute)).state).toBe("over")
     // In French, and told by a person after all.
-    const fr = await quarrel({ lang: "fr" }); await db.pool.query("update messages.mails set state = 'sending', began_at = now() - interval '11 minutes' where key like $1", [`dispute|${fr.dispute}|%`]); const [l] = (await seen(fr.dispute)).letters; expect(l.state).toBe("unsure")
+    await good(mine("ama", "save", { details: { lang: "fr" } })); const fr = await quarrel({ lang: "fr" }); expect((await rows(fr.dispute))[0]).toMatchObject({ address: "ama@example.com", subject: expect.stringContaining("Litige ") }); await good(mine("ama", "save", { details: { lang: null } })); await db.pool.query("update messages.mails set state = 'sending', began_at = now() - interval '11 minutes' where key like $1", [`dispute|${fr.dispute}|%`]); const [l] = (await seen(fr.dispute)).letters; expect(l.state).toBe("unsure")
     await good(care(fr.dispute, l.key, "told")); expect((await days(fr.dispute)).answer_by).not.toBeNull(); expect((await seen(fr.dispute)).letters[0].state).toBe("told")
     await good(mine("ama", "answer", { dispute: fr.dispute, do: "accept" })); await letters.due(); expect((await rows(fr.dispute)).at(-1)).toMatchObject({ subject: `Votre litige sur la commande ${(await seen(fr.dispute)).order_number}` })
   } finally { for (const x of ["DASHBOARD_ORIGIN", "MAIL_SENDERS", "MAIL_PASSWORDS"]) delete process.env[x] }
   // Nobody can be told: only a trial takes disputes.
   const o = await order(), trial = (is: boolean) => db.pool.query("update sellers.stores set trial = $1 where store = $2", [is, market.id]); await trial(false)
   expect((await customer("dispute/open", { ...HERE, part: o.a, about: "damaged", words: "x" })).body.error).toContain("can't take disputes yet"); expect(await held(o.a)).toEqual([]); expect((await good(customer("order", { order: o.id }))).parts.find((p: any) => p.part === o.a).mayOpen).toBe(false); await trial(true)
+})
+
+it("tells a seller about a new order, its end, a return and a payout, once each, and nothing about the customer", async () => {
+  const letters = async (about = "") => (await db.pool.query("select key, shop, address, subject, words, automatic, hours from messages.mails where key like $1 order by id", [`seller|${about}%`])).rows, on_ = (emails: boolean, person = boss) => store("settings", { person, emails })
+  const early = await order({ delivered: false })
+  expect((await on_(true)).body.error).toContain("no sender"); expect((await on_(true, efua)).status).toBe(403)
+  Object.assign(process.env, { DASHBOARD_ORIGIN: "https://desk.example", MAIL_SENDERS: JSON.stringify({ market: { name: "The Market", address: "https://market.example/shop", host: "smtp.example.com", port: 465, from: "orders@example.com" } }), MAIL_PASSWORDS: "market=test-only" })
+  try {
+    // Off: nobody hears of anything, not even afterwards.
+    await order({ delivered: false }); expect(await letters()).toEqual([]); await good(on_(true)); await db.as("parts", (tx) => events.say(tx, { name: "parts.changed" }, { part: early.a })); await work(); expect(await letters()).toEqual([])
+    await good(mine("kofi", "save", { details: { lang: "fr" } })); expect((await mine("kofi", "save", { details: { lang: "de" } })).status).toBe(400)
+    const o = await order({ delivered: false }), number = (await parts.part(o.a))!.number, [a, k, ...rest] = (await letters("order|")).toSorted((x, y) => x.address.localeCompare(y.address)); expect(rest).toEqual([])
+    expect(a).toMatchObject({ key: `seller|order|${o.a}`, shop: "market", address: "ama@example.com", subject: `[Test] New order ${number}`, automatic: true, hours: 72 }); expect(a.words).toContain(`https://desk.example/business/${people.ama.place.id}/orders/${o.a}`); expect(a.words).toMatch(/Pieces: 2\nPrice of the goods: GHS\s100\.00/); expect(a.words).toContain("This is a test.")
+    expect(k).toMatchObject({ address: "kofi@example.com", subject: `[Test] Nouvelle commande ${number}` }); expect(k.words).toMatch(/articles : 1\nPrix des articles : 50,00\sGHS/)
+    // However often it is said, and by however many at once.
+    for (let i = 0; i < 3; i++) await db.as("parts", (tx) => events.say(tx, { name: "parts.changed" }, { part: o.a })); await Promise.all([1, 2, 3].map(() => events.runOne())); await work(); expect(await letters("order|")).toHaveLength(2)
+    const whom = (who: "ama" | "kofi") => ({ business: people[who].place.business, place: people[who].place.id })
+    await parts.cancel(whom("kofi"), o.k, null); await work(); medusa.orders.get(o.id); await work()
+    // Goods come back.
+    const { parcel } = await parts.send(whom("ama"), o.a, null, { lines: [{ line: `a_${o.id}`, pieces: 2 }], carrier: null, tracking: null }); await work(); await parts.arrived(whom("ama"), parcel, null); await work()
+    const { return: number_ } = await parts.askReturn(whom("ama"), o.a, "Customer", { lines: [{ line: `a_${o.id}`, pieces: 1 }], reason: "faulty", note: "Call me on 030" }); await work(); await work()
+    const back = await letters("return|"); expect(back).toHaveLength(1); expect(back[0]).toMatchObject({ key: `seller|return|${number_}`, address: "ama@example.com" }); expect(back[0].subject).toContain("wants to send goods back")
+    const cancelled = await letters("cancelled|"); expect(cancelled).toHaveLength(1); expect(cancelled[0]).toMatchObject({ key: `seller|cancelled|${o.k}`, subject: `[Test] La commande ${number} est annulée` })
+    // Paid out. A missing setting loses nothing: the job waits.
+    const paid = { payout: randomUUID(), place: people.ama.place.id, currency: "GHS", amount: 123456, test: false }, senders = process.env.MAIL_SENDERS; delete process.env.MAIL_SENDERS
+    await db.as("ledger", (tx) => events.say(tx, payoutPaid, paid)); await work(); expect(await letters("payout|")).toEqual([]); process.env.MAIL_SENDERS = senders; await work()
+    const [p, ...more] = await letters("payout|"); expect(more).toEqual([]); expect(p.subject).toMatch(/^You were paid GHS\s1,234\.56$/); expect(p.words).toContain(`/business/${people.ama.place.id}/money`)
+    expect(JSON.stringify(await letters())).not.toMatch(/somebody@|030|Person/)
+    // No address: written in the log, and nothing else stops.
+    await db.pool.query("update sellers.applications set email = null where id = $1", [people.ama.app]); await order({ delivered: false }); expect(await letters("order|")).toHaveLength(3); await db.pool.query("update sellers.applications set email = 'ama@example.com' where id = $1", [people.ama.app])
+    await good(on_(false)); await order({ delivered: false }); expect(await letters("order|")).toHaveLength(3)
+  } finally { for (const x of ["DASHBOARD_ORIGIN", "MAIL_SENDERS", "MAIL_PASSWORDS"]) delete process.env[x] }
 })
