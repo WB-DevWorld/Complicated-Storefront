@@ -1,0 +1,86 @@
+import { notFound } from "next/navigation"
+import type { AdminViewServerProps } from "payload"
+import { isOwner, may } from "../access"
+import { NotReached } from "../part"
+import { DETAILS, type ForStore, type marketsOf as Markets, marketsOf, sellerOf, sellersOf, sellersOn } from "../sellers"
+import { Back } from "./orders"
+import { Button } from "./request-actions"
+import { Invite, OfferForm, PlatformForm, TermsForm, WithReason } from "./seller-actions"
+import { countryOf, DETAIL, DRAFT, percent, SIDE, STATE, stepOf, TONE } from "./seller-words"
+import { dayOf, timeOf } from "./when"
+import { Badge, Card, Facts, n, Pick, PickShop, Table, Work } from "./work"
+
+/** For a marketplace's staff: who sells here, who wants to, and what new ones are offered. */
+const VIEWS = [["", "Sellers"], ["terms", "Terms and settings"]] as const
+type Shop = Awaited<ReturnType<typeof Markets>>[number]
+type Inside = { shop: Shop; path: string; link: (more?: Record<string, string>) => string; writes: boolean; boss: boolean }
+
+export async function SellersPage(props: AdminViewServerProps) {
+  if (!await sellersOn()) notFound()
+  const { initPageResult: { req: { payload, user } }, searchParams } = props, asked = (name: string) => String([searchParams?.[name]].flat()[0] ?? "")
+  const shops = await marketsOf(payload, user), shop = shops.find((s) => s.key === asked("shop")) ?? shops[0], see = asked("see"), one = asked("seller")
+  if (!shop) return <Work props={props} title="Sellers"><p>In none of the shops you look after do other businesses sell, or they can't be reached right now.</p></Work>
+  const link: Inside["link"] = (more = {}) => `/admin/sellers?${new URLSearchParams({ shop: shop.key, ...more })}`, x: Inside = { shop, path: `/shops/${shop.id}/sellers`, link, writes: may(user, shop.id, "sellers.manage"), boss: isOwner(user) }
+  let content: React.ReactNode
+  try { content = one ? <One x={x} s={await sellerOf(shop.key, one)} /> : see === "terms" ? await settings(x) : await list(x) } catch (error) {
+    // What the back end says is for whoever asked: it can't be reached, or there is no such seller.
+    if (!(error instanceof NotReached) && !(error instanceof Error && "isPublic" in error && error.isPublic)) throw error
+    content = <>{one && <Back to={link()}>All sellers</Back>}<p role="alert" className="desk-bad">{error.message}</p></>
+  }
+  return <Work props={props} title={`Sellers in ${shop.name}`}>
+    {!one && <div className="work-picks"><PickShop shops={shops} now={shop.key} page="/admin/sellers" more={see ? { see } : {}} link={(key) => link({ shop: key, ...(see ? { see } : {}) })} />
+      <Pick label="What to see" list={VIEWS.map(([to, name]) => ({ name, to: link(to ? { see: to } : {}), now: to === see }))} /></div>}
+    {content}</Work>
+}
+
+async function list({ shop, path, link, writes, boss }: Inside) {
+  const { settings: s, terms, sellers, invitations } = await sellersOf(shop.key), waiting = sellers.filter((x) => x.state === "waiting").length
+  const missing = [!s.open && (boss ? "Open the store to new sellers" : "The platform owner opens the store to new sellers"), s.commission === null && "Say which commission a new seller is offered", !terms && "Publish the terms for sellers"].filter((x) => typeof x === "string")
+  return <>
+    {s.trial && <p role="note">This is a trial with sellers we know. The terms may be a draft.</p>}
+    {waiting > 0 && <p role="status"><b>{waiting === 1 ? "1 application waits" : `${n(waiting)} applications wait`}</b> for {s.checked_by === "platform" && !boss ? "the platform’s check." : "your check."}</p>}
+    {!sellers.length ? <p className="work-none">Nobody sells here yet besides you.</p> : <Table columns={[{ name: "Seller" }, { name: "Number", label: true }, { name: "What they sell" }, { name: "Since", label: true }, { name: "State" }]} rows={sellers.map((x) => ({ key: x.id, cells: [
+      <a key="n" href={link({ seller: x.id })}>{x.name ?? "No name yet"}</a>, x.number, x.goods ? (x.goods.length > 80 ? `${x.goods.slice(0, 80)}…` : x.goods) : "–", dayOf(x.approvedAt ?? x.sentAt ?? x.createdAt), <Badge key="s" tone={TONE[x.state]}>{STATE[x.state]}</Badge>] }))} />}
+    {writes && <div className="pair"><Card title="Invite a seller" icon="sellers">{missing.length ? <><p>Before anybody can be invited:</p><ul>{missing.map((x) => <li key={x}>{x}</li>)}</ul><p><a href={link({ see: "terms" })}>Terms and settings</a></p></>
+      : <><p>The seller opens your link, signs in, says who they are and agrees to the terms. You then check it. Nobody sells before you approve.</p><Invite path={`${path}/invite`} what="the seller" label="Make a link" /></>}</Card>
+      {invitations.length > 0 && <Card title="Invitations nobody has used yet"><ul className="plain">{invitations.map((i) => <li key={i.id}>{i.note ?? "Without a note"} <span className="soft">by {i.by_name}, until {dayOf(i.expires_at)}</span> <Button path={`${path}/withdraw`} body={{ invitation: i.id }} label="Withdraw" /></li>)}</ul></Card>}</div>}
+  </>
+}
+
+async function settings({ shop, path, writes, boss }: Inside) {
+  const { settings: s, terms } = await sellersOf(shop.key), who = (x: string) => (x === "store" ? "This store. The platform can overrule it" : "Only the platform")
+  return <><div className="pair">
+    <Card title="What new sellers are offered" icon="money"><p>Each seller agrees to these figures when they apply, and keeps them. A change here is only for those who come later.</p>{writes ? <OfferForm key={JSON.stringify(s)} path={`${path}/settings`} now={s} /> : <Facts list={[["Commission", percent(s.commission)], ["Payout", `${s.payout_days} days after delivery`]]} />}</Card>
+    <Card title="Who decides" icon="staff">{boss ? <PlatformForm path={`${path}/settings`} now={s} /> : <><Facts list={[["New sellers", s.open ? "Can be invited" : "Not now"], ["Who checks them", who(s.checked_by)], ["Who judges disputes", who(s.judged_by)]]} /><p className="soft">Only the platform owner changes this.</p></>}</Card></div>
+    <Card title="Terms for sellers" icon="pages">
+      {terms ? <><Facts list={[["Public now", `Version ${terms.version}, since ${dayOf(terms.published_at)}`], ["Checked by a lawyer", terms.lawyer ? "Yes, as staff said when they published it" : <Badge key="b" tone="bad">No: this is a draft</Badge>], ["Present sellers agree by", dayOf(terms.due_at)]]} />
+        <details><summary>Read them</summary><div className="seller-words">{terms.words}</div></details></> : <p>There are none yet. The words below are only a start for a lawyer. <b>Nobody has checked them.</b></p>}
+      {writes && <details open={!terms}><summary>{terms ? "Publish new terms" : "Publish the first terms"}</summary><TermsForm key={terms?.version ?? 0} path={`${path}/terms`} words={terms?.words ?? DRAFT} trial={s.trial} first={!terms} /></details>}</Card></>
+}
+
+function One({ x: { path, link, writes, boss }, s: { seller: a, settings: s, limits, terms, agreed, people, steps } }: { x: Inside; s: ForStore }) {
+  const decide = `${path}/decide`, checks = writes && (boss || (s.checked_by === "store" && a.ended_by !== "platform")), over = boss || (a.stopped_by !== "platform" && a.ended_by !== "platform")
+  const act = (what: string) => ({ id: a.id, do: what }), here = ["active", "paused", "suspended"].includes(a.state), last = agreed[0]
+  return <><Back to={link()}>All sellers</Back>
+    <header className="work-head"><h2>{a.name ?? "No name yet"}</h2><Badge tone={TONE[a.state]}>{STATE[a.state]}</Badge></header>
+    {a.reason && <p role="note">Said to the seller: “{a.reason}”</p>}
+    {a.lapsed && <p role="note">The seller hasn’t agreed to the newest terms in time. The suspension ends by itself when they do.</p>}
+    <div className="split split--act"><div className="split__main">
+      <Card title="The seller" icon="sellers"><Facts list={[["Number here", a.number], ...DETAILS.map((d): [string, React.ReactNode] => [DETAIL[d], d === "country" ? countryOf(a.country) : a[d]])]} /></Card>
+      <Card title="What happened" icon="history"><ul className="told">{steps.map((e, i) => <li key={i}><span><b>{e.who ?? SIDE[e.side]}</b> {e.who && e.side !== "seller" && <span className="soft">({SIDE[e.side]}) </span>}{stepOf(e.side, e.what)}{e.reason && <>: “{e.reason}”</>}</span><time dateTime={e.at}>{timeOf(e.at)}</time></li>)}</ul></Card>
+    </div><div className="split__side">
+      {writes && <Card title="Decide" icon="setup">
+        {a.state === "waiting" && (checks ? <><p>Is this who they say they are, and may they sell this? With your approval they can sell at once.</p><Button first path={decide} body={act("approve")} label="Approve" /><WithReason path={decide} body={act("return")} label="Send back" say="What has to change?" /><WithReason path={decide} body={act("refuse")} label="Refuse" say="Why not?" /></> : <p>In this store the platform checks new sellers.</p>)}
+        {a.state === "filling" && (checks ? <><p>The seller is still filling this in.</p><WithReason path={decide} body={act("refuse")} label="Refuse" say="Why not?" /></> : <p>The seller is still filling this in.</p>)}
+        {a.state === "refused" && (checks ? <WithReason path={decide} body={act("return")} label="Let them try again" say="What has to change?" /> : <p>Only the platform can change this.</p>)}
+        {here && !over && <p>The platform suspended this seller. Only the platform can change it.</p>}
+        {here && over && <>{a.stopped_by && <Button first path={decide} body={act("resume")} label="End the suspension" />}
+          {(!a.stopped_by || (boss && a.stopped_by === "store")) && <WithReason path={decide} body={act("suspend")} label={a.stopped_by ? "Suspend as the platform" : "Suspend"} say="Why?" warn="New sales stop at once. Orders already paid are still delivered or paid back." />}
+          <WithReason path={decide} body={act("close")} label="Close for good" say="Why?" warn="This can’t be undone. To sell here again they need a new invitation." /></>}
+        {["withdrawn", "closed"].includes(a.state) && <p>This is over. A new invitation begins anew.</p>}</Card>}
+      <Card title="Agreed" icon="money"><Facts list={[["Commission", percent(a.commission)], ["Payout", a.payout_days !== null && `${a.payout_days} days after delivery`], ["While new", a.new_payout_days !== null && `${a.new_payout_days} days after delivery, for ${a.new_days} days`], ["Terms", last ? `Version ${last.version}, by ${last.name} on ${dayOf(last.at)}` : "Not yet"], ["Newest terms", terms && last?.version !== terms.version ? `Version ${terms.version}, not agreed to yet` : null], ["Approved", a.approved_at && dayOf(a.approved_at)]]} /></Card>
+      {here && <Card title="Limits"><p>{limits.isNew ? `New here: at most ${n(limits.offers!)} offers and ${n(limits.orders!)} paid orders not sent yet.` : "None."}</p>
+        {writes && <span className="people-do">{limits.isNew && <Button path={`${path}/limits`} body={{ id: a.id, limits: "lifted" }} label="Take the limits off" />}{!limits.isNew && <Button path={`${path}/limits`} body={{ id: a.id, limits: "kept" }} label="Set the limits" />}{a.limits && <Button path={`${path}/limits`} body={{ id: a.id, limits: null }} label="As usual" />}</span>}</Card>}
+      <Card title="Who works for them" icon="people"><ul className="plain">{people.map((p) => <li key={p.person}>{p.name} <span className="soft">{p.role === "owner" ? "Owner" : "Helper"}</span></li>)}</ul></Card>
+    </div></div></>
+}

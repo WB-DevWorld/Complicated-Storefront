@@ -32,15 +32,17 @@ it("changes, deletes and plants nothing in another business's rows, even without
   for (const { area, name } of await walled()) {
     const south = () => db.within(whom.south, area, (tx) => tx.query<{ row: string }>(`select t::text as row from ${area}.${name} t order by 1`)), before = await south()
     // What decides whose the row is: its shop, or its sales channel.
-    const [{ first }] = (await db.pool.query("select split_part(encode(tgargs, 'escape'), '\\', 1) first from pg_trigger where tgrelid = $1::regclass and tgname = 'whose'", [`${area}.${name}`])).rows as [{ first: string }]
-    await db.within(whom.north, area, (tx) => tx.query(`update ${area}.${name} set ${first} = ${first}`))
+    const [mark] = (await db.pool.query("select split_part(encode(tgargs, 'escape'), '\\', 1) first from pg_trigger where tgrelid = $1::regclass and tgname = 'whose'", [`${area}.${name}`])).rows as { first: string }[], first = mark?.first ?? "store"
+    // A table that says the store itself may be one that nobody changes or deletes from at all.
+    const never = (e: Error) => { if (mark || !e.message.startsWith("permission denied for table")) throw e }
+    await db.within(whom.north, area, (tx) => tx.query(`update ${area}.${name} set ${first} = ${first}`)).catch(never)
     // Handing one's own row to the other shop is planting.
-    await expect(db.within(whom.north, area, (tx) => tx.query(`update ${area}.${name} set ${first} = $1`, [first === "shop" ? "south" : "sc_south"])), `${area}.${name}`).rejects.toThrow(/row-level security/)
+    await expect(db.within(whom.north, area, (tx) => tx.query(`update ${area}.${name} set ${first} = $1`, [first === "shop" ? "south" : first === "store" ? whom.south.store : "sc_south"])), `${area}.${name}`).rejects.toThrow(mark ? /row-level security/ : /row-level security|permission denied for table/)
     // Taken back each time. Where another table still points to the rows (23503), Postgres refuses the whole delete by itself.
     await db.within(whom.north, area, async (tx) => {
       const gone = await tx.query<{ store: string }>(`delete from ${area}.${name} returning store`)
       expect([...new Set(gone.map((r) => r.store))], `${area}.${name}`).toEqual([whom.north.store]); throw new Error("undo")
-    }).catch((e: Error & { code?: string }) => { if (e.message !== "undo" && e.code !== "23503") throw e })
+    }).catch((e: Error & { code?: string }) => { if (e.message !== "undo" && e.code !== "23503") never(e) })
     expect(await south(), `${area}.${name}`).toEqual(before)
   }
 })

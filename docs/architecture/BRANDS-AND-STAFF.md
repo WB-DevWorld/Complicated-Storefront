@@ -6,7 +6,7 @@ How several companies share one dashboard without seeing or changing each other'
 
 A person has permissions **in a shop**, and none anywhere else. Being an administrator of one shop gives nothing in the next one. Only a platform owner may work in every shop.
 
-There are many permissions, such as `content.publish` or `orders.see`. The list, in the words that staff read, is `dashboard/src/permissions.ts`. The server asks for a permission and never for a role, except for the owner. Rules to know:
+There are many permissions, such as `content.publish` or `orders.see`. The list, in the words that staff read, is `dashboard/src/permissions.ts`. The server asks for a permission and never for a role, except for the owner. `sellers.manage` shows only in a [marketplace](SELLERS.md). Rules to know:
 
 - `<area>.publish` brings `<area>.edit` along. Amounts and the download bring the orders along. Making roles brings looking after staff along.
 - Each part of the shop's form has its own area: look, words, trust and the home page are `shop`, the links in the menu and footer are `menus`, and so are the documents under Menus, "Search engines" is `search`. Pages, articles and topics are `content`. A topic has no draft, so it takes `content.publish`. What somebody sends for a part that isn't theirs is left as it was.

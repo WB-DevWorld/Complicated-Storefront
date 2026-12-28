@@ -5,8 +5,9 @@ import { covers, endsIn, isOwner, isStopped, may, sees, shopsWith } from "../acc
 import { activityOf, DAYS, inAddress, KINDS, wanted } from "../activity"
 import { shutShops } from "../brands"
 import { peopleOf } from "../people"
-import { ALL, areas, type Permission, PERMISSIONS, READY, type Role, whole } from "../permissions"
+import { ALL, areas, OF_SELLERS, type Permission, PERMISSIONS, READY, type Role, whole } from "../permissions"
 import { above, fromName, type Known, madeRoles, nameOf } from "../rights"
+import { marketsAmong } from "../sellers"
 import { Areas } from "./areas"
 import { ChangeRole, type Choice, Do, Invite, RoleForm } from "./people-actions"
 import { ago, dayOf, timeOf } from "./when"
@@ -30,6 +31,8 @@ export async function PeoplePage(props: AdminViewServerProps) {
   const shops = isOwner(user) || mine.length ? forStaff((await payload.find({ collection: "shops", draft: true, depth: 0, pagination: false, select: { name: true, called: true, key: true }, overrideAccess: true, where: isOwner(user) ? {} : { id: { in: mine } } })).docs) : []
   const shop = shops.find((s) => s.key === asked("shop")) ?? shops[0]
   if (!shop) return frame(<p>This page is for people who run a shop. <Link href="/admin/access">See what you may do</Link>.</p>)
+  // A store with one seller reads no word about others.
+  const without: readonly Permission[] = (await marketsAmong([shop.key])).length ? [] : OF_SELLERS, about = (list: readonly Permission[]) => list.filter((p) => !without.includes(p))
   const look = (p: Permission) => sees(user, shop.id, p), now = (p: Permission) => may(user, shop.id, p)
   const parts = ([["team", "Who works here", look("staff.manage")], ["roles", "Roles", look("staff.manage")], ["activity", "Who did what", look("history.see")], ["shop", "Closing and data", look("shop.close") || look("data.download")]] as const).filter(([, , open]) => open)
   const see = parts.find(([key]) => key === (asked("see") || (asked("person") && "team") || (asked("role") && "roles")))?.[0] ?? parts[0]![0], at = (more: string) => `/admin/people?shop=${shop.key}${more && `&${more}`}`
@@ -44,7 +47,7 @@ export async function PeoplePage(props: AdminViewServerProps) {
   </>)
 
   async function People() {
-    const { staff, roles, invitations } = team!, give: Choice[] = roles.filter((r) => r.give).map((r) => ({ code: nameOf(r), name: r.name, say: sayOf(r), may: r.may })), most = endsIn(user, shop!.id), one = staff.find((p) => String(p.id) === asked("person"))
+    const { staff, roles, invitations } = team!, give: Choice[] = roles.filter((r) => r.give).map((r) => ({ code: nameOf(r), name: r.name, say: sayOf(r), may: about(r.may) })), most = endsIn(user, shop!.id), one = staff.find((p) => String(p.id) === asked("person"))
     if (asked("person")) return one ? <OnePerson p={one} give={give} most={most} /> : <><Back to={at("see=team")}>Who works here</Back><p className="work-none">This person doesn’t work in {shop!.name}.</p></>
     const columns = [{ name: "Name" }, { name: "Role" }, ...(look("history.see") ? [{ name: "Last did something here", label: true }] : []), { name: "" }]
     return <div className="split"><div className="split__main">
@@ -68,7 +71,7 @@ export async function PeoplePage(props: AdminViewServerProps) {
       <div className="split split--act"><div className="split__main">
         <Card title={you ? "What you may do here" : `What ${p.name} may do here`} icon="keys">
           {(p.off || p.over) && <p className="desk-bad">{p.off ? "Switched off: nothing of this counts now." : "The last day has passed: nothing of this counts now. Choose a later day, or none, to go on."}</p>}
-          <MayDo may={all} from={p.roles} />
+          <MayDo may={all} from={p.roles} without={without} />
         </Card>
         {look("history.see") && <Card title={you ? "What you did here" : `What ${p.name} did here`} icon="history">{lines.length ? <><Lines list={lines} who={false} /><p><Link href={at(`see=activity&by=${p.id}&days=0`)}>All of it</Link></p></> : <p>Nothing yet that writes a line.</p>}</Card>}
       </div><div className="split__side">
@@ -89,7 +92,7 @@ export async function PeoplePage(props: AdminViewServerProps) {
     const { staff, roles } = team!, made = await madeRoles(payload, [shop!.id]), able = ALL.filter(now), edit = now("roles.manage"), back = at("see=roles"), code = asked("role")
     const has = (r: Known) => staff.filter((p) => p.roles.some((x) => nameOf(x) === nameOf(r)))
     const choices = (list: Known[]): Choice[] => list.map((r) => ({ code: nameOf(r), name: r.name, say: sayOf(r), may: r.may })), base = (r: Known) => r.role !== "owner" && covers(user, shop!.id, r.may)
-    if (code === "new") return edit ? <><Back to={back}>Roles</Back><Card title="A new role" icon="staff"><RoleForm shop={shop!.id} able={able} below={choices(roles.filter(base))} users={0} back={back} start={choices(roles.filter(base)).find((r) => r.code === asked("on"))?.code} /></Card></> : <p className="work-none">You may not make roles in {shop!.name}.</p>
+    if (code === "new") return edit ? <><Back to={back}>Roles</Back><Card title="A new role" icon="staff"><RoleForm without={without} shop={shop!.id} able={able} below={choices(roles.filter(base))} users={0} back={back} start={choices(roles.filter(base)).find((r) => r.code === asked("on"))?.code} /></Card></> : <p className="work-none">You may not make roles in {shop!.name}.</p>
     const one = roles.find((r) => nameOf(r) === code)
     if (code && !one) return <><Back to={back}>Roles</Back><p className="work-none">There is no such role in {shop!.name}.</p></>
     if (one) {
@@ -98,8 +101,8 @@ export async function PeoplePage(props: AdminViewServerProps) {
       return <><Back to={back}>Roles</Back>
         <div className="work-head"><h2>{one.name}</h2><Kind role={one} /></div><p>{sayOf(one)}</p>
         <div className="split"><div className="split__main">
-          <Card title="What this role may do" icon="keys">{mayEdit ? <RoleForm key={`${code}${one.may.join()}`} shop={shop!.id} able={able} role={{ code, name: one.name, may: one.on ? one.may.filter((p) => !one.on!.may.includes(p)) : one.may, on: one.on?.code ?? null }} below={choices(roles.filter((r) => base(r) && !names.has(nameOf(r))))} users={through} back={back} />
-            : <><MayDo may={one.may} />{edit && <p className="soft">{one.role === "owner" ? "The owner’s role can’t be changed." : "This role may do more than you, so you can’t change it. Ask an owner."}</p>}</>}</Card>
+          <Card title="What this role may do" icon="keys">{mayEdit ? <RoleForm without={without} key={`${code}${one.may.join()}`} shop={shop!.id} able={able} role={{ code, name: one.name, may: one.on ? one.may.filter((p) => !one.on!.may.includes(p)) : one.may, on: one.on?.code ?? null }} below={choices(roles.filter((r) => base(r) && !names.has(nameOf(r))))} users={through} back={back} />
+            : <><MayDo may={one.may} without={without} />{edit && <p className="soft">{one.role === "owner" ? "The owner’s role can’t be changed." : "This role may do more than you, so you can’t change it. Ask an owner."}</p>}</>}</Card>
         </div><div className="split__side">
           <Card title="Who has it" icon="customers">{people.length ? <ul className="plain">{people.map((p) => <li key={p.id}><Link href={at(`person=${p.id}`)}>{p.name}</Link> <Standing p={p} /></li>)}</ul> : <p>Nobody now.</p>}
             {users.length > 0 && <p>These build on it and follow every change: {users.map((r, i) => <span key={r.id}>{i > 0 && ", "}<Link href={at(`role=custom:${r.id}`)}>{r.name}</Link></span>)}.</p>}</Card>
@@ -108,19 +111,19 @@ export async function PeoplePage(props: AdminViewServerProps) {
             {mayEdit && one.id !== null && <Do path="/roles/delete" body={{ shop: shop!.id, id: one.id }} label={own ? "Delete this role" : "Back to the ready-made one"} to={back} ask={own ? `Delete the role ${one.name}?` : `Everybody with this role gets what the ready-made “${ready.name}” may do. Go on?`} />}</Card>}
         </div></div></>
     }
-    if (asked("as") === "table") return <><Back to={back}>Roles</Back><Card title="Every role side by side" icon="staff"><Compare roles={roles} at={at} /></Card></>
+    if (asked("as") === "table") return <><Back to={back}>Roles</Back><Card title="Every role side by side" icon="staff"><Compare roles={roles} at={at} without={without} /></Card></>
     return <Card title="Roles in this shop" icon="staff">
       <div className="work-bar"><p>Every shop starts with the ready-made ones. {edit ? "Change one for this shop, or make your own." : "They are the same in every shop until somebody changes them there."}</p>
         <span className="people-do"><Link className="desk-act" href={at("see=roles&as=table")}>Compare them</Link>{edit && <Link className="btn btn--style-primary btn--size-small" href={at("role=new")}>Make a new role</Link>}</span></div>
       <ul className="roles">{[...roles].sort((a, b) => Number(b.custom !== null) - Number(a.custom !== null)).map((r) => { const count = has(r).length
-        return <li key={nameOf(r)}><div><b><Link href={at(`role=${nameOf(r)}`)}>{r.name}</Link></b> <Kind role={r} /><p className="soft">{sayOf(r)}</p></div><Areas may={r.may} /><span className="roles__count">{count === 0 ? <span className="soft">Nobody</span> : count === 1 ? "1 person" : `${count} people`}</span></li> })}</ul>
+        return <li key={nameOf(r)}><div><b><Link href={at(`role=${nameOf(r)}`)}>{r.name}</Link></b> <Kind role={r} /><p className="soft">{sayOf(r)}</p></div><Areas may={r.may} without={without} /><span className="roles__count">{count === 0 ? <span className="soft">Nobody</span> : count === 1 ? "1 person" : `${count} people`}</span></li> })}</ul>
     </Card>
   }
 
   async function Activity() {
     const want = wanted((name) => searchParams?.[name]), { docs, totalDocs, totalPages, page } = await activityOf(payload, shop!.id, want), to = (more: Partial<typeof want>) => at(`see=activity&${inAddress({ ...want, page: 1, ...more })}`)
     return <><form className="ask ask--grid" action="/admin/people"><input type="hidden" name="shop" value={shop!.key} /><input type="hidden" name="see" value="activity" />
-      <label>What<select name="kind" defaultValue={want.kind ?? ""}><option value="">Everything</option>{Object.entries(KINDS).map(([k, [name]]) => <option key={k} value={k}>{name}</option>)}</select></label>
+      <label>What<select name="kind" defaultValue={want.kind ?? ""}><option value="">Everything</option>{Object.entries(KINDS).filter(([k]) => k !== "sellers" || !without.length).map(([k, [name]]) => <option key={k} value={k}>{name}</option>)}</select></label>
       {team && <label>Who<select name="by" defaultValue={want.person ?? ""}><option value="">Everybody</option>{team.staff.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>}
       <label>Since<select name="days" defaultValue={want.days}>{Object.entries(DAYS).sort(([a], [b]) => (Number(a) || 1e9) - (Number(b) || 1e9)).map(([k, name]) => <option key={k} value={k}>{name}</option>)}</select></label>
       <label>Words in it<input name="words" placeholder="A name, a page, a role" type="search" defaultValue={want.words} maxLength={100} /></label><button>Find</button></form>
@@ -148,11 +151,11 @@ export async function PeoplePage(props: AdminViewServerProps) {
 
 const Back = ({ to, children }: { to: string; children: string }) => <p className="work-back"><Link href={to}>← {children}</Link></p>
 /** Everything there is to allow, by area, with what is allowed first in the eye. `from`: which role gives it, when there are several. */
-export const MayDo = ({ may: has, from = [] }: { may: readonly Permission[]; from?: { name: string; may: readonly Permission[] }[] }) => <div className="may">{areas().map(([area, list]) => <section key={area}><h3>{area}</h3><ul>{list.map((p) => { const yes = has.includes(p)
+export const MayDo = ({ may: has, from = [], without }: { may: readonly Permission[]; without?: readonly Permission[]; from?: { name: string; may: readonly Permission[] }[] }) => <div className="may">{areas(without).map(([area, list]) => <section key={area}><h3>{area}</h3><ul>{list.map((p) => { const yes = has.includes(p)
   return <li key={p} data-may={yes}><span className="unseen">{yes ? "Yes: " : "No: "}</span>{PERMISSIONS[p][1]}{yes && from.length > 1 && <small> ({from.filter((r) => r.may.includes(p)).map((r) => r.name).join(", ")})</small>}</li> })}</ul></section>)}</div>
-function Compare({ roles, at }: { roles: Known[]; at: (more: string) => string }) {
+function Compare({ roles, at, without }: { roles: Known[]; without: readonly Permission[]; at: (more: string) => string }) {
   return <div className="sheet compare" tabIndex={0} role="region" aria-label="Roles side by side"><table><thead><tr><th scope="col">May</th>{roles.map((r) => <th key={nameOf(r)} scope="col"><Link href={at(`role=${nameOf(r)}`)}>{r.name}</Link></th>)}</tr></thead>
-    {areas().map(([area, list]) => <tbody key={area}><tr className="compare__area"><th scope="rowgroup" colSpan={roles.length + 1}><span>{area}</span></th></tr>{list.map((p) => <tr key={p}><th scope="row">{PERMISSIONS[p][1]}</th>{roles.map((r) => <td key={nameOf(r)} data-may={r.may.includes(p)}><span className="unseen">{r.may.includes(p) ? "Yes" : "No"}</span></td>)}</tr>)}</tbody>)}</table></div>
+    {areas(without).map(([area, list]) => <tbody key={area}><tr className="compare__area"><th scope="rowgroup" colSpan={roles.length + 1}><span>{area}</span></th></tr>{list.map((p) => <tr key={p}><th scope="row">{PERMISSIONS[p][1]}</th>{roles.map((r) => <td key={nameOf(r)} data-may={r.may.includes(p)}><span className="unseen">{r.may.includes(p) ? "Yes" : "No"}</span></td>)}</tr>)}</tbody>)}</table></div>
 }
 
 type Line = { id: number; who: string; words: string; createdAt: string }

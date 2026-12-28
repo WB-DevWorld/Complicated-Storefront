@@ -7,19 +7,19 @@ import { afterAll, beforeAll, expect, it } from "vitest"
 import { AREAS } from "../src/platform/database.js"
 import { newBusinessId, newPlaceId, newStoreId } from "../src/platform/index.js"
 import { Registry } from "../src/registry/index.js"
-import { BY_SELLER, same, SECRET, twoShops } from "./two-shops.js"
+import { BY_SELLER, same, SECRET, SELLER, twoShops } from "./two-shops.js"
 
 let two: Awaited<ReturnType<typeof twoShops>>
 beforeAll(async () => { two = await twoShops() })
 afterAll(() => two.on.stop())
 
 const shop = "north", person = { id: 7, name: "Efua Helper" }, page = 1, days = 30, day = new Date().toISOString().slice(0, 10)
-type Theirs = { ref: string; entry: string; code: string; want: number; message: number; channel: string; business: string; store: string; place: string; helper: string; offer: string }
+type Theirs = { ref: string; entry: string; code: string; want: number; message: number; channel: string; business: string; store: string; place: string; helper: string; offer: string; app: string; invitation: number }
 /** Ids that nobody has. */
-const NOBODY: Theirs = { ref: "ZZZZZZZZ", entry: randomUUID(), code: "NOBODY99", want: 999_999, message: 999_999, channel: "sc_nobody", business: newBusinessId(), store: newStoreId(), place: newPlaceId(), helper: randomUUID(), offer: `off_${randomUUID()}` }
-const once = same()
+const NOBODY: Theirs = { ref: "ZZZZZZZZ", entry: randomUUID(), code: "NOBODY99", want: 999_999, message: 999_999, channel: "sc_nobody", business: newBusinessId(), store: newStoreId(), place: newPlaceId(), helper: randomUUID(), offer: `off_${randomUUID()}`, app: `app_${randomUUID()}`, invitation: 999_999 }
+const once = same(), staff = { ...person, account: "acc-efua", platform: true }, seller = { id: SELLER.north, name: "Hello" }
 /** The dashboard has asked the area `sellers` whether the person works at the place, so a place stands for who asks. */
-const here = () => ({ place: two.made.north.place }), seller = { id: "prs_1", name: "Esi Seller" }
+const here = () => ({ place: two.made.north.place })
 
 /**
  * `with`: names something by its id. North asks with south's, and with one that nobody has: both must hear the same.
@@ -50,6 +50,15 @@ const LINES: Record<string, { with: (x: Theirs) => object } | { plain: object } 
   "POST service/requests/pulse": { plain: { shop, hours: null } }, "POST service/requests/one": { with: ({ ref }) => ({ shop, ref }) }, "POST service/requests/act": { with: ({ ref }) => ({ shop, ref, person, body: { do: "remove" } }) }, "POST service/requests/all": { plain: { shop } },
   "POST service/wants": { plain: { shop, view: "open", page, find: SECRET, most: 50 } }, "POST service/wants/next": { with: ({ want }) => ({ shop, after: want, view: "open" }) }, "POST service/wants/stands": { with: ({ want }) => ({ shop, id: want }) },
   "POST service/wants/one": { with: ({ want }) => ({ shop, id: want }) }, "POST service/wants/act": { with: ({ want }) => ({ shop, id: want, person, body: { do: "step", step: "declined" } }) }, "POST service/wants/write-down": { plain: { shop, person, country: "gh", body: { title: "Red paint", name: "Esi", phone: "+233200000001", channel: "phone", quantity: 1 } } },
+  "POST sellers/history": { whole: "The dashboard keeps the history of every shop" }, "POST sellers/history/taken": { whole: "The same" },
+  "POST sellers/store/which": { plain: { shops: [shop] } }, "POST sellers/store/list": { plain: { shop } }, "POST sellers/store/settings": { plain: { shop, person: staff, commission: 900 } }, "POST sellers/store/terms": { plain: { shop, person: staff, words: "New", lawyer: true } }, "POST sellers/store/invite": { plain: { shop, person: staff } },
+  "POST sellers/store/one": { with: ({ app }) => ({ shop, id: app }) }, "POST sellers/store/withdraw": { with: ({ invitation }) => ({ shop, person: staff, invitation }) },
+  "POST sellers/store/decide": { with: ({ app }) => ({ shop, person: staff, id: app, do: "approve" }) }, "POST sellers/store/limits": { with: ({ app }) => ({ shop, person: staff, id: app, limits: "lifted" }) },
+  // For whoever sells: a person of north, and not of a shop.
+  "POST sellers/mine/look": { whole: "Whoever has a link may read whose it is. It is as long as a key (tests/sellers.test.ts)" }, "POST sellers/mine/accept": { whole: "The same" }, "POST sellers/mine/list": { plain: { person: seller } },
+  "POST sellers/mine/one": { with: ({ app }) => ({ person: seller, id: app }) }, "POST sellers/mine/save": { with: ({ app }) => ({ person: seller, id: app, details: { name: "Taken over" } }) }, "POST sellers/mine/agree": { with: ({ app }) => ({ person: seller, id: app, terms: 1 }) },
+  "POST sellers/mine/send": { with: ({ app }) => ({ person: seller, id: app, offer: { commission: 1000, payout_days: 7, new_payout_days: 14, new_days: 90 } }) }, "POST sellers/mine/act": { with: ({ app }) => ({ person: seller, id: app, do: "leave" }) },
+  "POST sellers/mine/invite": { with: ({ app }) => ({ person: seller, id: app }) }, "POST sellers/mine/withdraw": { with: ({ app, invitation }) => ({ person: seller, id: app, invitation }) }, "POST sellers/mine/remove": { with: ({ app }) => ({ person: seller, id: app, who: SELLER.south }) },
 }
 /** More that one address can do. */
 const MORE: [string, (x: Theirs) => object][] = [
