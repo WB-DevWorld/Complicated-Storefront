@@ -9,9 +9,10 @@ Nobody sees your store until you publish it. You can stop after any step and go 
 1. Open the invitation link that the platform sent you, and sign in. The link works once and for seven days.
 2. Go to “Open a new shop”. Type the name that customers see.
 3. Look at the short name under it. It becomes part of your web address, and you can't change it once the store is public.
-4. Choose how you want to pay for the store, and then a plan. [More about plans](store/plan)
-5. Press “Make the shop”. That takes about a minute.
-6. Follow the steps under “Set up and publish”. [How the steps work](store/set-up)
+4. You may see the question “Who sells in it?”. Choose “Only this company” for a store of your own, or “Other businesses too” for a [marketplace](store/sellers). You can't change this later.
+5. Choose how you want to pay for the store, and then a plan. [More about plans](store/plan)
+6. Press “Make the shop”. That takes about a minute.
+7. Follow the steps under “Set up and publish”. [How the steps work](store/set-up)
 
 **Before customers can buy,** your store needs four things: an [account for your money](store/account), a [way of delivery](store/delivery), at least one [product](store/products), and to be published.
 
