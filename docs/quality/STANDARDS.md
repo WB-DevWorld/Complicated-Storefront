@@ -73,8 +73,8 @@ Which recognised standards and practices matter for this platform, how far it fo
 - **Why it applies.** Everything goes through GitHub.
 - **State: partly.** Pull requests with checks, a template, contribution and security pages, narrow rights for workflows.
 - **Evidence.** `.github/`, [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECURITY.md](../../SECURITY.md).
-- **Gaps.** Rules for `main` are an agreement and not a lock. No licence. No file that names reviewers by folder.
-- **Next (1).** Lock `main` to green checks and pull requests, and turn on GitHub's own security scans. (2) Choose a licence, or write "all rights reserved".
+- **Gaps.** Rules for `main` are an agreement until the owner imports [the lock](../engineering/DEVELOPMENT.md#the-lock-on-main). No licence. No file that names reviewers by folder.
+- **Next (1).** Import the lock for `main` and turn on GitHub's alerts for packages and keys, by the owner. CodeQL reads the code every night (`code-scan.yml`). (2) Choose a licence, or write "all rights reserved".
 
 ## Continuous integration and delivery
 
