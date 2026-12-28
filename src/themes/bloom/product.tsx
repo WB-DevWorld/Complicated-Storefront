@@ -1,4 +1,5 @@
 import { WhenBack } from "@/components/wanted"
+import { Heed } from "@/components/catalogue/heed"
 import Link from "next/link"
 import { Suspense } from "react"
 import { extrasOf, kindOf } from "@/commerce/extras"
@@ -75,6 +76,7 @@ export function BloomProduct({ facts: x, settings }: { facts: ProductFacts; sett
           {kind.saleEnds && <p className="soft">{words.offerEnds} <time dateTime={kind.saleEnds.toISOString()}>{kind.saleEnds.toLocaleDateString(lang, { day: "numeric", month: "long", timeZone: "UTC" })}</time></p>}
           {price?.everybody && <p>{t.yourPrice}. <span className="soft">{t.publicPrice}: {price.everybody}. {t.yourPriceMore}</span></p>}
           {price?.pack && <p>{price.pack.pieces} {t.piecesInPack}, {price.pack.each} {t.forOne}</p>}
+          {price?.unit && <p className="soft">{price.unit}</p>}
           {price?.local && <p className="soft">{t.about} {price.local.amount}. {t.rateAt} {price.local.at}. {t.yourBank}</p>}
         </div>
         {stock && <p className={`stock ${stock.yes ? "yes" : "no"}`}>{!stock.yes ? t.outOfStock : stock.left !== undefined ? `${t.onlyLeft} ${stock.left}` : t.inStock}{stock.seller && <span> · {soldLine(w, [stock.seller])}</span>}</p>}
@@ -87,6 +89,7 @@ export function BloomProduct({ facts: x, settings }: { facts: ProductFacts; sett
           </li>)}</ul>
         </div>)}
         {panels.length > 0 && <div className="openers">{panels.map((p) => <Fold key={p.id} shop={shop} id={p.id} title={p.title} close={t.close}>{p.inside}</Fold>)}</div>}
+        <Heed notices={x.notices} title={t.heed} />
         <Buy key={x.variant} steps={x.steps} form={x.buy ? { ...x.buy, words: { quantity: t.quantity, add: t.add, buyNow: t.buyNow, fewer: t.fewer, more: t.more } } : undefined}
           bar={price && { title, price: price.now, picture: shown[0] }}
           keep={<Keep small shop={shop.id} path={path} id={x.id} name={title} words={keepWords(t)} />}
