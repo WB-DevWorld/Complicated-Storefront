@@ -6,7 +6,7 @@ import { Description } from "@/components/catalogue/description"
 import { FilterForm, ListFrame } from "@/components/catalogue/filter-form"
 import { NewRow } from "@/components/catalogue/new-row"
 import { Products } from "@/components/catalogue/product-card"
-import { type Query, writeQuery } from "@/components/catalogue/query"
+import { PER_PAGE, type Query, writeQuery } from "@/components/catalogue/query"
 import { Range } from "@/components/catalogue/range"
 import { StillNot } from "@/components/catalogue/still-not"
 import { Swatch } from "@/components/catalogue/swatch"
@@ -72,8 +72,8 @@ function Unfound({ w, found, q }: { w: Where; found: Found; q: string }) {
 
 function Shelf({ facts: { w, found, near, below, query }, settings }: { facts: ListFacts; settings: AtlasSettings }) {
   const { t, shop } = w, { filters, used, pages, prev, next, show, products, count, page } = found, words = atlasText(w.lang), first = settings.rows ? "rows" : "grid"
-  // Every page but the last is full, so the last one is counted from the end.
-  const from = page < found.last ? (page - 1) * products.length + 1 : count - products.length + 1, to = from + products.length - 1
+  // From the address and not from the products: one that left the shop a moment ago makes a page shorter.
+  const each = query.show ?? PER_PAGE, from = (page - 1) * each + 1, to = Math.min(page * each, count)
   return <>
     {found.partly && <div className="partly"><p>{t.closest}</p><NotHere w={w} what={query.q} /></div>}
     <ListFrame className={filters ? "list shelf with" : "list shelf"}>
