@@ -26,7 +26,7 @@
 
 ## What "after the opening" means now
 
-Our documents say in 36 places that something waits until after the opening. That meant a few days; with January 2028 it would mean a year. **These no longer need to wait.** They go to staging first, each with its own tests. We ask the teams about them on Monday 28 December after 16:00, once the shared staging server is free.
+Our documents say in 36 places that something waits until after the opening. That meant a few days; with January 2028 it would mean a year. **These no longer need to wait.** They go to staging first, each with its own tests. Medusa was asked on 28 December ([issue 95](https://github.com/WB-DevWorld/CETECH_Medusa/issues/95)); the Bridge and the PIM are asked after the opening of the WooCommerce shop on Thursday 31 December.
 
 | What | Who | Next step |
 |---|---|---|
@@ -36,7 +36,7 @@ Our documents say in 36 places that something waits until after the opening. Tha
 | Hour and town checked by the system; single open days | Medusa | Review of their draft; then we read the open days |
 | Categories sent to the shop; shared stock of packs and loose pieces | Bridge, Medusa | Ask for a date. Packs stay off until it is repaired. First settle with Medusa how two shops can use the same category address: in a local trial a second shop could not, and each shop's key saw all categories |
 | Pictures that stay in our copies after they were taken down | This shop, later the PIM and Bridge | **Merged 27 Dec** ([328](https://github.com/WB-DevWorld/Complicated-Storefront/pull/328)), not on staging: copies are kept a day, not a year. Still open: a message from the Bridge when a picture is taken down |
-| A copy of the dashboard's database before each release, made from outside | This project, hosting | **Merged 27 Dec** ([327](https://github.com/WB-DevWorld/Complicated-Storefront/pull/327)), not on staging. It protects from the second dashboard release after Monday, 16:00 UTC |
+| A copy of the dashboard's database before each release, made from outside | This project, hosting | **Merged 27 Dec** ([327](https://github.com/WB-DevWorld/Complicated-Storefront/pull/327)), not on staging. It protects from the second dashboard release on |
 | Names and values of facts in each language | PIM, Bridge | Ask for a date |
 
 Everything else waits for a word of the owner, a named person or real customers, or is being built in this project; the private tracker holds it.
