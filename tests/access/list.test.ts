@@ -62,7 +62,7 @@ it("applies each choice at once on a computer, also in a specification named lik
 it.runIf(design === "atlas")("shows products in rows for somebody who chose that, also on their next page, and offers a brand in one tap", async () => {
   const { page, errors } = await open(1440, 900, false), goods = page.locator(".goods")
   expect(await goods.getAttribute("data-view")).toBe("grid"); expect(await page.locator(".few:visible").count()).toBe(0)
-  await page.click('.views button[aria-pressed="false"]'); await page.locator('.goods[data-view="rows"]').waitFor(); await page.locator(".card .few").first().waitFor()
+  await page.click('.layouts button[aria-pressed="false"]'); await page.locator('.goods[data-view="rows"]').waitFor(); await page.locator(".card .few").first().waitFor()
   await page.click('.quickly a:text-is("Odd")'); await said(page, "14 results"); expect(asked(page)).toBe("?brand=Odd"); expect(await goods.getAttribute("data-view")).toBe("rows")
   await page.evaluate(axe.source)
   const { violations } = await page.evaluate((values) => (window as unknown as { axe: typeof axe }).axe.run("main", { preload: false, runOnly: { type: "tag", values } }), ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
@@ -76,6 +76,6 @@ it.runIf(design === "atlas")("filters, sorts and turns pages without scripts", a
   await page.click('.pages a:text-is("Next")'); expect(asked(page)).toBe("?page=2"); expect(await page.textContent(".onward > p")).toBe("25–28 of 28")
   await page.locator('#filters input[name="brand"][value="Even"]').check(); await page.click("#filters .go button"); await said(page, "14 results")
   await page.selectOption('.tools select[name="sort"]', "price-asc"); await page.click(".tools form button"); await page.waitForURL(/sort=price-asc/); expect(await page.locator(".card h3").first().textContent()).toContain("Tin 2")
-  expect(new URL(page.url()).searchParams.get("brand")).toBe("Even"); expect(await page.isVisible(".views")).toBe(false)
+  expect(new URL(page.url()).searchParams.get("brand")).toBe("Even"); expect(await page.isVisible(".layouts")).toBe(false)
 })
 })
