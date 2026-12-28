@@ -14,11 +14,12 @@ beforeAll(async () => { two = await twoShops() })
 afterAll(() => two.on.stop())
 
 const shop = "north", person = { id: 7, name: "Efua Helper" }, page = 1, days = 30, day = new Date().toISOString().slice(0, 10)
-type Theirs = { ref: string; entry: string; code: string; want: number; message: number; channel: string; business: string; store: string; place: string; helper: string; seller: string; payout: string; correction: string; part: string; parcel: string; back: string; loose: string; offer: string }
+type Theirs = { ref: string; entry: string; code: string; want: number; message: number; channel: string; business: string; store: string; place: string; helper: string; seller: string; payout: string; correction: string; part: string; parcel: string; back: string; loose: string; offer: string; account: string; charge: string }
 /** Ids that nobody has. */
-const NOBODY: Theirs = { ref: "ZZZZZZZZ", entry: randomUUID(), code: "NOBODY99", want: 999_999, message: 999_999, channel: "sc_nobody", business: newBusinessId(), store: newStoreId(), place: newPlaceId(), helper: randomUUID(), seller: newPlaceId(), payout: randomUUID(), correction: randomUUID(), part: newId("prt"), parcel: newId("pcl"), back: newId("rtn"), loose: "nobody", offer: newId("off") }
+const NOBODY: Theirs = { ref: "ZZZZZZZZ", entry: randomUUID(), code: "NOBODY99", want: 999_999, message: 999_999, channel: "sc_nobody", business: newBusinessId(), store: newStoreId(), place: newPlaceId(), helper: randomUUID(), seller: newPlaceId(), payout: randomUUID(), correction: randomUUID(), part: newId("prt"), parcel: newId("pcl"), back: newId("rtn"), loose: "nobody", offer: newId("off"), account: newId("rcv"), charge: newId("chg") }
 const once = same(), number = randomUUID(), mine = () => ({ store: two.whom.north.store }), GHS = "GHS", why = "Because", pieces = [{ line: "line-north", pieces: 1 }]
 /** The dashboard has asked the area `sellers` whether the person works at the place, so a place stands for who asks. */
+const own = () => ({ business: two.whom.north.business }), by = "prs_1"
 const here = () => ({ place: two.made.north.place }), seller = { id: "prs_1", name: "Esi Seller" }
 
 /**
@@ -61,9 +62,19 @@ const LINES: Record<string, { with: (x: Theirs) => object } | { plain: object } 
   "POST service/requests/pulse": { plain: { shop, hours: null } }, "POST service/requests/one": { with: ({ ref }) => ({ shop, ref }) }, "POST service/requests/act": { with: ({ ref }) => ({ shop, ref, person, body: { do: "remove" } }) }, "POST service/requests/all": { plain: { shop } },
   "POST service/wants": { plain: { shop, view: "open", page, find: SECRET, most: 50 } }, "POST service/wants/next": { with: ({ want }) => ({ shop, after: want, view: "open" }) }, "POST service/wants/stands": { with: ({ want }) => ({ shop, id: want }) },
   "POST service/wants/one": { with: ({ want }) => ({ shop, id: want }) }, "POST service/wants/act": { with: ({ want }) => ({ shop, id: want, person, body: { do: "step", step: "declined" } }) }, "POST service/wants/write-down": { plain: { shop, person, country: "gh", body: { title: "Red paint", name: "Esi", phone: "+233200000001", channel: "phone", quantity: 1 } } },
+  "POST receiving/banks": { whole: "The banks of a country, for everybody the same (tests/receiving.test.ts)" }, "POST receiving/look": { whole: "The bank answers, and not our tables (tests/receiving.test.ts)" }, "POST receiving/add": { whole: "It names only the business itself, and Paystack makes the account (tests/receiving.test.ts)" },
+  "POST receiving/list": { get plain() { return own() } }, "POST receiving/choose": { with: ({ place, account }) => ({ ...own(), by, place, account }) }, "POST receiving/take-back": { with: ({ place }) => ({ ...own(), by, place }) },
+  "POST receiving/main": { get plain() { return { ...own(), by, currency: GHS } } }, "POST receiving/status": { with: ({ account }) => ({ ...own(), by, account, status: "stopped" }) }, "POST receiving/waiting": { whole: "What the platform's own staff look at, over all businesses" },
+  "POST plans/offered": { plain: { kind: "single" } }, "POST plans/of": { with: ({ store }) => ({ ...own(), store }) }, "POST plans/choose": { with: ({ store }) => ({ ...own(), store, by, plan: two.plan }) }, "POST plans/give": { with: ({ store }) => ({ ...own(), store, by, plan: two.plan }) },
+  "POST plans/all": { plain: {} }, "POST plans/make": { plain: { by, name: "Other", words: "", terms: { currency: GHS, price: 0, percent: 0, fixed: 0, trialDays: 0, marketplace: false, limits: { products: null, people: null, domains: null } } } }, "POST plans/change": { get plain() { return { by, plan: two.plan, words: "For all" } } },
+  "POST plans/settle": { with: ({ charge }) => ({ ...own(), by, charge, how: "waived", why }) },
+  "POST opening/free": { whole: "Says only whether a short name is taken, like the address itself" }, "POST opening/business": { whole: "The dashboard names a brand, and hears its business (tests/opening.test.ts)" }, "POST opening/find": { get plain() { return { ...own(), key: "south" } } },
+  "POST opening/begin": { taken: () => ({ ...own(), by, key: "south", name: "Taken over", kind: "single", plan: two.plan }) }, "POST opening/state": { with: ({ store }) => ({ ...own(), store }) }, "POST opening/connection": { with: ({ store }) => ({ ...own(), store }) }, "POST opening/again": { with: ({ store }) => ({ ...own(), store }) },
+  "POST opening/open": { with: ({ store }) => ({ ...own(), store, by, address: "https://north.example.com" }) }, "POST opening/pause": { with: ({ store }) => ({ ...own(), store, by }) }, "POST opening/waiting": { whole: "What the platform's own staff look at, over all stores" }, "POST opening/stuck": { whole: "The same" },
 }
 /** More that one address can do. */
 const MORE: [string, (x: Theirs) => object][] = [
+  ["receiving/choose", ({ place }) => ({ ...own(), by, place, account: two.made.north.account })], ["receiving/choose", ({ account }) => ({ ...own(), by, place: two.made.north.place, account })], ["plans/settle", ({ charge }) => ({ ...own(), by, charge, how: "paid", why })],
   ...["business", "place"].flatMap((kind): [string, (x: Theirs) => object][] => { const at = (x: Theirs) => ({ [kind]: x[kind as "business" | "place"] }); return [["registry/people", (x) => ({ at: at(x) })], ["registry/people/give", (x) => ({ at: at(x), person: x.helper, holds: { rights: ["offers.see"] } })], ["registry/people/take", (x) => ({ at: at(x), person: x.helper })]] }),
   ...["write", "rate", "leave"].map((what): [string, (x: Theirs) => object] => ["service/ask", ({ ref }) => ({ do: what, shop, ref, ...(what === "write" ? { same: once, words: "Hello" } : what === "rate" ? { helped: false } : {}) })]),
   ["service/ask", ({ message }) => ({ do: "take", shop, message })], ["service/ask", ({ message }) => ({ do: "mailed", shop, message, sent: true })], ["service/ask", ({ want }) => ({ do: "back", shop, want, country: "gh", words: { en: "Here", fr: "Ici" } })],
@@ -74,7 +85,7 @@ const MORE: [string, (x: Theirs) => object][] = [
 
 /** Everything that south has, in every table with a wall, and its people. */
 async function south() {
-  const { rows } = await two.db.pool.query<{ name: string }>("select c.oid::regclass::text name from pg_class c join pg_namespace n on n.oid = c.relnamespace where c.relkind = 'r' and c.relrowsecurity and n.nspname = any($1) and n.nspname <> 'registry' and exists (select from pg_attribute where attrelid = c.oid and attname = 'store') order by 1", [AREAS])
+  const { rows } = await two.db.pool.query<{ name: string }>("select c.oid::regclass::text name from pg_class c join pg_namespace n on n.oid = c.relnamespace where c.relkind = 'r' and c.relrowsecurity and n.nspname = any($1) and n.nspname <> 'registry' and (n.nspname = 'receiving' or exists (select from pg_attribute where attrelid = c.oid and attname = 'store')) order by 1", [AREAS])
   const people = (await two.db.pool.query("select t::text as row from registry.people t where business = $1 order by 1", [two.whom.south.business])).rows; expect(people).toHaveLength(2)
   return [["registry.people", people], ...await Promise.all(rows.map(async ({ name }) => { const by = BY_SELLER.has(name.split(".")[0]!) ? "business" : "store"; return [name, (await two.db.pool.query(`select t::text as row from ${name} t where ${by} = $1 order by 1`, [two.whom.south[by]])).rows] }))]
 }

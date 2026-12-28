@@ -2,7 +2,7 @@
 import { randomUUID } from "node:crypto"
 import { afterAll, beforeAll, expect, it } from "vitest"
 import { AREAS, type Area } from "../src/platform/database.js"
-import type { Tx } from "../src/platform/index.js"
+import type { Tx, Whom } from "../src/platform/index.js"
 import { Sales } from "../src/sales/index.js"
 import { orderOf } from "./start.js"
 import { BY_SELLER, twoShops } from "./two-shops.js"
@@ -14,8 +14,8 @@ beforeAll(async () => { ({ on, db, registry, whom, ask, work, day } = await twoS
 afterAll(() => on.stop())
 
 const walled = async () => (await db.pool.query<{ area: Area; name: string }>("select n.nspname area, c.relname name from pg_class c join pg_namespace n on n.oid = c.relnamespace where c.relkind = 'r' and c.relrowsecurity and n.nspname = any($1) and n.nspname <> 'registry' order by 1, 2", [AREAS.filter((a) => !OTHERWISE.includes(a) && !BY_SELLER.has(a))])).rows
-/** Rows of a seller in somebody else's store, or that can't be changed at all. tests/ledger.test.ts, parts.test.ts and engine.test.ts attack them. */
-const OTHERWISE = ["ledger", "parts", "engine"]
+/** Rows of a seller in somebody else's store, or that can't be changed at all. tests/ledger.test.ts, parts.test.ts and engine.test.ts attack them, and for plans and opening the test below. */
+const OTHERWISE = ["ledger", "parts", "engine", "plans", "opening"]
 const idsIn = (area: Area, name: string) => (tx: Tx) => tx.query<{ business: string; store: string; n: number }>(`select business, store, count(*)::int n from ${area}.${name} group by 1, 2`)
 
 it("carries a store to its business with every row in every area, and shows each business only its own", async () => {
@@ -44,6 +44,20 @@ it("changes, deletes and plants nothing in another business's rows, even without
       expect([...new Set(gone.map((r) => r.store))], `${area}.${name}`).toEqual([whom.north.store]); throw new Error("undo")
     }).catch((e: Error & { code?: string }) => { if (e.message !== "undo" && e.code !== "23503") throw e })
     expect(await south(), `${area}.${name}`).toEqual(before)
+  }
+})
+
+/** Their rows name the business themselves, because it is known before there is a shop in the dashboard. */
+it("keeps the accounts, plans and openings of a business from every other one", async () => {
+  const { rows: tables } = await db.pool.query<{ area: Area; name: string }>("select n.nspname area, c.relname name from pg_class c join pg_namespace n on n.oid = c.relnamespace where c.relkind = 'r' and c.relrowsecurity and n.nspname in ('receiving', 'plans', 'opening')"); expect(tables).toHaveLength(7)
+  for (const { area, name } of tables) {
+    const at = `${area}.${name}`, all = async (reach: Whom) => (await db.within(reach, area, (tx) => tx.query<{ row: string; business: string }>(`select business, t::text as row from ${at} t order by 2`))), south = () => all({ business: whom.south.business }), before = await south()
+    expect(before.length, `${at}: add rows for both shops in two-shops.ts`).toBeGreaterThan(0); expect((await all({ business: whom.north.business })).map((r) => r.business), at).toEqual(before.map(() => whom.north.business))
+    // Where the area itself may never change a line, Postgres says so before it looks at the wall.
+    const north = (sql: string, ...values: string[]) => db.within({ business: whom.north.business }, area, (tx) => tx.query(`${sql} returning business`, values)).then((r) => r.length, (e: Error) => e.message)
+    expect(await north(`update ${at} set business = $1`, whom.south.business), at).toMatch(/row-level security|permission denied/)
+    for (const sql of [`update ${at} set business = business`, `delete from ${at}`]) expect(await north(sql), `${at} ${sql}`).toSatisfy((x) => x === before.length || /permission denied/.test(String(x)))
+    expect(await south(), at).toEqual(before)
   }
 })
 

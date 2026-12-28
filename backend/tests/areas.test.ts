@@ -8,7 +8,7 @@ import { AREAS } from "../src/platform/database.js"
  * Which area may use which. NestJS alone doesn't keep areas apart, so this list does. An area may always use the
  * platform. Everything else is a line here, which a reviewer sees. Two areas that need each other speak by events.
  */
-const MAY_USE: Record<string, string[]> = { platform: [], registry: [], engine: [], parts: ["registry", "engine", "ledger", "sales"], sales: ["registry"], measuring: ["registry"], service: ["registry", "messages"], messages: [], ledger: ["registry"], marketing: ["registry"], partners: ["registry", "sales"], insight: ["registry", "sales", "marketing"], catalogue: ["registry"], search: [] }
+const MAY_USE: Record<string, string[]> = { platform: [], registry: [], engine: [], receiving: ["registry", "messages"], plans: ["registry"], opening: ["registry", "engine", "receiving", "plans"], parts: ["registry", "engine", "ledger", "sales"], sales: ["registry"], measuring: ["registry"], service: ["registry", "messages"], messages: [], ledger: ["registry"], marketing: ["registry"], partners: ["registry", "sales"], insight: ["registry", "sales", "marketing"], catalogue: ["registry"], search: [] }
 
 const src = fileURLToPath(new URL("../src", import.meta.url)), migrations = fileURLToPath(new URL("../migrations", import.meta.url))
 const filesIn = (folder: string, end: string) => readdirSync(folder, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(end)).map((f) => ({ name: f, area: f.includes("/") ? f.split("/")[0]! : "", text: readFileSync(join(folder, f), "utf8") }))
@@ -44,6 +44,9 @@ const FOR_ALL = new Map([
   ["sales/whole.ts", "Reads the orders of every store"],
   ["ledger/store.ts", "What the platform's own staff ask, the nightly comparison, and money that moves between two businesses"],
   ["search/filling.ts", "A copy of what every shopper may see, over all stores, with nothing that belongs to one business alone"], ["search/finding.ts", "The same"],
+  ["receiving/receiving.service.ts", "Says which account counts to whoever has only a place, and what waits for the platform's look"],
+  ["plans/plans.service.ts", "Says a store's fee to whoever has only the store, and writes every store's month"],
+  ["opening/opening.service.ts", "Shows the platform where Medusa refused something"],
 ])
 
 it("keeps every area to its own files and tables", () => expect([...breaks(code), ...breaks(filesIn(migrations, ".sql"))]).toEqual([]))
