@@ -55,6 +55,8 @@ For a shop's order, newer versions of ERPNext show a line of steps over the form
 
 ## By the customer's choice
 
+**Take the receiver's name, address, phone and bus station from the order in Medusa** or from the order's page in the dashboard, never from ERPNext's printed Delivery Note. The ERPNext team found on 28 December that the printed one names only who paid, and can carry the address of an earlier receiver. It saw this with orders of the WooCommerce shop; nobody has checked it for orders from Medusa. This stays until its repair is released and tried.
+
 The buttons are in Medusa Admin and are the same for both ways.
 
 | Choice | Steps |
