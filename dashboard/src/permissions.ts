@@ -23,6 +23,7 @@ export const PERMISSIONS = {
   "orders.see": ["Orders", "See orders, with the name, phone and address to send them to"],
   "orders.download": ["Orders", "Download orders as a file"],
   "customers.see": ["Customers", "See the list of customers and their emails"],
+  "sellers.manage": ["Sellers", "Invite, check, suspend and close the sellers in this store, and decide what new ones are offered"],
   "money.see": ["Money", "See the amounts of orders: ordered for, received and paid back"],
   "reports.see": ["Reports", "See the numbers from visits to orders"],
   "domains.manage": ["Settings", "Add, choose and remove the shop's domains"],
@@ -33,8 +34,10 @@ export const PERMISSIONS = {
   "data.download": ["Settings", "Download the shop's own data"],
 } as const satisfies Record<string, readonly [area: string, say: string]>
 export type Permission = keyof typeof PERMISSIONS
-/** The areas, each with its permissions, in the order of the list. */
-export const areas = () => [...Map.groupBy(ALL, (p) => PERMISSIONS[p][0])]
+/** The areas, each with its permissions, in the order of the list. `without`: what means nothing in this shop. */
+export const areas = (without: readonly Permission[] = []) => [...Map.groupBy(ALL.filter((p) => !without.includes(p)), (p) => PERMISSIONS[p][0])]
+/** They mean something only in a store where other businesses sell too. Anywhere else nobody reads a word about them. */
+export const OF_SELLERS = ["sellers.manage"] as const satisfies Permission[]
 /** Something a shop has drafts of. Each has `<area>.edit` and `<area>.publish`. */
 export type Area = "shop" | "content" | "menus" | "search"
 /** What each is called in the middle of a sentence. */
