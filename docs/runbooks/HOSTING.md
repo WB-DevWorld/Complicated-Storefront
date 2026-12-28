@@ -8,7 +8,7 @@
 2. After the merge, when "Checks" is green on `main`, **"Release to staging"** builds one image for staging and one for production, rehearses a release with the real one, publishes both to GitHub's registry, and moves the branch `deploy-staging`. Dokploy deploys that branch. A merge that changes only documents starts no checks of the shop and no release: the image holds no documents.
 3. It then reads the live shop from outside (`deploy/check-live.mjs`; no basket, no order). If that fails and staging was healthy before, it puts the release before back.
 4. **"Release to production"** is started by hand, only with a link to the owner's yes, and only for the commit staging runs. It checks and goes back in the same way.
-5. **"Live check"** reads the online shops every hour and can be started by hand. A failed run is the alarm.
+5. **"Live check"** reads the online shops every few hours (planned hourly, GitHub runs it less often) and can be started by hand. Switched off since 27 December 2026, 20:03 UTC. A failed run is the alarm.
 6. **"Release dashboard to staging"** does the same for the operator dashboard, on the branch `deploy-dashboard-staging`. See "The operator dashboard" below.
 7. **"Practise going back on staging"** is started by hand. It puts staging back to the release before, times it, and puts the newest release on again. That release still runs as the other copy, so nothing is downloaded. With the full commit of an older release that staging had, it goes back to that one instead, and then puts both later ones on again. Done after a nightly clean-up, that proves the server can fetch an old image from GitHub's registry.
 
@@ -91,7 +91,7 @@ A shop record that names a new variable makes the next release ask for it, and r
 The website and the shop share one hostname. A small Cloudflare Worker (`edge/worker.mjs`) sends `/intl` and everything under it to `intl.cetechbpa.com`, adds the shop's lines to `/robots.txt`, and passes everything else on untouched. Cloudflare's own rule for this (a host header override) needs an Enterprise plan.
 
 - **Testers only:** the workflow below, state `testers`. The shop is then at its real address only for a browser that opened `https://cetechbpa.com/intl?tester=<SHOP_TESTER_KEY>` once; it lasts two days. Everybody else gets the website's own 404, as before. This is how a practice order is paid before the opening: Paystack sends the tester back to `https://cetechbpa.com/intl/payment/return`, the address that stays. It still puts the Worker on the live website, so it needs the owner's yes.
-- **On:** the workflow "Switch the shop's path on or off". It first checks the shop's server, and afterwards checks both the shop and the website. If that fails it switches itself off.
+- **On:** the workflow "Switch the shop's path on or off". It first checks the shop's server, and afterwards checks both the shop and the website. If that fails, or the website gives no answer, it switches itself off.
 - **`cetechbpa.com/robots.txt`:** crawlers read only this file, so with `on` the Worker adds the lines of `/intl/robots.txt`, the shop's sitemap among them, at its end. The website's file stays as it is, and what its plugins write keeps working. If the shop doesn't answer, the website's own file goes out unchanged. With `testers` and `off` nothing is added. Nobody changes anything in WordPress.
 - **Off:** the same workflow. `/intl` goes back to the website, which answers 404 there as it does today. WordPress is never changed.
 - **When the shop is away** the Worker says "Back in a moment" with status 503, so search engines don't drop the pages. Forms are never sent twice.
@@ -126,7 +126,7 @@ A second small Cloudflare Worker (`edge/watch.mjs`) reads the shop every minute 
 
 - **When:** after three looks in a row fail, so about a minute after the fault, or two. A restart between two looks doesn't ring. One message at once, again after 15 minutes and then every hour, one more if something else stops, and one when the shop answers again.
 - **Every day after 07:00 UTC** a quiet "all is well" comes. If it doesn't, the alarm itself is broken.
-- **What it can't see:** that payment fails at Paystack, a wrong price, or that Cloudflare as a whole is away, because it runs there. "Live check" on GitHub still reads the shops every hour.
+- **What it can't see:** that payment fails at Paystack, a wrong price, or that Cloudflare as a whole is away, because it runs there. "Live check" on GitHub still reads the shops, but only every few hours: 5 times in the 24 hours to 27 December 2026, and not at all since it was switched off that evening.
 
 **Set-up, by the owner, about 15 minutes (an estimate):**
 
@@ -207,6 +207,8 @@ Robots that keep the shop's cookie count as people. With 60 to 150 of their page
 
 **Releases:** one copy runs, so a release takes the dashboard away for up to half a minute. The shops don't notice. Start "Release dashboard to staging" by hand with the commit. While its address is closed, look in Dokploy: `storefront-dashboard` must be healthy. Once it is open, the workflow reads it from outside (`deploy/check-dashboard.mjs`). It never goes back by itself, because the newer release may have changed the tables.
 
+**A release is two steps,** because Compose stops the old dashboard before a copy in the same step is made. First only the containers that make the copies are renewed, by a commit on the deploy branch that changes nothing else. Each writes a mark into the small volume `copied`, `/healthz` of the dashboard shows it, and `deploy/check-copy.mjs` waits for it up to ten minutes. Only then the new image is released, and the copies are not made again. What staff change in the minute or two between is not in the copy. Not covered: going back (it is one step, as before), a line of the Environment tab changed without Deploy, and a release that changes the containers for the copies or the database themselves. In those the old order holds: the dashboard stops, then the copy is made.
+
 **Copies of the database:** one just before every release and one every 24 hours, in the volume `backups`. Old ones go after 14 days, only when a new copy worked, and the newest 7 always stay. They are on the same server, so before staff put real work in it, point a Dokploy volume backup at that volume.
 
 **Going back:** `node deploy/release.mjs back dashboard-staging`, by somebody who may push to the repository. If the newer release changed the tables, put the copy from before it back too, in a terminal on the server, in the folder of the service (`docker compose` needs the project name Dokploy shows, with `-p`):
@@ -215,16 +217,17 @@ Robots that keep the shop's cookie count as people. With 60 to 150 of their page
 docker compose stop storefront-dashboard
 docker compose exec backup ls /backups
 docker compose exec backup createdb restored
-docker compose exec backup pg_restore --exit-on-error -d restored /backups/<file>
-docker compose exec backup psql -d postgres -v ON_ERROR_STOP=1 -c "alter database dashboard rename to before_restore" -c "alter database restored rename to dashboard"
-docker compose up -d storefront-dashboard
+docker compose exec -e PGOPTIONS="-c log_error_verbosity=terse" backup pg_restore --exit-on-error -d restored /backups/<file> 2>/dev/null \
+  && docker compose exec backup psql -d postgres -v ON_ERROR_STOP=1 -c "alter database dashboard rename to before_restore" -c "alter database restored rename to dashboard" \
+  && docker compose up -d storefront-dashboard \
+  || echo "STOP: not restored. Read below before you do anything else"
 ```
 
-The copy goes into an empty database, which then takes the place of the old one. A damaged file stops at the second command and nothing has changed: `dropdb restored`, and take an older file. Until 25 December 2026 this page restored over the running database. That leaves the newer release's tables behind, and the same release can't start again later ([the lesson](../../LESSONS_LEARNED.md#a-restore-that-worked-and-would-have-stopped-the-next-release)). The rehearsal below practises these commands, with a damaged copy too.
+The copy goes into an empty database, which then takes the place of the old one. The last four lines are one command, so a damaged file can't take the place of the old database, also when the whole block is pasted: it says STOP, and the old database is still there under its own name. Then `dropdb restored`, and take an older file. The command hides its own error on purpose, because `pg_restore` can print a customer's row in it, and so can the database's log. Never paste either into a chat, an issue or a page. A full disk says STOP too, so look at `df -h` first. Until 25 December 2026 this page restored over the running database. That leaves the newer release's tables behind, and the same release can't start again later ([the lesson](../../LESSONS_LEARNED.md#a-restore-that-worked-and-would-have-stopped-the-next-release)). The rehearsal below practises these commands, with a damaged copy too.
 
 **Before staff come back:** this loses what they changed after that copy, and brings back what they had ended. Look in `before_restore` for staff switched off, permissions taken away, pages and pictures taken down and shops closed since then, and do it again. When all is well: `docker compose exec backup dropdb before_restore`.
 
-**If the copy before a release fails,** the dashboard is already stopped, and going back would first make a copy too. Read `docker compose logs backup`, repair the cause (often a full disk), and deploy again. The shops keep selling with their last settings.
+**If the copy before a release fails,** the workflow stops at "Copy the databases while the old dashboard runs" and says which copy failed. The old dashboard goes on and nothing of the new release has started. Read `docker compose logs backup` (or `backend-backup`), repair the cause (often a full disk), and start the workflow again. When the dashboard is down already it can't tell that the copies are made: tick "down" when starting the workflow. Then the new one still waits for the dashboard's own copy, but not for the back end's.
 
 ### Many brands on one server
 
@@ -252,8 +255,9 @@ Only the owner types `VAULT_KEY`, `PLATFORM_EDGE_KEY` and the dashboard's `CLOUD
 
 ```
 docker compose exec backup createdb earlier
-docker compose exec backup pg_restore -d earlier /backups/<file>
-docker compose exec -T -u postgres database psql -U dashboard -d dashboard -v ON_ERROR_STOP=1 -v shop=<its short name> < restore-shop.sql
+docker compose exec -e PGOPTIONS="-c log_error_verbosity=terse" backup pg_restore --exit-on-error -d earlier /backups/<file> 2>/dev/null \
+  && docker compose exec -T -u postgres database psql -U dashboard -d dashboard -v ON_ERROR_STOP=1 -v shop=<its short name> < restore-shop.sql \
+  || echo "STOP: the shop was not restored"
 docker compose exec backup dropdb earlier
 ```
 
@@ -281,13 +285,27 @@ Then look at the logs: `backend-database` says that the database is there, `stor
 
 **Switch it off:** empty `BACKEND_URL`, `BACKEND_KEY` and `BACKEND_PARTS`, and Deploy. The dashboard counts by itself again, from what it had before. What the back end counted in between is missing there. It is not lost: it stays in the back end's database, and both parts show once the back end is switched on again. Nothing copies it back to the dashboard. Docker leaves the back end running when only `COMPOSE_PROFILES` is emptied, so stop `storefront-backend` and `backend-backup` in Dokploy too. Its database stays.
 
-**When it breaks,** the dashboard and the shops go on, and the shops keep their day totals until it is back. Its copies are in the volume `backups` as `backend-….dump`, after each release and every 24 hours. When a copy fails, `backend-backup` says FAILED in its log and becomes unhealthy, and the older ones stay.
+**When it breaks,** the dashboard and the shops go on, and the shops keep their day totals until it is back. Its copies are in the volume `backups` as `backend-….dump`, before each release and every 24 hours. A release waits for that copy too, so its tables never change without one; before its database is first made there is nothing to copy. When a copy fails, `backend-backup` says FAILED in its log and becomes unhealthy, and the older ones stay.
 
 **Going back** to an earlier release of the dashboard takes the back end back too, because they are one image. To put its database back, do as for the dashboard with the names `backend` and `storefront-backend`, and make the new one with `createdb -O backend restored`. **After any restore, of either database, deploy once more:** a restored database is a new one that every login may open, and `backend-database` shuts it again at each deploy.
 
 ## The newsletter's list software
 
 A Compose service of its own, deployed by hand. **Not yet:** its server is not chosen. Its set-up is in [NEWSLETTER.md](../architecture/NEWSLETTER.md).
+
+## When a picture must go
+
+For a picture that may no longer be shown, such as after a complaint about rights. [What happens by itself](../architecture/PHONES-SPEED-PICTURES.md#when-a-picture-is-taken-down) takes up to two days.
+
+1. **The PIM and Bridge team's manager** takes the picture down, which deletes the original and all its sizes in the picture store, and clears the network in front of that store. A picture that never came from the store has to be deleted at the site where it lies. Its address must then answer 404.
+2. **Wait for their line** on [DonLoft issue 122](https://github.com/WB-DevWorld/DonLoft/issues/122): "a picture was taken down", with the date and no address. Empty nothing before it, or the shop fetches the picture and makes its copies again.
+3. **Whoever runs the servers** restarts the shop, which empties its memory. A release does that too.
+4. **Whoever has Cloudflare access** opens Caching, Configuration, Custom purge, Prefix, and gives the host name the Worker fetches from with each shop's picture path, such as `intl.cetechbpa.com/intl/media/`. That empties all resized pictures there; they are made again when somebody looks at them. **Never "Purge everything":** the website shares that zone.
+5. If you know a page that showed it, open the page in a private window: the picture is gone.
+
+Phones and browsers that have the picture already can't be emptied from here. They drop it when they next ask, a day or two after they got it. Search engines keep their own copies: ask for removal in Search Console.
+
+This was agreed with that team on 25 December 2026. Nobody has tried it yet. Later their Bridge sends the shop a signed message, and the shop also reads their list once a day; neither is built here.
 
 ## When something is wrong
 

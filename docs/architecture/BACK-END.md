@@ -50,7 +50,7 @@ flowchart LR
 | `content` | Sponsored and paid content, memberships: terms and ends. The texts stay in the dashboard | `sales`, `advertising` | Planned |
 | `insight` | Revenue generated, revenue attributed, profit. Reads from all, and nothing reads from it | All others | The report is built, with its page in the dashboard, switched off. It waits for costs |
 
-An area is made when its first feature is built, never empty in advance.
+An area is made when its first feature is built, never empty in advance. The areas for businesses, stores, sellers, offers, parts of an order and the ledger, and what they agreed on: [Stores and sellers](STORES-AND-SELLERS.md).
 
 **Three figures that are never mixed.** Generated: what customers paid, less refunds. Attributed: the part of it that a campaign or partner is credited with, by a named rule. An order can carry both a referral code and a campaign. The profit report credits it once, to the newer of the two, so attributed revenue never exceeds generated. Profit: generated, less every cost. While one cost isn't known there is no profit figure, and the report names what is missing. A missing cost never counts as nothing. An area can say what it knows; only `insight` puts them side by side.
 

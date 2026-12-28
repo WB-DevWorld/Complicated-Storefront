@@ -2,12 +2,13 @@ import { readFileSync } from "node:fs"
 import { createServer } from "node:http"
 import type { AddressInfo } from "node:net"
 import sharp from "sharp"
-import { beforeAll, describe, expect, it } from "vitest"
+import { beforeAll, describe, expect, it, vi } from "vitest"
 import { parseStorefronts } from "@/lib/config"
 import { fileName, readAddress, resizedPath } from "@/media/address"
 import { picturesOf } from "@/media/pictures"
 import { madeHow } from "@/media/made-how"
-import { resized } from "@/media/resize"
+import { ASK_AGAIN, resized } from "@/media/resize"
+import { Gone } from "@/media/gone"
 import { manifest } from "@/pwa/manifest"
 import { workerSource } from "@/pwa/worker"
 import { place } from "@/lib/page"
@@ -37,6 +38,57 @@ describe("resized pictures", () => {
   it("always has a file name", () => { expect(fileName("https://a.test/%E0%A4%A")).toBe("e0-a4-a.webp"); expect(fileName("https://a.test/")).toBe("picture.webp") })
 })
 
+describe("a picture that is taken down", () => {
+  const photo = (colour: string) => sharp({ create: { width: 60, height: 40, channels: 3, background: colour } }).jpeg().toBuffer()
+  /** A picture's site that can change its mind, and counts how often it sent the whole file. */
+  async function siteWith(tags: boolean) {
+    const state = { status: 200, file: await photo("#c33"), tag: '"one"', sent: 0 }
+    const server = createServer((_, r) => { if (state.status === 200) state.sent++; r.writeHead(state.status, tags ? { etag: state.tag } : {}); r.end(state.status === 200 ? state.file : "") }).listen(0, "127.0.0.1")
+    await new Promise((go) => server.once("listening", go))
+    return { state, at: `http://127.0.0.1:${(server.address() as AddressInfo).port}/a.jpg`, close: () => server.close() }
+  }
+  const days = (n: number) => vi.setSystemTime(Date.now() + n * ASK_AGAIN + 1000)
+  it("goes from this server at the next question, in every size", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] }); const s = await siteWith(true)
+    try {
+      const first = await resized(s.at, 30); await resized(s.at, 40)
+      s.state.status = 404
+      expect(await resized(s.at, 30)).toMatchObject({ tag: first.tag }) // Not asked again within the day.
+      days(1)
+      await expect(resized(s.at, 30)).rejects.toBeInstanceOf(Gone)
+      await expect(resized(s.at, 40)).rejects.toBeInstanceOf(Gone)
+    } finally { s.close(); vi.useRealTimers() }
+  })
+  it("stays while its site is only away, but not for ever", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] }); const s = await siteWith(true)
+    try {
+      const first = await resized(s.at, 30)
+      s.state.status = 503; days(1)
+      expect((await resized(s.at, 30)).body).toEqual(first.body)
+      days(7)
+      await expect(resized(s.at, 30)).rejects.toThrow("503")
+    } finally { s.close(); vi.useRealTimers() }
+  })
+  it.each([true, false])("tells whoever holds a copy that it is still right, or sends the new one (site with tags: %s)", async (tags) => {
+    vi.useFakeTimers({ toFake: ["Date"] }); const s = await siteWith(tags)
+    try {
+      const { tag } = await resized(s.at, 30)
+      days(1)
+      expect((await resized(s.at, 30, tag)).tag).toBe(tag)
+      s.state.file = await photo("#33c"); s.state.tag = '"two"'; days(1)
+      const next = await resized(s.at, 30, tag)
+      expect(next.tag).not.toBe(tag); expect(next.body?.length).toBeGreaterThan(0)
+    } finally { s.close(); vi.useRealTimers() }
+  })
+  it("makes nothing again for a copy held elsewhere", async () => {
+    const s = await siteWith(true)
+    try {
+      const { tag } = await resized(s.at, 30)
+      expect(await resized(`${s.at}?other`, 30, tag)).toEqual({ tag })
+    } finally { s.close() }
+  })
+})
+
 describe("what a smaller copy keeps of a photo's hidden data", () => {
   const ai = "http://cv.iptc.org/newscodes/digitalsourcetype/trainedAlgorithmicMedia"
   const xmp = (inside: string) => `<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:Iptc4xmpExt="http://iptc.org/std/Iptc4xmpExt/2008-02-29/"><dc:creator>Private Name</dc:creator>${inside}</rdf:Description></rdf:RDF></x:xmpmeta>`
@@ -45,7 +97,7 @@ describe("what a smaller copy keeps of a photo's hidden data", () => {
     const server = createServer((_, r) => r.end(photo)).listen(0, "127.0.0.1")
     await new Promise((go) => server.once("listening", go))
     try {
-      const copy = await sharp(await resized(`http://127.0.0.1:${(server.address() as AddressInfo).port}/a.jpg`, 30)).metadata()
+      const copy = await sharp((await resized(`http://127.0.0.1:${(server.address() as AddressInfo).port}/a.jpg`, 30)).body).metadata()
       expect(copy).toMatchObject({ format: "webp", width: 30 })
       expect(copy.xmp?.toString()).toContain(ai)
       expect(copy.xmp?.toString()).not.toContain("Private")

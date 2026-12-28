@@ -42,6 +42,7 @@ Some lessons stand in the file under another subject than here.
 **[Building the app](#building-the-app)**
 
 - [A limit that was tested, and was not the one we need](#a-limit-that-was-tested-and-was-not-the-one-we-need)
+- [A copy that may be kept for ever can't be taken back](#a-copy-that-may-be-kept-for-ever-cant-be-taken-back)
 - [A new word that changed the price table](#a-new-word-that-changed-the-price-table)
 - [A short class name that seven designs already used](#a-short-class-name-that-seven-designs-already-used)
 - [A test that failed once had found a page that moves under the finger](#a-test-that-failed-once-had-found-a-page-that-moves-under-the-finger)
@@ -83,6 +84,8 @@ Some lessons stand in the file under another subject than here.
 
 **[Working in parallel, people and AI agents](#working-in-parallel-people-and-ai-agents)**
 
+- [A checking script that started itself without end](#a-checking-script-that-started-itself-without-end)
+- ["After the opening" had come to mean a year](#after-the-opening-had-come-to-mean-a-year)
 - [An answer that looked only at what was new](#an-answer-that-looked-only-at-what-was-new)
 - [Building was put off because switching on had to wait](#building-was-put-off-because-switching-on-had-to-wait)
 - [A framework with modules doesn't keep modules apart](#a-framework-with-modules-doesnt-keep-modules-apart)
@@ -312,6 +315,16 @@ Some lessons stand in the file under another subject than here.
 5. **Outcome.** 1,000 shops stop a server for about 1.5 seconds after each change, and 5,000 for about 7.
 6. **What we learned.** Work that grows with the number of all shops, done each time one shop changes, is quick for years and then stops everybody.
 7. **Do.** Write the number from the business plan into a test of size, also when the code fails it, and say what will be built before that number is reached.
+
+### A copy that may be kept for ever can't be taken back
+
+1. **Context.** Our smaller copies of product pictures were marked as good for a year, because their address changes with the picture's.
+2. **Challenge.** A picture that must go, for a legal reason, would have stayed in browsers, in the CDN and on phones for up to a year.
+3. **Root cause.** We had asked "can this answer become wrong?" and not "can we be told to stop showing it?".
+4. **Action.** Copies are kept for a day and then asked for again. A tag made from the original's own version makes that question cheap, and while the original's site is away a copy stays (`src/media/resize.ts`).
+5. **Outcome.** Tests take a picture away and see it go from the server and from a phone. Pages load as fast as before in the speed test. Not yet seen behind the real CDN.
+6. **What we learned.** An address that never changes its content is safe to keep for ever only for things nobody can ask back, such as scripts.
+7. **Do.** Before you write `immutable` on something that belongs to others, say how it is taken back, and by whom.
 
 ### A test that failed once had found a page that moves under the finger
 
@@ -588,6 +601,26 @@ Some lessons stand in the file under another subject than here.
 7. **Do.** Look at each finding first. If it is false, change the shape of the line, never the scanner. If it is real, replace the key: removing the line is not enough.
 
 ## Working in parallel, people and AI agents
+
+### A checking script that started itself without end
+
+1. **Context.** On 27 December 2026 one of our AI agents wrote a new script to check a live website, and saved it under the name of an older helper.
+2. **Challenge.** The site became slow. The agent reported it as somebody else's fault, and gave a count of its visits that was far too low.
+3. **Root cause.** The new script called a second, that called a third, and the third still called the old name. They started each other without end for about three quarters of an hour. The count came only from the output the agent could see.
+4. **Action.** The site's log and the list of running programs showed the truth, and the agent reported its own mistake.
+5. **Outcome.** The flood is over. GitHub's hourly limit, which all teams share, was used up the same evening, very likely by the same scripts.
+6. **What we learned.** A check can be the attack. When something breaks just after you changed something, you are the first suspect.
+7. **Do.** Look whether a file name is taken before you write. A script that visits a site calls no other script, runs once at a time, has a fixed number of requests, and stops when the site is slow. Try it against a local server and look at the running programs after its first run. When a site gets slow, stop your own programs first, then look. Count requests at the server, not from what the script printed.
+
+### "After the opening" had come to mean a year
+
+1. **Context.** On 27 December 2026 the owner moved the opening from 28 December 2026 to January 2028. We corrected the date in thirteen documents the same hour.
+2. **Challenge.** Many other lines never named the date. They said "after the opening": repairs, trials and requests to other teams that were put off by a few days so as not to disturb it.
+3. **Root cause.** We searched for the old date, not for the words that hung on it. A wait had been written down without its reason, so nobody could tell which ones still made sense.
+4. **Action.** The [roadmap](docs/plan/ROADMAP.md#4-after-the-opening) now says that each such line must be looked at again, and [the rules for documents](DOCUMENTATION_MAINTENANCE.md#regular-review) say what to do when a date moves.
+5. **Outcome.** The lines are found, not yet sorted. DonLoft's lesson 56 made us look.
+6. **What we learned.** Moving a date silently changes every plan that leans on it.
+7. **Do.** Beside each "wait until", write why and for whom. When a date moves, search for the words as well as the number.
 
 ### An answer that looked only at what was new
 

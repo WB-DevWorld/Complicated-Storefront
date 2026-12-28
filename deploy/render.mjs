@@ -45,10 +45,10 @@ const route = (name, host, service, more = []) => [["rule", `Host(\`${host}\`)`]
 export function renderDashboard(environment, copies, site = dashboards[environment]) {
   shopsOf(environment)
   if (!site) throw new Error(`no dashboard for ${environment}: name its addresses in deploy/render.mjs`)
-  const { image, commit } = Object.values(copies).sort((x, y) => y.order - x.order)[0]
-  if (!isImage(image) || !/^[0-9a-f]{40}$/.test(commit)) throw new Error(`not a copy: ${image} ${commit}`)
+  const { image, commit, mark = commit } = Object.values(copies).sort((x, y) => y.order - x.order)[0]
+  if (!isImage(image) || !/^[0-9a-f]{40}$/.test(commit) || !/^[0-9a-f]{40}(-\d+)?$/.test(mark)) throw new Error(`not a copy: ${image} ${commit}`)
   const name = "storefront-dashboard", labels = site.open ? [["enable", "true"], ["docker.network", "dokploy-network"], ...route(name, site.host, name), [`http.services.${name}.loadbalancer.server.port`, "3000"]] : []
-  return write("deploy/dashboard.yml", { "@IMAGE@": image, "@COMMIT@": commit, "@RECORDS@": environments[environment],
+  return write("deploy/dashboard.yml", { "@IMAGE@": image, "@MARK@": mark, "@RECORDS@": environments[environment],
     "@ORIGIN@": `https://${site.host}`, "@PREVIEW@": `https://${site.preview}`, "@ISSUER@": site.signIn.issuer, "@API@": site.signIn.api, "@CLIENT@": site.signIn.clientId, "@SUBNET@": site.subnet,
     "@LABELS@": labels.length ? `\n    labels:\n${labels.map(([k, v]) => `      - ${JSON.stringify(`traefik.${k}=${v}`)}`).join("\n")}` : "" })
 }
