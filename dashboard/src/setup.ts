@@ -70,7 +70,7 @@ export const setupLink = (shop: number | string, step?: PartId) => `/admin/setup
 
 /** For the steps on top of the page. */
 export function setupJourney(parts: Part[], at: PartId, shop: number | string, { open, owner, blocked, finished }: { open: boolean; owner: boolean; /** Publishing waits for somebody else. */ blocked: boolean; /** Customers see everything there is. */ finished: boolean }): Journey {
-  const part = parts.find((p) => p.id === at)!, wait = (blocked && at === "publish") || (at === "address" && !owner && part.tasks.some((t) => !t.done)), over = finished && at === "publish"
+  const part = parts.find((p) => p.id === at)!, wait = (blocked && at === "publish") || (at === "address" && !owner && part.tasks.some((t) => !t.done) && !leftIn(part, owner).length), over = finished && at === "publish"
   const mark = (p: Part): Mark => (p.id === at ? "now" : p.id === "publish" ? (open ? "done" : "left") : p.tasks.every((t) => t.done) ? "done" : "left")
   return { steps: parts.map((p) => ({ name: p.name, mark: mark(p), to: setupLink(shop, p.id) })), say: over ? "Customers see everything you made" : part.say, short: part.name, help: over ? "Change something, and it waits here until you publish again." : open && at === "publish" ? "Customers see your changes once you publish them." : part.help, ...(over ? { turn: "none" as const, who: "Nobody has to do anything" } : wait ? { turn: "other" as const, who: "The platform owner’s turn" } : { turn: "you" as const, who: "Your turn" }) }
 }

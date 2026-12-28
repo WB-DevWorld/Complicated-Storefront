@@ -84,7 +84,7 @@ it("makes a changed account wait, and shows it to every owner", async () => {
 
 it("leads the owner to the shop's first product, and knows when customers find one", async () => {
   const [store] = board.back!.sql("select id from registry.stores where key = 'ama-clay'") as [string], at = `${ORIGIN}/admin/setup?shop=ama-clay&step=address`, a = await as(ama, 390)
-  const task = a.locator(".setup-tasks li", { hasText: "Add your first products" }); await a.goto(at); await task.waitFor(); expect(await task.getAttribute("data-done")).toBeNull(); expect(await task.locator("a").getAttribute("href")).toBe(`/business/${store}/products`); await a.getByText("It shows in the shop once your first product does.").waitFor(); await checked(a, "opening-products")
+  const task = a.locator(".setup-tasks li", { hasText: "Add your first products" }); await a.goto(at); await task.waitFor(); expect(await task.getAttribute("data-done")).toBeNull(); expect(await task.locator("a").getAttribute("href")).toBe(`/business/${store}/products`); await a.getByText("It shows in the shop once your first product does.").waitFor(); await a.getByText("Your turn").waitFor(); expect(await a.getByText("The platform owner’s turn").count()).toBe(0); await checked(a, "opening-products")
   await task.locator("a").click(); await a.getByRole("heading", { name: "Products of Ama's Clay" }).waitFor()
   // One that is only written down is nothing that customers find.
   const made = await ama.call("POST", `/business/${store}/offers/save`, { what: { name: "Pot" } }); expect(made.status, JSON.stringify(made.body)).toBe(200)
