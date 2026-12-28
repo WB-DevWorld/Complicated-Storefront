@@ -116,6 +116,25 @@ it("names the sellers of a store with several, and hides one that may no longer 
   await registry.changePlace(place.id, { status: "active", by }); await read("bazaar", goods); expect(await names()).toMatchObject({ "Bazaar Kettle": "Esi & Co" })
 })
 
+it("never reads a slip as a word that only another store has", async () => {
+  await read("own-words", [good("w1", "Trowel")]); await read("other-words", [good("w2", "Zeppelin")]); await read("far-words", [good("w3", "Quadrant")], [{ country: "us", currency: "ghs" }])
+  expect(await search(["other-words"], "zepelin")).toMatchObject({ read: "zeppelin", count: 1 })
+  for (const q of ["zepelin", "zeppelin", "zepelin trowel", "quadrnt"]) { const found = await search(["own-words", "far-words"], q); expect(found.read, q).toBeUndefined(); expect(JSON.stringify(found), q).not.toMatch(/zeppelin|quadrant/i) }
+  // Another store's word doesn't stop this store's own from being meant.
+  await read("other-words", [good("w2", "Trowal")]); expect(await search(["own-words"], "trowal")).toMatchObject({ read: "trowel", count: 1 })
+})
+
+it("counts anew after many goods came in, so that Postgres plans well at once", async () => {
+  const known = async () => (await db.pool.query("select reltuples::int n from pg_class where oid = 'search.goods'::regclass")).rows[0].n as number
+  await db.pool.query("update search.stores set read_at = null where store = 'crowd'")
+  const { turns: [t] } = (await (await call("turn", { stores: ["crowd"] })).json()) as { turns: { turn: string }[] }
+  for (let i = 0; i < 8; i++) await call("goods", { store: "crowd", turn: t!.turn, currency: "ghs", goods: Array.from({ length: 200 }, (_, j) => good(`c${i}-${j}`, `Crowd ${j}`)) })
+  await call("done", { store: "crowd", turn: t!.turn, sold: GHANA })
+  // What was written is reported to Postgres's own counters a moment later.
+  for (let i = 0; i < 50 && (await known()) < 1600; i++) { await read("crowd-after", [good("ca", "After")]); await new Promise((r) => setTimeout(r, 100)) }
+  expect(await known()).toBeGreaterThanOrEqual(1600)
+})
+
 it("lets one server read a store at a time, and loses nothing when a reading stops half way", async () => {
   await read("turns", [good("t1", "Lamp"), good("t2", "Lamp Shade")])
   const turn = async () => ((await (await call("turn", { stores: ["turns"] })).json()) as { turns: { turn: string }[] }).turns
