@@ -840,3 +840,13 @@ Some lessons stand in the file under another subject than here.
 5. **Outcome.** `tests/live/shared.mjs` passes against the real AccessLobby, with two people and three shops.
 6. **What we learned.** An allowance made for one case was also given to the case it didn't belong to, and there it opened the door.
 7. **Do.** Test a time limit just before and just after it, not only far away from it.
+
+### Good copies that a new server could not have used
+
+1. **Context.** On 28 December 2026 we built copies that go to a second provider, and tried them the hard way: remove the database, start an empty one, and use nothing but the copy.
+2. **Challenge.** The back end's dump stopped at its first line of rights: `role "…" does not exist`. The same dump had been restored in every rehearsal.
+3. **Root cause.** Roles belong to the whole Postgres, and a dump of one database only names them. Every rehearsal restored beside the old database, where the roles still were.
+4. **Action.** Each copy now holds the list of roles as well, and the daily proof restores into an empty Postgres of its own.
+5. **Outcome.** The try passes on a new server, and it also checks that a role still sees only its own rows.
+6. **What we learned.** A restore on the same server proves the file, not the recovery.
+7. **Do.** Practise with the old machine gone. Whatever you miss then was not in the copy.

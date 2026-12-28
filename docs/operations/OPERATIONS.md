@@ -81,7 +81,7 @@ The shop stores nothing that lasts, so it can be put up anywhere the images and 
 | GitHub | No releases. What runs goes on | Wait | |
 | Medusa | No products, baskets or orders | Medusa's team | Theirs |
 
-**RECOMMENDED:** send the dashboard's copies to another place before staff put real work in it, and practise a move to a new server once.
+**RECOMMENDED:** send the dashboard's copies to another place before staff put real work in it, and practise a move to a new server once. The copies are built and tried, and wait for a bucket: [copies elsewhere, and a lost server](RECOVERY.md).
 
 ## When there is an incident
 
