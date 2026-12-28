@@ -287,9 +287,9 @@ Some lessons stand in the file under another subject than here.
 2. **Problem.** The email must not say how much a customer asks for, so the test looks for "500" in it. This time "500" was there.
 3. **Cause.** The test read the whole email, also the line `Message-ID`, which the mail program fills with random figures and letters. Now and then these hold "500".
 4. **Solution.** The test leaves that one line out and still reads all the rest.
-5. **Outcome.** Nothing was wrong with the email or with the change.
+5. **Outcome.** Nothing was wrong with the email or with the change. The same day the number 903 stood in a page's random `nonce` and failed a test of the help page; it now looks for the number standing alone.
 6. **Do.** When a test looks for something that must not be there, choose words that random numbers can't make, or leave the random part out by name. Read what a test found before you run it again.
-7. **Evidence.** `dashboard/tests/support.test.ts`, "a request for a price stands in the same list".
+7. **Evidence.** `dashboard/tests/support.test.ts`, "a request for a price stands in the same list". `tests/web/help.test.ts`, "keeps two shops apart".
 
 ### A name on the order that the customer could write
 
