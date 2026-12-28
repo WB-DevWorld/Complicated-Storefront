@@ -1,6 +1,6 @@
 # One id for a business, in every system
 
-**A proposal of 28 December 2026. Not sent to the other teams yet, and nobody has agreed to it.** It is one page for AccessLobby, CETECH Medusa and the ERPNext team.
+**A proposal of 28 December 2026. Nobody has agreed to it yet.** It is one page for three teams. Asked on 28 December: AccessLobby ([their issue 432](https://github.com/WB-DevWorld/AccessLobby/issues/432)) and CETECH Medusa ([their issue 95](https://github.com/WB-DevWorld/CETECH_Medusa/issues/95#issuecomment-8151910089)). The ERPNext team is asked later, when their opening is over.
 
 ## The problem
 
