@@ -9,6 +9,7 @@ import { deliveryOn } from "../delivery"
 import { goodsOn } from "../goods"
 import { offersOn } from "../offers"
 import { openingOn } from "../opening"
+import { privacyOn } from "../privacy"
 import { reportsOn } from "../profit"
 import { takesSellers } from "../sellers"
 
@@ -20,7 +21,7 @@ const GROUPS: { name?: string; items: Entry[] }[] = [
     { name: "Reviews", icon: "reviews", list: "reviews", for: ["reviews.decide", "shop.edit"] }, { name: "Ready-made answers", icon: "answers", list: "ready-answers", for: "support.answer" }, { name: "Referral partners", icon: "partners", to: "/admin/referrals", for: ["referrals.manage", "referrals.approve"] }, { name: "Sellers", icon: "sellers", to: "/admin/sellers", for: "sellers.manage", on: ({ payload, user }) => takesSellers(payload, user) }, { name: "From visits to orders", icon: "totals", to: "/admin/totals", for: "reports.see" }, { name: "What sells", icon: "sells", to: "/admin/goods", for: "reports.see", on: goodsOn }, { name: "Sales and profit", icon: "money", to: "/admin/profit", for: "reports.see", on: reportsOn }] },
   { name: "Words and pictures", items: [{ name: "All texts", icon: "texts", to: "/admin/texts", for: EDITS }, { name: "Pages", icon: "pages", list: "pages", for: EDITS }, { name: "Articles", icon: "articles", list: "articles", for: EDITS }, { name: "Topics", icon: "topics", list: "topics", for: EDITS }, { name: "Menus", icon: "menus", list: "menus", for: EDITS }, { name: "Pictures", icon: "pictures", list: "pictures", for: EDITS }] },
   { name: "Shops", items: [{ name: "Set up and publish", icon: "setup", to: "/admin/setup", for: EDITS }, { name: "Open a new shop", icon: "shops", to: "/admin/open", on: ({ user }) => openingOn() && opensShops(user) }, { name: "Money and plan", icon: "money", to: "/admin/money", on: ({ user }) => openingOn() && ownsSome(user) }, { name: "Deliveries", icon: "delivery", to: "/admin/delivery", on: ({ user }) => deliveryOn() && ownsSome(user) }, { name: "Plans", icon: "setup", to: "/admin/plans", on: ({ user }) => openingOn() && isOwner(user) }, { name: "Shops", icon: "shops", list: "shops", for: READS }, { name: "Domains", icon: "domains", list: "domains", for: READS }, { name: "Customers of other shops", icon: "visiting", list: "shop-access", for: READS }, { name: "Brands", icon: "brands", list: "brands" }, { name: "People and shops", icon: "people", to: "/admin/people", for: ON_PEOPLE }, { name: "Who did what", icon: "history", list: "history" }, { name: "What you may do", icon: "staff", to: "/admin/access" }] },
-  { name: "Platform", items: [{ name: "Staff", icon: "staff", list: "staff" }, { name: "Businesses and their people", icon: "people", to: "/business", on: ({ user }) => isOwner(user) && businessesOn() }, { name: "Keys", icon: "keys", list: "keys" }] },
+  { name: "Platform", items: [{ name: "Staff", icon: "staff", list: "staff" }, { name: "Businesses and their people", icon: "people", to: "/business", on: ({ user }) => isOwner(user) && businessesOn() }, { name: "Keys", icon: "keys", list: "keys" }, { name: "One person’s data", icon: "people", to: "/admin/privacy", on: ({ user }) => privacyOn() && isOwner(user) }] },
 ]
 /** Chosen on the server, where the person's permissions are. It is only which links to show: every page and list asks access.ts again. */
 export async function MenuTop(props: ServerProps) {

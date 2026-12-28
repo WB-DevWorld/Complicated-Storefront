@@ -85,6 +85,18 @@ export class Medusa {
     return new Map(z.array(z.object({ id: z.string(), email: z.string().nullish() })).parse(answer?.orders).map((o) => [o.id, (o.email ?? "").trim().toLowerCase()]))
   }
 
+  /** The orders with exactly this email, given in small letters, for somebody who asks about themselves. Medusa's search also finds it inside other words, so each is compared. */
+  async ordersWith(email: string): Promise<{ id: string; number: number | null; shop: string | null; placedAt: string }[]> {
+    const found = new Map<string, { id: string; number: number | null; shop: string | null; placedAt: string }>(), shape = z.object({ count: z.number(), orders: z.array(z.object({ id: z.string(), email: z.string().nullish(), display_id: z.union([z.number(), z.string()]).nullish(), created_at: z.string(), metadata: z.record(z.string(), z.unknown()).nullish() })) })
+    for (let offset = 0; ;) {
+      const { count, orders } = shape.parse(await this.ask("orders", { q: email, fields: "id,email,display_id,created_at,metadata", order: "created_at", limit: String(BATCH), offset: String(offset) }))
+      for (const o of orders) if ((o.email ?? "").trim().toLowerCase() === email) found.set(o.id, { id: o.id, number: Number(o.display_id) || null, shop: text(o.metadata?.storefront), placedAt: o.created_at })
+      offset += orders.length
+      if (offset >= count) return [...found.values()]
+      if (!orders.length) throw new Error("Medusa says there is more and sends nothing")
+    }
+  }
+
   /** The orders whose own record changed at this moment or later, the oldest change first. `next`: where the next page begins, null after the last. */
   async changedOrders(from: Date) {
     const { rows, next } = await this.page("orders", from, `${FIELDS},updated_at`)
