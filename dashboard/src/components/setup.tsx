@@ -1,11 +1,14 @@
 import Link from "next/link"
 import type { AdminViewServerProps } from "payload"
-import { isOwner, isStopped, may } from "../access"
+import { APIError } from "payload"
+import { isOwner, isStopped, may, owns } from "../access"
+import { openingOn, stateOf, storeOfShop } from "../opening"
 import { forStaff, staffName } from "../called"
 import { PUBLISHES } from "../permissions"
 import { draftLink, openRecords, recordOf, standing } from "../publish"
 import { leftIn, nextOf, type Part, PARTS, partsOf, setupJourney, setupLink, type Task } from "../setup"
 import { askedFor, settingUp, waitingIn } from "../setup-steps"
+import { Making } from "./opening-actions"
 import { AskToOpen, BeginIt, PublishAll, Remember, StartShop } from "./setup-actions"
 import { Way } from "./way"
 import { ago } from "./when"
@@ -33,17 +36,24 @@ export async function SetupPage(props: AdminViewServerProps) {
   }
   const record = await recordOf(payload, shop.id, true)
   if (!record) return frame(<p>This shop can’t be read now. Load the page again in a minute.</p>)
-  const open = isOpen(shop.key), parts = partsOf(record, shop.id, await pagesOf(shop.id)), at = parts.find((p) => p.id === asked("step"))?.id ?? nextOf(parts, owner), part = parts.find((p) => p.id === at)!, after = parts[PARTS.indexOf(at) + 1]
+  // A shop that its business opens by itself. While the back end is away nobody can open it, and this page says why.
+  let state: Awaited<ReturnType<typeof stateOf>> | null = null, away = ""
+  if (openingOn() && shop.brand) try { const of = await storeOfShop(req, shop); state = of && await stateOf(of) } catch (error) { if (!(error instanceof APIError)) throw error; away = error.message }
+  const self = state !== null && owns(user, shop.id), made = Boolean(record.medusa?.publishableKeyEnv) && Boolean(state && Object.values(state.made).every(Boolean))
+  const open = isOpen(shop.key), parts = partsOf(record, shop.id, await pagesOf(shop.id), state ? { key: shop.key, made, money: !state.missing.length } : undefined), at = parts.find((p) => p.id === asked("step"))?.id ?? nextOf(parts, owner), part = parts.find((p) => p.id === at)!, after = parts[PARTS.indexOf(at) + 1]
   const texts = at === "publish" ? await waitingIn(payload, user, shop.id) : [], finished = open && shop._status === "published" && !texts.length, needs = parts.flatMap((p) => p.tasks).filter((t) => t.needed && !t.done), stopped = isStopped(user, shop.id)
   return frame(<>
     <div className="work-bar"><PickShop shops={shops.map((s) => ({ key: s.key, name: s.name }))} now={shop.key} page="/admin/setup" link={(key) => setupLink(key)} />{owner && <Link className="desk-act" href="/admin/setup?new=1">Set up another shop</Link>}</div>
     <Remember to={setupLink(shop.key, at)} />
     {stopped && <p className="desk-bad">The platform has suspended this brand. You can look at everything here and change nothing.</p>}
-    <Way of={setupJourney(parts, at, shop.key, { open, owner, blocked: !owner && !open, finished })} at={`${shop.key} ${at}`} label="Setting up the shop">
+    {away && <p role="alert" className="desk-bad">{away}</p>}
+    {self && !made && !state!.stuck && <Making shop={shop.id} />}
+    {self && state!.stuck && <p role="alert" className="desk-bad">Something couldn’t be made for this shop. The platform sees it and looks at it. You can go on with the other steps.</p>}
+    <Way of={setupJourney(parts, at, shop.key, { open, owner, blocked: !owner && !self && !open, finished })} at={`${shop.key} ${at}`} label="Setting up the shop">
       {at === "publish" ? await Publishing() : <Tasks part={part} shop={shop.id} owner={owner} may={!stopped} can={(t) => can(t.id, at)} />}
     </Way>
     {after && <p className="setup-on"><Link className={`btn btn--size-medium btn--style-${leftIn(part, owner).length ? "secondary" : "primary"}`} href={setupLink(shop.key, after.id)}>{leftIn(part, owner).length ? "Do the rest later, and go on to" : "Go on to"} “{after.name}”</Link></p>}
-    {at === "address" && owner && <p className="soft">Does a brand run this shop? <Link href={`/admin/people?shop=${shop.key}`}>Invite its people</Link>. They see the same five steps.</p>}
+    {at === "address" && owner && !state && <p className="soft">Does a brand run this shop? <Link href={`/admin/people?shop=${shop.key}`}>Invite its people</Link>. They see the same five steps.</p>}
   </>, `Set up ${shop.name}`)
 
   function can(id: string, at: Part["id"]) {
@@ -53,10 +63,10 @@ export async function SetupPage(props: AdminViewServerProps) {
   }
   async function Publishing() {
     const s = shop!, all = texts, stands = standing(now.find((r) => r.id === s.key)), look = draftLink(s, undefined), changed = s._status !== "published", mayShop = PUBLISHES.some((p) => p !== "content.publish" && may(user, s.id, p))
-    const at = changed && (owner || (open && mayShop)) ? String(s.updatedAt) : null, address = record!.publicOrigin ? `${record!.publicOrigin}${record!.publicPath ?? ""}` : null, some = at !== null || all.some((w) => w.may && !w.unfinished)
+    const at = changed && (owner || self || (open && mayShop)) ? String(s.updatedAt) : null, address = record!.publicOrigin ? `${record!.publicOrigin}${record!.publicPath ?? ""}` : null, some = at !== null || all.some((w) => w.may && !w.unfinished)
     const seen = look && <p><a className="btn btn--style-secondary btn--size-small" href={look} target="_blank" rel="noopener">Look at the draft as a customer<span className="hide">, in a new tab</span></a></p>
     if (finished) return <><p role="status" className="receipt">{staffName(s)} is public. {address && <a href={address} target="_blank" rel="noopener">Open the shop</a>}</p><Stands say={stands.say} state={stands.state} /></>
-    if (!open && !owner) {
+    if (!open && !owner && !self) {
       const was = (await askedFor(payload, [s.id])).get(s.id)
       return <>{seen}<p>The platform owner publishes a shop the first time. After that you publish your own changes here{PUBLISHES.some((p) => may(user, s.id, p)) ? "" : ", if your role allows it"}.</p>
         {was ? <p role="status" className="receipt">{was.who} asked the platform owner to open this shop, {ago(was.at)}. You can go on changing things.</p> : may(user, s.id, ["shop.edit", "content.edit", "menus.edit", "search.edit"]) && <AskToOpen shop={s.id} />}
@@ -74,10 +84,10 @@ export async function SetupPage(props: AdminViewServerProps) {
 const Stands = ({ say, state }: { say: string; state: string }) => <LookAgain say={say} waits={state === "waiting"} />
 
 function Tasks({ part, shop, owner, may, can }: { part: Part; shop: number; owner: boolean; may: boolean; can: (t: Task) => boolean }) {
-  const first = part.tasks.find((t) => !t.done && (owner || !t.owners) && can(t))
-  return <ul className="setup-tasks">{part.tasks.map((t) => { const mine = may && (owner || !t.owners) && can(t); return <li key={t.id} data-done={t.done || undefined}>
+  const first = part.tasks.find((t) => !t.done && !t.waits && (owner || !t.owners) && can(t))
+  return <ul className="setup-tasks">{part.tasks.map((t) => { const mine = may && !t.waits && (owner || !t.owners) && can(t); return <li key={t.id} data-done={t.done || undefined}>
     <div><b>{t.say}</b> {t.done ? <Badge tone="on">Done</Badge> : t.begun ? <Badge tone="part">Begun</Badge> : t.needed ? <Badge tone="part">Needed to open</Badge> : null}
-      <p className="soft">{t.why}{!t.done && !mine && (t.owners ? " The platform owner does this." : " Somebody with another role in this shop does this.")}</p></div>
+      <p className="soft">{t.why}{!t.done && !mine && !t.waits && (t.owners ? " The platform owner does this." : " Somebody with another role in this shop does this.")}</p></div>
     {mine && (t.begin && !t.done ? <BeginIt shop={shop} what={t.begin} label={t.begin === "links" ? "Make the menu" : "Begin this page"} main={t === first} /> : <a className={t.done ? "desk-act" : `btn btn--size-small btn--style-${t === first ? "primary" : "secondary"}`} href={t.to}>{t.done ? "Change" : t.begun ? "Go on writing" : "Do this"}<span className="hide">: {t.say}</span></a>)}
   </li> })}</ul>
 }

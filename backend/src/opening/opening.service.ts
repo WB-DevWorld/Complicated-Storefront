@@ -3,7 +3,7 @@ import { Engine, engineDone, engineRefused, MAIN, type Pay } from "../engine/ind
 import { planChanged, Plans } from "../plans/index.js"
 import { type BusinessId, Database, Events, type PlaceId, refuse, type StoreId, type Tx } from "../platform/index.js"
 import { accountChanged, ReceivingAccounts } from "../receiving/index.js"
-import { Registry, selling, type Store, storeChanged, type StoreKind } from "../registry/index.js"
+import { type BusinessStatus, Registry, selling, type Store, storeChanged, type StoreKind } from "../registry/index.js"
 
 type Row = { store: StoreId; business: BusinessId; country: string; city: string | null; channel: string | null; stockPlace: string | null; token: string | null; stuck: Record<string, string>; pays: boolean | null }
 /** Why customers can't pay. For people, in the order in which a business puts them right. */
@@ -28,6 +28,21 @@ export class Openings implements OnModuleInit {
     on.on(planChanged, "opening", "plan", (tx, { store }) => this.tell(tx, store))
     on.on(storeChanged, "opening", "store", (tx, { store }) => this.tell(tx, store))
   }
+
+  /**
+   * The business of a brand in the dashboard, where the platform's owner approves it. Makes it the first time, and
+   * brings its names and status up to date after that. `status` is what the brand is there.
+   */
+  async business(x: { brand: string; name: string; legalName: string | null; country: string; status: BusinessStatus; by: string }): Promise<{ business: BusinessId }> {
+    const known = { system: "dashboard", kind: "brand", theirs: x.brand }
+    // One that never was approved needs no lasting id.
+    if (x.status !== "active" && !(await this.registry.known(known))) refuse("This business isn't approved.", 409)
+    const { id } = await this.registry.makeBusiness({ name: x.name, legalName: x.legalName, country: x.country, known, by: x.by })
+    await this.registry.changeBusiness(id, { name: x.name, legalName: x.legalName, status: x.status, by: x.by })
+    return { business: id }
+  }
+  /** The store with this short name, only for the business whose it is. */
+  async find(business: BusinessId, key: string) { const s = await this.registry.storeByKey(key); return { store: s?.business === business ? { id: s.id, place: s.own } : null } }
 
   /** Whether this name can still be had. */
   async free(key: string) { return { free: !NOT_THESE.has(key) && !(await this.registry.storeByKey(key)) } }

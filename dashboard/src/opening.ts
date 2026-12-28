@@ -1,0 +1,178 @@
+import { APIError, type Endpoint, type Payload, type PayloadRequest } from "payload"
+import { type Id, idOf, isOwner, isStopped, owns, refuse } from "./access"
+import { Away, askBackend, backendOf, told } from "./backend"
+import { note } from "./history"
+import { platformDomain } from "./hosts"
+import { vaultOn } from "./sealed"
+import { setupLink } from "./setup"
+import { atOnce, sent, together } from "./together"
+
+/**
+ * Shops that a business opens by itself (docs/architecture/OPENING-A-STORE.md). The back end makes what a shop needs in
+ * Medusa and knows its plan and where its money goes. This file decides who may ask, and makes the shop here.
+ * Off until BACKEND_PARTS names `opening`, there is a VAULT_KEY for the shop's key and a PLATFORM_DOMAIN for its address.
+ */
+export const openingOn = () => (process.env.BACKEND_PARTS ?? "").split(/\s+/).includes("opening") && backendOf() !== null && vaultOn() && Boolean(platformDomain())
+const AWAY = "The part of the platform that opens shops doesn't answer now. Nothing was changed. Try again in a minute."
+const all = { depth: 0, overrideAccess: true } as const
+
+export type PlanTerms = { currency: string; price: number; percent: number; fixed: number; trialDays: number; marketplace: boolean; limits: { products: number | null; people: number | null; domains: number | null } }
+export type Plan = { id: string; name: string; words: string; offered: boolean; terms: PlanTerms }
+export type Held = PlanTerms & { plan: string; name: string; countsFrom: string; paysFrom: string }
+export type Charge = { id: string; firstDay: string; until: string; amount: number; currency: string; test: boolean; status: "open" | "paid" | "waived" }
+export type Account = { id: string; service: "paystack" | "main"; way: "bank" | "mobile_money" | null; bank: string | null; last: string | null; nameThere: string | null; currency: string; test: boolean; status: "look" | "usable" | "stopped" }
+export type Missing = "plan" | "account" | "look" | "stopped" | "currency"
+export type State = { store: string; place: string; name: string; kind: "single" | "marketplace"; status: string; made: { channel: boolean; key: boolean; stockPlace: boolean }; stuck: boolean; missing: Missing[]; pays: boolean; ready: boolean }
+type Of = { business: string; store: string; place: string }
+
+/** Asks the back end. What it refuses, people read in its own words. */
+export async function askOpening<T>(what: string, body: object, patience?: number): Promise<T> {
+  try { return await askBackend<T>(what, body, patience) } catch (error) {
+    if (!(error instanceof Away)) throw error
+    if (error.words) throw new APIError(error.words, error.status, undefined, true)
+    console.error(JSON.stringify({ event: "opening_away", reason: told(error) }))
+    throw new APIError(AWAY, 503, undefined, true)
+  }
+}
+/** AccessLobby's number of whoever does it, for the back end's history. */
+const by = (req: PayloadRequest) => (req.user as { person?: string } | null)?.person ?? "dashboard"
+
+type Brand = { id: number; name: string; company?: string | null; status: string; opens?: boolean | null; country?: string | null; openers?: unknown[] | null }
+const approved = (b: Brand) => b.status === "active" && b.opens === true && Boolean(b.country)
+/** The approved companies for which this person may open a shop. */
+export async function brandsToOpen(payload: Payload, user: unknown, req?: PayloadRequest): Promise<Brand[]> {
+  const id = (user as { id?: Id } | null)?.id
+  if (!openingOn() || !id) return []
+  const mine = isOwner(user) ? [] : [{ openers: { equals: id } }]
+  return ((await payload.find({ ...all, collection: "brands", where: { and: [{ opens: { equals: true } }, { status: { equals: "active" } }, ...mine] }, sort: "name", pagination: false, req })).docs as Brand[]).filter(approved)
+}
+/** The back end's business for a brand, made there the first time. It hears the brand's names and status on the way. */
+async function businessOf(req: PayloadRequest, b: Brand) {
+  return (await askOpening<{ business: string }>("opening/business", { brand: String(b.id), name: b.name, legalName: b.company || null, country: b.country!.toUpperCase(), status: b.status, by: by(req) })).business
+}
+/** After a brand was changed. The shops of a stopped one are closed here already, so nobody waits for the back end. */
+export async function tellBrand(req: PayloadRequest, b: Brand) {
+  if (!openingOn() || !b.opens || !b.country || b.status === "draft") return
+  try { await businessOf(req, b) } catch (error) { if (!(error instanceof APIError)) throw error; console.error(JSON.stringify({ event: "brand_not_told", brand: b.id, reason: error.message })) }
+}
+
+type Shop = { id: number; key: string; name: string; brand?: unknown; connection?: { salesChannelId?: string | null } | null }
+const shopOf = async (payload: Payload, id: number, req?: PayloadRequest) => (await payload.find({ ...all, collection: "shops", where: { id: { equals: id } }, draft: true, limit: 1, req })).docs[0] as Shop | undefined
+/** What the back end calls a shop, when it was opened this way. Null for every other shop. */
+export async function storeOfShop(req: PayloadRequest, shop: Shop): Promise<Of | null> {
+  const brand = idOf(shop.brand)
+  if (!openingOn() || brand === undefined || !/^[a-z0-9]([a-z0-9]|-(?!-)){0,38}[a-z0-9]$/.test(shop.key)) return null
+  const b = await req.payload.findByID({ ...all, collection: "brands", id: brand as number, req }) as Brand
+  if (!b.opens || !b.country || b.status === "draft") return null
+  const business = await businessOf(req, b), { store } = await askOpening<{ store: { id: string; place: string } | null }>("opening/find", { business, key: shop.key })
+  return store && { business, store: store.id, place: store.place }
+}
+export const stateOf = ({ business, store }: Of) => askOpening<State>("opening/state", { business, store })
+
+/** Locks the shop's key up here as soon as Medusa has made it, and writes down its sales channel. */
+async function connect(req: PayloadRequest, shop: Shop, of: Of) {
+  const { totalDocs } = await req.payload.count({ collection: "keys", where: { and: [{ shop: { equals: shop.id } }, { kind: { equals: "medusa" } }] }, overrideAccess: true })
+  if (totalDocs && shop.connection?.salesChannelId) return
+  const { connection } = await askOpening<{ connection: { token: string; channel: string } | null }>("opening/connection", { business: of.business, store: of.store })
+  if (!connection) return
+  await atOnce(req.payload, async () => {
+    const now = (await shopOf(req.payload, shop.id, req))!, keys = await req.payload.count({ collection: "keys", where: { and: [{ shop: { equals: shop.id } }, { kind: { equals: "medusa" } }] }, overrideAccess: true, req })
+    if (!keys.totalDocs) await req.payload.create({ ...all, collection: "keys", data: { shop: shop.id, kind: "medusa", value: connection.token } as never, req })
+    if (!now.connection?.salesChannelId) await req.payload.update({ ...all, collection: "shops", id: shop.id, draft: true, data: { connection: { ...now.connection, salesChannelId: connection.channel } } as never, req })
+  }, req, `connect ${shop.id}`)
+}
+
+/**
+ * Asked before a shop becomes public for the first time. Null: it wasn't opened by its business, so the platform owner
+ * opens it. Otherwise the person reads what is missing, or gets the last step: the store in the back end opens with it.
+ */
+export async function opensWith(req: PayloadRequest, shop: number): Promise<(() => Promise<void>) | null> {
+  const found = openingOn() ? await shopOf(req.payload, shop, req) : undefined, of = found ? await storeOfShop(req, found) : null
+  if (!of) return null
+  if (!owns(req.user, shop)) refuse("Only the shop's owner opens it for the first time.")
+  const s = await stateOf(of)
+  if (!s.ready) refuse(`Not published. ${WHY(s)}`, 409)
+  // A trial changes nothing.
+  return async () => { if (!req.context.trial) await askOpening("opening/open", { business: of.business, store: of.store, by: by(req) }) }
+}
+export const SAYS: Record<Missing, string> = {
+  plan: "Choose a plan.", account: "Say where your money goes.", look: "We are looking at your account, because the name on it is another than your business's.",
+  stopped: "Nothing can be sent to your account any more. Choose another.", currency: "Your plan and your account have different currencies. Choose another plan or account.",
+}
+export const WHY = (s: State) => (s.missing.length ? SAYS[s.missing[0]!] : s.stuck ? "Something couldn't be made for this shop. The platform sees it and looks at it." : "The shop is still being made. That takes about a minute.")
+
+const text = (x: unknown, most: number) => (typeof x === "string" && x.trim() && x.trim().length <= most ? x.trim() : null)
+/** A new shop of an approved company, made by one of its own people. Pressed twice, or tried again after a fault, it is the same shop. */
+const start: Endpoint = { path: "/opening/start", method: "post", handler: async (req) => {
+  const x = await sent(req), name = text(x.name, 80), key = text(x.key, 40)
+  if (!openingOn()) refuse("Opening shops isn't switched on here.", 409)
+  if (!name) return refuse("Write the shop's name, with at most 80 letters", 400)
+  // Its keys need a first letter, and the rest becomes a part of its address.
+  if (!key || !/^[a-z]([a-z0-9]|-(?!-)){0,30}[a-z0-9]$/.test(key)) return refuse("The short name has 2 to 32 small letters, digits and single lines. It begins with a letter.", 400)
+  if (typeof x.plan !== "string") refuse("Choose a plan", 400)
+  const brand = (await brandsToOpen(req.payload, req.user)).find((b) => b.id === x.brand)
+  if (!brand) return refuse("You can't open a shop for this company.")
+  const there = async () => (await req.payload.find({ ...all, collection: "shops", where: { key: { equals: key } }, draft: true, limit: 1, req })).docs[0] as Shop | undefined, had = await there()
+  if (had && idOf(had.brand) !== brand.id) refuse("Another shop has this short name.", 409)
+  const like = process.env.OPENING_LIKE ? (await req.payload.find({ ...all, collection: "shops", where: { key: { equals: process.env.OPENING_LIKE } }, locale: "all", limit: 1 })).docs[0] as { selling?: Record<string, unknown> } | undefined : undefined
+  const business = await businessOf(req, brand), begun = await askOpening<{ store: string }>("opening/begin", { business, by: by(req), key, name, kind: "single", plan: x.plan }, 10_000)
+  const id = await together(req, async () => {
+    const again = await there()
+    if (again) return again.id
+    // Where it sells and how customers pay there are the platform's to say, so they come from its own shop for this.
+    const s = like?.selling, home = brand.country!.toLowerCase(), pays = ((s?.checkoutCountries ?? []) as string[]).includes(home)
+    const { id } = await req.payload.create({ ...all, collection: "shops", locale: "en", draft: true, data: { name, key, brand: brand.id, _status: "draft", ...(pays ? { selling: { checkoutCountries: [home], payments: ((s!.payments ?? []) as { provider: string; label?: Record<string, string>; hosts?: { host: string }[] }[]).map((p) => ({ provider: p.provider, label: p.label?.en, hosts: (p.hosts ?? []).map(({ host }) => ({ host })) })) } } : {}) } as never, req })
+    if (!isOwner(req.user)) {
+      const me = await req.payload.findByID({ ...all, collection: "staff", id: req.user!.id as number, req })
+      await req.payload.update({ ...all, collection: "staff", id: me.id, data: { shops: [...(me.shops ?? []), { shop: id, role: "owner" }] } as never, req })
+    }
+    await note(req, { shop: id, what: "opening", words: `Began the shop ${name}` })
+    return id
+  })
+  return Response.json({ to: setupLink(key), id, store: begun.store })
+} }
+
+const digits = (x: unknown) => (typeof x === "string" ? x.replace(/[\s-]/g, "") : ""), known = (x: unknown): string => (typeof x === "string" && x.length <= 300 ? x : refuse("Choose from the list", 400))
+/** What an owner does about the money and plan of a shop, and what only the platform does. The account's number passes through here and is written nowhere. */
+const work: Endpoint = { path: "/:id/opening", method: "post", handler: async (req) => {
+  const id = Number(req.routeParams?.id), x = await sent(req), platform = isOwner(req.user)
+  if (!Number.isSafeInteger(id) || !owns(req.user, id)) refuse("Only the shop's owner sees and changes this.")
+  if (x.do !== "look" && isStopped(req.user, id)) refuse("The platform has suspended this company. You can look, and change nothing.")
+  const shop = await shopOf(req.payload, id), of = shop ? await storeOfShop(req, shop) : null
+  if (!shop || !of) return refuse("This shop wasn't opened here, so the platform owner looks after this.", 409)
+  const { business, place, store } = of, who = by(req), tell = (words: string) => note(req, { shop: id, what: "money", words }), json = (body: object) => Response.json(body, { headers: { "cache-control": "no-store" } })
+  const account = () => ({ business, currency: known(x.currency), bank: known(x.bank), account: digits(x.account) })
+  switch (x.do) {
+    case "look": { const s = await stateOf(of); if (s.made.key && s.made.channel) await connect(req, shop, of); return json({ made: Object.values(s.made).every(Boolean), stuck: s.stuck }) }
+    case "name": return json(await askOpening("receiving/look", account(), 15_000))
+    case "add": {
+      const a = await askOpening<Account>("receiving/add", { ...account(), nameThere: known(x.nameThere), by: who }, 15_000)
+      await tell(`Added an account at ${a.bank} that ends in ${a.last}`)
+      // Somebody who has none yet means this one.
+      const { choices } = await askOpening<{ choices: { place: string }[] }>("receiving/list", { business })
+      if (!choices.some((c) => c.place === place)) { await askOpening("receiving/choose", { business, place, account: a.id, by: who }); await tell(`The shop's money goes to the account that ends in ${a.last}`) }
+      return json({ done: true })
+    }
+    case "choose": { const c = await askOpening<{ countsFrom: string; waits: boolean }>("receiving/choose", { business, place, account: known(x.account), by: who }); await tell(c.waits ? `Asked for another account, from ${c.countsFrom.slice(0, 10)}` : "Chose where the shop's money goes"); return json({ done: true }) }
+    case "take-back": await askOpening("receiving/take-back", { business, place, by: who }); await tell("Took back the change of account"); return json({ done: true })
+    case "plan": { const c = await askOpening<{ countsFrom: string }>("plans/choose", { business, store, plan: known(x.plan), by: who }); await tell(`Chose another plan, from ${c.countsFrom.slice(0, 10)}`); return json({ done: true }) }
+    case "allow": case "stop": if (!platform) refuse("Only the platform owner does this."); await askOpening("receiving/status", { business, account: known(x.account), status: x.do === "allow" ? "usable" : "stopped", by: who }); await tell(x.do === "allow" ? "The platform looked at the account and allows it" : "The platform stopped the account: nothing is sent there"); return json({ done: true })
+    case "again": if (!platform) refuse("Only the platform owner does this."); await askOpening("opening/again", { business, store }); return json({ done: true })
+    default: return refuse("Nothing we know was asked", 400)
+  }
+} }
+export const openingStart = start, openingWork = work
+
+export type Money = { of: Of; state: State; accounts: Account[]; choices: { place: string; account: string; countsFrom: string; counts: boolean }[]; plan: { now: Held | null; next: Held | null; offered: Plan[]; trialUsed: boolean; charges: Charge[] }; banks: Bank[] }
+export type Bank = { code: string; name: string; way: "bank" | "mobile_money" }
+/** For the page. Null: this shop wasn't opened by its business. */
+export async function moneyOf(req: PayloadRequest, shop: Shop): Promise<Money | null> {
+  const of = await storeOfShop(req, shop)
+  if (!of) return null
+  const [state, list, plan] = await Promise.all([stateOf(of), askOpening<Pick<Money, "accounts" | "choices">>("receiving/list", { business: of.business }), askOpening<Money["plan"]>("plans/of", { business: of.business, store: of.store })])
+  // Without the list of banks the rest of the page still helps.
+  const currency = plan.now?.currency, banks = currency ? await askOpening<{ banks: Bank[] }>("receiving/banks", { currency }, 10_000).then((x) => x.banks, () => []) : []
+  return { of, state, ...list, choices: list.choices.filter((c) => c.place === of.place), plan, banks }
+}
+/** What a business can choose from. */
+export const plansOffered = async () => (await askOpening<{ plans: Plan[] }>("plans/offered", { kind: "single" })).plans

@@ -1,0 +1,74 @@
+"use client"
+import { useRouter } from "next/navigation"
+import { type FormEvent, useEffect, useState } from "react"
+import { useDo } from "./request-actions"
+import { send } from "./send"
+
+const Bad = ({ children }: { children: string }) => (children ? <p role="alert" className="desk-bad">{children}</p> : null)
+type Shown = { id: string; name: string; words: string; costs: string; trial: number; most: string[] }
+const Plans = ({ plans, now }: { plans: Shown[]; now?: string | null }) => <fieldset className="people-roles"><legend>Plan</legend>{plans.map((p, i) => <label key={p.id}><input type="radio" name="plan" value={p.id} required defaultChecked={now ? p.id === now : i === 0} /> <span><b>{p.name}{p.id === now ? ", the one you have" : ""}</b> <small>{p.costs}.{p.trial > 0 && ` The first ${p.trial} days cost nothing each month.`}{p.most.length > 0 && ` At most ${p.most.join(", ")}.`} {p.words}</small></span></label>)}</fieldset>
+const keyOf = (name: string) => name.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^[^a-z]+/, "").slice(0, 32).replace(/-+$/, "")
+
+export function NewShop({ brands, plans, domain }: { brands: { id: number; name: string }[]; plans: Shown[]; domain: string }) {
+  const [name, setName] = useState(""), [typed, setTyped] = useState<string | null>(null), [busy, setBusy] = useState(false), [bad, setBad] = useState(""), key = typed ?? keyOf(name)
+  const go = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault(); const form = new FormData(event.currentTarget); setBusy(true); setBad("")
+    try { location.assign((await send<{ to: string }>("/opening/start", { brand: Number(form.get("brand") ?? brands[0]!.id), name, key, plan: form.get("plan") })).to) } catch (e) { setBad((e as Error).message); setBusy(false) }
+  }
+  return <form className="people-form" onSubmit={go}>
+    {brands.length > 1 && <label>Company <select name="brand">{brands.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label>}
+    <label>The name customers see <input value={name} onChange={(e) => setName(e.target.value)} required maxLength={80} autoComplete="off" /></label>
+    <label>Its short name <input value={key} onChange={(e) => setTyped(e.target.value.toLowerCase())} required maxLength={32} pattern="[a-z][a-z0-9-]{0,30}[a-z0-9]" autoComplete="off" autoCapitalize="none" spellCheck={false} /><small>{key ? `Its address: ${key}.${domain}. ` : ""}It can’t be changed once the shop is public.</small></label>
+    <Plans plans={plans} />
+    <button className="btn btn--style-primary btn--size-medium" disabled={busy}>{busy ? "One moment…" : "Make the shop"}</button><Bad>{bad}</Bad>
+  </form>
+}
+
+/** Asks until the shop is made, and then shows the page as it is now. */
+export function Making({ shop }: { shop: number }) {
+  const router = useRouter(), [late, setLate] = useState(false)
+  useEffect(() => {
+    let stop = false, tries = 0, timer: ReturnType<typeof setTimeout>
+    const look = async () => {
+      const said = await send<{ made: boolean; stuck: boolean }>(`/shops/${shop}/opening`, { do: "look" }).catch(() => null)
+      if (stop) return
+      if (said?.made || said?.stuck) return router.refresh()
+      if (++tries > 5) setLate(true)
+      timer = setTimeout(look, Math.min(30_000, 1500 * 2 ** Math.min(tries, 5)))
+    }
+    void look()
+    return () => { stop = true; clearTimeout(timer) }
+  }, [shop, router])
+  return <p role="status" className="soft">{late ? "This takes longer than usual. You can go on with the other steps, and come back later." : "Your shop is being made. That takes about a minute, and you can go on with the other steps meanwhile."}</p>
+}
+
+type Look = { nameThere: string; bank: string; same: boolean }
+/** Two steps: the bank says whose account it is, and the person says yes to that name. */
+export function NewAccount({ path, currency, banks }: { path: string; currency: string; banks: { code: string; name: string; way: "bank" | "mobile_money" }[] }) {
+  const [way, setWay] = useState<"bank" | "mobile_money">(banks.some((b) => b.way === "mobile_money") ? "mobile_money" : "bank"), [bank, setBank] = useState(""), [account, setAccount] = useState(""), [seen, setSeen] = useState<Look | null>(null), [asking, setAsking] = useState(false), [wrong, setWrong] = useState(""), { go, busy, bad } = useDo(path)
+  const ask = async (event: FormEvent) => { event.preventDefault(); setAsking(true); setWrong(""); try { setSeen(await send<Look>(path, { do: "name", currency, bank, account })) } catch (e) { setWrong((e as Error).message) } finally { setAsking(false) } }
+  if (seen) return <div className="people-form" role="group" aria-label="Is this your account?">
+    <p>The account at {seen.bank} that ends in {account.replace(/\D/g, "").slice(-4)} belongs to <b>{seen.nameThere}</b>. Is that right?</p>
+    {!seen.same && <p className="soft">This name is another than your business’s. You can still add it. The platform looks at it before customers can pay.</p>}
+    <span className="people-do"><button type="button" className="btn btn--style-primary btn--size-medium" disabled={busy} onClick={async () => { if (await go({ do: "add", currency, bank, account, nameThere: seen.nameThere })) { setSeen(null); setAccount("") } }}>Yes, add this account</button><button type="button" className="btn btn--style-secondary btn--size-medium" disabled={busy} onClick={() => setSeen(null)}>No, go back</button></span>{bad}</div>
+  return <form className="people-form" onSubmit={ask}>
+    {new Set(banks.map((b) => b.way)).size > 1 && <fieldset><legend>Where is it?</legend>{([["mobile_money", "Mobile Money"], ["bank", "A bank"]] as const).map(([w, name]) => <label key={w}><input type="radio" name="way" checked={way === w} onChange={() => { setWay(w); setBank("") }} /> {name}</label>)}</fieldset>}
+    <label>{way === "bank" ? "Bank" : "Network"} <select value={bank} onChange={(e) => setBank(e.target.value)} required><option value="">Choose one</option>{banks.filter((b) => b.way === way).map((b) => <option key={b.code} value={b.code}>{b.name}</option>)}</select></label>
+    <label>{way === "bank" ? "Account number" : "Phone number of the wallet"} <input value={account} onChange={(e) => setAccount(e.target.value)} inputMode="numeric" autoComplete="off" required minLength={8} maxLength={30} /><small>It goes to the payment service and is not kept here. You see only its last digits afterwards.</small></label>
+    <button className="btn btn--style-primary btn--size-medium" disabled={asking}>{asking ? "Asking the bank…" : "Show the name on it"}</button><Bad>{wrong}</Bad>
+  </form>
+}
+export function PlanChoice({ path, plans, now }: { path: string; plans: Shown[]; now: string | null }) {
+  const { go, busy, bad } = useDo(path)
+  return <form className="people-form" onSubmit={(e) => { e.preventDefault(); void go({ do: "plan", plan: new FormData(e.currentTarget).get("plan") }) }}><Plans plans={plans} now={now} /><p className="soft">When this month is charged already, the new plan begins with the next one.</p><button className="btn btn--style-primary btn--size-medium" disabled={busy}>Choose this plan</button>{bad}</form>
+}
+export function InviteOpener({ brands }: { brands: { id: number; name: string }[] }) {
+  const [link, setLink] = useState(""), [bad, setBad] = useState(""), [busy, setBusy] = useState(false)
+  const go = async (event: FormEvent<HTMLFormElement>) => { event.preventDefault(); const form = new FormData(event.currentTarget); setBusy(true); setBad(""); setLink(""); try { setLink((await send<{ link: string }>("/people/invite-opener", { brand: Number(form.get("brand")), note: form.get("note") })).link) } catch (e) { setBad((e as Error).message) } finally { setBusy(false) } }
+  return <form className="people-form" onSubmit={go}>
+    <label>Company <select name="brand">{brands.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
+    <label>Whom it is for, as a note to yourself <input name="note" maxLength={80} autoComplete="off" /></label>
+    <button className="btn btn--style-secondary btn--size-medium" disabled={busy}>Make an invitation link</button><Bad>{bad}</Bad>
+    {link && <div role="status" className="people-link"><p><b>Send this link to the person yourself.</b> It shows only now, works once and for seven days.</p><input readOnly value={link} aria-label="Invitation link" onFocus={(e) => e.currentTarget.select()} /></div>}
+  </form>
+}

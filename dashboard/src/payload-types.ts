@@ -2570,6 +2570,18 @@ export interface Brand {
    */
   status: 'draft' | 'active' | 'suspended' | 'closed';
   /**
+   * Tick it only after you know who this company is. It then opens shops and takes money without asking you.
+   */
+  opens?: boolean | null;
+  /**
+   * Two letters, such as GH. Its shops sell there first, and it can't be changed after its first shop.
+   */
+  country?: string | null;
+  /**
+   * The easy way is to invite them, under Open a new shop.
+   */
+  openers?: (number | Staff)[] | null;
+  /**
    * Only platform owners see this.
    */
   notes?: string | null;
@@ -3185,7 +3197,8 @@ export interface Invitation {
     | 'editor'
     | 'custom';
   custom?: (number | null) | Role;
-  shops: (number | Shop)[];
+  shops?: (number | Shop)[] | null;
+  brand?: (number | null) | Brand;
   note?: string | null;
   until?: string | null;
   by?: (number | null) | Staff;
@@ -4261,6 +4274,9 @@ export interface BrandsSelect<T extends boolean = true> {
   contactEmail?: T;
   contactPhone?: T;
   status?: T;
+  opens?: T;
+  country?: T;
+  openers?: T;
   notes?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -4297,6 +4313,7 @@ export interface InvitationsSelect<T extends boolean = true> {
   role?: T;
   custom?: T;
   shops?: T;
+  brand?: T;
   note?: T;
   until?: T;
   by?: T;

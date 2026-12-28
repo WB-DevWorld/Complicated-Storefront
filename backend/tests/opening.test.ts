@@ -31,7 +31,17 @@ const name = () => `${run}-${++n}`
 const account = async (business: BusinessId, nameThere = "AMA CLAY WORKS", currency = "GHS") => { const number = `02440${String(++n).padStart(5, "0")}`; pay.state.names.set(number, nameThere); return (await accounts.add(business, { currency, bank: "230100", account: number, nameThere, by })).id }
 const begin = async (business: BusinessId, x: object = {}) => (await ask("begin", { business, by, key: name(), name: "Ama's Clay", kind: "single", plan, ...x }))
 
-it("answers only the dashboard", async () => { for (const what of ["free", "begin", "state", "connection", "again", "open", "pause", "stuck"]) expect((await post(what, {}, "wrong")).status, what).toBe(401) })
+it("answers only the dashboard", async () => { for (const what of ["business", "find", "free", "begin", "state", "connection", "again", "open", "pause", "stuck"]) expect((await post(what, {}, "wrong")).status, what).toBe(401) })
+
+it("knows a brand of the dashboard as one business, and follows its status", async () => {
+  const brand = String(Date.now() % 1e9), x = { brand, name: "Ama Clay", legalName: null, country: "GH", status: "active", by }
+  expect((await ask("business", { ...x, status: "suspended" })).status).toBe(409)
+  const both = await Promise.all([ask("business", x), ask("business", x)]), { business } = both[0]!.body; expect(both[1]!.body).toEqual({ business })
+  const key = name(), { store, place } = (await begin(business, { key })).body
+  expect((await ask("find", { business, key })).body).toEqual({ store: { id: store, place } }); expect((await ask("find", { business: await trader(), key })).body).toEqual({ store: null })
+  expect((await ask("business", { ...x, name: "Ama's Clay", legalName: "Ama Clay Ltd", status: "suspended" })).body).toEqual({ business }); expect(await registry.business(business)).toMatchObject({ name: "Ama's Clay", legalName: "Ama Clay Ltd", status: "suspended" })
+  expect((await begin(business)).status).toBe(409); await ask("business", x); expect((await begin(business)).status).toBe(200)
+})
 
 it("takes a business from nothing to a store where customers can pay, and tells Medusa who is paid", async () => {
   const business = await trader(), key = name(), begun = await begin(business, { key, city: "Kumasi" }), of = { business, store: begun.body.store }

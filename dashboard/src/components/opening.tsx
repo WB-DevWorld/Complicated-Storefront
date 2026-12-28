@@ -1,0 +1,67 @@
+import type { AdminViewServerProps } from "payload"
+import { isOwner, isStopped, owns } from "../access"
+import { forStaff } from "../called"
+import { platformDomain } from "../hosts"
+import { type Account, brandsToOpen, type Held, type Money, moneyOf, openingOn, type Plan, plansOffered, SAYS } from "../opening"
+import { setupLink } from "../setup"
+import { InviteOpener, NewAccount, NewShop, PlanChoice } from "./opening-actions"
+import { price } from "./orders"
+import { Button } from "./request-actions"
+import { dayOf } from "./when"
+import { Badge, Card, Facts, PickShop, Table, type Tone, Work } from "./work"
+
+/** Opening a shop without the platform owner, and a shop's money and plan. What happens is in src/opening.ts and the back end. */
+const minor = (amount: number, currency: string) => price(amount / 10 ** (new Intl.NumberFormat("en", { style: "currency", currency }).resolvedOptions().maximumFractionDigits ?? 2), currency)
+const share = (percent: number) => `${(percent / 100).toLocaleString("en", { maximumFractionDigits: 2 })}%`
+/** What a plan costs, in one line. */
+export const costs = (p: Pick<Plan["terms"], "price" | "percent" | "fixed" | "currency">) => [p.price ? `${minor(p.price, p.currency)} a month` : "Nothing each month", p.percent || p.fixed ? `${[p.percent && share(p.percent), p.fixed && minor(p.fixed, p.currency)].filter(Boolean).join(" and ")} of each sale` : "nothing of each sale"].join(", and ")
+const most = (l: Plan["terms"]["limits"]) => ([["products", "products"], ["people", "people who work in it"], ["domains", "web domains of its own"]] as const).flatMap(([k, words]) => (l[k] === null ? [] : [`${l[k].toLocaleString("en")} ${words}`]))
+const shown = (p: Plan) => ({ id: p.id, name: p.name, words: p.words, costs: costs(p.terms), trial: p.terms.price ? p.terms.trialDays : 0, most: most(p.terms.limits) })
+const Trouble = ({ error }: { error: unknown }) => { if (!(error instanceof Error && "status" in error)) throw error; return <p role="alert" className="desk-bad">{error.message}</p> }
+
+export async function OpenPage(props: AdminViewServerProps) {
+  const { req } = props.initPageResult, { payload, user } = req, owner = isOwner(user), brands = await brandsToOpen(payload, user)
+  const frame = (inside: React.ReactNode) => <Work props={props} title="Open a new shop">{inside}</Work>
+  if (!openingOn()) return frame(<p>{owner ? "Not switched on. The back end, a VAULT_KEY and a PLATFORM_DOMAIN come first: docs/architecture/OPENING-A-STORE.md." : "This isn't switched on here. Ask the platform owner for a new shop."}</p>)
+  let plans: Plan[]
+  try { plans = await plansOffered() } catch (error) { return frame(<Trouble error={error} />) }
+  return frame(<>
+    {!brands.length ? <p>{owner ? "No company may open shops by itself yet. Under Brands, open a company, tick “May open its own shops” and choose its country." : "You can’t open a shop now. The platform approves a company first, and then invites somebody who opens its shops."}</p>
+      : !plans.length ? <p>{owner ? "There is no plan to choose yet. The platform’s owner writes the plans and their prices first." : "Shops can’t be opened yet, because there is no plan to choose. The platform owner knows."}</p>
+        : <Card title="A new shop" icon="shops"><p>You get a shop with an address of its own. Nobody sees it until you publish it.</p><NewShop brands={brands.map((b) => ({ id: b.id, name: b.name }))} plans={plans.map(shown)} domain={platformDomain()!} /></Card>}
+    {owner && brands.length > 0 && <Card title="Who may open shops" icon="brands"><p>These companies are approved. Invite the person who opens a company’s shops. They own every shop that they open.</p><InviteOpener brands={brands.map((b) => ({ id: b.id, name: b.name }))} /></Card>}
+  </>)
+}
+
+const ACCOUNT: Record<Account["status"], [string, Tone]> = { usable: ["Ready", "on"], look: ["The platform looks at it", "part"], stopped: ["Stopped", "bad"] }
+const nameOf = (a: Account) => (a.service === "main" ? "The platform’s own account" : `${a.bank}, ends in ${a.last}`)
+
+export async function MoneyPage(props: AdminViewServerProps) {
+  const { initPageResult: { req }, searchParams } = props, { payload, user } = req, asked = String([searchParams?.shop].flat()[0] ?? "")
+  const found = openingOn() ? (await payload.find({ collection: "shops", where: { brand: { exists: true } }, draft: true, depth: 0, pagination: false, overrideAccess: true, sort: "name" })).docs.filter((s) => owns(user, s.id)) : []
+  const shops = forStaff(found), shop = shops.find((s) => s.key === asked) ?? shops[0]
+  const frame = (inside: React.ReactNode) => <Work props={props} title={shop ? `Money and plan of ${shop.name}` : "Money and plan"}>{shop && <div className="work-picks"><PickShop shops={shops.map((s) => ({ key: s.key, name: s.name }))} now={shop.key} page="/admin/money" link={(key) => `/admin/money?shop=${key}`} /></div>}{inside}</Work>
+  if (!shop) return frame(<p>You own no shop that keeps its money and plan here.</p>)
+  let m: Money | null
+  try { m = await moneyOf(req, found.find((s) => s.id === shop.id)!) } catch (error) { return frame(<Trouble error={error} />) }
+  if (!m) return frame(<p>This shop was set up by the platform owner, who looks after its money.</p>)
+  const path = `/shops/${shop.id}/opening`, stopped = isStopped(user, shop.id), may = !stopped, now = m.choices.find((c) => c.counts), next = m.choices.find((c) => !c.counts), account = (id?: string) => m.accounts.find((a) => a.id === id), at = account(now?.account), then = account(next?.account)
+  return frame(<>
+    {stopped && <p className="desk-bad">The platform has suspended this company. You can look at everything here, and change nothing.</p>}
+    {m.state.stuck && <p role="alert" className="desk-bad">Something couldn’t be made for this shop. {isOwner(user) ? <Button path={path} body={{ do: "again" }} label="Try again" /> : "The platform sees it and looks at it. You have nothing to do."}</p>}
+    <p role="status" className={m.state.pays ? "receipt" : "soft"}>{m.state.pays ? "Customers can pay in this shop." : m.state.missing.length ? `Customers can’t pay yet. ${SAYS[m.state.missing[0]!]}` : m.state.ready ? "Everything is there. Customers can pay as soon as the shop is public." : "The shop is still being made. That takes about a minute."}{!m.state.pays && m.state.ready && <> <a href={setupLink(shop.key, "publish")}>Publish it</a></>}</p>
+    <Card title="Where your money goes" icon="money">
+      {at ? <Facts list={[["Now", `${nameOf(at)}`], ["Name on it", at.nameThere], ["State", <Badge key="s" tone={ACCOUNT[at.status][1]}>{ACCOUNT[at.status][0]}</Badge>], ["", at.test ? "Made for trying: no real money goes there." : null]]} /> : <p>Nobody can pay in your shop before you say where the money goes.</p>}
+      {then && next && <div className="people-says"><p><b>From {dayOf(next.countsFrom)} your money goes to {nameOf(then)}.</b> It waits, so that you notice when somebody else did this. Wasn’t it you? Take it back, and tell the platform owner.</p>{may && <Button path={path} body={{ do: "take-back" }} label="Take it back" />}</div>}
+      {m.accounts.length > 0 && (m.accounts.length > 1 || isOwner(user)) && <Table columns={[{ name: "Account" }, { name: "Name on it", label: true }, { name: "State" }, { name: "Do" }]} rows={m.accounts.map((a) => ({ key: a.id, cells: [nameOf(a), a.nameThere ?? "–", <Badge key="s" tone={ACCOUNT[a.status][1]}>{ACCOUNT[a.status][0]}</Badge>,
+        <span key="d" className="people-do">{may && !next && a.id !== now?.account && a.status !== "stopped" && <Button path={path} body={{ do: "choose", account: a.id }} label="Use this one" ask={now ? "Your money goes there in a few days, and until then to the account of now. Go on?" : undefined} />}{isOwner(user) && a.status !== "usable" && <Button path={path} body={{ do: "allow", account: a.id }} label="Allow" ask={`Did you check that “${a.nameThere}” belongs to this company?`} />}{isOwner(user) && a.status !== "stopped" && <Button path={path} body={{ do: "stop", account: a.id }} label="Stop" ask="Nobody can pay in shops with this account from now on. Stop it?" />}</span>] }))} />}
+      {may && (m.plan.now && m.banks.length ? <details open={!m.accounts.length}><summary>{m.accounts.length ? "Add another account" : "Add an account"}</summary><NewAccount path={path} currency={m.plan.now.currency} banks={m.banks} /></details> : <p className="soft">The list of banks can’t be read now, so no account can be added. Try again later.</p>)}
+    </Card>
+    <Card title="Plan" icon="setup">
+      {m.plan.now ? <Facts list={[["Now", m.plan.now.name], ["Costs", costs(m.plan.now)], ["First month to pay", first(m.plan.now)], ["At most", most(m.plan.now.limits).join(", ")], ["Next", m.plan.next && `${m.plan.next.name}, from ${dayOf(m.plan.next.countsFrom)}`]]} /> : <p>No plan yet.</p>}
+      {may && m.plan.offered.some((p) => p.id !== m.plan.now?.plan || m.plan.next) && <details><summary>Change the plan</summary><PlanChoice path={path} plans={m.plan.offered.map((p) => { const x = shown(p); return { ...x, trial: m.plan.trialUsed ? 0 : x.trial } })} now={m.plan.now?.plan ?? null} /></details>}
+      {m.plan.charges.length > 0 && <Table columns={[{ name: "Month from" }, { name: "Amount", num: true }, { name: "State" }]} rows={m.plan.charges.map((c) => ({ key: c.id, cells: [dayOf(c.firstDay), minor(c.amount, c.currency), c.test ? "Only a trial, nothing to pay" : { open: "To pay", paid: "Paid", waived: "Let go" }[c.status]] }))} />}
+    </Card>
+  </>)
+}
+const first = (p: Held) => (!p.price ? null : Date.parse(p.paysFrom) > Date.now() ? `From ${dayOf(p.paysFrom)}. Until then you try it for nothing` : dayOf(p.paysFrom))
