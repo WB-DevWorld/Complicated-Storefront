@@ -1,10 +1,11 @@
 // The pages a customer meets on the way to an order, checked against WCAG 2.2 AA by axe-core in a real browser, and a
-// whole order made with the keyboard alone. Build first, as for tests/web. CHROME names the browser's file.
+// whole order made with the keyboard alone. Build first, as for tests/web. CHROME names the browser's file, and
+// FIREFOX=1 runs all of it in Firefox instead.
 // A machine finds only some faults: a person with a screen reader still has to try the shop.
 import { cpSync, readFileSync } from "node:fs"
 import http from "node:http"
 import axe from "axe-core"
-import { type Browser, type BrowserContext, chromium, type Page } from "playwright-core"
+import { type Browser, type BrowserContext, chromium, firefox, type Page } from "playwright-core"
 import sharp from "sharp"
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest"
 import { sealOrder } from "@/lib/order-link"
@@ -46,7 +47,8 @@ beforeAll(async () => {
     shop.back.state.categories.push({ id: "c_tools", name: "Tools", handle: "tools", parent_category_id: null, rank: 1 })
     shop.back.state.more.push(...["Odd", "Even", "Prime", "Whole", "Half"].flatMap((maker, n) => ["paint", "tools"].map((kind) => ({ ...one, id: `${kind}${n}`, title: `${kind} ${n}`, handle: `${kind}-${n}`, metadata: { cetech_brand: maker }, collection_id: null, categories: [{ id: `c_${kind}`, name: kind, handle: kind }] }))))
   }
-  browser = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: "chrome" }), args: ["--no-sandbox"] })
+  // Firefox has no permission for reading what was copied, only this setting for tests.
+  browser = process.env.FIREFOX ? await firefox.launch({ firefoxUserPrefs: { "dom.events.testing.asyncClipboard": true } }) : await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: "chrome" }), args: ["--no-sandbox"] })
 })
 afterAll(async () => { await browser?.close(); payPage?.close(); await shop?.stop(); mail?.server.close() })
 
@@ -162,7 +164,8 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
     await page.waitForSelector(".cut"); found.push(...await faults("basket with a code"))
     await press('a[href$="/checkout"]', "**/checkout")
     found.push(...await faults("checkout"))
-    for (const [name, value] of Object.entries({ email: "ama@example.test", name: "Ama Test", phone: "+233 20 000 0000", address_1: "1 Test Street", city: "Accra", province: "Greater Accra" })) {
+    // In the page's own order: past the last thing on a page, Firefox gives the focus to its own buttons and not back to the page.
+    for (const [name, value] of Object.entries({ name: "Ama Test", phone: "+233 20 000 0000", email: "ama@example.test", address_1: "1 Test Street", city: "Accra", province: "Greater Accra" })) {
       await tabTo(`[name="${name}"]`); await page.keyboard.type(value)
     }
     // For a business: the part opens with the keyboard, and its boxes come next.
@@ -510,7 +513,7 @@ it("makes an older copy of a page more careful by the clock, and never brings ba
 it("leads somebody on a phone through Mobile Money sent by hand, with and without scripts", async () => {
   const found: string[] = []
   for (const javaScriptEnabled of [true, false]) {
-    context = await browser.newContext({ viewport: SCREENS.phone, serviceWorkers: "block", reducedMotion: "reduce", javaScriptEnabled, permissions: ["clipboard-read", "clipboard-write"] }); page = await context.newPage()
+    context = await browser.newContext({ viewport: SCREENS.phone, serviceWorkers: "block", reducedMotion: "reduce", javaScriptEnabled, permissions: process.env.FIREFOX ? [] : ["clipboard-read", "clipboard-write"] }); page = await context.newPage()
     page.setDefaultTimeout(10_000)
     const id = `order_hand_${javaScriptEnabled}`, here = `${home}/order/${sealOrder({ id: "north" }, id)}/pay`, state = shop.back.state
     state.orders.set(id, { id, display_id: 91, created_at: new Date().toISOString(), email: "ama@example.test", currency_code: "ghs", total: 170, shipping_total: 50, payment_status: "authorized", items: [{ id: "l1", variant_id: "variant_1", product_id: "prod_1", product_title: "Paint", variant_title: "4L", product_handle: "paint", thumbnail: null, quantity: 1, unit_price: 120, total: 120 }] })
