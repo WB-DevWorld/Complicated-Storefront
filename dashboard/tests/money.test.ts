@@ -68,6 +68,18 @@ it("shows nobody another's money, and does nothing for whoever may not", async (
   const out = await fetch(`${ORIGIN}/api/money/propose`, { method: "POST", headers: { origin: ORIGIN, "content-type": "application/json" }, body: JSON.stringify(theirs) }); expect(out.status).toBe(401); expect(await (await fetch(`${ORIGIN}/business/${store}/money`)).text()).not.toMatch(/Host market|GHS/)
 })
 
+it("lets the platform's staff change how a store's money is handled, and its people read it", async () => {
+  const f = await show(first), page = `${ORIGIN}/business/${store}/money/rules`; await f.goto(`${ORIGIN}/business/${store}/money`); await f.getByRole("link", { name: "How money is handled here" }).click(); await f.getByText("At once, from Paystack").waitFor(); expect(await f.locator("main button").count()).toBe(0); await picture(f, "rules-read")
+  const p = await show(platform, { viewport: { width: 360, height: 740 } }); await p.goto(page); await p.getByLabel("When a seller owes money").selectOption({ label: "Keep nothing back" }); await p.getByLabel("The most that Paystack’s fee can be").fill("1,95"); await p.getByLabel("The smallest payout").fill("500"); await picture(p, "rules"); expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+  await p.getByRole("button", { name: "Save" }).click(); await expect.poll(() => p.locator("input[name=feeAtMost]").getAttribute("value")).toBe("1.95"); await p.waitForTimeout(500); expect(await p.getByText("Saved.").count()).toBe(1)
+  expect(sql(`select rules->>'recover', rules->>'feeAtMost', rules->>'leastPayout', rules->>'way', written_by from ledger.rules where store = '${store}'`)).toEqual([`false|195|500|divided|${board.owner.id}`])
+  await f.goto(page); await f.getByText("Keep nothing back").waitFor(); await f.getByText("1.95%").waitFor()
+  // Older rules than those that count now, and people who may not.
+  const rules = { way: "later" }; expect((await act(platform, "rules", { store, rules, was: {} })).status).toBe(409); for (const c of [first, second, ama]) expect((await act(c, "rules", { store, rules })).status).toBe(404); expect((await act(clerk, "rules", { store, rules, person: { platform: true } })).status).toBe(404)
+  for (const [c, at] of [[ama, store], [ama, pots], [first, elsewhere], [first, pots]] as const) expect((await read(c, `/business/${at}/money/rules`)).status, at).toBe(404)
+  expect((await read(clerk, `/business/${store}/money/rules`)).words).toContain("You may not do this")
+}, 60_000)
+
 it("shows the platform's staff where Paystack differs", async () => {
   sql("insert into ledger.looks (day, test, began_at, ended_at, compared, differ, others) values ('2026-12-27', true, now(), now(), 3, 1, 0); insert into ledger.differences (kind, reference, test, currency, ours, theirs) values ('amount', 'core-1', true, 'GHS', 10000, 9000)")
   const p = await show(platform); await p.goto(`${ORIGIN}/business`); await p.getByRole("link", { name: "Compared with Paystack" }).click(); await p.getByText(/Our books say GHS\s100\.00, Paystack says GHS\s90\.00/).waitFor(); await p.getByText("3 compared, 1 differ").waitFor(); await picture(p, "compared")
@@ -79,6 +91,6 @@ it("says so while the back end is away, and is gone when switched off", async ()
   await browser.close(); open.length = 0
   await board.back!.away(); expect((await read(ama, `/business/${pots}/money`)).words).toContain("The money can't be reached right now".replace("'", "&#x27;")); expect((await act(first, "approve", { store, id: randomUUID() })).status).toBe(503)
   await board.back!.starts(); settings.BACKEND_PARTS = "registry"; await board.nextDay()
-  for (const path of [`${store}/money`, `${pots}/money`, "compared"]) expect((await read(platform, `/business/${path}`)).status, path).toBe(404)
+  for (const path of [`${store}/money`, `${store}/money/rules`, `${pots}/money`, "compared"]) expect((await read(platform, `/business/${path}`)).status, path).toBe(404)
   expect((await read(ama, "/business")).words).not.toContain("Money"); expect((await act(first, "approve", { store, id: randomUUID() })).status).toBe(404)
 })

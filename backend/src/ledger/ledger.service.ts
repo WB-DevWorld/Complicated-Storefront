@@ -54,10 +54,15 @@ export class Ledger implements OnModuleInit {
     return this.for(whom, (tx) => rulesNow(tx, store))
   }
   /** For baskets divided from now on. Payments made before keep theirs, except where a refund is taken from: that is a fact about Paystack. */
-  async setRules(store: string, rules: Rules, by: string) {
+  async setRules(store: string, rules: Rules, by: string, was?: Rules) {
     const of = await this.registry.store(store as StoreId)
     if (!of) return refuse("There is no such store", 404)
-    await this.for("platform", async (tx) => { await tx.query("insert into ledger.rules (business, store, rules, written_by) values ($1, $2, $3, $4)", [of.business, store, JSON.stringify(rulesShape.parse(rules)), by]) })
+    await this.for("platform", async (tx) => {
+      await tx.query("select pg_advisory_xact_lock(hashtextextended($1, 0))", [`ledger rules ${store}`])
+      const now = JSON.stringify(await rulesNow(tx, store)), next = JSON.stringify(rulesShape.parse(rules))
+      if (was && JSON.stringify(rulesShape.parse(was)) !== now) refuse("Somebody else has changed these rules meanwhile. Look at them again first", 409)
+      if (next !== now) await tx.query("insert into ledger.rules (business, store, rules, written_by) values ($1, $2, $3, $4)", [of.business, store, next, by])
+    })
   }
 
   private async paid(tx: Tx, x: z.output<typeof said.orderPaid>) {
