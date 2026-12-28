@@ -8,7 +8,7 @@ import { listing } from "@/lib/catalogue"
 import type { Language, Storefront } from "@/lib/config"
 import { market, NoAnswer, Refused } from "@/lib/medusa"
 import { money } from "@/lib/money"
-import { neighbours } from "@/lib/neighbours"
+import { allNeighbours } from "@/lib/neighbours"
 import { type Params, where } from "@/lib/page"
 import { outside } from "@/media/address"
 import { Picture } from "@/media/picture"
@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 const FEW = 3
 /** The other shops on the platform that chose to be found, each in its own colours. The page never says who is signed in. */
 export default async function Shops({ params }: { params: Params }) {
-  const w = await where(params), { t, shop } = w, list = neighbours(w)
+  const w = await where(params), { t, shop } = w, list = await allNeighbours(w)
   if (!shop.access?.showsOthers) notFound()
   return <>
     <h1>{t.otherShops}</h1><p className="intro">{t.otherShopsWhy}</p>

@@ -153,8 +153,10 @@ export type Language = z.infer<typeof language>
 export const addressesOf = (s: Pick<Storefront, "hosts" | "publicPath">) => s.hosts.map((h) => `address ${h}${s.publicPath}`)
 /** The host names a shop uses now. The public one counts too when a website in front of the app holds it. */
 export const hostsNow = (s: Pick<Storefront, "hosts" | "publicOrigin">) => [...s.hosts, new URL(s.publicOrigin).host]
+/** All that a clash of addresses can be about. */
+export type Address = Pick<Storefront, "id" | "publicOrigin" | "publicPath" | "hosts" | "formerHosts">
 /** Earlier domains that can't send visitors on to their shop, by shop: another shop uses the domain now, or named it first. */
-export function lostHosts(list: Storefront[]) {
+export function lostHosts(list: Address[]) {
   const now = new Map<string, Set<string>>(), first = new Map<string, string>(), lost = new Map<string, string[]>()
   const older = list.filter((s) => s.formerHosts.length)
   if (older.length) for (const s of list) for (const h of hostsNow(s)) now.set(h, (now.get(h) ?? new Set()).add(s.id))
@@ -183,14 +185,26 @@ type Live = {
   list?: Storefront[]; from: "file" | "dashboard" | "copy"
   /** The dashboard's own address, as it says itself. Only that one may show a draft in a frame. */
   dashboard?: string
-  /** Asks the dashboard now, for somebody who looks at a draft. */
-  refresh?: () => Promise<unknown>
+  /** Asks the dashboard now, for somebody who looks at a draft of this shop. */
+  refresh?: (id: string) => Promise<unknown>
   /** The shops of this server's own file, by id. */
   own?: Set<string>
   /** The shops whose record came from the dashboard, and why a record was not used, or not whole. */
   published?: Set<string>; refused?: Record<string, string>
   /** When Medusa last gave each shop what it asked for. */
   medusaOk?: Map<string, number>
+  /** Only while shops are loaded one at a time (on-demand.ts). Then `list` stays empty. */
+  each?: Each
+}
+/** The shops of a server that loads each one when somebody needs it. */
+export type Each = {
+  /** The shops that this address may belong to, loaded. An error when nobody can say. */
+  at: (host: string, pathname: string) => Promise<Storefront[]>
+  load: (id: string) => Promise<Storefront | undefined>
+  /** Whatever is in memory now. */
+  held: () => Storefront[]; find: (id: string) => Storefront | undefined
+  /** Every public shop, also those not loaded, with what the dashboard says of its address. */
+  known: () => (Address & { closed?: boolean; found?: boolean; excluded?: string[] })[]
 }
 /** On globalThis, because Next.js bundles the proxy and the pages apart and each would keep its own. */
 export const live = ((globalThis as { __storefronts?: Live }).__storefronts ??= { from: "file" })
@@ -200,14 +214,17 @@ export function fromFile(): Storefront[] {
   if (!file) throw new Error("STOREFRONTS_FILE is not set")
   return parseStorefronts(JSON.parse(readFileSync(file, "utf8")))
 }
-export const storefronts = (): Storefront[] => (live.list ??= fromFile())
+/** All shops, or while they are loaded one at a time, only those in memory: then ask `live.each` for one that has to be there. */
+export const storefronts = (): Storefront[] => live.each?.held() ?? (live.list ??= fromFile())
 
 /** Whether the server's own file has this shop. One that only the dashboard has came later, and is another brand's until shown otherwise. */
 export const inFile = (id: string) => (live.own ??= new Set(fromFile().map((s) => s.id))).has(id)
 
 export function storefront(id: string): Storefront | undefined {
-  return storefronts().find((s) => s.id === id)
+  return live.each ? live.each.find(id) : storefronts().find((s) => s.id === id)
 }
+/** The same for work that no visitor asked for, so nobody has loaded the shop yet. */
+export const anyStorefront = async (id: string) => (live.each ? live.each.load(id) : storefront(id))
 
 /** The quick stop, typed on the server: with any value here, no shop starts a payment. It can only close. Whoever paid already still gets their order. */
 export const paymentsClosed = () => Boolean(process.env.PAYMENTS_CLOSED?.trim())
