@@ -20,6 +20,7 @@ Only for goods of other businesses in a [marketplace](SELLERS.md). What the stor
 - **The part's money waits** from the first word to the end. `parts` holds it, in the same database transaction.
 - **An agreement ends it at once:** the customer accepts the seller's offer, or the seller pays back all that was asked. Reading and answering needs the right `seller.disputes`, and offering or paying `orders.refund` too ([who may do what](BACK-END.md#who-may-do-what)).
 - **The platform's word is final.** It can also decide in place of the store. In a store where `judged_by` is the platform, staff can only read and write.
+- **Nobody judges their own seller**, or one they work for. [What that covers](SELLERS.md#who-decides).
 - **Money goes back through `parts`,** from the goods first and then from the delivery, never more than is left. If another refund is still on its way, ending the dispute is refused and can be tried again. A decision that time carries out is tried again every 15 minutes, and `dispute_not_carried_out` stands in the log.
 
 The three numbers of days are settings of the store, under Sellers, Terms and settings. *They are the builders' choice, like the owner's possible answer on who judges.*

@@ -41,6 +41,8 @@ Nobody signs in to Medusa for any of this, and nobody ever will.
 
 **The platform can overrule the store in both, and never the other way round.** What the platform refused, suspended or closed, only the platform can take back. The two settings, and whether a store takes sellers at all, are the platform's. *The owner hasn't confirmed this split yet. It is a setting, so another answer needs no new code.*
 
+**Nobody decides in favour of their own seller.** Staff may sell in the store they work for. Whoever applied, or has any right at that business, can't approve, send back, end a suspension, change limits, judge a dispute, write in it as staff, look after its emails, or read ratings for the store. Another person does it. This counts for the platform's people too. Suspending, refusing and closing stay possible, so that a seller can't stop staff by giving them a right. Two things it can't see: a second account of the same person, and a change of the store's settings, which count for all sellers and stand in the history.
+
 ## States
 
 An application is being filled in, waiting, refused, withdrawn or approved. After the approval the place is one of these:

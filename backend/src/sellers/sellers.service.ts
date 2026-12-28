@@ -38,6 +38,7 @@ const APPLICANT: Has = { owner: true, may: ["seller.see", "seller.profile", "sel
 const DAY = 86_400_000, HOUR = 3600, LINK_DAYS = 7, MOST_OPEN = 50, NOTICE = 30
 const TOKEN = /^[A-Za-z0-9_-]{43}$/, printOf = (token: string) => createHash("sha256").update(token).digest("hex")
 const NO_ORDER = "There is no such order here.", NONE = "There is no such seller here.", MOVED = "Something changed here meanwhile. Load the page again.", OVER = "This can't be changed any more."
+const OWN = "You sell here yourself, or work for this seller. Somebody else has to decide this."
 const GONE = "This invitation doesn't work any more. It was used or withdrawn, or it is older than seven days. Ask for a new one."
 const history = historyOf("sellers")
 type Invitation = { id: number; by_name: string }
@@ -62,6 +63,9 @@ const DECIDE: Record<Act, { from: State[]; says: string; reason: boolean }> = {
   resume: { from: ["suspended"], says: "Ended the suspension of", reason: false },
   close: { from: ["active", "paused", "suspended"], says: "Closed", reason: true },
 }
+
+/** What helps the seller, so nobody does it for themselves. */
+const FOR: Act[] = ["approve", "return", "resume"]
 
 /** How a business comes to sell in a store: invitation, application, terms, the check. And afterwards why it may or may not. */
 @Injectable()
@@ -92,6 +96,17 @@ export class Sellers implements OnModuleInit {
     if (!a.place) return a.person === person.id ? APPLICANT : null
     const rows = (await this.rights.mine(person.id, tx)).filter((r) => r.place === a.place || (r.business === a.seller && !r.store && !r.place)), owner = rows.some((r) => r.owner)
     return rows.length ? { owner, may: ALL.filter((right) => owner || rows.some((r) => r.rights.includes(right))) } : null
+  }
+
+  /**
+   * Somebody of the staff may sell in the same store, and never decides in their own favour: whoever applied, or has
+   * anything at that business, leaves it to another person. That counts for the platform's people too. Only for what
+   * helps the seller: otherwise a seller could give staff a right in their place, and nobody could suspend them.
+   */
+  async apart(tx: Tx, { account }: Staff, of: { application: string } | { place: PlaceId }) {
+    const [about, value] = "place" in of ? ["place", of.place] : ["id", of.application]
+    const rows = await tx.query<{ person: string; seller: BusinessId | null }>(`select person, seller from sellers.applications where ${about} = $1`, [value])
+    if (rows.some((a) => a.person === account) || (await this.rights.mine(account, tx)).some((r) => rows.some((a) => a.seller === r.business))) refuse(OWN, 403)
   }
 
   /** For a customer, about one seller's part of an order that they bought here. Medusa is asked before the transaction begins. */
@@ -204,6 +219,7 @@ export class Sellers implements OnModuleInit {
       const a = await inStore(tx, id, true), settings = await settingsOf(tx)
       if (side === "store" && settings.checked_by === "platform" && ["approve", "return", "refuse"].includes(act)) refuse("In this store the platform checks new sellers.", 403)
       if (side === "store" && (a.stopped_by === "platform" || a.ended_by === "platform")) refuse("The platform decided this. Only the platform can change it.", 403)
+      if (FOR.includes(act)) await this.apart(tx, person, { application: a.id })
       // Suspended again: only the platform, over a store that might end it. Suspended for its terms: anybody may stop it for a reason too.
       if (!rule.from.includes(stateOf(a)) || (act === "suspend" && a.stopped_by === side) || (act === "resume" && !a.stopped_by)) refuse(MOVED, 409)
       if (act === "approve") {
@@ -212,6 +228,8 @@ export class Sellers implements OnModuleInit {
         if (!terms!.lawyer && !settings.trial) refuse("The terms have to be checked by a lawyer first.", 409)
         const { seller, place } = await this.place(tx, store, a, person)
         await tx.query("update sellers.applications set status = 'approved', seller = $2, place = $3, approved_at = now(), reason = null, updated_at = now() where id = $1", [a.id, seller, place])
+        // Asked again, because only now it is known which business this is: it may be one that sold before.
+        await this.apart(tx, person, { application: a.id })
         await this.cap(tx, a.id, person.account)
         // Only this. Everybody else is invited on the page for people, and stays when the seller comes back after a while.
         await this.rights.give(a.person, { place }, { owner: true }, "sellers", tx, a.person_name)
@@ -225,6 +243,7 @@ export class Sellers implements OnModuleInit {
     return this.at(shop, async (tx, store) => {
       const a = await inStore(tx, id, true)
       if (a.limits === limits) return { done: true }
+      await this.apart(tx, person, { application: a.id })
       await tx.query("update sellers.applications set limits = $2, updated_at = now() where id = $1", [a.id, limits])
       await this.cap(tx, a.id, person.account)
       await step(tx, a.id, sideOf(person), person.name, `limits_${limits ?? "usual"}`, null)

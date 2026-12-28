@@ -175,6 +175,15 @@ it("counts every real buyer's stars, and shows words only after staff have read 
   expect(on.app.get(Sellers, { strict: false })).toBeDefined()
 })
 
+it("lets nobody of the staff judge, or read a buyer's words, about a seller that is their own", async () => {
+  const { a, dispute } = await quarrel(), ama = { ...efua, account: pid("ama") }, own = { status: 403, body: { error: expect.stringContaining("Somebody else has to decide") } }; await good(mine("ama", "answer", { dispute, do: "say", words: "No" }))
+  for (const person of [ama, { ...ama, platform: true }]) for (const [what, body] of [["judge", { amount: 0, reason: "x" }], ["say", { words: "The store says" }], ["letter", { key: "x", do: "told" }]] as const) expect(await store(what, { person, id: dispute, ...body }), what).toEqual(own)
+  await good(customer("rate", { part: a, stars: 1, words: "Broken" })); const [r] = (await db.pool.query("select id from sellers.ratings where part = $1", [a])).rows
+  expect(await store("read", { person: ama, id: r.id, what: "words", text: "Broken", reason: "fake" })).toEqual(own)
+  // Somebody who sells here too judges about the others.
+  await good(store("judge", { person: { ...efua, account: pid("kofi") }, id: dispute, amount: 0, reason: "x" })); await good(store("read", { person: { ...efua, account: pid("kofi") }, id: r.id, what: "words", text: "Broken" }))
+})
+
 it("tells each side by email, once, and lets days begin only when the letter was sent", async () => {
   Object.assign(process.env, { DASHBOARD_ORIGIN: "https://desk.example", MAIL_SENDERS: JSON.stringify({ market: { name: "The market", address: "https://market.example/shop", host: "127.0.0.1", port: 1, from: "help@market.example" } }), MAIL_PASSWORDS: "market=x" })
   const letters = on.app.get(Letters, { strict: false }), rows = async (d: string) => (await db.pool.query("select key, address, subject, words, state from messages.mails where key like $1 order by id", [`dispute|${d}|%`])).rows, went = (d: string, state = "sent") => db.pool.query("update messages.mails set state = $2, began_at = now(), done_at = now() where key like $1 and state = 'waiting'", [`dispute|${d}|%`, state])
