@@ -2,6 +2,7 @@ import { Inject, Injectable } from "@nestjs/common"
 import { createHash } from "node:crypto"
 import { Engine } from "../engine/index.js"
 import { type BusinessId, Database, Events, historyOf, newId, type Person, type PlaceId, refuse, type StoreId, type Tx, type Whom } from "../platform/index.js"
+import { Ledger } from "../ledger/index.js"
 import { Registry, Rights } from "../registry/index.js"
 import { type Receiver, Whole } from "../sales/index.js"
 import { lookAgain, partChanged } from "./events.js"
@@ -41,7 +42,7 @@ export type SoldLine = { order: string; placedAt: string; currency: string; prod
  */
 @Injectable()
 export class Parts {
-  constructor(@Inject(Database) private readonly db: Database, @Inject(Events) private readonly events: Events, @Inject(Engine) private readonly engine: Engine, @Inject(Registry) private readonly registry: Registry, @Inject(Rights) private readonly rights: Rights, @Inject(Whole) private readonly whole: Whole, @Inject(See) private readonly look: See) {}
+  constructor(@Inject(Database) private readonly db: Database, @Inject(Events) private readonly events: Events, @Inject(Engine) private readonly engine: Engine, @Inject(Registry) private readonly registry: Registry, @Inject(Rights) private readonly rights: Rights, @Inject(Whole) private readonly whole: Whole, @Inject(See) private readonly look: See, @Inject(Ledger) private readonly ledger: Ledger) {}
 
   // ---- Looking ----
 
@@ -169,7 +170,7 @@ export class Parts {
     return this.at(whom, await this.partOf(whom, "returns", id), async (tx, p, news) => {
       const [r] = await tx.query<ReturnRow>("update parts.returns set state = 'received', received_at = coalesce(received_at, now()) where id = $1 and (state = 'agreed' or (state = 'received' and not exists (select 1 from parts.refunds where return_id = $1 and state <> 'refused'))) returning *", [id])
       if (!r) return refuse("Agree to this return first", 409)
-      const refund = await this.payBack(tx, p, { lines: r.lines, delivery: delivery ? "all" : 0, why: "return", return: id })
+      const refund = await this.payBack(whom, tx, p, { lines: r.lines, delivery: delivery ? "all" : 0, why: "return", return: id })
       // Goods that cost nothing, or whose price went back before.
       if (!refund) { await tx.query("update parts.returns set state = 'settled', ended_at = now() where id = $1", [id]); await this.look.returning(tx, p); news.changed.add(p.id) }
       await this.note(tx, p, person, "Received a return of")
@@ -182,7 +183,7 @@ export class Parts {
   /** Part of the price as goodwill, tax inside, in whole minor units. The customer keeps the goods. */
   refund(whom: Whom, id: string, person: By, x: { goods: number; delivery: number } & Pressed) {
     return this.once(whom, id, "refund", x, async (tx, p) => {
-      const refund = await this.payBack(tx, p, { goods: x.goods, delivery: x.delivery, why: "goodwill" }) ?? refuse("Say how much goes back")
+      const refund = await this.payBack(whom, tx, p, { goods: x.goods, delivery: x.delivery, why: "goodwill" }) ?? refuse("Say how much goes back")
       await this.note(tx, p, person, "Paid back some of")
       return { refund }
     })
@@ -195,7 +196,7 @@ export class Parts {
       if (!gone.length) refuse("There is nothing left to send", 409)
       fits(gone, left, "are left to be sent")
       const sent = await parcelsOut(tx, id), nothing = !sent.length && all.every((l) => left.get(l.id) === (gone.find((g) => g.line === l.id)?.pieces ?? 0))
-      const refund = await this.payBack(tx, p, { lines: gone, delivery: nothing ? "all" : 0, why: "not-sent" })
+      const refund = await this.payBack(whom, tx, p, { lines: gone, delivery: nothing ? "all" : 0, why: "not-sent" })
       if (!refund) { if (!nothing) refuse("These pieces cost nothing. Send the rest and leave them", 409); await this.look.cancel(tx, p, news) }
       await this.note(tx, p, person, "Cancelled goods of")
       return { refund }
@@ -233,7 +234,7 @@ export class Parts {
   settle(tx: Tx, id: string, amount: number, person: By) {
     return this.db.inside(tx, "parts", async (t) => {
       const p = await this.locked(t, id) ?? refuse(NONE, 404), goods = Math.min(amount, Number(p.goods) - (await backOf(t, id)).goods)
-      const refund = await this.payBack(t, p, { goods, delivery: amount - goods, why: "dispute" }) ?? refuse("Say how much goes back")
+      const refund = await this.payBack(null, t, p, { goods, delivery: amount - goods, why: "dispute" }) ?? refuse("Say how much goes back")
       await this.events.say(t, partChanged, { part: id }); await this.note(t, p, person, "Paid back after a dispute some of")
       return { refund }
     })
@@ -313,8 +314,21 @@ export class Parts {
     return new Map(lines.map((l) => [l.id, Math.max(0, l.pieces - (gone.get(l.id) ?? 0) - (never.get(l.id) ?? 0))]))
   }
 
-  /** Asks Medusa to pay back. Never more than is left of the part. Null when that is nothing. */
-  private async payBack(tx: Tx, p: PartRow, x: { lines?: Pieces[]; goods?: number; delivery: number | "all"; why: RefundRow["why"]; return?: string }) {
+  /**
+   * A seller pays back only money that is still theirs to give. After a payout it would be the platform's loss, and a
+   * seller could take it twice with a customer they know. The store may always.
+   */
+  private async mayPayBack(tx: Tx, p: PartRow) {
+    if (p.state === "closed") refuse("This order is closed. Ask the store to pay this back", 409)
+    await this.ledger.still(tx, p.place)
+    const open = await tx.query<PartRow>("select p.* from parts.parts p where p.place = $1 and exists (select 1 from parts.refunds r where r.part = p.id and r.state = 'asked')", [p.place])
+    const wanted = []
+    for (const x of open) wanted.push({ part: x.id, ...untaxed(x, await backOf(tx, x.id)) })
+    if (!(await this.ledger.bears(tx, p.place, wanted))) refuse("Your balance here doesn't cover this. Ask the store to pay it back", 409)
+  }
+
+  /** Asks Medusa to pay back. Never more than is left of the part. Null when that is nothing. `whom`: who wants it, or null when the store or the platform decided. */
+  private async payBack(whom: Whom | null, tx: Tx, p: PartRow, x: { lines?: Pieces[]; goods?: number; delivery: number | "all"; why: RefundRow["why"]; return?: string }) {
     if (!p.paid_at) refuse("This order isn't paid yet", 409)
     const had = await backOf(tx, p.id), left = { goods: Number(p.goods) - had.goods, delivery: Number(p.delivery) - had.delivery }, delivery = x.delivery === "all" ? left.delivery : x.delivery
     let goods = x.goods ?? 0
@@ -330,6 +344,9 @@ export class Parts {
     if (goods + delivery === 0) return null
     const id = newId("rfd")
     await tx.query("insert into parts.refunds (id, part, business, host, store, place, goods, delivery, lines, why, return_id) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)", [id, ...of(p), goods, delivery, JSON.stringify(lines), x.why, x.return ?? null])
+    if (whom && p.business !== p.host && (whom.place || whom.business !== p.host)) await this.mayPayBack(tx, p)
+    // No payout takes this money while it is on its way back.
+    await this.look.refunding(tx, p)
     // What came back left Medusa's shelf already.
     const returned = count((await tx.query<ParcelRow>("select lines from parts.parcels where part = $1 and back_at is not null", [p.id])).flatMap((b) => b.lines))
     const never = x.why === "not-sent" ? [...await neverSent(tx, p.id)].map(([line, pieces]) => ({ line, pieces: pieces - (returned.get(line) ?? 0) })).filter((n) => n.pieces > 0 && lines.some((l) => l.line === n.line)) : []
@@ -342,6 +359,11 @@ export class Parts {
   taken(ids: string[]) { return this.db.as("parts", (tx) => history.taken(tx, ids)) }
 }
 
+/** What went back, with its tax apart: in slices, as the ledger hears it. */
+const untaxed = (p: PartRow, back: { goods: number; delivery: number }) => {
+  const goods = slice(Number(p.goods_tax), Number(p.goods), 0, back.goods), delivery = slice(Number(p.delivery_tax), Number(p.delivery), 0, back.delivery)
+  return { goods: back.goods - goods, delivery: back.delivery - delivery, tax: goods + delivery }
+}
 const of = (p: PartRow) => [p.id, p.business, p.host, p.store, p.place]
 type Extra = { back: string; count: number }
 const EXTRA = `(select coalesce(sum(r.goods + r.delivery), 0) from parts.refunds r where r.part = p.id and r.state = 'done') back, (select sum(l.pieces)::int from parts.lines l where l.part = p.id) count`

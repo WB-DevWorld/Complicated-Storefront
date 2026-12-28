@@ -118,7 +118,7 @@ it("never pays back more than is left, and keeps everything open when paying bac
   await parts.refund(whom, a, null, { goods: 9000, delivery: 0 }); await work(); expect((await now()).refunded).toBe(9000)
   // Another refund is asked for and not there yet: the decision waits for it, together with the hold.
   medusa.away = true; await parts.refund(whom, a, null, { goods: 500, delivery: 0 })
-  expect((await mine("ama", "answer", { dispute, do: "accept" })).status).toBe(409); expect(await held(a)).toEqual(["dispute"]); expect((await seen(dispute)).state).toBe("answering")
+  expect((await mine("ama", "answer", { dispute, do: "accept" })).status).toBe(409); expect((await held(a)).sort()).toEqual(["dispute", "refund"]); expect((await seen(dispute)).state).toBe("answering")
   medusa.away = false; await work(); await good(mine("ama", "answer", { dispute, do: "accept" })); await work()
   expect((await now()).refunded).toBe(12000); expect(await seen(dispute)).toMatchObject({ amount: 12000, paid_back: 2500 })
 })

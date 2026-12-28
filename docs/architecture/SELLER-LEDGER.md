@@ -18,7 +18,7 @@ When several businesses sell in one store, one payment belongs to several people
 
 1. **Before the payment** `parts` calls `Ledger.divide` with every part: goods after the seller's discounts, delivery and tax, each in whole minor units. The answer says what Paystack should give to whom. `parts` keeps it.
 2. **When the order is paid** it says `orderPaid` with that answer unchanged. So later changes of terms or rules never touch an order that is paid.
-3. **Afterwards** it says `partRefunded`, `partDelivered`, `partClosed` (the time for returns is over) and `partHeld` (a return or dispute is open, or no longer). Each may come twice, and each may come before the payment: it then waits.
+3. **Afterwards** it says `partRefunded`, `partDelivered`, `partClosed` (the time for returns is over) and `partHeld` (a return, a refund or a dispute is open, or no longer). Each may come twice, and each may come before the payment: it then waits.
 4. **A payout** is everything of one seller that is free at that moment. One person proposes it, another approves it. Then a person pays it outside this program and writes down the bank's reference.
 
 An example: goods 100.00, delivery 20.00, tax 5.00, commission 10%, the platform's fee 2%. The seller gets 115.00, the store 7.50, the platform 2.50. When the customer sends half the goods back, the seller gives back 45.00, the store 4.00 and the platform 1.00.

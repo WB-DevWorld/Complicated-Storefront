@@ -20,7 +20,7 @@ export class Quotes {
   async ask(x: Ask): Promise<Quote> {
     const store = await this.whose.store(x.channel, x.shop) ?? refuse("This sales channel is no store of the platform", 404)
     try {
-      const all = byPlace(shares(await this.whose.leaves(store, x.lines, x.deliveries), x.total, x.currency)), places = [...all.keys()], facts = await this.whose.facts(places, new Date().toISOString().slice(0, 10)), going = await this.accounts.of(store.id, places)
+      const all = byPlace(shares(await this.whose.leaves(store, x.lines, x.deliveries), x.total, x.currency)), places = [...all.keys()], facts = await this.whose.facts(places, new Date().toISOString().slice(0, 10)), going = await this.accounts.of(store.id, places, x)
       if (going.store === undefined) refuse("This store can't take payments yet", 409)
       for (const f of facts.values()) {
         if (!f.sells) refuse(`${f.name} doesn't sell at the moment`, 409)

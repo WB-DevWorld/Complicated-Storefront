@@ -19,5 +19,5 @@ export function Price({ w: { t, lang }, x }: { w: Where; x: Pick<Offer, "price" 
   return <span className="price">{x.from && <span className="soft">{t.from} </span>}{x.was !== null && <><s className="was"><span className="unseen">{t.priceBefore}: </span>{money(fromMinor(x.was, x.currency), x.currency, lang)}</s> </>}{money(fromMinor(x.price, x.currency), x.currency, lang)}</span>
 }
 /** The picture as the store that sells it shows it. */
-export const pictureOf = (stores: Stores, x: Pick<Offer, "store" | "picture">) => { const s = stores.get(x.store); return s && x.picture ? show(s.shop, x.picture) : undefined }
+export const pictureOf = (stores: Stores, x: Pick<Offer, "store" | "picture">) => { const s = stores.get(x.store); return s && x.picture ? show(s.shop, x.picture, !s.own) : undefined }
 export const wayTo = (stores: Stores, x: Pick<Offer, "store" | "handle">) => `${stores.get(x.store)!.url}/products/${encodeURIComponent(x.handle)}`
