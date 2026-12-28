@@ -28,6 +28,9 @@ export class RightsController {
   /** Every business. Only for the platform's own people. */
   @Post("businesses") @HttpCode(200)
   businesses(@Who() who: Who, @Body(new Shape(lists)) x: z.output<typeof lists>) { return this.people.businesses({ id: who.id, name: null }, x.find, x.page) }
+  /** For somebody who works there, whatever they may do. Anybody else hears that there is no such page. */
+  @Post("here") @HttpCode(200)
+  here(@Who() who: Who, @Body(new Shape(where)) x: z.output<typeof where>) { return this.people.here({ id: who.id, name: null }, x.at) }
   @Post("people") @HttpCode(200)
   team(@Who() who: Who, @Body(new Shape(where)) x: z.output<typeof where>) { return this.people.team({ id: who.id, name: null }, x.at) }
   @Post("people/give") @HttpCode(200)

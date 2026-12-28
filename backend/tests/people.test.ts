@@ -58,6 +58,16 @@ it("shows on each page what whoever asks may give there, and nothing to a strang
   const clerk = someone("Clerk"); await rights.give(clerk.id, store, { rights: ["sellers.see"] }, boss.id); await expect(people.team(clerk, store)).rejects.toMatchObject(refused(403))
 })
 
+it("says what a page about a store or a place begins with, to somebody who works there and nobody else", async () => {
+  const packer = someone("Packer"); await rights.give(packer.id, seat, { rights: ["orders.see", "orders.send"] }, seller.id, undefined, "Esi Packer")
+  expect(await people.here(packer, seat)).toEqual({ names: { business: "Pots", store: "Market", place: "Kofi's Pots" }, stopped: false, may: ["orders.see", "orders.send"], places: [] })
+  expect(await people.here(boss, store)).toMatchObject({ may: [...ALL_RIGHTS], places: expect.arrayContaining([{ id: seat.place, name: "Kofi's Pots" }]) }); expect((await people.here(seller, seat)).may).toEqual(ALL_RIGHTS.filter((r) => RIGHTS[r] === "place")); expect((await people.here(platform, seat)).may).toEqual(ALL_RIGHTS.filter((r) => RIGHTS[r] === "place"))
+  for (const [who, at] of [[boss, seat], [seller, store], [packer, business], [someone("Nobody"), store]] as const) await expect(people.here(who, at)).rejects.toMatchObject(refused(404))
+  // What a history calls them. A number alone says nothing to a reader.
+  expect([await rights.called(packer.id), await rights.called(platform.id), await rights.called(randomUUID()), await rights.called("sellers")]).toEqual(["Esi Packer", "Somebody of the platform", "Somebody who has left", "sellers"])
+  await rights.take(packer.id, seat, seller.id)
+})
+
 it("lists every business only to the platform's own people", async () => {
   expect(await people.businesses(platform, "", 1)).toMatchObject({ businesses: [{ name: "Host", owners: 1, stores: [{ id: store.store, name: "Market" }] }, { name: "Pots", owners: 0, stores: [] }], more: false })
   expect((await people.businesses(platform, "mark", 1)).businesses.map((b) => b.name)).toEqual(["Host"]); expect((await people.businesses(platform, "%", 1)).businesses).toEqual([]); expect((await people.businesses(platform, "", 2)).businesses).toEqual([])

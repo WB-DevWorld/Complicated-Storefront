@@ -45,6 +45,9 @@ export async function personNow(headers: Headers) {
 }
 export type Now = NonNullable<Awaited<ReturnType<typeof personNow>>["person"]>
 export const mineOf = ({ who, name }: Now) => ask<Mine>("mine", { name }, who)
+/** What this person may do in one store or place now, for a page that leaves out the rest. The back end decides again each time. */
+export type Here = { names: Names; stopped: boolean; may: string[]; places: { id: string; name: string }[] }
+export const hereOf = ({ who }: Now, at: object) => ask<Here>("here", { at }, who)
 export const teamOf = ({ who }: Now, at: object) => ask<Team>("people", { at }, who)
 export const businessesFor = ({ who }: Now, find: string, page: number) => ask<Listed>("businesses", { find, page }, who)
 

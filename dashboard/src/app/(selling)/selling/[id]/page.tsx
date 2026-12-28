@@ -10,6 +10,7 @@ import { countries } from "countries-list"
 import { businessesOn } from "../../../../businesses"
 import { DETAILS, type ForSeller, myPlace, sellerNow, sellersOn } from "../../../../sellers"
 import { moneyOn } from "../../../../money"
+import { soldOn } from "../../../../sold"
 import { Box, reached, SignIn } from "../place"
 
 const LANDS = Object.entries(countries).map(([code, c]): [string, string] => [code, c.name]).sort((a, b) => a[1].localeCompare(b[1]))
@@ -29,10 +30,11 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     const people = a.place && x.may.includes("seller.people") && businessesOn() && <a href={`/business/${a.place}`}>People</a>
     // What is owed stays owed, so this one stays after the end too.
     const money = a.place && x.may.includes("money.see") && moneyOn() && <a href={`/business/${a.place}/money`}>Money</a>
+    const orders = a.place && x.may.includes("orders.see") && soldOn() && <a href={`/business/${a.place}/orders`}>Orders</a>
     return <>
       <div className="head"><h1>{a.name ?? "Your application"}</h1><Badge tone={TONE[a.state]}>{STATE[a.state]}</Badge></div>
       <p className="soft">In {store.name}</p>
-      {(here || people || money) && <nav className="tabs" aria-label="Your place">{here && sees && TABS.map(([t, name]) => <a key={t} href={t ? `?see=${t}` : `/selling/${id}`} aria-current={t === tab ? "page" : undefined}>{name}</a>)}{money}{people}</nav>}
+      {(here || people || money || orders) && <nav className="tabs" aria-label="Your place">{here && sees && TABS.map(([t, name]) => <a key={t} href={t ? `?see=${t}` : `/selling/${id}`} aria-current={t === tab ? "page" : undefined}>{name}</a>)}{orders}{money}{people}</nav>}
       {!sees ? <Box title="Your part here"><p>The owner lets you do some things for this seller. How it stands and its details aren’t among them.</p><p><a href={businessesOn() ? "/business" : "/selling"}>What you may do</a></p></Box> : here ? <Here x={x} tab={tab} /> : a.state === "filling" ? <Filling x={x} /> : <Over x={x} />}
     </>
   })

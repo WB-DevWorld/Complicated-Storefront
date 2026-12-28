@@ -55,9 +55,32 @@ The shares never go to the shopper's browser. A payment session's data does, so 
 
 For the dashboard's server, with `BACKEND_KEY`: `POST /parts/list`, `one`, `troubles`, `send`, `arrived`, `came-back`, `returns/ask`, `returns/decide`, `returns/received`, `refund`, `cancel`, `claim` and `return-days` (shapes in `backend/src/parts/parts.controller.ts`). The dashboard names the person, and `at` says where: a store, for its owner's people, or a seller's place. What they may do there is decided here, by the [rights](BACK-END.md#who-may-do-what) `orders.see`, `orders.send`, `orders.refund` (also cancelling and returns) and `orders.rules` (days for returns). A part of somebody else is answered 404.
 
+`key` in `send`, `refund`, `cancel` and `returns/ask` is a form's own number, a UUID. The same one asked again for the same part gives the first answer and does nothing; with something else in the form it is refused with 409. It is kept for 30 days.
+
+For the shop's server, which has checked who the customer is: `POST /parts/customer/look` shows one order's parts as its customer sees them, and `customer/return` asks for a return, with how the goods are and the customer's own words. The words are emptied 180 days after the return ended. The shop doesn't ask them yet.
+
 For other areas: `Parts` has the same functions, `part`, `boughtBy`, `hold` and `settle` for disputes, and `sold` and `completeUntil` for reports. The event `partChanged` names a part in which something is new.
 
 **Switched on** by `PARTS_SECONDS`, the seconds between two rounds, such as 300. Then it also takes the orders from before. `QUOTE_KEY` opens the door for Medusa's payment module and nothing else.
+
+## The pages
+
+They are part of [the pages for the people of a business](BACK-END.md#who-may-do-what), not of the dashboard itself, because most who come are no staff there. The back end decides everything; the dashboard's server only says who asks (`dashboard/src/sold.ts`). **VERIFIED** by `dashboard/tests/sold.test.ts`: one order of two sellers in a real browser, with a stand-in for Medusa.
+
+| Page | For whom | What is on it |
+|---|---|---|
+| `/business/<place>/orders` | Those who sell there | Their parts, by state, with what has to be sent first, and finding one by the order's number |
+| `/business/<store>/orders` | The store's people | The same for every seller. Above it the orders that need a person, money that was paid back in Medusa and whose it was, and the days for returns |
+| The same and a part's id | Both | What to do now, the goods, where they go, a packing slip to print, and the forms for sending, arriving, coming back, returns, paying back and cancelling |
+
+- **Everybody sees and presses only what their rights allow.** With `orders.see` alone there is nothing to press. Another seller's part, and the store's page for a seller, are answered as if they didn't exist.
+- **A seller sees of the customer** the name, company, phone and address of the delivery, and no email, nothing about other sellers' goods, and not what the whole order cost. It shows only while goods may be on their way, there or back. It is asked from Medusa each time, so it is missing while Medusa is away.
+- **Pressing again never sends or pays twice.** The form makes a number for each thing that is done and keeps it while no answer came. The back end does the same number once.
+- **"Being written down"** shows until Medusa has it. The page looks again by itself.
+- **Who did it** comes into the store's history in the dashboard, with the person's name and the order's number, and nothing about the customer.
+- **Missing:** goods that the [Delivery Engine](DELIVERIES.md) carries. Their trips have no page yet, so nobody should write down by hand what it carries.
+
+**Switched on** by the word `parts` in the dashboard's `BACKEND_PARTS`, beside `registry`, once `PARTS_SECONDS` is set on the back end. **Go back** by taking the word out: the pages are gone, and nothing is lost.
 
 ## What was tried on a real Medusa
 
