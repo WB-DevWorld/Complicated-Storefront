@@ -1,5 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common"
 import { Spending } from "../marketing/index.js"
+import { Registry } from "../registry/index.js"
 import { Sales } from "../sales/index.js"
 import { profitReport, type OrderCosts, type Report } from "./profit.js"
 
@@ -11,13 +12,14 @@ const unsure = (r: Report): Report => ({ ...r, beforeMarketing: null, profit: nu
 /** Revenue generated, revenue attributed and profit, worked out anew from the facts each time it is asked. */
 @Injectable()
 export class Reports {
-  constructor(@Inject(Sales) private readonly sales: Sales, @Inject(Spending) private readonly spending: Spending) {}
+  constructor(@Inject(Registry) private readonly registry: Registry, @Inject(Sales) private readonly sales: Sales, @Inject(Spending) private readonly spending: Spending) {}
 
   /** Until when Medusa's orders were surely all read. While nobody can tell, the report claims no profit. */
   private ordersUntil(): Promise<Date | null> { return this.sales.completeUntil() }
 
   /** For staff: the same reports, and whether all orders are in them. */
   async overview(channel: string, shop: string, from: string, before: string): Promise<Overview> {
+    await this.registry.sameBusiness(shop, channel)
     // Asked first: an order that comes in between is then in the report and not promised.
     const until = await this.ordersUntil(), complete = until !== null && until >= new Date(`${before}T00:00:00Z`), reports = await this.profit(channel, from, before, shop)
     return { ordersUntil: until?.toISOString() ?? null, complete, reports: complete ? reports : reports.map(unsure) }

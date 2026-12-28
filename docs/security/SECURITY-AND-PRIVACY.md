@@ -18,6 +18,9 @@ This page is public, so it describes protections and not the state of any runnin
 | The page shown inside another site | Refused by two headers | `next.config.ts` |
 | Going around the website in front | A secret header, compared in constant time | `src/proxy.ts` |
 | Floods of forms | A limit for each visitor and shop, in each copy, with or without a website in front | `src/lib/limit.ts`, [whom it counts](#whom-a-limit-counts) |
+| Forms too large for memory, or never finished | Each request's stated length is checked before Next.js hears of it: 100,000 bytes for a form, the picture's limit where a customer sends one, 48 MB for all visitors together, 30 seconds for a form to arrive | `src/lib/bodies.ts` |
+| One visitor using up a shop's daily messages | A daily limit for each visitor on help messages and wishes, below the shop's own | `src/lib/help.ts`, `src/lib/wanted.ts` |
+| The same words sent twice opening somebody else's conversation | Each form carries a mark that chance made. The same form sent twice is one message; two people with the same words are two | `src/lib/requests.ts` |
 | Floods of searches, suggestions and quick orders | The same, with a higher limit and counts of their own. No other page has a limit for each visitor | `src/lib/limit.ts` |
 | Floods of pages from very many addresses | When there isn't time for everybody, baskets, checkouts and customers come first, and visitors without a cookie wait a few seconds | `src/lib/pressure.ts`, [what was measured](../runbooks/HOSTING.md#too-many-requests) |
 | A brand's key read from the dashboard's database or a copy of the settings | Kept locked, for one shop and one name. The shop opens it in memory only | `src/lib/vault.ts` |
@@ -27,6 +30,8 @@ This page is public, so it describes protections and not the state of any runnin
 | A shop on somebody else's domain | A record in DNS that only the domain's owner can add, new for each shop, looked up again every hour | `dashboard/src/domains.ts`, [domains](../architecture/DOMAINS.md) |
 | One brand seeing another's orders or customers | Brands get no login in Medusa. The dashboard asks for one sales channel and checks each order's channel and shop again; another brand's order answers like one that doesn't exist. Its key stays on the server | `dashboard/src/orders.ts`, [how](../architecture/BRAND-ORDERS.md) |
 | A shop's key read or moved | The dashboard keeps it encrypted for one shop and one name, and no answer, list or log shows it. Only the platform owner can replace it | `src/lib/vault.ts`, `dashboard/src/keys.ts` |
+| A preview of another brand's draft | Each preview link is made only after the person's rights for that shop are checked, whatever the browser sent | `dashboard/src/publish.ts` |
+| A draft that points at another brand's picture or page | Refused when it is saved | `dashboard/src/same-shop.ts` |
 | Harmful uploads | Pictures are drawn again. SVG is refused | `dashboard/src/pictures.ts` |
 | Made-up reviews, or a review changed by staff | Medusa must say that the person bought it. Staff approve, and can't write one or change its words | `src/auth/bought.ts`, `dashboard/src/reviews.ts` |
 | Trade prices seen by others | Read for each person, never kept, and not in data for search engines | `src/auth/trade.ts` |

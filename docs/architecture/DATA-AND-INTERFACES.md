@@ -37,7 +37,8 @@ The shop has no database.
 | `medusa` | `urlEnv`, `publishableKeyEnv`, `customerKeyEnv`: names of variables. `salesChannelId`, `shipsFrom` | same |
 | `defaultLanguage`, `languages`, `countryLanguages` | Languages, and which a country gets | same |
 | `priceCountry`, `checkoutCountries`, `excludedCountries` | Whose prices the rest of the world sees, who may pay, who gets no shop. A country without prices of its own or borrowed ones is told where the shop sells (the `checkoutCountries` that have a region in Medusa), with a link there. The country chooser puts these countries first too, names the visitor's own only when it is one of them, and keeps every other version one press below; this ends by itself once a region or a `priceCountry` with prices covers it | same |
-| `payments` | Medusa's provider, its label in each language of the shop, the hosts of its payment page | same |
+| `abroad` | The countries abroad that somebody has decided about: who pays import duty, and what an order's goods may be worth. A country abroad that isn't here can't pay. Only the server's file sets it | `src/settings/abroad.ts`, see [SELLING-ABROAD.md](SELLING-ABROAD.md) |
+| `payments` | Medusa's provider, its label in each language of the shop, the hosts of its payment page. `currencies` it takes, and the currency it is really `chargedIn`: [only the server's file](SELLING-ABROAD.md#the-settings) sets these two | same |
 | `tryCheckout` | For a test shop with no way to pay: basket and checkout open all the same, and the last step says that nobody can pay. Off by default; only the server's file sets it | same |
 | `delivery` | `ways`: the fee with the order (`order`), the rider directly (`rider`), or both; at least one. `riderRegions`: where the rider may be paid. `mixedBy`: whose choices a basket of several sellers gets. `days`: the days on which orders are delivered, said beside the choices. `closed`: dates without delivery. Only the server's file sets these three | same, see [DELIVERY-CHOICES.md](DELIVERY-CHOICES.md) |
 | `ratesUrl`, `redirects`, `earlierShop` | Rates for "about" amounts, moved addresses, an older shop | same |
@@ -77,6 +78,8 @@ A record that breaks a rule stops the start (from a file) or is refused alone (f
 | `sf_<shop>_order_<country>` | The last order's number | same | same |
 | `sf_<shop>_pay` | Country, language and basket that went to payment | same | same |
 | `__Secure-sf_<shop>_signin`, `…_signin-flow` | The session, and a sign-in that is under way | Encrypted by AccessLobby's kit, HttpOnly | `src/auth/service.ts` |
+| The same two in a shop that uses [the door](SIGN-IN.md#the-door-for-shops-on-any-domain) | The session, marked with the shop's id. Of a sign-in under way: a random half of a secret, and the page to return to; 30 minutes | The first encrypted and signed. HttpOnly, SameSite=Lax, Secure on https | same |
+| `__Secure-door_<number>`, at the door only | One sign-in under way, 30 minutes, at most four | Encrypted by the kit, with a signed question. HttpOnly, SameSite=Lax | `src/auth/door.ts` |
 | `sf_<shop>_place`, `sf_<shop>_who` | Where to return to; whether this browser has signed in before | HttpOnly, SameSite=Lax | same |
 | `sf_<shop>_typed_<country>`, `sf_<shop>_return` | What somebody typed in an address with a wrong box, for 10 minutes, or in a request to return goods that didn't go out, for 15. A note with no room is left out | Encrypted, HttpOnly, SameSite=Lax, Secure on https | `src/lib/typed.ts`, `src/lib/returns.ts` |
 | `sf_<shop>_countries` | That this browser opened the list of countries, so the shop's address shows the list again. For 30 days, and only in a shop that opens in one country | HttpOnly, SameSite=Lax, Secure on https | `src/proxy.ts` |
@@ -138,7 +141,7 @@ erDiagram
 | `…/quick-order`, `…/saved`, `…/compare` | Many products at once, and the browser's own lists |
 | `…/basket`, `…/basket/add`, `…/basket/update`, `…/basket/count` | Basket |
 | `…/basket/shared?p=<goods>` | Goods somebody else picked, as `<variant without "variant_">.<quantity>`, joined by `-`. Changes nothing; its form goes to `basket/add`. 404 while `shareBasket` is off |
-| `…/checkout`, `…/checkout/save-address`, `…/checkout/delivery`, `…/checkout/save-delivery`, `…/checkout/pay`, `…/checkout/start` | Checkout. `start` goes to the payment page |
+| `…/checkout`, `…/checkout/save-address`, `…/checkout/delivery`, `…/checkout/save-delivery`, `…/checkout/pay`, `…/checkout/start`, `…/checkout/amount` | Checkout. `start` goes to the payment page, or first to `amount` when the card is charged in another currency than the basket's |
 | `/payment/return`, `/payment/checking`, `…/waiting`, `…/order` | After payment |
 | `…/order/<link>` | One order, for whoever has its private link ([how](ORDER-EMAILS.md#the-private-link)) |
 | `…/order/keep` | Puts a guest's order in the signed-in person's account. 404 while `keepOrders` is off |
@@ -205,6 +208,7 @@ The dashboard asks Medusa's **admin** API for a brand's [orders, products and st
 | `cetech_units_in_pack` | Pieces in a pack |
 | `cetech_wholesale_from`, on a variant | From how many pieces [wholesale begins](BUYING-AS-A-BUSINESS.md#where-wholesale-begins). The Bridge sends it behind a switch, off. The last step then comes without an end |
 | `cetech_rate` | The day's rate, on the region |
+| `cetech_charge`, in the `data` of a payment session | The exact amount, currency, rate and day of a payment that is charged in another currency than the basket's. Read already, **not agreed and not sent** ([the proposal](SELLING-ABROAD.md#the-amount-on-the-payment)) |
 | `<prefix>_pictures` | Ready-made pictures; the prefix is `media.fieldPrefix` |
 
 ## A request for trade prices
@@ -253,6 +257,7 @@ Values are typed on the server and never stored here. Examples: `.env.example` a
 | `<SHOP>_MAIL_PASSWORD`, `<SHOP>_NOTICE_KEY` | The password of the order emails' sender, and the secret of Medusa's notices | When a record from the dashboard names them |
 | `<SHOP>_CUSTOMER_KEY` | Proves a signed-in customer to Medusa | When the record names it |
 | The two names in `tradeRequests` | The ERPNext server's address, and a key that can only receive these requests | When the record names them |
+| `SIGN_IN_DOOR`, `SIGN_IN_DOOR_KEY` | [The platform's sign-in door](SIGN-IN.md#the-door-for-shops-on-any-domain), and its private key if one was registered | When a record says `"door": true` |
 | `NEWSLETTER_URL`, `NEWSLETTER_KEY` | The list software's address, and the shops' key to it | When the record names them |
 | `VISITS_URL` | The address of the company's Umami | When the record names it |
 | `SETTINGS_URL`, `SETTINGS_KEY`, `SETTINGS_COPY`, `SETTINGS_MAY_SELL`, `PREVIEW_ORIGIN` | The dashboard | No |
@@ -289,6 +294,7 @@ One JSON line each, with an `event`. What to do about them: [operations](../oper
 |---|---|
 | `server_error` | A page or form failed. Shop, page, kind of error and a reason with emails, long numbers and quoted text taken out. Once for each failure (`src/lib/fault.ts`) |
 | `complete_failed` | A basket could not be turned into an order now |
+| `charge_unclear` | A payment in another currency came without its exact amount, or with one that doesn't fit the basket. With `cart` and `provider`. Nobody was sent to pay |
 | `customer_not_made` | Medusa refused to make a customer for a signed-in person, for another reason than a taken email. With `status` and `type` |
 | `customer_name_not_kept` | A name changed at AccessLobby could not be written to Medusa. The page went on |
 | `customer_joined`, `customer_left` | Somebody started or stopped using their account in this shop. With `how`, never with who |
@@ -310,6 +316,7 @@ One JSON line each, with an `event`. What to do about them: [operations](../oper
 | `reviews_unavailable`, `review_not_saved` | The approved reviews could not be read, or a customer's review could not be saved |
 | `totals_not_sent`, `totals_refused` | The dashboard did not take the day totals: they are sent again, or were dropped |
 | `picture_failed`, `icon_failed`, `pictures_not_kept`, `picture_not_fetched`, `picture_not_kept` | A picture could not be fetched, resized or kept |
+| `draft_not_understood` | From the dashboard: a shop's draft could not be read, so its preview was left out. The other shops and what is public go on |
 | `domain_changed` | From the dashboard: a brand's domain has a new status |
 | `domain_waits`, `domain_service_failed`, `domain_step_failed`, `domain_round_failed` | From the dashboard: why Cloudflare isn't ready with a domain; Cloudflare refused or didn't answer; one domain or a whole round failed and is tried again |
 | `totals_failed` | From the dashboard: a batch of day totals could not be saved |
@@ -317,6 +324,7 @@ One JSON line each, with an `event`. What to do about them: [operations](../oper
 | `service_not_used` | From the dashboard: `BACKEND_PARTS` names `service`, but it holds requests or wishes of its own, so it goes on keeping them itself. `partners_not_used` says the same of referral partners |
 | `service_moved`, `service_not_moved`, `partners_moved`, `partners_not_moved` | From the dashboard, with `move` in `BACKEND_PARTS`: its own lists were copied to the back end, with how many of each; or the back end refused, with the reason, and a person has to look at both lists |
 | `service_away`, `mails_not_read`, `service_history_late` | From the dashboard: the back end didn't answer about what customers ask, or its lines for the history couldn't be written yet. Tried again within a minute. For referral partners: `partners_away`, `partners_history_late` |
+| `registry_listed`, `registry_left_out`, `registry_not_listed` | From the dashboard: the back end's registry knows the brands and shops, with how many; or some it couldn't take over, by their short name and why, and a person has to look; or it didn't answer, and is asked again within a minute |
 | `profit_away` | From the dashboard: the back end didn't answer the page Sales and profit or its form |
 | `backend_settings_wrong` | From the dashboard: `BACKEND_URL` or `BACKEND_KEY` is missing, too short or not an address it may use. The dashboard then does the work itself |
 | `medusa_failed` | From the dashboard: Medusa did not answer about orders, products or stores, or refused the key. Only the kind of question and the status |

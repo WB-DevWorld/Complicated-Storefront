@@ -4,6 +4,7 @@ import { shownCode } from "@/lib/catalogue"
 import { money } from "@/lib/money"
 import type { place } from "@/lib/page"
 import { type Contact, type Draft, LONGEST_NOTE, type Wanted } from "@/lib/quotes"
+import { newMark } from "@/lib/requests"
 import { MOST_PIECES, writeShared } from "@/lib/shared-basket"
 import { Once } from "./catalogue/once"
 import { Email } from "./email"
@@ -20,6 +21,7 @@ export function QuoteForm({ w, currency, list, gone, error, draft, known }: Prop
     {/^quote_(failed|enough)$/.test(error ?? "") && <p>{t.quoteContact} {phone && <a href={`tel:${phone}`}>{phone}</a>} {email && <Email to={email} />}</p>}
     {gone > 0 && <p className="notice" role="status">{t.quoteGone} {gone}</p>}
     <Once className="panel form returning" method="post" action={`${path}/quote/send`}>
+      <input type="hidden" name="mark" value={draft?.mark || newMark()} />
       <p>{t.quoteIntro}</p>
       <input type="hidden" name="p" value={writeShared(list.map((l) => ({ variant_id: l.v.id, quantity: l.quantity }))) ?? ""} />
       <fieldset><legend>{t.quoteGoods}</legend><p className="soft">{t.quoteZero}</p>
