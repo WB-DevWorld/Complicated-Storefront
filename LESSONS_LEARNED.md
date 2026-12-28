@@ -96,6 +96,7 @@ Some lessons stand in the file under another subject than here.
 - [The CDN kept a "not found" for a shop that had just opened](#the-cdn-kept-a-not-found-for-a-shop-that-had-just-opened)
 - [After Docker crashed, the containers stayed down](#after-docker-crashed-the-containers-stayed-down)
 - [The newest commit is not always the last to finish](#the-newest-commit-is-not-always-the-last-to-finish)
+- [A lock that would have waited for ever](#a-lock-that-would-have-waited-for-ever)
 - [Many merges in a row kept a finished change off staging](#many-merges-in-a-row-kept-a-finished-change-off-staging)
 - [A plan feature we didn't have](#a-plan-feature-we-didnt-have)
 - [A shop that was published and still not open](#a-shop-that-was-published-and-still-not-open)
@@ -744,6 +745,16 @@ Some lessons stand in the file under another subject than here.
 5. **Outcome.** `deploy-staging` follows the newest green commit, and the staging shop runs what it holds.
 6. **What we learned.** Many small merges in an hour change how a pipeline behaves.
 7. **Do.** Have a release compare ages before it moves anything.
+
+### A lock that would have waited for ever
+
+1. **Context.** On 28 December 2026 we prepared a rule for `main`: only pull requests with five green checks.
+2. **Challenge.** Of the last 60 merged pull requests, 5 changed only documents. The long checks stay out there on purpose, so the five names would never have appeared, and nobody could have merged such a change.
+3. **Root cause.** GitHub counts a job that was skipped as passed. A whole workflow that a filter on paths keeps out it counts as still waiting.
+4. **Action.** `documents.yml` gives the five names a green mark when a pull request changes documents only. A test keeps the names the same in the rule and in both workflows (`tests/test_main_lock.py`).
+5. **Outcome.** The rule is a file in `.github/rulesets/`. The pull request with this lesson was the first to need the marks.
+6. **What we learned.** A check that must be green has to say something for every change, also for one it has nothing to do with.
+7. **Do.** Before you require a check, run the last merged changes through the rule and see which would have been stuck.
 
 ### Many merges in a row kept a finished change off staging
 
