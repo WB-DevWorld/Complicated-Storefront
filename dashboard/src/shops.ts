@@ -247,7 +247,7 @@ export const Shops: CollectionConfig = {
           { name: "countryLanguages", label: "Languages of one country", type: "array", labels: { singular: "Country", plural: "Countries" }, admin: { components: named("Country"), description: "Only for a country that should differ from the rest." }, fields: [{ type: "row", fields: [{ name: "country", type: "select", required: true, options: countries }, { name: "languages", type: "select", hasMany: true, required: true, options: languages }] }] },
         ], true),
         part("Countries", [
-        { ...ownOnly, name: "checkoutCountries", label: "Countries that may pay", type: "select", hasMany: true, options: countries },
+        { ...ownOnly, name: "checkoutCountries", label: "Countries that may pay", type: "select", hasMany: true, options: countries, admin: { description: "A country that goods are sent to from another one also needs a decision about import duty, which the platform owner puts in the server's own file. Until then nobody can pay there." } },
         { ...ownOnly, name: "indexedCountries", label: "Countries that search engines may list", type: "select", hasMany: true, options: countries },
         { name: "excludedCountries", label: "Countries with no shop", type: "select", hasMany: true, options: countries },
         { name: "priceCountry", label: "Elsewhere, show the prices of", type: "select", options: countries },

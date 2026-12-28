@@ -76,7 +76,11 @@ describe("the first import", () => {
   it("copies the file's shops as drafts, and publishes none", async () => {
     const { body } = await published()
     expect(body.storefronts).toEqual([])
-    expect(parseStorefronts(body.drafts)).toEqual([...file].sort((a, b) => a.id.localeCompare(b.id)))
+    // What only the server's file may say stays there (docs/architecture/SELLING-ABROAD.md). The shop takes it from its file, whatever the dashboard sends.
+    const kept = file.map((s) => ({ ...s, abroad: {}, payments: s.payments.map(({ currencies: _, chargedIn: __, ...way }) => way) }))
+    const drafts = parseStorefronts(body.drafts)
+    expect(drafts).toEqual(kept.sort((a, b) => a.id.localeCompare(b.id)))
+    expect(merge(file, file, { storefronts: drafts, drafts: [] }).list.find((s) => s.id === "north")).toMatchObject({ abroad: file[0]!.abroad, payments: file[0]!.payments })
   })
 })
 

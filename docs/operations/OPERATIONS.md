@@ -24,6 +24,7 @@ Watching the platform, reading its log, copies of data, and what to do when some
 | Event | Serious? | Do |
 |---|---|---|
 | `complete_failed` | **Yes, if it repeats.** Somebody may have paid | Look up the basket's number in Medusa. If it is paid, Medusa's own message makes the order; if not after some minutes, tell Medusa's team |
+| `charge_unclear` | **Yes, it stops sales abroad** | Medusa sent no exact amount for a payment in another currency, or one that doesn't fit. Nobody was charged. Tell Medusa's team the basket's number. If it repeats, take the country out of `checkoutCountries` ([how it works](../architecture/SELLING-ABROAD.md#the-amount-on-the-payment)) |
 | `server_error` | **Yes, if there are several in a minute** | A page or form failed, and the visitor saw an error. `page`, `reason` and `storefront` say where. "Medusa did not answer" or "Medusa answered 5…": look at Medusa first. Anything else is ours: give the line, with its `digest`, to whoever works on the shop |
 | `shop_away` (Worker) | **Yes** | Open `/healthz`. See "The shop is down" |
 | `settings_refused` | For that shop | The reason is in the line, and staff see it in the dashboard. Correct the record there. The shop keeps the last good one |

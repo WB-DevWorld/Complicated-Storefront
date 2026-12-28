@@ -37,6 +37,10 @@
         },
         "hosts": [
           "pay.localhost:9922"
+        ],
+        "currencies": [
+          "ghs",
+          "usd"
         ]
       },
       {
@@ -44,9 +48,18 @@
         "label": {
           "en": "Test payment",
           "fr": "Paiement de test"
-        }
+        },
+        "currencies": [
+          "ghs",
+          "usd"
+        ]
       }
     ],
+    "abroad": {
+      "us": {
+        "duties": "customer"
+      }
+    },
     "ratesUrl": "http://127.0.0.1:4100/rates",
     "brand": {
       "primary": "#1246AB",

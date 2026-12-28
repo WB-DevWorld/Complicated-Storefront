@@ -37,7 +37,8 @@ The shop has no database.
 | `medusa` | `urlEnv`, `publishableKeyEnv`, `customerKeyEnv`: names of variables. `salesChannelId`, `shipsFrom` | same |
 | `defaultLanguage`, `languages`, `countryLanguages` | Languages, and which a country gets | same |
 | `priceCountry`, `checkoutCountries`, `excludedCountries` | Whose prices the rest of the world sees, who may pay, who gets no shop. A country without prices of its own or borrowed ones is told where the shop sells (the `checkoutCountries` that have a region in Medusa), with a link there. The country chooser puts these countries first too, names the visitor's own only when it is one of them, and keeps every other version one press below; this ends by itself once a region or a `priceCountry` with prices covers it | same |
-| `payments` | Medusa's provider, its label in each language of the shop, the hosts of its payment page | same |
+| `abroad` | The countries abroad that somebody has decided about: who pays import duty, and what an order's goods may be worth. A country abroad that isn't here can't pay. Only the server's file sets it | `src/settings/abroad.ts`, see [SELLING-ABROAD.md](SELLING-ABROAD.md) |
+| `payments` | Medusa's provider, its label in each language of the shop, the hosts of its payment page. `currencies` it takes, and the currency it is really `chargedIn`: [only the server's file](SELLING-ABROAD.md#the-settings) sets these two | same |
 | `tryCheckout` | For a test shop with no way to pay: basket and checkout open all the same, and the last step says that nobody can pay. Off by default; only the server's file sets it | same |
 | `delivery` | `ways`: the fee with the order (`order`), the rider directly (`rider`), or both; at least one. `riderRegions`: where the rider may be paid. `mixedBy`: whose choices a basket of several sellers gets. `days`: the days on which orders are delivered, said beside the choices. `closed`: dates without delivery. Only the server's file sets these three | same, see [DELIVERY-CHOICES.md](DELIVERY-CHOICES.md) |
 | `ratesUrl`, `redirects`, `earlierShop` | Rates for "about" amounts, moved addresses, an older shop | same |
@@ -140,7 +141,7 @@ erDiagram
 | `…/quick-order`, `…/saved`, `…/compare` | Many products at once, and the browser's own lists |
 | `…/basket`, `…/basket/add`, `…/basket/update`, `…/basket/count` | Basket |
 | `…/basket/shared?p=<goods>` | Goods somebody else picked, as `<variant without "variant_">.<quantity>`, joined by `-`. Changes nothing; its form goes to `basket/add`. 404 while `shareBasket` is off |
-| `…/checkout`, `…/checkout/save-address`, `…/checkout/delivery`, `…/checkout/save-delivery`, `…/checkout/pay`, `…/checkout/start` | Checkout. `start` goes to the payment page |
+| `…/checkout`, `…/checkout/save-address`, `…/checkout/delivery`, `…/checkout/save-delivery`, `…/checkout/pay`, `…/checkout/start`, `…/checkout/amount` | Checkout. `start` goes to the payment page, or first to `amount` when the card is charged in another currency than the basket's |
 | `/payment/return`, `/payment/checking`, `…/waiting`, `…/order` | After payment |
 | `…/order/<link>` | One order, for whoever has its private link ([how](ORDER-EMAILS.md#the-private-link)) |
 | `…/order/keep` | Puts a guest's order in the signed-in person's account. 404 while `keepOrders` is off |
@@ -207,6 +208,7 @@ The dashboard asks Medusa's **admin** API for a brand's [orders, products and st
 | `cetech_units_in_pack` | Pieces in a pack |
 | `cetech_wholesale_from`, on a variant | From how many pieces [wholesale begins](BUYING-AS-A-BUSINESS.md#where-wholesale-begins). The Bridge sends it behind a switch, off. The last step then comes without an end |
 | `cetech_rate` | The day's rate, on the region |
+| `cetech_charge`, in the `data` of a payment session | The exact amount, currency, rate and day of a payment that is charged in another currency than the basket's. Read already, **not agreed and not sent** ([the proposal](SELLING-ABROAD.md#the-amount-on-the-payment)) |
 | `<prefix>_pictures` | Ready-made pictures; the prefix is `media.fieldPrefix` |
 
 ## A request for trade prices
@@ -292,6 +294,7 @@ One JSON line each, with an `event`. What to do about them: [operations](../oper
 |---|---|
 | `server_error` | A page or form failed. Shop, page, kind of error and a reason with emails, long numbers and quoted text taken out. Once for each failure (`src/lib/fault.ts`) |
 | `complete_failed` | A basket could not be turned into an order now |
+| `charge_unclear` | A payment in another currency came without its exact amount, or with one that doesn't fit the basket. With `cart` and `provider`. Nobody was sent to pay |
 | `customer_not_made` | Medusa refused to make a customer for a signed-in person, for another reason than a taken email. With `status` and `type` |
 | `customer_name_not_kept` | A name changed at AccessLobby could not be written to Medusa. The page went on |
 | `customer_joined`, `customer_left` | Somebody started or stopped using their account in this shop. With `how`, never with who |

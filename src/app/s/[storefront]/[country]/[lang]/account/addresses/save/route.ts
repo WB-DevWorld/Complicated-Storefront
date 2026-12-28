@@ -3,7 +3,7 @@ import { addressForm } from "@/auth/addresses"
 import { changeAddress, Refused, saveAddress, savedAddresses } from "@/lib/medusa"
 import type { Params } from "@/lib/page"
 import { nameIn, nameParts } from "@/lib/person"
-import { regionIn } from "@/lib/regions"
+import { postcodeFits, regionIn } from "@/lib/regions"
 
 const line = z.string().trim().max(200)
 const need = line.min(1)
@@ -12,7 +12,7 @@ export async function POST(request: Request, { params }: { params: Params }) {
   const form = await request.formData(), id = String(form.get("id") ?? ""), found = details.safeParse({ ...Object.fromEntries(form), name: nameIn(form) })
   return addressForm(params, async (w, token) => {
     const province = regionIn(w.country, found.data?.province)
-    if (!found.success || !province) return "details"
+    if (!found.success || !province || !postcodeFits(w.country, found.data.postal_code)) return "details"
     const { name, ...rest } = found.data
     const body = { ...rest, ...nameParts(name), province, country_code: w.country }
     if (!id) return saveAddress(w.shop, token, body)
