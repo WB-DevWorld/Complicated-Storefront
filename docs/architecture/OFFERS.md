@@ -1,8 +1,8 @@
 # Offers of outside businesses
 
-How a business that isn't one of our own companies puts a product on sale in a store: what is kept, who sees it when, and what waits. The code is `backend/src/catalogue/`.
+How a business that isn't one of our own companies puts a product on sale, in somebody's store or in its own: what is kept, who sees it when, and what waits. The code is `backend/src/catalogue/`.
 
-**State, 28 December 2026: built and tested on one computer, switched off, on no server.** Sending to Medusa is tried against a local copy of ours. The seller's own pages and the store's page for looking at offers are there. Which businesses, stores and seller places there are, and whether a place may sell now, comes from the [registry](BACK-END.md).
+**State, 28 December 2026: built and tested on one computer, switched off, on no server.** Sending to Medusa is tried against a local copy of ours. The seller's own pages, the store's page for looking at offers and the page of a store that sells its own goods are there. Which businesses, stores and seller places there are, and whether a place may sell now, comes from the [registry](BACK-END.md).
 
 **What it is not.** Our own companies' products come from the PIM and ERPNext through the Bridge. They are never entered here, and an outsider's goods never go into the PIM or ERPNext.
 
@@ -40,6 +40,13 @@ A taken-off version stays, because orders name it. Its code is free again. Two p
 - **Pictures** are drawn again like those of staff, so no place or camera of a phone stays in them. 15 MB at most, and 300 a day for each seller, counted by the running server. They are in no list of the shop's own pictures.
 - **A count is sent only when somebody typed one.** Else each new price would put back pieces that were sold since.
 - **Asking the store saves first**, so nothing that was typed is lost or left out.
+
+**Where a store adds its own products:** the page **Products** of the store, at `/business/<store>/products`, for a business that opened a store of its own. It is the same list and form, and the goods are offers at the store's own place (`own` in the registry). It needs `registry` and `catalogue` in `BACKEND_PARTS`.
+
+- **Nobody else has to look.** Whoever has `offers.edit` and `offers.decide` in the store presses **Save and put on sale**, and later **Save and show to customers**. Who may only write asks, and one of them presses it. Saving alone changes the price and the pieces, and never the words that customers read.
+- **The back end decides here itself.** `POST /catalogue/own` takes the person and the store, and answers which place it is and what they may do. `POST /catalogue/own/release` asks again, and reaches only the store's own place.
+- **A store of the platform owner's own companies** has no products here. The page says that they come from the PIM, and the back end refuses to put one on sale.
+- **The store's plan says how many products** it may have ([plans](PLANS.md#what-a-plan-limits)). On sale, paused and waiting count.
 
 **A new seller has a limit** of offers at once, which the store sets ([registry](BACK-END.md)). What is on sale, paused or waiting for the store counts. It is looked at when the seller asks and again when the store lets a new offer through, never for a change of one that is on sale.
 

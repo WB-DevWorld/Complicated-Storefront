@@ -6,7 +6,8 @@ import { offerChanged, Offers, type Shown } from "../src/catalogue/index.js"
 import { Database, Events, Rounds, type StoreId, type Whom } from "../src/platform/index.js"
 import { Stock } from "../src/stock/index.js"
 import { Engine } from "../src/engine/index.js"
-import { type Place, Registry } from "../src/registry/index.js"
+import { Plans } from "../src/plans/index.js"
+import { type Place, Registry, Rights } from "../src/registry/index.js"
 import { pretendAdmin } from "./medusa-admin.js"
 import { BACKEND_KEY, productOf, startBackend } from "./start.js"
 
@@ -155,6 +156,26 @@ it("keeps a new seller to the store's limit, when they ask and when the store le
   await limit(null); expect((await decide(esi, asked)).status).toBe(200); expect((await decide(esi, left)).status).toBe(200)
   // Changing what is on sale already is never stopped by it.
   await limit(1); await save(esi, left, { name: "Better" }); expect((await move(esi, left, "ask")).status).toBe(200); expect((await decide(esi, left)).status).toBe(200)
+})
+
+it("lets a store put its own goods on sale in one step, and only whoever may decide there", async () => {
+  const business = (await registry.makeBusiness({ name: "Clay House", country: "GH", by: "test" })).id, shop = await registry.makeStore({ business, key: "clay-house", name: "Clay House", kind: "single", by: "test" }); await registry.changeStore(shop.id, { status: "open", by: "test" })
+  const rights = on.app.get(Rights), owner = randomUUID(), writer = randomUUID(), decider = randomUUID(), stranger = randomUUID(), at = { store: shop.id }
+  await rights.give(owner, at, { owner: true }, "test"); await rights.give(writer, at, { rights: ["offers.edit"] }, "test"); await rights.give(decider, at, { rights: ["offers.decide"] }, "test")
+  const as = async (who: string, what: string, more: object = {}) => { const a = await fetch(`${on.address}/catalogue/${what}`, { method: "POST", headers: { authorization: `Bearer ${BACKEND_KEY}`, "content-type": "application/json", "x-person": who }, body: JSON.stringify({ store: shop.id, ...more }) }); return { status: a.status, body: await a.json() } }
+  expect((await as(owner, "own")).body).toEqual({ place: shop.own, shop: "clay-house", name: "Clay House", ours: false, may: { edit: true, release: true } }); expect((await as(writer, "own")).body.may).toEqual({ edit: true, release: false }); expect((await as(decider, "own")).status).toBe(403); expect((await as(stranger, "own")).status).toBe(404)
+  const place = (await registry.place(shop.own))!, bare = await make(place, { name: "Bare" }), offer = await make(place), release = async (who: string, id = offer, p = place) => as(who, "own/release", { name: "Kwame", offer: id, revision: (await one(p, id)).revision })
+  expect((await release(writer)).status).toBe(403); expect((await release(stranger)).status).toBe(404); expect((await release(owner, bare)).body.error).toMatch(/Missing: a description, a picture/); expect(await shown(offer)).toBeUndefined()
+  expect((await release(owner)).status).toBe(200); expect(await shown(offer)).toMatchObject({ title: "Clay Pot", store: shop.id, place: shop.own }); expect((await release(owner)).body.error).toMatch(/everything already/)
+  // New words wait until the same press, also when somebody asked for it.
+  await save(place, offer, { name: "Clay bowl" }); expect(await shown(offer)).toMatchObject({ title: "Clay Pot" }); await move(place, offer, "ask"); expect((await release(owner)).status).toBe(200); expect(await shown(offer)).toMatchObject({ title: "Clay bowl" }); expect((await one(place, offer)).asked).toBeNull()
+  // Never another's goods, whatever is named.
+  const theirs = await make(ama, { name: "Bare" }); expect((await release(owner, theirs, ama)).status).toBe(404)
+  // The plan's limit stops the next one, for whoever lets it through, and takes nothing off sale.
+  const plans = on.app.get(Plans), { id: plan } = await plans.make({ name: "Small", words: "", by: "test", terms: { currency: "GHS", price: 0, percent: 0, fixed: 0, trialDays: 0, introMonths: 0, introPrice: 0, marketplace: false, limits: { products: 1, people: null, domains: null } } }); await plans.change(plan, { offered: true, by: "test" }); await plans.choose(business, shop.id, { plan, by: "test" })
+  const more = await make(place, { ...whole, name: "Second", versions: [{ price: "1", stock: "1" }] }); expect((await release(owner, more)).body.error).toMatch(/plan allows 1 product\./); expect((await move(place, more, "ask")).status).toBe(409)
+  await save(place, offer, { name: "Clay dish" }); expect((await release(owner)).status).toBe(200); await move(place, offer, "end"); expect((await release(owner, more)).status).toBe(200)
+  await registry.setOurs(business, true, "test"); expect((await as(owner, "own")).body.ours).toBe(true); await save(place, more, { name: "Pot" }); expect((await release(owner, more)).body.error).toMatch(/come from the PIM/)
 })
 
 it("tells the history without a price or a word of the seller", async () => {

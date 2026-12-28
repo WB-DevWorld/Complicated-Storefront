@@ -6,7 +6,7 @@ import { afterAll, beforeAll, expect, it, vi } from "vitest"
 import { KEY, ORIGIN, startDashboard } from "./start"
 
 type Caller = Awaited<ReturnType<Awaited<ReturnType<typeof startDashboard>>["signIn"]>>
-let board: Awaited<ReturnType<typeof startDashboard>>, platform: Caller, clerk: Caller, plain: Caller, north: number, south: number, browser: Browser
+let board: Awaited<ReturnType<typeof startDashboard>>, platform: Caller, clerk: Caller, plain: Caller, judge: Caller, north: number, south: number, browser: Browser
 const errors: string[] = []
 const shop = async (body: object, key = KEY) => { const a = await fetch(`${ORIGIN}/joining`, { method: "POST", headers: { authorization: `Bearer ${key}`, "content-type": "application/json" }, body: JSON.stringify(body) }), text = await a.text(); return { status: a.status, body: text ? JSON.parse(text) : null } }
 const asks = (more: object = {}) => ({ request_id: randomUUID(), kind: "sell", business: "Ama Clay Works", country: "GH", email: "ama@example.test", sells: "Clay pots", lang: "en", ...more })
@@ -32,7 +32,7 @@ beforeAll(async () => {
   await vi.waitFor(() => { if (Number(sql("select count(*) from registry.stores where key in ('north', 'south')")[0]) < 2) throw new Error("Nothing was handed over") }, { timeout: 30_000, interval: 300 })
   sql("update registry.stores set kind = 'marketplace', status = 'open' where key = 'north'")
   const add = async (name: string, permissions: string[]) => { const person = board.lobby.person(name), role = await platform.call("POST", "/roles/save", { shop: north, name: `Role ${name}`, permissions }); expect((await platform.call("POST", "/staff", { name, person: person.id, shops: [{ shop: north, role: "custom", custom: role.body.id }] })).status).toBe(201); return board.signIn(person) }
-  clerk = await add("Kofi Clerk", ["sellers.manage"]); plain = await add("Esi Plain", ["orders.see"])
+  clerk = await add("Kofi Clerk", ["sellers.manage"]); plain = await add("Esi Plain", ["orders.see"]); judge = await add("Yaw Judge", ["sellers.judge"])
 }, 120_000)
 afterAll(async () => { await browser?.close(); await board?.stop() })
 
@@ -50,6 +50,8 @@ it("takes nothing until the platform's owner switches it on, and only what is po
 
 it("leads a yes for a seller into the invitation that exists, and leaves the request while the store takes nobody", async () => {
   expect((await keep()).status).toBe(200); const id = last(), s = await as(clerk, 390, "dark"); await s.goto(`${ORIGIN}/admin/joining?shop=north`); await checked(s, "joining-2-list"); expect(await s.content()).not.toContain("ama@example.test")
+  // Judging disputes there is another right.
+  for (const path of ["/admin", "/admin/joining", `/admin/joining?shop=north&request=${id}`]) { const seen = await read(judge, path); expect(seen.words, path).not.toMatch(/Asking to join North|Ama Clay|ama@example/); if (path === "/admin") expect(seen.html).not.toContain("/admin/joining") } expect((await act(judge, "no", { id })).status).toBe(403)
   // Settings and stores of their own are the platform's.
   expect(await s.getByText("To open a store of their own").count()).toBe(0); await s.getByRole("link", { name: "Ama Clay Works" }).click(); await s.getByText("Nobody has checked any of this").waitFor(); await s.getByText("ama@example.test").waitFor(); await checked(s, "joining-3-seller")
   await s.getByRole("button", { name: "Yes, make a link" }).click(); await s.getByText("takes no sellers yet").waitFor(); expect(sql(`select state from joining.requests where id = ${id}`)).toEqual(["waiting"])

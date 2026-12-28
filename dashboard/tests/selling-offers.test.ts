@@ -63,6 +63,14 @@ it("keeps a count that nobody typed again, and shows what waits", async () => {
   await p.getByRole("link", { name: "All your offers" }).click(); await p.getByText("from").waitFor(); await shot("selling-list")
 })
 
+it("takes no typing between a save and the new form, which would be lost", async () => {
+  await p.goto(`${ORIGIN}/selling/${app(2)}?see=offers&offer=${offer}`); const brand = p.getByLabel("Brand"), form = p.locator("form.people-form"); await brand.fill("Asan")
+  // A slow connection: the page comes again long after the save.
+  let go = () => {}; const wait = new Promise<void>((done) => { go = done }); await p.route((url) => url.searchParams.has("_rsc"), async (r) => { await wait; await r.continue() })
+  await p.getByRole("button", { name: "Save", exact: true }).click(); await expect.poll(() => form.evaluate((f) => (f as unknown as { inert: boolean }).inert)).toBe(true); expect(await p.getByText("Saved.").count()).toBe(0)
+  go(); await p.getByText("Saved.").waitFor(); expect(await form.evaluate((f) => (f as unknown as { inert: boolean }).inert)).toBe(false); await p.unrouteAll(); await brand.fill("Asanka pots"); await p.getByRole("button", { name: "Save", exact: true }).click(); await expect.poll(() => board.back!.sql("select value #>> '{}' from catalogue.said where code = 'brand' order by id desc limit 1")[0]).toBe("Asanka pots"); await p.getByText("Saved.").waitFor()
+})
+
 it("shows what is left to sell, and what is sold out", async () => {
   const at = `/selling/${app(2)}?see=offers`, [small, large] = board.back!.sql(`select v.id from catalogue.versions v join catalogue.offer_versions ov on ov.version = v.id where ov.offer = '${offer}' order by v.place`), text = async (path: string) => (await ama.go(path)).text()
   expect(await text(`${at}&offer=${offer}`)).not.toContain("Left to sell")

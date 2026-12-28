@@ -146,7 +146,7 @@ Answer first, repair after: "We have your message, and we are looking into it" w
 3. Money back: cancel the order in Medusa. That refunds everything, delivery too. For a part of an order, refund that part under **Payments**.
 4. Tell goods and books that the count was wrong.
 
-If Medusa refused the order because the last piece went meanwhile, there is a payment and no order: [as above](#paid-and-no-order).
+If Medusa refused the order because the last piece went meanwhile, there is a payment and no order: [as above](#paid-and-no-order). The shop has told the customer that the goods are gone, and shows them the payment reference to send us. **They may not have paid:** Medusa refuses before it looks, so search the reference in Paystack first. If new stock comes in while such a payment is open, the customer's next look at that page can still make the order. So refund in Paystack before you book the stock in, or agree with the customer to wait for it.
 
 ### The parcel didn't come
 

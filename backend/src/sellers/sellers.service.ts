@@ -5,14 +5,15 @@ import { type BusinessId, Database, historyOf, newId, type PlaceId, refuse, Roun
 import { Ledger } from "../ledger/index.js"
 import { type Fact, Parts } from "../parts/index.js"
 import { ALL_RIGHTS, type PlaceStatus, Registry, type Right, Rights, RIGHTS, type Store as Known } from "../registry/index.js"
-import { canTell, type Lang } from "./letters.js"
+import { canTell, dashboard, type Lang } from "./letters.js"
 import { alarm } from "./notices.js"
 import { type Detail, DETAILS, type Seller, type Staff } from "./shapes.js"
+import { senderFor } from "./waiting.js"
 import { type Where, Whose } from "./whose.js"
 
 type Side = "seller" | "store" | "platform" | "system"
 type Judge = "store" | "platform"
-export type Settings = { open: boolean; checked_by: Judge; judged_by: Judge; trial: boolean; /** Sellers get emails about orders, returns and payouts. */ emails: boolean; commission: number | null; payout_days: number; new_payout_days: number; new_days: number; new_offers: number; new_orders: number; dispute_days: number; answer_days: number; appeal_days: number }
+export type Settings = { open: boolean; checked_by: Judge; judged_by: Judge; trial: boolean; /** Sellers get emails about orders, returns and payouts. */ emails: boolean; /** Where staff, or the platform, are told what waits for them. Null: nowhere. */ store_inbox: string | null; platform_inbox: string | null; commission: number | null; payout_days: number; new_payout_days: number; new_days: number; new_offers: number; new_orders: number; dispute_days: number; answer_days: number; appeal_days: number }
 type Terms = { id: number; version: number; words: string; lawyer: boolean; due_at: Date; published_at: Date }
 type Application = { id: string; store: StoreId; number: number; /** Who applied. */ person: string; person_name: string; status: "filling" | "waiting" | "refused" | "withdrawn" | "approved"; seller: BusinessId | null; place: PlaceId | null; paused: boolean; stopped_by: Judge | null; lapsed: boolean; closed: boolean
   ended_by: "seller" | Judge | null; reason: string | null; limits: "lifted" | "kept" | null; commission: number | null; payout_days: number | null; new_payout_days: number | null; new_days: number | null; sent_at: Date | null; approved_at: Date | null; created_at: Date } & Record<Detail, string | null>
@@ -22,10 +23,11 @@ type State = Exclude<Application["status"], "approved"> | PlaceStatus
 /** How much a seller may do, for the pages. Empty: as much as they like. For other areas the registry says it. */
 type Limits = { isNew: boolean; /** Offers at the same time. */ offers: number | null; /** Paid orders that aren't sent yet. */ orders: number | null }
 
-const NEVER: Settings = { open: false, checked_by: "store", judged_by: "store", trial: false, emails: false, commission: null, payout_days: 7, new_payout_days: 14, new_days: 90, new_offers: 50, new_orders: 20, dispute_days: 14, answer_days: 3, appeal_days: 3 }
+const NEVER: Settings = { open: false, checked_by: "store", judged_by: "store", trial: false, emails: false, store_inbox: null, platform_inbox: null, commission: null, payout_days: 7, new_payout_days: 14, new_days: 90, new_offers: 50, new_orders: 20, dispute_days: 14, answer_days: 3, appeal_days: 3 }
 const SETTINGS = Object.keys(NEVER) as (keyof Settings)[]
 const NUMBERS = { commission: [0, 9000], payout_days: [0, 90], new_payout_days: [0, 90], new_days: [0, 730], new_offers: [1, 100_000], new_orders: [1, 100_000], dispute_days: [1, 180], answer_days: [1, 30], appeal_days: [1, 30] } as const
-const PLATFORMS = ["open", "checked_by", "judged_by", "trial", "emails"] as const
+const PLATFORMS = ["open", "checked_by", "judged_by", "trial", "emails", "platform_inbox"] as const
+const INBOXES = ["store_inbox", "platform_inbox"] as const
 const COLUMNS = `id, store, number, person, person_name, status, seller, place, paused, stopped_by, lapsed, closed, ended_by, reason, limits, commission, payout_days, new_payout_days, new_days, ${DETAILS.join(", ")}, sent_at, approved_at, created_at`
 const LENGTH: Record<Detail, number> = { name: 80, company: 160, registration: 60, tax: 60, country: 2, address: 500, contact: 120, email: 254, phone: 40, lang: 2, goods: 1000 }
 /** Without these nobody can check a seller. Registration and tax numbers aren't here: a trader may have none. */
@@ -161,7 +163,8 @@ export class Sellers implements OnModuleInit {
 
   settle(shop: string, person: Staff, x: { [K in keyof Settings]?: Settings[K] | null | undefined }) {
     const given = Object.fromEntries(Object.entries(x).filter(([, v]) => v !== undefined && v !== null)) as Partial<Settings>
-    if (!person.platform && PLATFORMS.some((k) => given[k] !== undefined)) refuse("Only the platform decides whether a store takes sellers, who checks and judges them, and whether they get emails.", 403)
+    if (!person.platform && PLATFORMS.some((k) => given[k] !== undefined)) refuse("Only the platform decides whether a store takes sellers, who checks and judges them, whether they get emails, and where its own go.", 403)
+    for (const k of INBOXES) { const to = given[k]; if (to !== undefined) { given[k] = to!.trim().toLowerCase() || null; if (given[k] && !z.email().max(254).safeParse(given[k]).success) refuse("That is no email address") } }
     for (const [k, [least, most]] of Object.entries(NUMBERS)) { const n = given[k as keyof typeof NUMBERS]; if (n !== undefined && n !== null && !(Number.isInteger(n) && n >= least && n <= most)) refuse(k === "commission" ? "The commission is from 0 to 90 percent, with two decimals at most" : `Choose a whole number from ${least} to ${most.toLocaleString("en")}`) }
     return this.at(shop, async (tx, store) => {
       await alone(tx, store.id)
@@ -169,10 +172,13 @@ export class Sellers implements OnModuleInit {
       if (was.trial && !now.trial && now.open && !(await newest(tx))?.lawyer) refuse("End the trial only once terms that a lawyer has checked are public.", 409)
       if (!changed.length) return { done: true }
       if (now.emails && !was.emails && !canTell(shop)) refuse("This store has no sender for emails on the back end yet.", 409)
+      if (INBOXES.some((k) => now[k] && now[k] !== was[k] && !(dashboard() && senderFor(k === "store_inbox" ? "store" : "platform", shop)))) refuse("There is no sender for these emails on the back end yet.", 409)
+      // A new address hears at once what waits.
+      const told = (k: (typeof INBOXES)[number]) => k.replace("inbox", "told_at")
       // Whatever happened before the emails were switched on is never told.
       const since = "case when excluded.emails then case when stores.emails then stores.emails_at else now() end end"
-      await tx.query(`insert into sellers.stores (${SETTINGS.join(", ")}, emails_at) values (${SETTINGS.map((_, i) => `$${i + 1}`).join(", ")}, case when $${SETTINGS.indexOf("emails") + 1} then now() end) on conflict (store) do update set ${SETTINGS.map((k) => `${k} = excluded.${k}`).join(", ")}, emails_at = ${since}, updated_at = now()`, [...SETTINGS.map((k) => now[k])])
-      const say: Partial<Record<keyof Settings, string>> = { open: now.open ? "Opened the store to sellers" : "Stopped new sellers from joining", checked_by: `New sellers are checked by the ${now.checked_by}`, judged_by: `Disputes are judged by the ${now.judged_by}`, emails: now.emails ? "Sellers get emails about orders, returns and payouts" : "Sellers get no more emails about orders, returns and payouts", trial: now.trial ? "Selling by others is a trial here" : "Ended the trial of selling by others", commission: `New sellers are offered a commission of ${(now.commission ?? 0) / 100}%`, payout_days: `New sellers are offered a payout ${now.payout_days} days after delivery`, new_payout_days: `While a seller is new, its payout waits ${now.new_payout_days} days after delivery` }
+      await tx.query(`insert into sellers.stores (${SETTINGS.join(", ")}, emails_at) values (${SETTINGS.map((_, i) => `$${i + 1}`).join(", ")}, case when $${SETTINGS.indexOf("emails") + 1} then now() end) on conflict (store) do update set ${SETTINGS.map((k) => `${k} = excluded.${k}`).join(", ")}, emails_at = ${since}, ${INBOXES.map((k) => `${told(k)} = case when stores.${k} is not distinct from excluded.${k} then stores.${told(k)} end`).join(", ")}, updated_at = now()`, [...SETTINGS.map((k) => now[k])])
+      const say: Partial<Record<keyof Settings, string>> = { open: now.open ? "Opened the store to sellers" : "Stopped new sellers from joining", checked_by: `New sellers are checked by the ${now.checked_by}`, judged_by: `Disputes are judged by the ${now.judged_by}`, emails: now.emails ? "Sellers get emails about orders, returns and payouts" : "Sellers get no more emails about orders, returns and payouts", store_inbox: now.store_inbox ? "Chose where staff are told what waits for them" : "Staff get no more emails about what waits for them", platform_inbox: now.platform_inbox ? "Chose where the platform is told what waits for it" : "The platform gets no more emails about what waits for it", trial: now.trial ? "Selling by others is a trial here" : "Ended the trial of selling by others", commission: `New sellers are offered a commission of ${(now.commission ?? 0) / 100}%`, payout_days: `New sellers are offered a payout ${now.payout_days} days after delivery`, new_payout_days: `While a seller is new, its payout waits ${now.new_payout_days} days after delivery` }
       for (const k of changed) if (say[k]) await history.note(tx, shop, person, "sellers", say[k]!)
       if (changed.some((k) => ["new_days", "new_offers", "new_orders"].includes(k))) {
         for (const { id } of await tx.query<{ id: string }>("select id from sellers.applications where status = 'approved' and not closed order by id")) await this.cap(tx, id, person.account)

@@ -321,3 +321,15 @@ it("filters by a choice such as the size, finds none that is sold out in it, and
   expect(titles(large)).toEqual(["Bucket"]); expect(large).toContain('href="/shop/gh/en/products/bucket?v=b20"')
   expect((await get("/categories/paint?s.Size=4L&stock=1")).body).toContain("Nothing matches these filters.")
 })
+it("shows the measures of each size beside the sizes, and only there", async () => {
+  const pail = shop.back.state.more.find((p) => p.id === "prod_t30")!, before = pail.metadata, chart = (value: string) => { pail.metadata = { ...before, cetech_specifications: [{ code: "size_chart", name: "Size chart in centimetres", value }] } }
+  try {
+    chart("Measured on: garment\n20L: chest 94, waist 76\n50L: chest 100")
+    const page = (await get("/products/bucket?v=b50")).body.replaceAll("<!-- -->", "")
+    expect(page).toMatch(/<details class="size-guide"><summary>Size guide<\/summary><p class="soft">Measured on the garment itself\. In centimetres\.<\/p>.*<tr aria-current="true"><th scope="row">50L<\/th><td>100<\/td><td>–<\/td><\/tr>/s)
+    expect(page.indexOf("size-guide")).toBeLessThan(page.indexOf('/basket/add"')); expect(page).not.toContain("<b>Size chart in centimetres</b>")
+    chart("Ask us for the measures")
+    const other = (await get("/products/bucket")).body
+    expect(other).toContain("Ask us for the measures"); expect(other).not.toContain('class="size-guide"')
+  } finally { pail.metadata = before }
+})

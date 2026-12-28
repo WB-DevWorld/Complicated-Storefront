@@ -1,3 +1,4 @@
+import { bySize } from "@/lib/catalogue"
 import { isAvailable, type Product, type Variant } from "@/lib/medusa"
 
 export type Choosable = Pick<Product, "variants" | "options">
@@ -24,15 +25,16 @@ export function choices(p: Choosable, current: Variant | undefined): ChoiceGroup
     return [{ title: null, chosen: now?.title, values: p.variants.map((v) => ({ value: v.title, variant: v.id, selected: v.id === now?.id, available: sellable(v) })) }]
   return options.map((o) => {
     const others = options.filter((x) => x.id !== o.id)
-    // In the order of the variants: Medusa gives an option's own values in no fixed order.
-    const used = [...new Set(p.variants.map((v) => of(v, o.id)))]
+    // Sizes from small to large, unless somebody set an order in Medusa. Anything else in the order of the variants: Medusa gives an option's own values in no fixed order.
+    const all = [...new Set(p.variants.map((v) => of(v, o.id)))].flatMap((value) => (value === undefined ? [] : [{ value }]))
+    const used = (p.variants.some((v) => v.variant_rank) ? all : bySize(all)).map((x) => x.value)
     return {
       title: o.title, chosen: now && of(now, o.id),
       values: used.flatMap((value) => {
-        const scored = p.variants.filter((v) => value !== undefined && of(v, o.id) === value)
+        const scored = p.variants.filter((v) => of(v, o.id) === value)
           .map((v) => ({ v, score: others.filter((x) => now && of(v, x.id) === of(now, x.id)).length * 2 + Number(sellable(v)) }))
         const best = scored.sort((a, b) => b.score - a.score)[0]
-        if (value === undefined || !best) return []
+        if (!best) return []
         const instead = now ? others.filter((x) => of(best.v, x.id) !== of(now, x.id)).map((x) => of(best.v, x.id)).filter(Boolean).join(", ") : ""
         return [{ value, variant: best.v.id, selected: now !== undefined && of(now, o.id) === value, available: sellable(best.v), ...(instead ? { instead } : {}) }]
       }),

@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation"
 import type { AdminViewServerProps } from "payload"
-import { isOwner } from "../access"
+import { isOwner, may } from "../access"
 import { type Asking, type AskingOne, askingForStores, askingOne, askingToSell, joiningOn, sameName } from "../joining"
 import { moneyThere, openingOn } from "../opening"
 import { shopsWithOrders } from "../orders"
@@ -21,7 +21,8 @@ type Shop = { id: number; key: string; name: string }
 export async function JoiningPage(props: AdminViewServerProps) {
   if (!joiningOn()) notFound()
   const { initPageResult: { req }, searchParams } = props, { payload, user } = req, asked = (name: string) => String([searchParams?.[name]].flat()[0] ?? "")
-  const owner = isOwner(user), shops: Shop[] = owner ? await shopsWithOrders(payload, user) : await marketsOf(payload, user), shop = shops.find((s) => s.key === asked("shop")) ?? shops[0], id = Number(asked("request"))
+  // Whoever only judges disputes there answers nobody here, and sees no addresses.
+  const owner = isOwner(user), shops: Shop[] = owner ? await shopsWithOrders(payload, user) : (await marketsOf(payload, user)).filter((s) => may(user, s.id, "sellers.manage")), shop = shops.find((s) => s.key === asked("shop")) ?? shops[0], id = Number(asked("request"))
   if (!shop) return <Work props={props} title="Asking to join"><p>In none of the shops you look after do other businesses sell, or they can't be reached right now.</p></Work>
   const link = (key: string, request?: number) => `/admin/joining?${new URLSearchParams({ shop: key, ...(request ? { request: String(request) } : {}) })}`, one = Number.isSafeInteger(id) && id > 0
   let content: React.ReactNode

@@ -23,6 +23,8 @@ import { Products } from "./product-card"
 type Where = ReturnType<typeof place>
 /** So many specifications have a filter, those most products carry first. */
 const SPECS = 6
+/** Longer than this it is a text to read, such as ingredients or measures, and nothing to tick. */
+const TEXT = 80
 /** A longer group gets a box to find a value in it. */
 const MANY = 10
 
@@ -41,7 +43,7 @@ export async function Listing({ w, tail, title, query, heading, scope = {}, near
   await counted?.(count)
   const total = (s: Facets["specifications"][number]) => s.values.reduce((n, v) => n + v.count, 0)
   // Specifications only make sense among products of one kind, so a list of everything doesn't offer them.
-  const specs = facets.specifications.filter((s) => query.specs[s.key] || (scope.categoryIds && narrows(s.values))).sort((a, b) => total(b) - total(a)).slice(0, SPECS)
+  const specs = facets.specifications.filter((s) => query.specs[s.key] || (scope.categoryIds && narrows(s.values) && s.values.every((v) => v.value.length <= TEXT && !v.value.includes("\n")))).sort((a, b) => total(b) - total(a)).slice(0, SPECS)
   const last = Math.max(1, Math.ceil(count / each))
   // A page past the end doesn't exist, and must say so to search engines.
   if (query.page > last) notFound()

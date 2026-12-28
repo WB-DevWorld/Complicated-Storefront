@@ -45,6 +45,7 @@ Some lessons stand in the file under another subject than here.
 - [Five seconds for the clocks, and a question nobody was asked](#five-seconds-for-the-clocks-and-a-question-nobody-was-asked)
 - [A change that Medusa took and didn't make](#a-change-that-medusa-took-and-didnt-make)
 - [A pretend answer that was kinder than the real one](#a-pretend-answer-that-was-kinder-than-the-real-one)
+- [A saved form that threw away the next word](#a-saved-form-that-threw-away-the-next-word)
 - [A test that failed now and then, and was right](#a-test-that-failed-now-and-then-and-was-right)
 - [Every part was tested, and the walk through all of them still found a wrong company](#every-part-was-tested-and-the-walk-through-all-of-them-still-found-a-wrong-company)
 - [A test that fails now and then had found a real fault](#a-test-that-fails-now-and-then-had-found-a-real-fault)
@@ -96,6 +97,7 @@ Some lessons stand in the file under another subject than here.
 - [The CDN kept a "not found" for a shop that had just opened](#the-cdn-kept-a-not-found-for-a-shop-that-had-just-opened)
 - [After Docker crashed, the containers stayed down](#after-docker-crashed-the-containers-stayed-down)
 - [The newest commit is not always the last to finish](#the-newest-commit-is-not-always-the-last-to-finish)
+- [A lock that would have waited for ever](#a-lock-that-would-have-waited-for-ever)
 - [Many merges in a row kept a finished change off staging](#many-merges-in-a-row-kept-a-finished-change-off-staging)
 - [A plan feature we didn't have](#a-plan-feature-we-didnt-have)
 - [A shop that was published and still not open](#a-shop-that-was-published-and-still-not-open)
@@ -109,6 +111,7 @@ Some lessons stand in the file under another subject than here.
 
 **[Working in parallel, people and AI agents](#working-in-parallel-people-and-ai-agents)**
 
+- [Two changes that fitted together and opened a door](#two-changes-that-fitted-together-and-opened-a-door)
 - ["200" from a place that kept nothing](#200-from-a-place-that-kept-nothing)
 - [Fair turns that made one store wait for itself](#fair-turns-that-made-one-store-wait-for-itself)
 - [A checking script that started itself without end](#a-checking-script-that-started-itself-without-end)
@@ -200,6 +203,16 @@ Some lessons stand in the file under another subject than here.
 7. **Do.** Before you put another system's id in an address, an email or a log, find out what that system gives to somebody who holds it.
 
 ## Tests that tell the truth
+
+### A page measured before anybody could see it
+
+1. **Context.** A browser test of the staff dashboard writes down where a link stands from the first moment on, so that nothing moves away under a finger.
+2. **Challenge.** On 28 December 2026 it stopped a pull request that hadn't touched the dashboard: the link stood at 8 pixels, then at 43.
+3. **Root cause.** On a slow computer the page's text arrives before its styles. The browser paints nothing until the styles are there, but a script can already measure, and 8 pixels is the margin of a page without styles.
+4. **Action.** The test measures only when every style sheet has loaded.
+5. **Outcome.** With the styles held back by 0.4 seconds, the old test fails every time and the new one passes.
+6. **What we learned.** What a script can measure isn't always what a person can see.
+7. **Do.** A test that watches a page while it loads waits for the styles first. To find out about a failure that comes and goes, slow down the part that you suspect.
 
 ### Every part passed, and five steps had no page
 
@@ -745,6 +758,16 @@ Some lessons stand in the file under another subject than here.
 6. **What we learned.** Many small merges in an hour change how a pipeline behaves.
 7. **Do.** Have a release compare ages before it moves anything.
 
+### A lock that would have waited for ever
+
+1. **Context.** On 28 December 2026 we prepared a rule for `main`: only pull requests with five green checks.
+2. **Challenge.** Of the last 60 merged pull requests, 5 changed only documents. The long checks stay out there on purpose, so the five names would never have appeared, and nobody could have merged such a change.
+3. **Root cause.** GitHub counts a job that was skipped as passed. A whole workflow that a filter on paths keeps out it counts as still waiting.
+4. **Action.** `documents.yml` gives the five names a green mark when a pull request changes documents only. A test keeps the names the same in the rule and in both workflows (`tests/test_main_lock.py`).
+5. **Outcome.** The rule is a file in `.github/rulesets/`. The pull request with this lesson was the first to need the marks.
+6. **What we learned.** A check that must be green has to say something for every change, also for one it has nothing to do with.
+7. **Do.** Before you require a check, run the last merged changes through the rule and see which would have been stuck.
+
 ### Many merges in a row kept a finished change off staging
 
 1. **Context.** To save checks, `main` runs one set at a time and keeps only the newest commit waiting ([PR 87](https://github.com/WB-DevWorld/Complicated-Storefront/pull/87)).
@@ -808,6 +831,16 @@ Some lessons stand in the file under another subject than here.
 7. **Do.** Look at each finding first. If it is false, change the shape of the line, never the scanner. If it is real, replace the key: removing the line is not enough.
 
 ## Working in parallel, people and AI agents
+
+### Two changes that fitted together and opened a door
+
+1. **Context.** On 28 December 2026 one branch built the page where staff answer businesses that ask to join, and another gave judging disputes a right of its own.
+2. **Challenge.** Git joined the two without a conflict in that page. Joined, somebody who only judges disputes would have seen the names and email addresses of those who asked.
+3. **Root cause.** The page took its shops from `marketsOf()`, which meant "the sellers' staff". The other branch made it mean "or who judges disputes". The words stayed, and the meaning grew.
+4. **Action.** The page now asks for its own right (`sellers.manage`) for each shop. A test signs in as somebody who may only judge.
+5. **Outcome.** Found before the merge, by reading what main had changed. All the older tests would have passed.
+6. **What we learned.** A merge without a conflict says that the lines fit, not that the meaning does.
+7. **Do.** After joining main, look up every function you call that main has changed. A page that shows personal data checks the right itself, and doesn't lean on a list made for another page.
 
 ### A checking script that started itself without end
 
@@ -908,6 +941,16 @@ Some lessons stand in the file under another subject than here.
 5. **Outcome.** With the pretend dashboard slowed by 1.5 seconds, three of its four tests failed before the change and all pass after it.
 6. **What we learned.** "It fails by chance" has a cause, and slowing one side down is a quick way to find it.
 7. **Do.** Wait for the exact thing that must have happened. When a stand-in gets a second kind of visitor, look at everything that counts visits.
+
+### A saved form that threw away the next word
+
+1. **Context.** On 28 December 2026 the form for a product was tried with seven test files side by side on a busy computer. It makes a new form after each save, so that nobody types into what is old.
+2. **Challenge.** One test failed once and passed alone, and passed twice more in the same company. It had typed right after "Saved." showed.
+3. **Root cause.** Read from the code, because the failure didn't come back: "Saved." showed when the server had answered, and the new form came a moment later with the page. What was typed in between went away with the old form. On a slow connection that moment is long, and a customer's product keeps its old name.
+4. **Action.** The old form takes no typing from the press of the button until the new one is there (`inert`, with `useTransition` around `router.refresh()`), and "Saved." shows only then. A test holds the new page back and looks (`dashboard/tests/selling-offers.test.ts`).
+5. **Outcome.** The seven files passed twice more side by side.
+6. **What we learned.** `router.refresh()` comes back at once. The page doesn't.
+7. **Do.** Where a form is replaced after a save, lock it until the replacement is there. When a test fails now and then, ask first what a person on a slow phone would have lost.
 
 ### A test that failed now and then, and was right
 

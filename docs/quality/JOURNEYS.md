@@ -30,19 +30,19 @@ Own machine, 25 December 2026, `tests/real/trouble.test.ts`, on the Medusa code 
 | Medusa is away when somebody changes a basket that may be paid | Nothing changes until Medusa can say whether it was paid |
 | The answer to an added product gets lost | **Was a fault, repaired:** the page asked to press again, and the product went in twice |
 | The way back from paying opens in another browser | The order is made. **Was a fault, repaired:** the page there said after 15 minutes that no order had been made |
-| Two customers pay for the last piece at once | One gets the order. The other is never told that they have one: the page says their payment is being checked, and after 15 minutes to contact the shop. **Their money must be given back by hand** in Paystack; Medusa's alarm names such payments (the alarm: not tried here) |
+| Two customers pay for the last piece at once | One gets the order. The other is told at once that the goods are gone, not to pay again, and which payment reference to send us. Pressing Pay again doesn't open the payment page any more. **Their money must still be given back by hand** in Paystack, because Medusa keeps no record that they paid (28 December, local Medusa at its January release); Medusa's alarm names such payments after 20 to 35 minutes (the alarm: read in its code, not tried here). What Medusa has to do: M19 in [the requests](../plan/REQUESTS-TO-TEAMS.md) |
 | Medusa's program dies in the middle of making the order (by hand, eight times at different moments) | One payment and one paid order each time. In three of the eight, stopped 0.09 seconds after the customer came back, the order took about two minutes, and **an unpaid second order stayed behind:** [known issues](../plan/KNOWN-ISSUES.md#faults-and-gaps) |
 
 **Not tried:** Redis or the database dying under Medusa; the real three servers; the Bridge or ERPNext being away while orders arrive; AccessLobby's real service being away (Pretend: tried).
 
 ## A market of several sellers, and a store that a business opened
 
-Own machine, 28 December 2026, `dashboard/tests/everything/walk.test.ts` ([how to run it](../engineering/TESTING.md#everything-switched-on-together)), with every new part switched on together. Medusa divided payments as we ask for in M15. The walk passed on `main` of that evening joined with pull requests 371 and 378 to 380, which were still open. **On no server, and never with the real Paystack.**
+Own machine, 28 December 2026, `dashboard/tests/everything/walk.test.ts` ([how to run it](../engineering/TESTING.md#everything-switched-on-together)), with every new part switched on together. Medusa divided payments as we ask for in M15. The walk passed on `main` at `387900f`. **On no server, and never with the real Paystack.**
 
 | Step | Tried | Not tried |
 |---|---|---|
 | A business opens a store | Invitation, name, plan, account, delivery, first publish, and a customer sees it | A page to open a market, and to say in the dashboard that a store is one: there is none |
-| A seller joins | Invitation, details, terms, approval | A page where a seller of a market gives their account for the money and their ways to deliver: there is none, so the walk asks the back end |
+| A seller joins | Invitation, details, terms, approval, a way of delivery with its price | A page where a seller of a market gives their account for the money: there is none yet, so the walk asks the back end |
 | Offers | Written with a picture on a phone's screen, approved, found by search | Many products. A page for the products of a store of one business: there is none |
 | Buying | Goods of two sellers in one basket, a delivery from each, one payment, divided | |
 | Sending | Each seller sees and sends only their own part, and the customer follows both | A real delivery service |

@@ -81,7 +81,7 @@ export function PlanForm({ plan }: { plan?: Written }) {
     {box("price", "Price for each month", { inputMode: "decimal" }, "Empty: nothing. With a price only, a share only or both, the plan stands under that way to pay. Write one plan for each way you want to offer.")}{box("percent", "Share of each sale, in percent", { inputMode: "decimal" })}{box("fixed", "Fixed amount of each sale", { inputMode: "decimal" })}
     {box("trialDays", "Days without paying the monthly price", { inputMode: "numeric" }, "Once for each company.")}
     {box("introMonths", "Months at a lower price after that", { inputMode: "numeric" })}{box("introPrice", "The lower price for each of them", { inputMode: "decimal" })}
-    <fieldset><legend>At most</legend>{box("products", "Products", { inputMode: "numeric" })}{box("people", "People who work in it", { inputMode: "numeric" })}{box("domains", "Web domains of its own", { inputMode: "numeric" })}<small>Empty: as many as they like. The number of products holds nobody back yet.</small></fieldset>
+    <fieldset><legend>At most</legend>{box("products", "Products", { inputMode: "numeric" })}{box("people", "People who work in it", { inputMode: "numeric" })}{box("domains", "Web domains of its own", { inputMode: "numeric" })}<small>Empty: as many as they like. The number of products counts what the store sells itself, and not its sellers' offers.</small></fieldset>
     <fieldset><legend>Kind of shop</legend><label><input type="checkbox" name="marketplace" defaultChecked={plan?.marketplace} /> Also for a marketplace, where other businesses sell too</label></fieldset>
     <button className="btn btn--style-primary btn--size-medium" disabled={busy}>{plan ? "Save" : "Write the plan"}</button>{bad}</form>
 }

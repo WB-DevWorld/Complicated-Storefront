@@ -1,0 +1,36 @@
+name: Firefox
+# The shop in Firefox, every night after a day with changes. It isn't one of the checks of a pull request, so that nobody
+# waits for it: only a change to this file runs it there. By hand it runs at any time, on any branch.
+on:
+  schedule: [{cron: "40 1 * * *"}]
+  workflow_dispatch:
+  pull_request:
+    paths: [".github/workflows/firefox.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: firefox-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  firefox:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with: {fetch-depth: 200, persist-credentials: false}
+      - id: changes
+        name: Did the shop change since yesterday?
+        env: {EVENT: "${{ github.event_name }}"}
+        # An hour more than a day, because a scheduled run can be late.
+        run: |
+          if [ "$EVENT" != schedule ] || [ -n "$(git log --since='25 hours ago' --format=%h -- . ':!docs' ':!*.md' ':!backend')" ]; then echo "run=yes" >> "$GITHUB_OUTPUT"; else echo "::notice::Nothing changed since yesterday."; fi
+      - if: steps.changes.outputs.run
+        run: corepack enable && pnpm install --frozen-lockfile
+      - if: steps.changes.outputs.run
+        run: pnpm build
+        env: {ASSET_ORIGIN: "http://north-host.localhost:3100"}
+      - if: steps.changes.outputs.run
+        run: pnpm exec playwright-core install --with-deps firefox
+      - if: steps.changes.outputs.run
+        name: Pages, the whole order by keyboard, and what axe finds
+        run: pnpm test:firefox

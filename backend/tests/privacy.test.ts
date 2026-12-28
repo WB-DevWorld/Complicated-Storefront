@@ -115,6 +115,10 @@ it("keeps a seller for the books, and lets an application go that came to nothin
   expect((await erase(of)).sellers).toMatchObject({ gone: 0, stays: [{ what: "An application to sell", stays: { again: true }, facts: { address: "Hello", agreed: [{ version: 1 }] } }] })
   await two.db.pool.query("update sellers.applications set status = 'withdrawn' where id = $1", [two.made.north.app])
   expect((await erase(of)).sellers).toEqual({ gone: 1, stays: [] }); expect(await rows("select id from sellers.applications")).toEqual([{ id: two.made.south.app }]); expect((await rows("select 1 from sellers.agreed")).length).toBe(1)
+  // An address where staff are told what waits can be somebody's own.
+  await two.db.pool.query("update sellers.stores set store_inbox = 'esi@example.com', platform_inbox = 'team@example.com'"); const esi = { emails: ["esi@example.com"], shop: "north" }
+  expect(said(await find(esi), "sellers")).toEqual([["Where emails to staff go", null, true]]); expect((await erase(esi)).sellers).toEqual({ gone: 1, stays: [] })
+  expect(await rows("select store_inbox, platform_inbox from sellers.stores order by store_inbox nulls first")).toEqual([{ store_inbox: null, platform_inbox: "team@example.com" }, { store_inbox: "esi@example.com", platform_inbox: "team@example.com" }])
 })
 
 it("never takes somebody's access away, and drops their invitations once they have none", async () => {
