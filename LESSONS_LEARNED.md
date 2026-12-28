@@ -202,6 +202,16 @@ Some lessons stand in the file under another subject than here.
 
 ## Tests that tell the truth
 
+### A page measured before anybody could see it
+
+1. **Context.** A browser test of the staff dashboard writes down where a link stands from the first moment on, so that nothing moves away under a finger.
+2. **Challenge.** On 28 December 2026 it stopped a pull request that hadn't touched the dashboard: the link stood at 8 pixels, then at 43.
+3. **Root cause.** On a slow computer the page's text arrives before its styles. The browser paints nothing until the styles are there, but a script can already measure, and 8 pixels is the margin of a page without styles.
+4. **Action.** The test measures only when every style sheet has loaded.
+5. **Outcome.** With the styles held back by 0.4 seconds, the old test fails every time and the new one passes.
+6. **What we learned.** What a script can measure isn't always what a person can see.
+7. **Do.** A test that watches a page while it loads waits for the styles first. To find out about a failure that comes and goes, slow down the part that you suspect.
+
 ### Every part passed, and five steps had no page
 
 1. **Context.** Opening a store, sellers, offers, the checkout, disputes and payouts were built side by side in a day, each with its own tests.

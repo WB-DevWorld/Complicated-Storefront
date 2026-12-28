@@ -163,7 +163,7 @@ export function narrowed(e: Entry, f: Filters, except?: string): Entry | null {
 export const matches = (e: Entry, f: Filters, except?: string) => narrowed(e, f, except) !== null
 const LETTERS = ["XXS", "XS", "S", "M", "L", "XL", "XXL", "2XL", "XXXL", "3XL", "4XL", "5XL"]
 /** Sizes and other numbers from small to large, when all of a group can be compared. Anything else keeps its order, the most used first. */
-export function bySize(values: Count[]): Count[] {
+export function bySize<T extends { value: string }>(values: T[]): T[] {
   const read = values.map((v) => ({ v, letter: LETTERS.indexOf(v.value.toUpperCase()), number: /^(\d+(?:\.\d+)?)\s*(\D*)$/.exec(v.value) }))
   if (read.every((x) => x.letter >= 0)) return read.sort((a, b) => a.letter - b.letter).map((x) => x.v)
   if (read.every((x) => x.number && x.number[2] === read[0]!.number?.[2])) return read.sort((a, b) => Number(a.number![1]) - Number(b.number![1])).map((x) => x.v)
