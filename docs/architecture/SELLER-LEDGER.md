@@ -34,9 +34,13 @@ Paystack and a lawyer haven't answered yet who bears a refund, and whether a sel
 | `way` | `divided`, `later` | Paystack gives each seller their share at once, or it stays in the main account until a payout |
 | `freeWhen` | `closed`, `delivered`, `paid` | From when a payout may take the money, plus the days in the terms |
 | `feeBearer` | `store`, `sellers`, `platform` | Who bears Paystack's fee |
+| `feeAtMost` | 200 | The most that Paystack's fee can be, in hundredths of a percent of the payment. Read below |
+| `recover` | yes, no | Whether old debt is kept back from the next share. A lawyer has to say whether it may be |
 | `refundFrom` | `main`, `accounts` | From where Paystack takes a refund. A fact about Paystack, so it counts at once for old orders too |
 | `commissionBack` | yes, no | Whether commission goes back with a refund |
 | `leastPayout` | 1 | The smallest payout, in minor units |
+
+**Room for the fee.** Paystack's documentation says that it refuses a payment when the receiver who bears the fee gets less than the fee. So the store is named only when its share is at least `feeAtMost`. Otherwise the main account pays the fee and keeps that much, first of the store's share and then of the sellers'. What is kept stays theirs, in their balance. Paystack doesn't give its fee back on a refund.
 
 **Debt.** When a refund comes after the seller had their share, they owe it. The next payments keep it back, never more than the share. A seller who sells nothing more keeps owing: somebody has to ask them for it.
 
@@ -81,6 +85,7 @@ Settings are in `backend/.env.example`: `PAYSTACK_SECRET_KEY`, `LEDGER_SOURCES`,
 ## Open
 
 - **UNKNOWN: who bears the refund of a divided payment, and may a share wait?** Paystack's public pages didn't say on 28 December 2026. Its support has to be asked, and a lawyer whether we may hold others' money. Until then only test keys.
-- **UNKNOWN: a fee larger than the store's share.** With `feeBearer: store` and a small commission, Paystack's fee can be more than what the store gets. Try it with a test account first.
+- **UNKNOWN: does a payment with several receivers follow the same rule for a small share as one with a single receiver?** Only that one is documented. Try both with a test account.
+- **Not built: paying out what a store itself has left.** Payouts are for sellers. With `later`, or without a receiving account, the store's money waits in the main account and its balance says how much.
 - **UNKNOWN: tax on commission.** The ledger books none.
 - **Not built:** pages in the dashboard, sending transfers, what a store's monthly plan costs, and comparing Paystack's settlements to the banks.

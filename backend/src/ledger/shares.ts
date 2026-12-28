@@ -20,6 +20,10 @@ export const rulesShape = z.strictObject({
   freeWhen: z.enum(["paid", "delivered", "closed"]).default("closed"),
   /** Who bears what Paystack takes for itself. */
   feeBearer: z.enum(["store", "sellers", "platform"]).default("store"),
+  /** The most that Paystack's fee can be, in hundredths of a percent. Who bears it has to have that much of the payment, or Paystack refuses the payment. */
+  feeAtMost: z.int().min(0).max(2000).default(200),
+  /** Whether old debt is kept back from the next share. */
+  recover: z.boolean().default(true),
   /** Where Paystack takes a refund of a divided payment from: our main account, or the receivers' own. */
   refundFrom: z.enum(["main", "accounts"]).default("main"),
   /** Whether commission and the platform's fee go back with a refund. */
@@ -85,7 +89,7 @@ export type Debts = Map<string, number>
 export function divide(ask: z.output<typeof askShape>, rules: Rules, debts: Debts): Division {
   const parts = ask.parts.map((p) => {
     const own = p.business === ask.business, gross = p.goods + p.delivery + p.tax, commission = own ? 0 : takenOf(p.terms, p), platformFee = takenOf(takeOf(p.fee), p)
-    const divided = !own && rules.way === "divided" && p.account !== null, left = gross - commission, recovered = divided ? Math.min(left, debts.get(p.place) ?? 0) : 0
+    const divided = !own && rules.way === "divided" && p.account !== null, left = gross - commission, recovered = divided && rules.recover ? Math.min(left, debts.get(p.place) ?? 0) : 0
     return { ...p, gross, commission, platformFee, recovered, share: divided ? left - recovered : null }
   })
   // A fixed amount in another currency means nothing here.
@@ -94,6 +98,12 @@ export function divide(ask: z.output<typeof askShape>, rules: Rules, debts: Debt
   if (!amount) refuse("Nothing is paid, so there is nothing to divide", 409)
   // What is neither the store's nor given to a seller stays in the main account: sellers' money that waits, and the platform's fee.
   const mine = parts.reduce((a, p) => a + (p.business === ask.business ? p.gross : p.commission) - p.platformFee, 0)
-  const share = ask.account === null ? null : Math.max(0, mine - (debts.get("") ?? 0))
-  return { store: ask.store, business: ask.business, currency: ask.currency, test: ask.test, amount, rules, account: ask.account, share, bearer: rules.feeBearer === "store" && share ? ask.account : null, parts }
+  let share = ask.account === null ? null : Math.max(0, mine - (rules.recover ? (debts.get("") ?? 0) : 0))
+  const fee = Number((BigInt(amount) * BigInt(rules.feeAtMost) + 9999n) / 10_000n), bears = rules.feeBearer === "store" && share !== null && share > 0 && share >= fee
+  const sellers = parts.reduce((a, p) => a + (p.share ?? 0), 0)
+  // Otherwise the main account pays the fee, so it keeps that much: first of the store's share and then of the sellers'. It stays theirs, in their balance.
+  let lack = bears ? 0 : Math.max(0, sellers + (share ?? 0) + fee - amount)
+  if (lack && share) { const kept = Math.min(share, lack); share -= kept; lack -= kept }
+  if (lack && sellers) for (const [i, kept] of spread(lack, parts.map((p) => p.share ?? 0)).entries()) if (kept) parts[i]!.share! -= kept
+  return { store: ask.store, business: ask.business, currency: ask.currency, test: ask.test, amount, rules, account: ask.account, share, bearer: bears ? ask.account : null, parts }
 }

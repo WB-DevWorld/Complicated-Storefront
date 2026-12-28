@@ -124,15 +124,29 @@ it("owes nobody anything when Paystack takes a refund from the receivers", async
 })
 
 it("lets each side bear Paystack's fee", async () => {
-  for (const [feeBearer, wants] of [["store", [0, 0]], ["platform", [0, 0]], ["sellers", [-150, -50]]] as const) {
+  for (const [feeBearer, wants] of [["store", [0, 0]], ["platform", [0, 200]], ["sellers", [-150, 150]]] as const) {
     const m = await market({ feeBearer }), d = await ledger.divide(ask(m, [part(m.a, 7500), part(m.own, 2500, { account: null })])), { order } = await pay(d)
     expect(d.bearer).toBe(feeBearer === "store" ? "ACCT_store" : null)
     for (let i = 0; i < 2; i++) await db.as("ledger", (tx) => ledger.fee(tx, order, 200))
     expect([(await balance(m, m.a.id))![0], await storeHas(m)]).toEqual(wants)
-    expect(await main(m)).toBe(feeBearer === "store" ? 0 : -200)
+    // Where the main account pays, it kept that much of the store's share, so it never pays from other money.
+    expect(await main(m)).toBe(0)
   }
   const m = await market({ way: "later" }), { order } = await pay(await ledger.divide(ask(m, [part(m.a, 10_000)], { account: null })))
   await db.as("ledger", (tx) => ledger.fee(tx, order, 200)); expect([await storeHas(m), await main(m)]).toEqual([800, 9800])
+})
+
+it("keeps enough back for Paystack's fee when the store's share is too small to bear it", async () => {
+  const m = await market(), at = (commission: number) => ledger.divide(ask(m, [part(m.a, 6000, { terms: { ...TERMS, commission } }), part(m.b, 4000, { terms: { ...TERMS, commission } })]))
+  const enough = await at(200); expect(enough).toMatchObject({ share: 200, bearer: "ACCT_store" }); expect(enough.parts.map((p) => p.share)).toEqual([5880, 3920])
+  const little = await at(100); expect(little).toMatchObject({ share: 0, bearer: null }); expect(little.parts.map((p) => p.share)).toEqual([5880, 3920])
+  // What was kept is still the sellers', and the store owes the fee that it bears.
+  const { order } = await pay(little); await db.as("ledger", (tx) => ledger.fee(tx, order, 195))
+  expect([(await balance(m, m.a.id))![0], (await balance(m, m.b.id))![0], await storeHas(m), await main(m)]).toEqual([60, 40, -95, 5])
+})
+it("keeps no debt back when the rules say so", async () => {
+  const m = await market({ recover: false }), d = await ledger.divide(ask(m, [part(m.a, 1000)])); await pay(d); await done(partRefunded, refund(d.parts[0]!.part, 1000))
+  expect(await ledger.divide(ask(m, [part(m.a, 1000)]))).toMatchObject({ share: 100, parts: [{ recovered: 0, share: 900 }] })
 })
 
 it("frees money by the store's rule and the terms' days, and never while something is open", async () => {
