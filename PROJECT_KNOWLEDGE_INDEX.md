@@ -26,9 +26,8 @@ The project in one sentence: one installable web shop that serves many brands, w
 | [The project](docs/overview/PROJECT.md) | Purpose, vision, scope, users, systems around it, state |
 | [History](docs/overview/HISTORY.md) | What happened when, with pull requests |
 | [Glossary](docs/overview/GLOSSARY.md) | Words and names used here |
-| [Readiness of the whole ecosystem](docs/status/READINESS.md) | One list for every repository: what is built, joined and tested, who owns it, what blocks it, and the way to Monday |
+| [What must work before the first sale](docs/status/READINESS.md) | The eleven musts, who owes them, and what other teams can start now. The full list of tasks is a private tracker |
 | [Status](docs/status/LAUNCH-STATUS.md) | The living record. On `main` it is only as new as the last merge |
-| [Readiness of the whole ecosystem](docs/status/READINESS.md) | One list for every repository: what is built, joined and tested, who owns it, what blocks it, and the way to the opening |
 
 ## Rules and ways of working
 
