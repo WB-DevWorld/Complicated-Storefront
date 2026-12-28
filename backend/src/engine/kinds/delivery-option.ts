@@ -17,7 +17,7 @@ export const deliveryOptionKind = kind({
   facts: z.strictObject({
     store: z.string(), place: z.string(), name: z.string().min(1).max(200), description: z.string().max(1000), /** Its end says which way it is: src/lib/delivery.ts of the shop. */ code: z.string().min(1).max(200), pickup: z.boolean(),
     country: z.string().regex(/^[a-z]{2}$/), /** Medusa compares them letter by letter with the address. */ regions: z.array(z.string().min(1).max(100)).max(100),
-    currency: z.string().regex(/^[a-z]{3}$/), /** As people write it, 12.5 for 12.50. */ price: z.number().min(0), freeFrom: z.number().positive().nullable(), live: z.boolean(),
+    currency: z.string().regex(/^[a-z]{3}$/), /** As people write it, 12.5 for 12.50. */ price: z.number().min(0), freeFrom: z.number().positive().nullable(), /** The hour to order by, 17:00, and the weekdays without delivery. */ before: z.string().nullable(), off: z.array(z.string()), live: z.boolean(),
   }),
   async put({ id, facts: f, linked, medusa }) {
     const from = await linked("stock-place", f.store), profile = await linked("shipping-profile", f.place)
@@ -36,6 +36,8 @@ export const deliveryOptionKind = kind({
     if (!zone) throw new Error("Medusa made the zone and doesn't show it")
     // Prices and rules are always sent whole: Medusa puts them in the place of what was there.
     const words = { label: f.name, description: f.description, code: f.code }, body = { name: f.name, shipping_profile_id: profile, provider_id: PROVIDER, price_type: "flat",
+      // The shop reads both: whose goods this is for, because Medusa never tells it a product's profile, and until when to order (src/lib/delivery.ts).
+      metadata: { core: { place: f.place }, cetech_delivery: { order_by: f.before, counted_from: "order", closed_weekdays: f.off } },
       prices: [{ currency_code: f.currency, amount: f.price }, ...(f.freeFrom === null ? [] : [{ currency_code: f.currency, amount: 0, rules: [{ attribute: "item_total", operator: "gte", value: f.freeFrom }] }])],
       rules: [{ attribute: "enabled_in_store", operator: "eq", value: String(f.live) }, { attribute: "is_return", operator: "eq", value: "false" }] }
     const [is] = list(option).parse((await medusa.get("shipping-options", { service_zone_id: zone, fields: "id,type.id" })).shipping_options)
