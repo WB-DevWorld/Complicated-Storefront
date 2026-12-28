@@ -9,12 +9,12 @@ What to do for each kind, step by step. For whoever answers customers, whoever p
 | At night, or something is broken | A customer has a problem | A seller, in a shop that has them |
 |---|---|---|
 | [The alarm rings: the shop is away](#the-shop-is-away) | [Paid, and no order](#paid-and-no-order) | [A seller doesn't send](#a-seller-doesnt-send) |
-| [The alarm is silent](#the-alarm-is-silent) | [Charged twice](#charged-twice) | [Customer and seller don't agree](#customer-and-seller-dont-agree) |
-| [Customers can't pay](#customers-cant-pay) | [Paid, and the goods are gone](#paid-and-the-goods-are-gone) | [A seller harms customers](#a-seller-harms-customers) |
-| [Prices are wrong](#prices-are-wrong) | [The parcel didn't come](#the-parcel-didnt-come) | [A payout is wrong](#a-payout-is-wrong) |
-| [Somebody saw another person's data](#somebody-saw-another-persons-data) | [Wants to send something back](#wants-to-send-something-back) | |
-| [Too many visitors, or robots](#too-many-visitors-or-robots) | [The refund hasn't come](#the-refund-hasnt-come) | |
-| | [A bank complaint](#a-bank-complaint) | |
+| [The alarm rings: something keeps failing](#something-keeps-failing) | [Charged twice](#charged-twice) | [Customer and seller don't agree](#customer-and-seller-dont-agree) |
+| [The alarm is silent](#the-alarm-is-silent) | [Paid, and the goods are gone](#paid-and-the-goods-are-gone) | [A seller harms customers](#a-seller-harms-customers) |
+| [Customers can't pay](#customers-cant-pay) | [The parcel didn't come](#the-parcel-didnt-come) | [A payout is wrong](#a-payout-is-wrong) |
+| [Prices are wrong](#prices-are-wrong) | [Wants to send something back](#wants-to-send-something-back) | |
+| [Somebody saw another person's data](#somebody-saw-another-persons-data) | [The refund hasn't come](#the-refund-hasnt-come) | |
+| [Too many visitors, or robots](#too-many-visitors-or-robots) | [A bank complaint](#a-bank-complaint) | |
 | | [Can't sign in](#cant-sign-in) | |
 | | ["Delete my data"](#delete-my-data) | |
 | | [Somebody pretends to be the shop](#somebody-pretends-to-be-the-shop) | |
@@ -54,13 +54,25 @@ What to do for each kind, step by step. For whoever answers customers, whoever p
 
 **What customers see meanwhile:** "Back in a moment". Longer than an hour: answer on WhatsApp with the words [below](#words-to-send).
 
+### Something keeps failing
+
+*The alarm says "something keeps failing". The shop answers, but the same thing went wrong several times within ten minutes.* If "not answering" stands in the title, start with [the shop is away](#the-shop-is-away).
+
+| It names | What it means | Do |
+|---|---|---|
+| "Orders that aren't made" | Three or more customers reached the end, and got no order. Some may have paid | **Close payment at once,** then [customers can't pay](#customers-cant-pay) from step 1. Look for [paid without an order](#paid-and-no-order) since the time in the alarm |
+| "Pages or forms that fail" | Five or more pages or forms ended in a fault of ours | Read the newest lines in the shop's log. A release in the last hours: go back, as in [the shop is away](#the-shop-is-away), step 4. None: open the front page, a product, the basket and the search yourself. If only one page fails and nobody loses money, it can wait until the morning |
+| "Signing in" | Ten or more sign-ins failed | [Can't sign in](#cant-sign-in), step 3. Guests can order, so nobody needs to be woken for it at night |
+
+"Works again" comes by itself when it hasn't gone wrong that often for ten minutes. At night, with few visitors, that can also mean that nobody tried. So try it yourself before you go back to sleep.
+
 ### The alarm is silent
 
 *No "all is well" by 08:00.*
 
 1. Open the shop yourself. It is the only watch you have now, so look every hour until this is repaired.
 2. Open ntfy on the phone: is the topic still there, is the phone online, has the phone switched the app off to save battery?
-3. Did the other phone get it? Then it is your phone. If neither did, start the workflow "Alarm" with `off`, and when it has finished with `on`. "The alarm is on" must then come within about two minutes. With `on` alone nothing comes, because the alarm remembers that it said so.
+3. Did the other phone get it? Then it is your phone. If neither did, start the workflow "Alarm" with `on`. "The alarm is on" must then come within about two minutes, each time that you start it.
 4. It doesn't come: the run's log on GitHub says why. Most likely the key of the ntfy account has ended.
 
 ### Customers can't pay
