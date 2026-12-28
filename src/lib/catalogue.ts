@@ -2,6 +2,7 @@ import { ownPrices } from "@/auth/trade"
 import type { Storefront } from "./config"
 import { find, meant, type Words, wordsOf } from "./find"
 import { LISTS, PRICES, remember, rememberEach } from "./keep"
+import { sellerFor, sellerKey } from "./seller"
 import { sizesOf } from "./sizes"
 import { call, type Category, type Collection, inOrder, isAvailable, ownWords, type Product, product, productFields, realPrice, type Region, sale, type Variant } from "./medusa"
 
@@ -16,7 +17,7 @@ export type Filters = { brands?: string[]; inStock?: boolean; /** Only what cost
 export type Facets = { brands: Count[]; specifications: { /** What filters and addresses call it. */ key: string; name: string; values: Count[] }[]; price: { min: number; max: number } | null; inStock: number; sale: number }
 export type Count = { value: string; count: number }
 export type Specification = { code?: string; group?: string; group_code?: string; group_order?: number; name: string; value: string; unit?: string }
-export type Entry = { id: string; title: string; created: string; categories: string[]; collection: string | null; brand: string | null; specifications: Specification[]; price: number | null; inStock: boolean; /** One of its kinds costs less than before. */ sale?: boolean; words: Words; pictured?: boolean; code?: string; /** What has a price, for the price lists. */ kinds?: { id: string; price: number; sizes: string[] }[] }
+export type Entry = { id: string; title: string; created: string; categories: string[]; collection: string | null; brand: string | null; specifications: Specification[]; price: number | null; inStock: boolean; /** One of its kinds costs less than before. */ sale?: boolean; words: Words; pictured?: boolean; code?: string; /** Its place, or what ERPNext calls the company. Left out for the shop's own. */ seller?: string; /** What has a price, for the price lists. */ kinds?: { id: string; price: number; sizes: string[] }[] }
 
 const words = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null)
 const rows = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is Record<string, unknown> => typeof x === "object" && x !== null) : [])
@@ -68,13 +69,14 @@ const COUNTED = /^PIM-\d+/i
 export const shownCode = (v: Pick<Variant, "sku" | "metadata">): string | undefined => [ownNumber(v), v.sku].find((x) => x && !COUNTED.test(x)) ?? undefined
 const ownNumber = (v: Pick<Variant, "sku" | "metadata">): string | undefined => words(v.metadata?.erpnext_item)?.replace(/-WEB$/i, "") || v.sku || undefined
 
-function entryOf(p: Product): Entry {
+function entryOf(s: Storefront, currency: string, p: Product): Entry {
   const prices = p.variants.flatMap((v) => realPrice(v.calculated_price)?.calculated_amount ?? [])
   const said = [...rows(p.metadata?.cetech_local_texts).map((r) => r.text), ...Object.values((p.metadata?.cetech_search ?? {}) as object)].map((x) => words((x as { title?: unknown } | null)?.title))
   const facts = specificationsOf(p)
   return { id: p.id, title: p.title, created: p.created_at ?? "", categories: (p.categories ?? []).map((c) => c.id), collection: p.collection_id ?? null, brand: brandOf(p), specifications: facts,
     words: wordsOf({ name: [p.title, ...said], brand: brandOf(p), codes: [p.external_id, ...p.variants.flatMap(numbersOf)], more: [...p.variants.map((v) => v.title), ...facts.flatMap((f) => (f.value === "true" ? f.name : f.value === "false" ? [] : f.value)), ...(p.categories ?? []).map((c) => c.name)] }),
     price: prices.length ? Math.min(...prices) : null, inStock: p.variants.some((v) => realPrice(v.calculated_price) && isAvailable(v)), pictured: Boolean(p.thumbnail), sale: p.variants.some((v) => isAvailable(v) && sale(v)), code: p.external_id ?? undefined,
+    seller: sellerKey(s, currency, p, p.variants.find((v) => sellerFor(s, currency, p, v).sold))?.is,
     kinds: p.variants.flatMap((v) => { const price = realPrice(v.calculated_price)?.calculated_amount; return price === undefined ? [] : [{ id: v.id, price, sizes: sizesOf(p, v) }] }) }
 }
 async function readIndex(s: Storefront, region: Region): Promise<Entry[]> {
@@ -83,8 +85,8 @@ async function readIndex(s: Storefront, region: Region): Promise<Entry[]> {
   const start = await page(0)
   const offsets = Array.from({ length: Math.max(0, Math.ceil(start.count / PAGE) - 1) }, (_, i) => (i + 1) * PAGE)
   // Each page is read as it arrives: all of them at once would keep everybody else waiting, with many products.
-  const own = ownWords(s), found = start.products.map(own).map(entryOf)
-  await Promise.all(Array.from({ length: AT_ONCE }, async () => { for (let o = offsets.shift(); o !== undefined; o = offsets.shift()) found.push(...(await page(o)).products.map(own).map(entryOf)) }))
+  const own = ownWords(s), entry = (p: Product) => entryOf(s, region.currency_code, own(p)), found = start.products.map(entry)
+  await Promise.all(Array.from({ length: AT_ONCE }, async () => { for (let o = offsets.shift(); o !== undefined; o = offsets.shift()) found.push(...(await page(o)).products.map(entry)) }))
   return [...new Map(found.map((e) => [e.id, e])).values()]
 }
 
@@ -145,11 +147,12 @@ export function sorted(list: Entry[], sort: Sort): Entry[] {
   return [...list].sort((a, b) => Number(b.inStock) - Number(a.inStock) || (how ? how(a, b) || a.id.localeCompare(b.id) : 0))
 }
 
-/** What a list is about, before any filter. `brands` holds every spelling of one brand. */
-export type Scope = { categoryIds?: string[]; collectionId?: string; brands?: string[] }
+/** What a list is about, before any filter. `brands` holds every spelling of one brand. `seller`: what its goods name, and whether it is the shop's own company, whose goods may name nobody. */
+export type Scope = { categoryIds?: string[]; collectionId?: string; brands?: string[]; seller?: { keys: string[]; own: boolean } }
 function within(list: Entry[], o: Scope): Entry[] {
   const kinds = o.categoryIds && new Set(o.categoryIds)
-  return list.filter((e) => (!kinds || e.categories.some((c) => kinds.has(c))) && (!o.collectionId || e.collection === o.collectionId) && (!o.brands || (e.brand !== null && o.brands.includes(e.brand))))
+  return list.filter((e) => (!kinds || e.categories.some((c) => kinds.has(c))) && (!o.collectionId || e.collection === o.collectionId) && (!o.brands || (e.brand !== null && o.brands.includes(e.brand)))
+    && (!o.seller || (e.seller === undefined ? o.seller.own : o.seller.keys.includes(e.seller))))
 }
 
 /** A brand's name in an address. Two spellings of one brand meet here. Empty when nothing of the name can stand in one. */

@@ -56,7 +56,7 @@ Most people who sell are no staff of the dashboard. For them there is `/business
 - **Whose goods they are:** sales come from the seller's own parts of orders. Of the stock, a seller sees the variants that [the engine](BACK-END.md#how-something-is-made-in-medusa) links to their business. In a store with one seller, everything is that one's.
 - **"Not known yet"** stands there while orders were not read, or while Medusa has no sales channel for the store. What the shop counted doesn't say who sold it, so a seller in a marketplace never gets those numbers.
 
-**Not there yet:** nothing makes sellers' offers in Medusa so far, so on 28 December 2026 no real seller has a linked variant, and their stock would show no products.
+**Stock of sellers** shows once the engine has made their offers in Medusa. Until an offer has a link of the kind `version`, it counts as not on sale here. That part is built apart from this one, so look first whether it is switched on.
 
 ## Where it is
 

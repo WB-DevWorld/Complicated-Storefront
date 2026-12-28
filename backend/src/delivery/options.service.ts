@@ -7,12 +7,14 @@ import { named } from "./named.js"
 
 export const WAYS = ["pickup", "standard", "same-day", "next-day", "station", "rider"] as const
 export type Way = (typeof WAYS)[number]
-/** Amounts in whole minor units. `regions` as the shop's address form names them; none means the whole country. */
-export type Said = { name: string; description: string | null; way: Way; country: string; regions: string[]; currency: string; price: number; freeFrom: number | null; live: boolean }
+export const WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"] as const
+export type Weekday = (typeof WEEKDAYS)[number]
+/** Amounts in whole minor units. `regions` as the shop's address form names them; none means the whole country. `before`: order by this hour, "17:00", for the day that the way promises. `off`: weekdays without delivery. */
+export type Said = { name: string; description: string | null; way: Way; country: string; regions: string[]; currency: string; price: number; freeFrom: number | null; before: string | null; off: Weekday[]; live: boolean }
 export type Option = Said & { id: string; place: PlaceId; state: "asked" | "there" | "refused"; problem: string | null }
-type Row = { id: string; place: PlaceId; store: StoreId; business: string; name: string; description: string | null; way: Way; country: string; regions: string[]; currency: string; price: string; free_from: string | null; live: boolean; state: Option["state"]; problem: string | null }
+type Row = { id: string; place: PlaceId; store: StoreId; business: string; name: string; description: string | null; way: Way; country: string; regions: string[]; currency: string; price: string; free_from: string | null; before: string | null; off_days: Weekday[]; live: boolean; state: Option["state"]; problem: string | null }
 const MOST = 30, history = historyOf("delivery"), KIND = "delivery-option"
-const shown = (r: Row): Option => ({ id: r.id, place: r.place, name: r.name, description: r.description, way: r.way, country: r.country, regions: r.regions, currency: r.currency, price: Number(r.price), freeFrom: r.free_from === null ? null : Number(r.free_from), live: r.live, state: r.state, problem: r.problem })
+const shown = (r: Row): Option => ({ id: r.id, place: r.place, name: r.name, description: r.description, way: r.way, country: r.country, regions: r.regions, currency: r.currency, price: Number(r.price), freeFrom: r.free_from === null ? null : Number(r.free_from), before: r.before, off: r.off_days, live: r.live, state: r.state, problem: r.problem })
 
 /**
  * The ways of delivery that a seller offers, and their prices. Medusa shows and charges them by itself, so selling goes
@@ -59,12 +61,13 @@ export class Options implements OnModuleInit {
       if (x.way !== "pickup" && /^pick up\b/i.test(x.name)) refuse('Only a place to collect from may be called "Pick up"')
       if (x.way === "rider" && !(x.price === 0 && /paid to the rider/i.test(x.name))) refuse('When the customer pays the rider, the price here is 0 and the name says "paid to the rider"')
       if (x.way !== "rider" && /paid to the rider/i.test(x.name)) refuse('Only a delivery that the customer pays to the rider may say so')
+      if (x.before && x.way !== "same-day" && x.way !== "next-day") refuse("Only delivery on the same or the next day has an hour to order by")
       await tx.query("select pg_advisory_xact_lock(hashtextextended($1, 0))", [`delivery options ${place}`])
-      const values = [x.name, x.description, x.way, x.country, [...new Set(x.regions)], x.currency, x.price, x.freeFrom, x.live]
+      const values = [x.name, x.description, x.way, x.country, [...new Set(x.regions)], x.currency, x.price, x.freeFrom, x.live, x.before, WEEKDAYS.filter((d) => x.off.includes(d))]
       if (!id && (await tx.query("select 1 from delivery.options where place = $1", [place])).length >= MOST) refuse(`${MOST} ways of delivery are the most. Change one that is switched off`, 409)
       const [row] = id
-        ? await tx.query<Row>("update delivery.options set name = $3, description = $4, way = $5, country = $6, regions = $7, currency = $8, price = $9, free_from = $10, live = $11, state = 'asked', problem = null, changed_at = now() where id = $1 and place = $2 returning *", [id, place, ...values])
-        : await tx.query<Row>("insert into delivery.options (id, place, business, host, store, name, description, way, country, regions, currency, price, free_from, live) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) returning *", [newId("dlo"), place, p.business, p.host, p.store, ...values])
+        ? await tx.query<Row>("update delivery.options set name = $3, description = $4, way = $5, country = $6, regions = $7, currency = $8, price = $9, free_from = $10, live = $11, before = $12, off_days = $13, state = 'asked', problem = null, changed_at = now() where id = $1 and place = $2 returning *", [id, place, ...values])
+        : await tx.query<Row>("insert into delivery.options (id, place, business, host, store, name, description, way, country, regions, currency, price, free_from, live, before, off_days) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16) returning *", [newId("dlo"), place, p.business, p.host, p.store, ...values])
       if (!row) return refuse("There is no such way of delivery", 404)
       await this.want(tx, p, row)
       await history.note(tx, store.key, named(person), "delivery", `${id ? "Changed" : "Added"} the way of delivery "${x.name}" of ${p.name}${x.live ? "" : ", switched off"}`)
@@ -75,7 +78,7 @@ export class Options implements OnModuleInit {
   private want(tx: Tx, p: Place, r: Row) {
     const people = (minor: string) => Number(minor) / 10 ** decimalsOf(r.currency), code = `${p.handle}-${r.way === "pickup" ? "pickup" : `delivery-${r.way}`}`
     return this.engine.want(tx, { kind: KIND, id: r.id, business: r.business, about: r.id, facts: { store: r.store, place: r.place, name: r.name, description: r.description ?? "", code, pickup: r.way === "pickup",
-      country: r.country.toLowerCase(), regions: r.regions, currency: r.currency.toLowerCase(), price: people(r.price), freeFrom: r.free_from === null ? null : people(r.free_from), live: r.live } })
+      country: r.country.toLowerCase(), regions: r.regions, currency: r.currency.toLowerCase(), price: people(r.price), freeFrom: r.free_from === null ? null : people(r.free_from), before: r.before, off: r.off_days, live: r.live } })
   }
 
   // ---- The dashboard's history, for all of this area ----

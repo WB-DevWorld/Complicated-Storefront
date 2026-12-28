@@ -20,16 +20,19 @@ Some lessons stand in the file under another subject than here.
 
 **[Tests that tell the truth](#tests-that-tell-the-truth)**
 
+- ["Saved." that nobody had time to read](#saved-that-nobody-had-time-to-read)
 - [A form that was pressed before its script ran](#a-form-that-was-pressed-before-its-script-ran)
 - [Medusa left out the amounts, and called an order delivered that wasn't](#medusa-left-out-the-amounts-and-called-an-order-delivered-that-wasnt)
 - [What a store's key can read in Medusa](#what-a-stores-key-can-read-in-medusa)
 - [Made-up products that were nearly all the same](#made-up-products-that-were-nearly-all-the-same)
+- [A random number that held the forbidden one](#a-random-number-that-held-the-forbidden-one)
 - [A name on the order that the customer could write](#a-name-on-the-order-that-the-customer-could-write)
 - [An order's last change didn't move when it was paid](#an-orders-last-change-didnt-move-when-it-was-paid)
 - [No orders and one cost looked like a loss](#no-orders-and-one-cost-looked-like-a-loss)
 - [Two programs that could both send the same email](#two-programs-that-could-both-send-the-same-email)
 - [The same tests for the old way and the new one](#the-same-tests-for-the-old-way-and-the-new-one)
 - [Five seconds for the clocks, and a question nobody was asked](#five-seconds-for-the-clocks-and-a-question-nobody-was-asked)
+- [A change that Medusa took and didn't make](#a-change-that-medusa-took-and-didnt-make)
 - [A pretend answer that was kinder than the real one](#a-pretend-answer-that-was-kinder-than-the-real-one)
 - [A test that failed now and then, and was right](#a-test-that-failed-now-and-then-and-was-right)
 - [Every part was tested, and the walk through all of them still found a wrong company](#every-part-was-tested-and-the-walk-through-all-of-them-still-found-a-wrong-company)
@@ -73,6 +76,7 @@ Some lessons stand in the file under another subject than here.
 
 **[Releasing](#releasing)**
 
+- [Good copies that a new server could not have used](#good-copies-that-a-new-server-could-not-have-used)
 - [A restore that worked, and would have stopped the next release](#a-restore-that-worked-and-would-have-stopped-the-next-release)
 - [A tool for removing that forgot the way back](#a-tool-for-removing-that-forgot-the-way-back)
 - [The CDN kept a "not found" for a shop that had just opened](#the-cdn-kept-a-not-found-for-a-shop-that-had-just-opened)
@@ -81,6 +85,7 @@ Some lessons stand in the file under another subject than here.
 - [Many merges in a row kept a finished change off staging](#many-merges-in-a-row-kept-a-finished-change-off-staging)
 - [A plan feature we didn't have](#a-plan-feature-we-didnt-have)
 - [A shop that was published and still not open](#a-shop-that-was-published-and-still-not-open)
+- [The way back asked for a yes that nobody could give at night](#the-way-back-asked-for-a-yes-that-nobody-could-give-at-night)
 
 **[Public repository and secrets](#public-repository-and-secrets)**
 
@@ -218,6 +223,16 @@ Some lessons stand in the file under another subject than here.
 5. **Outcome.** The true times were a little longer for the commonest word (336 instead of 219 ms) and still good enough. The decision stayed, now for a reason.
 6. **What we learned.** A speed says nothing until you know what it was measured on. The odd count of results showed the fault, not the times.
 7. **Do.** Count how many different things your made-up data has, and look at one result, before you believe a time.
+
+### A random number that held the forbidden one
+
+1. **Context.** On 28 December 2026 a change to the foot of the pages failed one test of the dashboard, about an email to a shop's mailbox.
+2. **Problem.** The email must not say how much a customer asks for, so the test looks for "500" in it. This time "500" was there.
+3. **Cause.** The test read the whole email, also the line `Message-ID`, which the mail program fills with random figures and letters. Now and then these hold "500".
+4. **Solution.** The test leaves that one line out and still reads all the rest.
+5. **Outcome.** Nothing was wrong with the email or with the change.
+6. **Do.** When a test looks for something that must not be there, choose words that random numbers can't make, or leave the random part out by name. Read what a test found before you run it again.
+7. **Evidence.** `dashboard/tests/support.test.ts`, "a request for a price stands in the same list".
 
 ### A name on the order that the customer could write
 
@@ -633,6 +648,16 @@ Some lessons stand in the file under another subject than here.
 6. **What we learned.** Read which plan a feature needs before you design around it.
 7. **Do.** Write the limit of each outside service next to the design that depends on it.
 
+### The way back asked for a yes that nobody could give at night
+
+1. **Context.** On 28 December 2026 the steps for night duty were written by following each one as a person who has just been woken.
+2. **Challenge.** "Going back is allowed" stood in the plan. But the workflow that takes production back to the release before, and the one that takes the shop off its address, each want a link to the owner's yes before they start.
+3. **Root cause.** The rule was made for the way forward, and the way back sits in the same form. Whoever built it could always ask.
+4. **Action.** The owner is asked for one standing yes for the night, in writing, whose link stands in the private list. The workflows stay as they are. ([Support and night duty](docs/operations/SUPPORT-AND-NIGHT-DUTY.md#what-the-owner-decides))
+5. **Outcome.** Written, not yet given by the owner and not tried by a person.
+6. **What we learned.** A guard on a dangerous step also guards the step that ends the danger, unless somebody looks from the other side.
+7. **Do.** Read each emergency step as somebody alone at 3 in the morning: which login, which yes and which other person does it need?
+
 ## Public repository and secrets
 
 ### A database file was committed, and the safety check never looked at it
@@ -916,3 +941,23 @@ Some lessons stand in the file under another subject than here.
 5. **Outcome.** The same test passes against both.
 6. **What we learned.** An answer without an error isn't proof that something changed.
 7. **Do.** After a change through somebody else's interface, read the thing back in the test, and run that test once against the real program.
+
+### Good copies that a new server could not have used
+
+1. **Context.** On 28 December 2026 we built copies that go to a second provider, and tried them the hard way: remove the database, start an empty one, and use nothing but the copy.
+2. **Challenge.** The back end's dump stopped at its first line of rights: `role "…" does not exist`. The same dump had been restored in every rehearsal.
+3. **Root cause.** Roles belong to the whole Postgres, and a dump of one database only names them. Every rehearsal restored beside the old database, where the roles still were.
+4. **Action.** Each copy now holds the list of roles as well, and the daily proof restores into an empty Postgres of its own.
+5. **Outcome.** The try passes on a new server, and it also checks that a role still sees only its own rows.
+6. **What we learned.** A restore on the same server proves the file, not the recovery.
+7. **Do.** Practise with the old machine gone. Whatever you miss then was not in the copy.
+
+### "Saved." that nobody had time to read
+
+1. **Context.** On 28 December 2026 a browser test of the sellers' settings failed on GitHub, after passing five times.
+2. **Challenge.** It waited 30 seconds for "Saved.", although the settings were saved.
+3. **Root cause.** The form's `key` was made of the figures it shows. After saving, the page loaded the new figures, React made a new form, and that one knew of no saving. The word showed only for the moment in between, for staff as well as for the test. The form for a person's rights had the same fault.
+4. **Action.** The `key` now stands on the boxes inside the form, so they follow the figures and the word stays. Both tests wait for the new figures and then look for the word.
+5. **Outcome.** The two tests fail with the old forms and pass with the new ones.
+6. **What we learned.** The failing test showed what a person would have seen too. Starting it again would have hidden that.
+7. **Do.** Give a `key` that changes only to what has to start afresh, never to the part that tells the outcome.

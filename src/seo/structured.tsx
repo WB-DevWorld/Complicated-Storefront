@@ -68,7 +68,7 @@ const choices = (p: Product, v: Variant) => (v.options ?? []).flatMap((o) => {
  * return rules or delivery times are made up, and `rating` is only what customers of this product said. A variant without a price is left
  * out. `canPay` false leaves the stock out too, because nobody can buy it here yet.
  */
-export function ProductData({ where: w, product: p, canPay = true, rating = null, kinds = [] }: { where: Where; product: Product; canPay?: boolean; rating?: Rating | null; kinds?: string[] }) {
+export function ProductData({ where: w, product: p, canPay = true, rating = null, kinds = [], seller }: { where: Where; product: Product; canPay?: boolean; rating?: Rating | null; kinds?: string[]; /** Who sells it, where Medusa names no company. */ seller?: string }) {
   const priced = p.variants.filter((v) => (v.calculated_price?.calculated_amount ?? 0) > 0)
   if (!priced.length) return null
   const words = productWords(p, w.country, w.lang), url = w.url + productTail(p)
@@ -87,11 +87,11 @@ export function ProductData({ where: w, product: p, canPay = true, rating = null
     } : {}),
   }
   const offer = (v: Variant, at: string) => {
-    const { sold, name: seller } = sellerFor(w.shop, v.calculated_price!.currency_code, p, v)
+    const { sold, name = null } = sellerFor(w.shop, v.calculated_price!.currency_code, p, v)
     return {
       "@type": "Offer", url: at, price: v.calculated_price!.calculated_amount, priceCurrency: v.calculated_price!.currency_code.toUpperCase(),
       ...(canPay ? { availability: `https://schema.org/${isAvailable(v) && sold ? "InStock" : "OutOfStock"}` } : {}),
-      ...(seller ? { seller: { "@type": "Organization", name: seller } } : {}),
+      ...(name ?? seller ? { seller: { "@type": "Organization", name: name ?? seller } } : {}),
     }
   }
   const only = priced[0]!

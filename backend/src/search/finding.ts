@@ -5,10 +5,10 @@ import { queryOf, slip, telling } from "./words.js"
 
 /** More than these aren't counted one by one: a page says "more than". */
 const MOST = 1000
-type Row = { store: string; item: string; product: string; handle: string; title: string; brand: string | null; picture: string | null; seller: string | null; seller_name: string | null; condition: string; price: string | null; was: string | null; price_from: boolean; in_stock: boolean; currency: string }
-const COLUMNS = "g.store, g.item, g.product, g.handle, g.title, g.brand, g.picture, g.seller, g.seller_name, g.condition, g.price::text, g.was::text, g.price_from, g.in_stock, g.currency"
+type Row = { store: string; item: string; product: string; handle: string; title: string; brand: string | null; picture: string | null; seller_name: string | null; condition: string; price: string | null; was: string | null; price_from: boolean; in_stock: boolean; currency: string }
+const COLUMNS = "g.store, g.item, g.product, g.handle, g.title, g.brand, g.picture, g.seller_name, g.condition, g.price::text, g.was::text, g.price_from, g.in_stock, g.currency"
 /** Amounts leave in minor units. */
-const shown = (r: Row) => ({ store: r.store, item: r.item, handle: r.handle, title: r.title, brand: r.brand, picture: r.picture, seller: r.seller && r.seller_name ? { name: r.seller, title: r.seller_name } : null,
+const shown = (r: Row) => ({ store: r.store, item: r.item, handle: r.handle, title: r.title, brand: r.brand, picture: r.picture, seller: r.seller_name,
   condition: r.condition, currency: r.currency, price: r.price === null ? null : Number(r.price), was: r.was === null ? null : Number(r.was), from: r.price_from, inStock: r.in_stock })
 
 /** Answers what a page asks. The stores it may name come with each question, so a store that closes or hides is gone at once. */
@@ -49,7 +49,6 @@ export class Finding {
     const where = ["g.store = any($1)"]
     const rank = query ? (() => { const q = put(query); where.push(`g.words @@ ${q}::tsquery`); return `ts_rank(g.words, ${q}::tsquery, 1)` })() : "0"
     if (x.store) where.push(`g.store = ${put(x.store)}`)
-    if (x.seller) where.push(`g.seller = ${put(x.seller)}`)
     if (x.inStock) where.push("g.in_stock")
     // Two currencies are never compared, so a filter on the price leaves the other ones out.
     if (x.min !== undefined) where.push(`g.currency = $3 and g.price >= ${put(minorOf(x.min, x.currency))}`)

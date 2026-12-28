@@ -1,19 +1,24 @@
 import type { z } from "zod"
-import { type Ask, ASKS, type Compare, foundShape, type Good, offersShape, turnsShape } from "@/settings/all-stores"
-import { brandHandle, brandOf, numbersOf, specificationsOf } from "./catalogue"
+import { type Ask, type AskedSeller, ASKS, type Compare, foundShape, type Good, marketsAnswer, offersShape, type Seller, sellerAnswer, turnsShape } from "@/settings/all-stores"
+import { brandOf, numbersOf, specificationsOf } from "./catalogue"
 import { type Storefront, storefronts } from "./config"
 import { openCountries } from "./countries"
-import { call, isAvailable, ownWords, type Product, realPrice, type Region, regions, sale } from "./medusa"
-import { sellerFor } from "./seller"
+import { remember } from "./keep"
+import { call, isAvailable, ownWords, type Product, realPrice, type Region, regions, sale, type Variant } from "./medusa"
+import { sellerFor, sellerKey } from "./seller"
 
 /**
  * The search over all stores. This server hands the public goods of the stores that take part to the dashboard, whose
  * back end keeps them in one index, and asks it for the pages under /shops. Off unless this server has a dashboard and
  * that dashboard has a back end for it. How it works: docs/architecture/SEARCH-ALL-STORES.md.
  */
-const EVERY = 60_000, OFF = 10 * 60_000, PATIENCE = 5_000, PIECE = 20_000, PAGE = 200
+const EVERY = 60_000, OFF = 10 * 60_000, PATIENCE = 5_000, PIECE = 20_000, PAGE = 200, SOON = 2_000, SILENCE = 15_000
+/** Who a seller is may be a minute old, or five while nobody looks. */
+const SELLERS = { fresh: EVERY, most: 5 * EVERY }
+/** `markets`: the shops with several sellers. `quietUntil`: no page waits for an answer about a seller before then. */
+type State = { on: boolean; said?: string; absent?: boolean; markets: Set<string>; quietUntil: number }
 // On globalThis, because Next.js bundles the start of the server and the pages apart.
-const state = ((globalThis as { __allStores?: { on: boolean; said?: string } }).__allStores ??= { on: false })
+const state = ((globalThis as { __allStores?: State }).__allStores ??= { on: false, markets: new Set(), quietUntil: 0 })
 const settings = () => ({ url: process.env.SETTINGS_URL, key: process.env.SETTINGS_KEY })
 
 /** Whether this shop has the pages that search the others. */
@@ -42,21 +47,42 @@ async function orNothing<T>(work: () => Promise<T>): Promise<T | null> {
   }
 }
 export const searchAll = (x: z.input<(typeof ASKS)["search"]>) => orNothing(async () => foundShape.parse(await ask("search", x)))
+/** Whether several businesses sell in this shop. Every other shop never shows a word about sellers, and never asks. */
+export const severalSellers = (shop: Storefront) => state.markets.has(shop.id)
+/** One seller of this shop, or null: there is none, or it may not sell now. Undefined: nobody can say just now. */
+async function sellerBy(shop: Storefront, by: AskedSeller["by"], is: string): Promise<Seller | null | undefined> {
+  if (!severalSellers(shop) || is.length > 200) return null
+  try {
+    return await remember(`seller|${shop.id}|${by}|${is}`, SELLERS, async () => {
+      // One that doesn't answer keeps one page waiting, and not every page.
+      if (Date.now() < state.quietUntil) throw new Error("no answer a moment ago")
+      try { return sellerAnswer.parse(await ask("seller", { store: shop.id, by, is }, SOON)).seller } catch (error) { state.quietUntil = Date.now() + SILENCE; throw error }
+    })
+  } catch { return undefined }
+}
+export const sellerAt = (shop: Storefront, handle: string) => sellerBy(shop, "handle", handle)
+/** Who sells this product, in a shop with several sellers. */
+export async function sellerOf(shop: Storefront, currency: string, p: Product, v?: Variant): Promise<Seller | null> {
+  const key = sellerKey(shop, currency, p, v)
+  return (await sellerBy(shop, key?.by ?? "own", key?.is ?? "")) ?? null
+}
+
 export const offersOf = (x: Compare) => orNothing(async () => offersShape.parse(await ask("compare", x)).offers)
 
 const cut = (list: (string | null | undefined)[], most: number, long: number) => [...new Set(list.flatMap((x) => { const w = x?.trim().slice(0, long); return w ? [w] : [] }))].slice(0, most)
+const PLACE = /^plc_[0-9a-f-]{36}$/
 /** What every shopper may see of a product in this store and money. Null: it isn't sold here. */
 export function goodOf(s: Storefront, currency: string, p: Product): Good | null {
   const kinds = p.variants.filter((v) => sellerFor(s, currency, p, v).sold)
   if (!kinds.length || !p.title.trim()) return null
   const priced = kinds.flatMap((v) => { const price = realPrice(v.calculated_price)?.calculated_amount; return price === undefined ? [] : [{ v, price }] }), there = priced.filter(({ v }) => isAvailable(v))
-  const [low] = (there.length ? there : priced).sort((a, b) => a.price - b.price), seller = sellerFor(s, currency, p, low?.v ?? kinds[0]).name
+  const [low] = (there.length ? there : priced).sort((a, b) => a.price - b.price), chosen = low?.v ?? kinds[0], key = sellerKey(s, currency, p, chosen)
   const facts = specificationsOf(p), rows = Array.isArray(p.metadata?.cetech_local_texts) ? p.metadata.cetech_local_texts as ({ text?: { title?: unknown } } | null)[] : []
-  const names = rows.flatMap((r) => (typeof r?.text?.title === "string" ? [r.text.title] : [])), slug = seller ? brandHandle(seller).slice(0, 100) : ""
+  const names = rows.flatMap((r) => (typeof r?.text?.title === "string" ? [r.text.title] : []))
   return {
     item: p.id, handle: p.handle, title: p.title.trim().slice(0, 500), brand: brandOf(p)?.slice(0, 500), picture: p.thumbnail && p.thumbnail.length <= 2000 && /^https?:\/\//.test(p.thumbnail) && URL.canParse(p.thumbnail) ? p.thumbnail : undefined,
     codes: cut([p.external_id, ...kinds.flatMap(numbersOf)], 200, 100), more: cut([...names, ...(p.categories ?? []).map((c) => c.name), ...kinds.map((v) => v.title), ...facts.flatMap((f) => (f.value === "true" ? f.name : f.value === "false" ? [] : f.value))], 200, 500),
-    ...(seller && slug ? { seller: { name: slug, title: seller.slice(0, 500) } } : {}),
+    seller: sellerFor(s, currency, p, chosen).name?.slice(0, 500), place: key?.by === "place" && PLACE.test(key.is) ? key.is : undefined,
     price: low?.price, was: sale(low?.v)?.was, from: new Set((there.length ? there : priced).map((x) => x.price)).size > 1, inStock: there.length > 0,
   }
 }
@@ -88,11 +114,13 @@ async function read(s: Storefront, turn: string) {
 }
 
 const say = (reason: string | undefined) => { if (reason && reason !== state.said) console.error(JSON.stringify({ event: "all_stores_not_read", reason })); state.said = reason }
-/** Reads the stores whose turn it is. Several servers share the work: the back end gives each store to one of them. */
+/** Learns which shops have several sellers, and reads the stores whose turn it is. Several servers share the work: the back end gives each store to one of them. */
 export async function round() {
-  const stores = storefronts().filter(takesPart)
-  if (!stores.length) { state.on = false; return }
+  const open = storefronts().filter((s) => !s.preview && !s.closed), stores = open.filter(takesPart)
   try {
+    state.markets = new Set(marketsAnswer.parse(await ask("markets", { stores: open.map((s) => s.id) })).markets)
+    state.absent = false
+    if (!stores.length) { state.on = false; return }
     const { turns } = turnsShape.parse(await ask("turn", { stores: stores.map((s) => s.id) }))
     state.on = true
     let fault: string | undefined
@@ -103,12 +131,12 @@ export async function round() {
     }
     say(fault)
   } catch (error) {
-    if (error instanceof Off) state.on = false
+    if (error instanceof Off) { state.on = false; state.absent = true; state.markets = new Set() }
     else say((error as Error).message.slice(0, 300))
   }
 }
 export function followStores() {
   if (!settings().url || !settings().key) return
-  const next = () => void setTimeout(() => void round().finally(next), state.on || !storefronts().some(takesPart) ? EVERY : OFF).unref()
+  const next = () => void setTimeout(() => void round().finally(next), state.absent ? OFF : EVERY).unref()
   void round().finally(next)
 }

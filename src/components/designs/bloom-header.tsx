@@ -7,6 +7,7 @@ import { Picture } from "@/media/picture"
 import { pictureFor } from "@/media/pictures"
 import { contentText } from "@/text/content"
 import { Brand, Icon, Pending } from ".."
+import { PayNames } from "@/components/catalogue/pay-marks"
 import { BasketCount, BasketTotal } from "../basket-count"
 import { KeptCount } from "../catalogue/keep"
 import type { Branch } from "../catalogue/tree"
@@ -95,12 +96,11 @@ export function BloomDock({ w }: { w: Where }) {
 export function BloomFooter({ w, categories }: { w: Where; categories: Branch[] }) {
   const { shop, country, lang, t, path } = w, { foot } = navOf(w, categories)
   const { phone, whatsapp, email, tagline } = shop.brand
-  const pays = [...new Set(shop.payments.flatMap((p) => p.label[lang] ?? []))]
   const List = ({ name, on, children }: { name: string; on?: Foot["on"]; children: ReactNode }) => <div className="folds" data-on={on}><h2><label>{name}<input type="checkbox" className="unseen" /><Icon name="next" /></label></h2><ul>{children}</ul></div>
   return <footer className="foot"><div className="wrap">
     <div className="inner">
       <div className="who"><Brand shop={shop} href={path} />{tagline[lang] && <p>{tagline[lang]}</p>}
-        {pays.length > 0 && <ul className="pays">{pays.map((p) => <li key={p}>{p}</li>)}</ul>}</div>
+        <PayNames w={w} className="pays" /></div>
       <div className="lists">
         {foot ? foot.map((f) => <List key={f.id} name={f.title ?? contentText(lang).information} on={f.on}><FootWays ways={f.ways} /></List>) : <>{categories.length > 0 && <List name={t.categories}>{categories.slice(0, LISTED).map((c) => <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}</Link></li>)}</List>}
         <List name={t.products}>{[["/products", t.allProducts], ["/quick-order", t.quickOrder], ["/saved", t.saved], ["/compare", t.compare]].map(([to, name]) => <li key={to}><Link href={path + to} prefetch={false}>{name}</Link></li>)}</List>

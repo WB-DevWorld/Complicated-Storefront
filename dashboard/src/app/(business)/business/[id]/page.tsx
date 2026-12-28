@@ -36,7 +36,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       {stopped && <Box title="This business is suspended or closed" tone="bad"><p>You can look at everything here and change nothing.</p></Box>}
       <Box title="Who works here">{people.length ? <ul className="plain people">{people.map((p) => <li key={p.person}><div className="person">
         <p><b>{said(p)}</b> {p.owner && <Badge tone="on">Owner</Badge>} {over(p) && <Badge tone="off">Ended</Badge>}</p><What x={p} />
-        {mayChange(p) && <><details><summary>Change what {p.person === me ? "you" : "they"} may do</summary><ChangeForm key={`${p.owner} ${p.rights} ${p.lastDay}`} id={id} person={p.person} give={give} now={p} /></details>
+        {mayChange(p) && <><details><summary>Change what {p.person === me ? "you" : "they"} may do</summary><ChangeForm id={id} person={p.person} give={give} now={p} /></details>
           <Button path="/business/take" body={{ id, person: p.person }} label={p.person === me ? "Stop working here" : "Remove"} ask={p.person === me ? "Give up what you may do here? Only a new invitation brings you back." : `Remove ${p.name ?? "this person"}? It counts at once.`} to={p.person === me ? "/business" : undefined} /></>}</div></li>)}</ul>
         : <p>Nobody has been given anything here.</p>}</Box>
       {above.length > 0 && <Box title={`Everybody of ${names.business} who reaches this too`}><ul className="plain">{above.map((p) => <li key={p.person}>{said(p)} <span className="soft">{p.owner ? "Owner" : "Some things"}{over(p) && ", ended"}</span></li>)}</ul><p className="soft">They are changed on the page of the whole business.</p></Box>}
