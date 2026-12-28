@@ -13,7 +13,9 @@ const by = "test"
 beforeAll(async () => { ({ on, db, registry, whom, ask, work, day } = await twoShops()) })
 afterAll(() => on.stop())
 
-const walled = async () => (await db.pool.query<{ area: Area; name: string }>("select n.nspname area, c.relname name from pg_class c join pg_namespace n on n.oid = c.relnamespace where c.relkind = 'r' and c.relrowsecurity and n.nspname = any($1) and n.nspname <> 'registry' order by 1, 2", [AREAS.filter((a) => !BY_SELLER.has(a))])).rows
+const walled = async () => (await db.pool.query<{ area: Area; name: string }>("select n.nspname area, c.relname name from pg_class c join pg_namespace n on n.oid = c.relnamespace where c.relkind = 'r' and c.relrowsecurity and n.nspname = any($1) and n.nspname <> 'registry' order by 1, 2", [AREAS.filter((a) => !OTHERWISE.includes(a) && !BY_SELLER.has(a))])).rows
+/** Rows of a seller in somebody else's store, or that can't be changed at all. tests/ledger.test.ts, parts.test.ts and engine.test.ts attack them. */
+const OTHERWISE = ["ledger", "parts", "engine"]
 const idsIn = (area: Area, name: string) => (tx: Tx) => tx.query<{ business: string; store: string; n: number }>(`select business, store, count(*)::int n from ${area}.${name} group by 1, 2`)
 
 it("carries a store to its business with every row in every area, and shows each business only its own", async () => {
