@@ -48,6 +48,7 @@ flowchart LR
 | `advertising` | Advertisers, places, bookings, views and clicks, what to bill | `platform` only | Planned |
 | `engagement` | Contests, giveaways, polls, surveys, rewards. Points themselves stay in ERPNext | `sales` | Planned |
 | `content` | Sponsored and paid content, memberships: terms and ends. The texts stay in the dashboard | `sales`, `advertising` | Planned |
+| `sellers` | How another business comes to sell in a store: invitations, applications, terms, why somebody is stopped, limits ([how](SELLERS.md)). Planned: disputes and ratings of sellers | `platform`. Later the registry and the parts of an order | Built, switched off: no store can take sellers yet |
 | `insight` | Revenue generated, revenue attributed, profit. Reads from all, and nothing reads from it | All others | The report is built, with its page in the dashboard, switched off. It waits for costs |
 
 An area is made when its first feature is built, never empty in advance.

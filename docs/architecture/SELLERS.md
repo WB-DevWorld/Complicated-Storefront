@@ -1,0 +1,58 @@
+# Sellers in a store
+
+How another business comes to sell in one of our stores, on which terms, and who stops it. Code: `backend/src/sellers/`, tests in `backend/tests/sellers.test.ts`.
+
+**State, 28 December 2026.** Joining, the check, terms, suspension and limits are built in the back end and tested on one computer. **No store can take sellers:** `ready` in `backend/src/sellers/places.ts` is off until the registry of businesses and stores is there, and the back end runs on no server. There are no screens yet. Planned next: the screens, then disputes and ratings of sellers.
+
+A store with one seller, our own company, has nothing of this. It sees no word about sellers.
+
+## From the invitation to selling
+
+1. **The platform opens a store to sellers.** The store's staff say which commission and how many days until payout a new seller is offered, and publish the terms.
+2. **Staff invite.** The link shows once and works for seven days, for one person. The database keeps only its fingerprint.
+3. **The person opens it, signs in with AccessLobby and accepts.** They are the owner of a new application.
+4. **They fill in who they are and what they sell,** read the terms, agree, and send it. They agree to the commission and days that the page showed. When the store changed them meanwhile, they have to look again.
+5. **Staff approve, send back or refuse.** Sending back and refusing need a reason, which the seller reads.
+6. **After the approval** the place exists, and the seller can sell.
+
+Nobody signs in to Medusa for any of this, and nobody ever will.
+
+## Who decides
+
+| Question | Setting of the store | From the start |
+|---|---|---|
+| Who checks a new seller? | `checked_by`: the store, or the platform alone | The store |
+| Who judges a dispute? | `judged_by`: the same (disputes themselves are planned) | The store |
+
+**The platform can overrule the store in both, and never the other way round.** What the platform refused, suspended or closed, only the platform can take back. The two settings, and whether a store takes sellers at all, are the platform's. *The owner hasn't confirmed this split yet. It is a setting, so another answer needs no new code.*
+
+## States
+
+An application is being filled in, waiting, refused, withdrawn or approved. After the approval the place is one of these:
+
+| State | Why | Who ends it |
+|---|---|---|
+| Active | | |
+| Paused | The seller wants to stop for a while | The seller |
+| Suspended | The store or the platform stopped the seller, with a reason. Or the seller hasn't agreed to new terms in time | Whoever suspended, or the platform. For the terms: the seller, by agreeing |
+| Closed | For good. The seller left, or was closed with a reason | Nobody. A new invitation begins anew |
+
+Several reasons can hold at once, and each is kept by itself: a seller who had paused and is then suspended is paused again afterwards. A suspended seller can't leave alone. Paid orders are still delivered and refunded in every state.
+
+## Terms
+
+- **Each public version is kept as it was,** with who agreed to it and when. Nothing changes or deletes one.
+- **A new version gives sellers 14 to 180 days** (30 unless said otherwise). Whoever hasn't agreed by then is suspended until they do. New applicants agree to the newest version at once.
+- **Terms need a lawyer.** Staff have to say that a lawyer has checked the text. Without that, nothing can be published, except in a **trial**: the platform's mark on a store that tries selling with sellers we know. Such a text is a draft and is shown as one. A trial ends only when checked terms are public.
+
+## Limits for new sellers
+
+For the first 90 days a seller may have 50 offers at once and 20 paid orders that aren't sent yet. The three numbers are settings of the store. Staff can lift the limits early for one seller, or keep them on. `Sellers.limitsOf(place)` says what counts. *The numbers are the builders' choice.* **Nothing asks for them yet:** offers and orders are other areas, which refuse what goes beyond.
+
+## What is kept about people
+
+A seller's contact person, address, email and phone, registration and tax number, and the names of those who help. The store's staff and the platform see them, and the seller's own people. **No bank account is kept here.** The history names a seller only by its number in the store, and the seller never reads which person of the staff decided.
+
+## For other areas
+
+This area works out why somebody may not sell, and tells the registry the place's status. Ask the registry whether a place may sell, never this area.
