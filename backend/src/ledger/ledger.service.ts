@@ -3,7 +3,7 @@ import type { z } from "zod"
 import { Database, Events, refuse, type StoreId, type Tx } from "../platform/index.js"
 import { Registry } from "../registry/index.js"
 import { orderPaid, partClosed, partDelivered, partHeld, partRefunded, said } from "./events.js"
-import { type Ask, askShape, divide, type Division, divisionShape, type Rules, rulesShape, spread, takenOf, takeOf } from "./shares.js"
+import { type Ask, askShape, divide, type Division, divisionShape, type Rules, rulesShape, type Sold, spread, takenOf, takeOf } from "./shares.js"
 import { balancesOf, book, decides, type For, forOf, forReal, type Line, rulesNow, storeBalances } from "./store.js"
 
 type Payment = { order_id: string; reference: string | null; business: string; store: string; currency: string; amount: string; test: boolean; paid_at: Date; said: { division: Division }; fee: string | null }
@@ -99,10 +99,10 @@ export class Ledger implements OnModuleInit {
     const before = (await tx.query<{ note: string }>("select note from ledger.entries where part = $1 and kind = 'refund'", [x.part])).map((r) => JSON.parse(r.note) as Known)
     const again = before.find((b) => b.refund === x.refund)
     if (again) { if ((["amount", "goods", "delivery", "tax"] as const).some((k) => again[k] !== x[k])) throw new Error("This refund was booked before with other figures"); return }
-    const sum = (k: "amount" | "goods" | "delivery") => before.reduce((a, b) => a + b[k], 0)
+    const sum = (k: "amount" | "goods" | "delivery" | "tax") => before.reduce((a, b) => a + b[k], 0)
     if (sum("amount") + x.amount > p.gross) throw new Error("More would be refunded than the part cost")
-    const left = (more: { goods: number; delivery: number }) => ({ goods: p.goods - sum("goods") - more.goods, delivery: p.delivery - sum("delivery") - more.delivery })
-    const back = (terms: Parameters<typeof takenOf>[0]) => (d.rules.commissionBack ? takenOf(terms, left({ goods: 0, delivery: 0 })) - takenOf(terms, left(x)) : 0)
+    const left = (more: Sold) => ({ goods: p.goods - sum("goods") - more.goods, delivery: p.delivery - sum("delivery") - more.delivery, tax: p.tax - sum("tax") - more.tax })
+    const back = (terms: Parameters<typeof takenOf>[0]) => (d.rules.commissionBack ? takenOf(terms, left({ goods: 0, delivery: 0, tax: 0 })) - takenOf(terms, left(x)) : 0)
     const commission = own ? 0 : back(p.terms), fee = back(takeOf(p.fee)), seller = x.amount - commission
     const e = { business: p.business, host: d.business, store: d.store, currency: d.currency, test: d.test, order: pay.order_id, part: x.part, at: x.at }
     const { at: _, ...known } = x
