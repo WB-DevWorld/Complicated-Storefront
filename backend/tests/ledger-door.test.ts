@@ -22,7 +22,7 @@ async function as(person: string, what: string, body: object) {
 
 it("shows a seller their own money, and lets them decide nothing", async () => {
   const { seller: place, payout } = two.made.north, store = two.whom.north.store, id = payout
-  expect((await as(seller, "balances", { at: { place } })).body).toMatchObject({ store: null, sellers: [{ place, balance: 0, onItsWay: 900 }] })
+  expect((await as(seller, "balances", { at: { place } })).body).toEqual({ test: true, store: null, sellers: [expect.objectContaining({ place, balance: 0, onItsWay: 900 })], name: "north", names: { [place]: "Hello" }, may: [] })
   expect((await as(seller, "statement", { at: { place } })).body.lines.map((l: { what: string; amount: number }) => [l.what, l.amount])).toEqual([["set_aside", -900], ["sale", 900]])
   const [mine] = (await as(seller, "payouts", { at: { place } })).body.payouts; expect(mine).toMatchObject({ id, state: "proposed" }); expect(mine).not.toHaveProperty("proposedBy")
   for (const [what, body] of Object.entries({ balances: { at: { store } }, "payouts/approve": { store, id }, "payouts/propose": { store, id: randomUUID(), place, currency: "GHS" }, corrections: { store }, rules: { store }, compared: {} })) expect((await as(seller, what, body)).status, what).toBe(404)
@@ -30,7 +30,9 @@ it("shows a seller their own money, and lets them decide nothing", async () => {
 
 it("lets each of the store's people do what they were given", async () => {
   const { seller: place, payout: id } = two.made.north, store = two.whom.north.store
-  expect((await as(clerk, "balances", { at: { store } })).body).toMatchObject({ store: [{ currency: "GHS", balance: 100 }], sellers: [{ place }] })
+  expect((await as(clerk, "balances", { at: { store } })).body).toMatchObject({ store: [{ currency: "GHS", balance: 100 }], sellers: [{ place }], names: { [place]: "Hello" }, may: ["payouts.propose"] })
+  // The store's people read a seller's statement through their store, and none of a seller in another.
+  expect((await as(clerk, "statement", { at: { store, place } })).body.lines).toHaveLength(2); expect((await as(clerk, "statement", { at: { store, place: two.made.south.seller } })).body.lines).toEqual([]); expect((await as(clerk, "statement", { at: { place } })).status).toBe(404); expect((await as(seller, "statement", { at: { store, place } })).status).toBe(404)
   expect((await as(clerk, "payouts/approve", { store, id })).status).toBe(403); expect((await as(second, "payouts/propose", { store, id: randomUUID(), place, currency: "GHS" })).status).toBe(403); expect((await as(second, "balances", { at: { store } })).status).toBe(403)
   expect((await as(second, "payouts/approve", { store, id })).body).toMatchObject({ state: "approved", approvedBy: second })
   expect((await as(second, "payouts/paid", { store, id, reference: "BANK-9" })).body).toMatchObject({ state: "paid", reference: "BANK-9" })
