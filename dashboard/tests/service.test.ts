@@ -59,7 +59,7 @@ it("moves what this dashboard holds, once and only when told to, and never over 
   await board.back!.starts(); expect((await owner.call("GET", `/shops/${north}/requests`)).status).toBe(200)
   // Whose a row is, the back end adds itself (backend/tests/walls.test.ts).
   const no = (x: string) => `select ${x} from`, plain = (table: string, ids: string) => ({ here: board.sql(`${no(`(to_jsonb(t) - 'shop_id' - 'assigned_id' - 'updated_at' || jsonb_build_object(${ids}))::text`)} ${table} t order by id`), there: board.kept(`${no("(to_jsonb(t) - 'shop' - 'business' - 'store' - 'updated_at')::text")} ${table} t order by id`) })
-  for (const [table, ids] of [["wants", ""], ["requests", "'assigned', assigned_id, 'urgent', coalesce(urgent, false), 'gone', coalesce(gone, false), 'order_own', coalesce(order_own, false)"], ["request_messages", ""], ["want_lines", "'fixed', coalesce(fixed, false)"]] as const) {
+  for (const [table, ids] of [["wants", "'outside', coalesce(outside, false)"], ["requests", "'assigned', assigned_id, 'urgent', coalesce(urgent, false), 'gone', coalesce(gone, false), 'order_own', coalesce(order_own, false)"], ["request_messages", ""], ["want_lines", "'fixed', coalesce(fixed, false)"]] as const) {
     const both = plain(table, ids), read = (x: string[]) => x.map((l) => JSON.parse(l)); expect(read(both.there).map((l) => ({ ...l, created_at: undefined })), table).toEqual(read(both.here).map((l) => ({ ...l, created_at: undefined })))
   }
   expect(board.kept("select distinct shop from requests")).toEqual(["north"]); expect(board.sql("select count(*) from requests")).toEqual(["452"])
