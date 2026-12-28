@@ -28,6 +28,7 @@ It isn't the company's analysis over all systems, which is a project of its own.
 2. **A look reads every product of the channel,** 50 at a time, because stock that changes moves no time in Medusa.
 3. **It counts whole or not at all.** When Medusa stops halfway, or a product is deleted between two pages, what we had stays, with its older time, and the next try comes within five minutes.
 4. **A day counts as out of stock** when nobody could buy that variant at any look of it. Only such days are kept, for 400 days.
+5. **`Stock.left(channel, skus)`** answers for a few kinds only, for [a seller's own offers](OFFERS.md#in-medusa). It doesn't check whose the channel is: the caller does, and takes the channel from the registry. What isn't known or isn't counted is left out, which doesn't mean 0.
 
 Medusa and ERPNext own the stock. Nobody sells by this copy, and nothing is sent back.
 
