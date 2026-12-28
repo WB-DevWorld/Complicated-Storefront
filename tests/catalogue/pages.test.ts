@@ -314,3 +314,10 @@ it("says on the card, the page and in the filters that a product is used", async
   expect((await get("/products/tin-21")).body.replaceAll("<!-- -->", "")).toMatch(/class="heed".*<b>Condition:<\/b> Used/)
   expect((await get("/categories/paint?s.sheen=Satin")).body).not.toContain('class="state"')
 })
+it("filters by a choice such as the size, finds none that is sold out in it, and opens the version that was meant", async () => {
+  const plain = (await get("/categories/paint")).body
+  expect(plain).toMatch(/name="s\.Size" value="4L".*name="s\.Size" value="20L".*name="s\.Size" value="50L"/s); expect(plain).toContain('href="/shop/gh/en/products/bucket"')
+  const large = (await get("/categories/paint?s.Size=20L&stock=1")).body
+  expect(titles(large)).toEqual(["Bucket"]); expect(large).toContain('href="/shop/gh/en/products/bucket?v=b20"')
+  expect((await get("/categories/paint?s.Size=4L&stock=1")).body).toContain("Nothing matches these filters.")
+})

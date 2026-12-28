@@ -92,6 +92,7 @@ The shop keeps a short record of every product of a shop and region in memory, a
 
 What it means:
 
+- **Since 28 December each version's choices, price and stock are in the record too,** and details are only counted where a list offers them as filters. Measured again with 10,000 products on another computer, before and after: the record 27 and 32 MB, all products by name 31 and 10 ms, one brand and one detail among all products 24 and 36 ms, one category with a size and a shade chosen 3 ms. The table above is older.
 - **Up to 10,000 products it is quick enough.** A list or a search takes 10 to 40 ms, a long question about 110.
 - **At 50,000 it works, but one server process does one thing at a time.** A list of everything takes about a quarter of a second, and all other visitors of that copy wait meanwhile. So one copy can draw about four such lists a second. A single category stays quick, at any size.
 - **Every reading asks Medusa 250 times at 50,000,** for each shop, region and copy, at most every five minutes. What that costs Medusa is **UNKNOWN**: measure it on staging first.

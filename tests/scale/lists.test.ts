@@ -34,7 +34,7 @@ function product(n: number) {
   return {
     id: `prod_${String(n).padStart(26, "0")}`, title: name, thumbnail: "https://pictures.example/a.webp", external_id: `PIM-${n}`, created_at: new Date(1.7e12 + pick(5e7) * 1000).toISOString(), collection_id: pick(4) ? null : `col_${pick(30)}`, categories: [categories[20 + pick(180)]!],
     metadata: { cetech_brand: brand, cetech_search: { en: { title: `${name} for ${KINDS[pick(600)]}` }, fr: { title: `${noun} ${KINDS[pick(600)]}` } }, cetech_specifications: FACTS.map((f, i) => ({ code: f.toLowerCase(), group: "General", name: f, value: UNITS[i] ? pick(60) * 5 : KINDS[pick(12) + i * 12], unit: UNITS[i] })) },
-    variants: Array.from({ length: 1 + pick(3) }, (_, i) => ({ id: `variant_${n}_${i}`.padEnd(34, "0"), title: `${KINDS[pick(12)]} ${i}`, sku: `SKU${n}${i}`, metadata: { erpnext_item: `ITEM-${n}-${i}` }, manage_inventory: true, allow_backorder: false, inventory_quantity: pick(5) ? 9 : 0, calculated_price: { calculated_amount: price + i, original_amount: pick(8) ? price + i : price + i + 20, currency_code: "ghs" } })),
+    options: [{ id: "o_shade", title: "Shade" }, { id: "o_size", title: "Size" }], variants: Array.from({ length: 1 + pick(3) }, (_, i) => ({ options: [{ option_id: "o_shade", value: KINDS[pick(12)] }, { option_id: "o_size", value: `${i + 1} L` }], id: `variant_${n}_${i}`.padEnd(34, "0"), title: `${KINDS[pick(12)]} ${i}`, sku: `SKU${n}${i}`, metadata: { erpnext_item: `ITEM-${n}-${i}` }, manage_inventory: true, allow_backorder: false, inventory_quantity: pick(5) ? 9 : 0, calculated_price: { calculated_amount: price + i, original_amount: pick(8) ? price + i : price + i + 20, currency_code: "ghs" } })),
   }
 }
 
@@ -86,6 +86,7 @@ it.each(SIZES)("lists and search with %i products", { timeout: 600_000 }, async 
   await time("All products, by price", () => listing(s, region, { sort: "price-asc", ...page }))
   await time("All products, newest in stock, as on a home page", () => listing(s, region, { sort: "newest", filters: { inStock: true }, ...page }))
   await time("All products, one brand and one detail chosen", () => listing(s, region, { filters: { brands: [brand], specifications: { Colour: some.specifications.filter((x) => x.name === "Colour").map((x) => x.value) } }, ...page }))
+  await time("One category, a size and a shade chosen, in stock", () => listing(s, region, { categoryIds: [category], filters: { inStock: true, specifications: { Size: ["1 L", "2 L"], Shade: KINDS.slice(0, 6) } }, ...page }))
   await time("One category, by name", () => listing(s, region, { categoryIds: [category], ...page }))
   await time("Facts about one category", () => listFacts(s, region, { categoryIds: [category] }))
   await time("A picture for each of 20 categories", () => firstOfEach(s, region, groups, true))
