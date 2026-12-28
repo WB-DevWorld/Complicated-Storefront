@@ -19,7 +19,7 @@ export type Balances = { test: boolean; name: string; /** Null for a seller, who
 /** Who proposed and decided is there only for the store's people, by AccessLobby's number. */
 export type Payout = { id: string; place: string; currency: string; amount: number; state: "proposed" | "approved" | "paid" | "refused" | "failed"; proposedAt: string; approvedAt: string | null; endedAt: string | null; reference: string | null; why: string | null; proposedBy?: string; approvedBy?: string | null }
 export type Correction = { id: string; place: string; currency: string; amount: number; why: string; state: "proposed" | "approved" | "refused"; proposedAt: string; decidedAt: string | null; proposedBy?: string }
-export type Line = { id: string; what: string; currency: string; amount: number; order: string | null; note: string | null; at: string }
+export type Line = { id: string; what: string; currency: string; amount: number; order: string | null; /** What the customer calls the order. */ number: number | null; note: string | null; at: string }
 export type Compared = { looks: { day: string; test: boolean; endedAt: string | null; compared: number | null; differ: number | null; others: number | null }[]
   differences: { id: string; kind: string; reference: string; test: boolean; account: string | null; currency: string | null; ours: number | null; theirs: number | null; since: string; explanation: string | null }[] }
 

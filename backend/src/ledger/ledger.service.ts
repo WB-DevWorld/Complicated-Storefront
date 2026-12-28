@@ -83,8 +83,8 @@ export class Ledger implements OnModuleInit {
     if (x.reference === null && (d.share !== null || d.parts.some((p) => p.share !== null))) throw new Error("A payment outside Paystack can't be divided")
     for (const p of d.parts) {
       const own = p.business === d.business, e = { business: p.business, host: d.business, store: d.store, currency: d.currency, test: d.test, order: x.order, part: p.part, at: x.paidAt }
-      await tx.query("insert into ledger.parts (part, order_id, place, business, host, store, free_at) values ($1, $2, $3, $4, $5, $6, $7)",
-        [p.part, x.order, p.place, p.business, d.business, d.store, d.rules.freeWhen === "paid" ? new Date(Date.parse(x.paidAt) + p.terms.payoutDays * DAY) : null])
+      await tx.query("insert into ledger.parts (part, order_id, place, business, host, store, free_at, number) values ($1, $2, $3, $4, $5, $6, $7, $8)",
+        [p.part, x.order, p.place, p.business, d.business, d.store, d.rules.freeWhen === "paid" ? new Date(Date.parse(x.paidAt) + p.terms.payoutDays * DAY) : null, x.number])
       await book(tx, { ...e, cause: `sale ${p.part}`, kind: "sale" }, [{ account: money, amount: p.gross }, { account: "platform", amount: p.platformFee },
         ...(own ? [{ account: "store", amount: p.gross - p.platformFee } as Line] : [{ account: "place", place: p.place, amount: p.gross - p.commission } as Line, { account: "store", amount: p.commission - p.platformFee } as Line])])
       if (p.share) await book(tx, { ...e, cause: `share ${p.part}`, kind: "share" }, [{ account: "place", place: p.place, amount: -p.share }, { account: "main", amount: -p.share }])
@@ -216,10 +216,10 @@ export class Ledger implements OnModuleInit {
   /** A seller's statement, the newest first. `before`: the last id of the page before. */
   statement(whom: For, place: string, o: { before?: string | undefined; test?: boolean } = {}) {
     return this.for(whom, async (tx) => {
-      const rows = await tx.query<{ id: string; kind: string; currency: string; amount: string; order_id: string | null; part: string | null; note: string | null; happened_at: Date; booked_at: Date }>(`select l.id, e.kind, l.currency, l.amount, e.order_id, e.part, e.note, e.happened_at, e.booked_at
-        from ledger.lines l join ledger.entries e on e.id = l.entry where l.place = $1 and l.account = 'place' and l.test = $2 and ($3::bigint is null or l.id < $3) order by l.id desc limit 101`, [place, o.test ?? !forReal(), o.before ?? null])
+      const rows = await tx.query<{ id: string; kind: string; currency: string; amount: string; order_id: string | null; number: number | null; part: string | null; note: string | null; happened_at: Date; booked_at: Date }>(`select l.id, e.kind, l.currency, l.amount, e.order_id, p.number, e.part, e.note, e.happened_at, e.booked_at
+        from ledger.lines l join ledger.entries e on e.id = l.entry left join ledger.parts p on p.part = e.part where l.place = $1 and l.account = 'place' and l.test = $2 and ($3::bigint is null or l.id < $3) order by l.id desc limit 101`, [place, o.test ?? !forReal(), o.before ?? null])
       // The note of a refund is only for ourselves.
-      return { more: rows.length > 100, lines: rows.slice(0, 100).map((r) => ({ id: r.id, what: r.kind, currency: r.currency, amount: Number(r.amount), order: r.order_id, part: r.part, note: r.kind === "refund" ? null : r.note, at: r.happened_at.toISOString(), booked: r.booked_at.toISOString() })) }
+      return { more: rows.length > 100, lines: rows.slice(0, 100).map((r) => ({ id: r.id, what: r.kind, currency: r.currency, amount: Number(r.amount), order: r.order_id, number: r.number, part: r.part, note: r.kind === "refund" ? null : r.note, at: r.happened_at.toISOString(), booked: r.booked_at.toISOString() })) }
     })
   }
 }
