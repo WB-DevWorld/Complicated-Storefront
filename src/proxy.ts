@@ -74,7 +74,7 @@ function counted(shop: Storefront, request: NextRequest) {
 
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl
-  if (pathname === "/healthz" || pathname === "/healthz/shops") return NextResponse.next()
+  if (pathname === "/healthz" || pathname === "/healthz/shops" || pathname === "/health/alerts") return NextResponse.next()
 
   const host = request.headers.get("host") ?? ""
   const step = doorStep(host, pathname)
