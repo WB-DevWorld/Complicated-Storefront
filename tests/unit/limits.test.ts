@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
-import { allow, costly, mayRead } from "@/lib/limit"
+import { costly } from "@/lib/limit"
 import { visitorOf } from "@/lib/visitor-address"
+import { allow, mayRead } from "@/lib/visitor-limits"
 import { publish } from "../../deploy/release.mjs"
 import { render } from "../../deploy/render.mjs"
 import worker from "../../edge/worker.mjs"
@@ -51,11 +52,11 @@ it("counts only what makes the shop search", () => {
   expect([of("search", "q=paint"), of("search/suggest", "q=pa"), of("quick-order", "list=A,1"), of("basket/shared", "p=A.1"), of("quote", "p=A.1"), of("%73earch", "q=a")]).toEqual(["search", "suggest", "quick-order", "quick-order", "quick-order", "search"])
   for (const [path, asked] of [["search"], ["search", "q=%20"], ["quick-order"], ["basket/shared"], ["quote"], ["products", "sort=name&page=2"], ["products/search", "q=x"], ["categories/paint", "brand=x"], ["search/brief", "id=1"], ["%", "q=1"]] as const) expect(of(path, asked), path).toBeNull()
 })
-it("gives each kind of search its own count, apart from forms", () => {
+it("gives each kind of search its own count, apart from forms", async () => {
   let fine = 0
-  for (let i = 0; i < 400; i++) if (mayRead("search", "x", 0)) fine++
-  expect(fine).toBe(300); expect(mayRead("suggest", "x", 0)).toBe(true); expect(mayRead("quick-order", "x", 0)).toBe(true); expect(mayRead("search", "y", 0)).toBe(true); expect(allow("x", 0)).toBe(true)
-  expect(mayRead("search", "x", 60_000)).toBe(true)
+  for (let i = 0; i < 400; i++) if (await mayRead("search", "x", 0)) fine++
+  expect(fine).toBe(300); expect(await mayRead("suggest", "x", 0)).toBe(true); expect(await mayRead("quick-order", "x", 0)).toBe(true); expect(await mayRead("search", "y", 0)).toBe(true); expect(await allow("x", 0)).toBe(true)
+  expect(await mayRead("search", "x", 60_000)).toBe(true)
 })
 
 it("tells the shop about its router, and opens no port beside it", () => {

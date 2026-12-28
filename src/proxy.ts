@@ -3,7 +3,7 @@ import { busy } from "./lib/busy"
 import { closedPage, stillOpen } from "./lib/closed"
 import { live, secret, type Storefront, storefronts } from "./lib/config"
 import { isCountry, languagesFor, listOfCountries, onlyCountry } from "./lib/countries"
-import { allow, atMost, costly, mayRead } from "./lib/limit"
+import { atMost, costly } from "./lib/limit"
 import { askerOf, roomFor } from "./lib/pressure"
 import { ENDED, originalId, previewGate, strangerTo } from "./lib/preview"
 import { noteCampaign } from "./lib/campaign"
@@ -13,6 +13,7 @@ import { same } from "./lib/same"
 import { visitorOf } from "./lib/visitor-address"
 import { countVisit, measures } from "./measure/tally"
 import { isPerson, opensPage, sourceOf } from "./measure/visitor"
+import { allow, mayRead } from "./lib/visitor-limits"
 
 /** No website may show a shop in a frame, so none can trick its customers. The dashboard may show a draft, beside its form. A browser follows this and not X-Frame-Options when both are there. */
 const framers = (shop: Storefront) => (shop.preview && live.dashboard) || "'none'"
@@ -113,7 +114,7 @@ export async function proxy(request: NextRequest) {
     const visitor = counted(found.storefront, request)
     // Speed reports, page views, open pages and Medusa's notices have their own counts, so they never use up somebody's forms.
     const kind = /\/(vitals|visits|viewing|order-placed)$/.exec(found.path)?.[1] ?? ""
-    if (visitor && !allow(`${kind}|${found.storefront.id}|${visitor}`)) return new NextResponse("Too many requests. Please wait a minute.", { status: 429, headers: { "retry-after": "60" } })
+    if (visitor && !await allow(`${kind}|${found.storefront.id}|${visitor}`)) return new NextResponse("Too many requests. Please wait a minute.", { status: 429, headers: { "retry-after": "60" } })
   }
   if (request.method === "GET" || request.method === "HEAD") {
     const asker = askerOf(found.storefront.id, found.path, request.nextUrl.searchParams, request.cookies.getAll().map((c) => c.name))
@@ -122,7 +123,7 @@ export async function proxy(request: NextRequest) {
   const read = costly(found.path, request.nextUrl.searchParams)
   if (read) {
     const visitor = counted(found.storefront, request)
-    if (visitor && !mayRead(read, `${found.storefront.id}|${visitor}`)) return busy(found.storefront, found.path, read, `frame-ancestors ${framers(found.storefront)}`)
+    if (visitor && !await mayRead(read, `${found.storefront.id}|${visitor}`)) return busy(found.storefront, found.path, read, `frame-ancestors ${framers(found.storefront)}`)
   }
   const at = pathname.replace(/\/+$/, "")
   if (request.method === "GET" && at === found.storefront.publicPath) {
