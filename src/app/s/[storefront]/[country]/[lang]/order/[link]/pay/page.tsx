@@ -11,7 +11,7 @@ import { money } from "@/lib/money"
 import { openOrder, stillOpen } from "@/lib/order-link"
 import { one, type Search, where } from "@/lib/page"
 import { soldLine } from "@/lib/seller"
-import { soldBy } from "@/lib/sold-by"
+import { soldEach } from "@/lib/sold-by"
 
 type Params = Promise<{ storefront: string; country: string; lang: string; link: string }>
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
@@ -36,7 +36,7 @@ export default async function PayByHand({ params, searchParams }: { params: Para
   const m = await momo(shop, o.id, whole.email)
   // Staff stopped an order that was paid: nothing is being prepared, and the order's page says that the money goes back.
   if (!m || o.payment_status === "refunded") redirect(back)
-  const state = stateOf(m, o.payment_status), sellers = await soldBy(shop, o), here = `${path}/order/${link}`
+  const state = stateOf(m, o.payment_status), each = await soldEach(shop, o), sellers = [...new Set(each.values())], here = `${path}/order/${link}`
   const error = state === "pay" ? one((await searchParams).error) : undefined
   return <><Way w={w} at={state === "paid" ? 2 : 1} />
     <div className="till">
@@ -46,7 +46,7 @@ export default async function PayByHand({ params, searchParams }: { params: Para
         <Said w={w} m={m} state={state} number={o.display_id} here={here} />
         {(state === "rejected" || state === "over") && <BuyAgain w={w} items={o.items} always />}
       </div>
-      <Summary w={w} of={o} delivered>{sellers.length > 0 && <p className="soft">{soldLine(w, sellers)}</p>}</Summary>
+      <Summary w={w} of={o} delivered by={shop.marketplace && sellers.length > 1 ? each : undefined}>{sellers.length > 0 && <p className="soft">{soldLine(w, sellers)}</p>}</Summary>
     </div>
   </>
 }

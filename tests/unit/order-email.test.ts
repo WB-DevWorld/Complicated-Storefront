@@ -1,8 +1,9 @@
 import { mkdtempSync, readdirSync, utimesSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { expect, it } from "vitest"
+import { expect, it, vi } from "vitest"
 import { once } from "@/order-email/once"
+import { allOwed, LATE, type Owed, owe, owedRound, settle } from "@/order-email/owed"
 import { publish } from "../../deploy/release.mjs"
 import { render, shopsOf } from "../../deploy/render.mjs"
 
@@ -32,6 +33,19 @@ it("never tries again when a copy stopped in the middle, and forgets after a day
   writeFileSync(file, ""); expect(await ask()).toBe("busy")
   age(5 * MINUTE); expect(await ask()).toBe("sent"); expect(sent).toBe(1)
   age(25 * 60 * MINUTE); expect(await ask()).toBe("sent"); expect(sent).toBe(2)
+})
+it.each(["", "folder"])("keeps what it still has to hand over until it is done or too old, and one shop's fault doesn't hold up another (%s)", async (kind) => {
+  const at = kind && folder(), said = vi.spyOn(console, "error").mockImplementation(() => {}); vi.stubEnv("ORDER_EMAIL_MARKS", at)
+  const now = Date.now(), o = (shop: string, id: string, ago = 0, more: Partial<Owed> = {}): Owed => ({ shop, id, from: "customer", at: now - ago, ...more })
+  // Asked for again, the first time counts. Goods that stand ready are another email.
+  await owe(o("north", "1", 5 * MINUTE)); expect((await owe(o("north", "1"))).at).toBe(now - 5 * MINUTE); await owe(o("north", "1", 0, { parcel: "ful_1", from: { channel: "sc" } })); expect(await allOwed()).toHaveLength(2)
+  for (let i = 2; i < 12; i++) await owe(o("north", String(i))); await owe(o("south", "1")); await owe(o("south", "old", LATE + MINUTE))
+  // A note that was cut short, and a mark, are no notes.
+  if (at) { writeFileSync(join(at, "x.owed"), '{"shop":'); writeFileSync(join(at, "a".repeat(64)), "") }
+  const asked: string[] = []; await owedRound(async (x) => { asked.push(x.shop); if (x.shop === "south") await settle(x); return x.shop === "south" }, now)
+  expect(asked.sort()).toEqual(["north", "north", "south"]); expect((await allOwed()).every((x) => x.shop === "north")).toBe(true); expect(await allOwed()).toHaveLength(12)
+  expect(said.mock.calls.map(([x]) => JSON.parse(x as string))).toEqual([{ event: "order_email_too_old", storefront: "south", order: "old" }])
+  for (const x of await allOwed()) await settle(x); vi.unstubAllEnvs(); said.mockRestore()
 })
 it("sends nothing when the marks can't be kept", async () => {
   let sent = 0

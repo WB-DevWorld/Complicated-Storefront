@@ -1,7 +1,7 @@
 import { Inject, Injectable, type OnModuleInit } from "@nestjs/common"
 import { type By, type Full, partChanged, Parts } from "../parts/index.js"
 import { type BusinessId, Database, decimalsOf, Events, historyOf, minorOf, newId, type PlaceId, refuse, Refused, Rounds, type StoreId, type Tx, type Whom } from "../platform/index.js"
-import { Registry } from "../registry/index.js"
+import { Registry, Rights } from "../registry/index.js"
 import { Whole } from "../sales/index.js"
 import { tripDue } from "./events.js"
 import { ENDED, Hq, HqNo, type HqRecord, type Status } from "./hq.js"
@@ -11,7 +11,7 @@ type Pieces = { line: string; pieces: number }
 type TripRow = { id: string; part: string; order_id: string; number: number | null; business: BusinessId; host: BusinessId; store: StoreId; place: PlaceId; channel: string; pickup: boolean; lines: Pieces[]; currency: string; charged: string; state: "asked" | "booked" | "cancelling" | "ended"; quote: string | null; hash: string | null; cost: string | null; record: string | null; differs: string[]; trouble: string | null; asked_at: Date; booked_at: Date | null; ended_at: Date | null; tries: number }
 type GroupRow = { trip: string; id: string; lines: Pieces[]; status: Status | null; at: Date | null; attention: boolean; parcel: string | null; ended_at: Date | null }
 /** Amounts in whole minor units. `at` beside a status: when it happened, as the carrier says. That is the proof of an arrival; one that a person wrote down is only their word, and has no trip that says so. */
-export type Trip = { id: string; part: string; order: string; number: number | null; store: StoreId; place: PlaceId; pickup: boolean; state: TripRow["state"]; currency: string; charged: number; cost: number | null; differs: string[]; trouble: string | null; askedAt: string; bookedAt: string | null; endedAt: string | null
+export type Trip = { id: string; part: string; order: string; number: number | null; store: StoreId; place: PlaceId; pickup: boolean; lines: Pieces[]; state: TripRow["state"]; currency: string; charged: number; cost: number | null; differs: string[]; trouble: string | null; askedAt: string; bookedAt: string | null; endedAt: string | null
   groups: { id: string; lines: Pieces[]; status: Status | null; at: string | null; attention: boolean; parcel: string | null }[] }
 export const VIEWS = ["all", "open", "trouble"] as const
 
@@ -30,7 +30,7 @@ const WHY: Record<string, string> = { outside_area: "the address is outside the 
  */
 @Injectable()
 export class Trips implements OnModuleInit {
-  constructor(@Inject(Database) private readonly db: Database, @Inject(Events) private readonly events: Events, @Inject(Rounds) private readonly rounds: Rounds, @Inject(Registry) private readonly registry: Registry,
+  constructor(@Inject(Database) private readonly db: Database, @Inject(Events) private readonly events: Events, @Inject(Rounds) private readonly rounds: Rounds, @Inject(Registry) private readonly registry: Registry, @Inject(Rights) private readonly rights: Rights,
     @Inject(Parts) private readonly parts: Parts, @Inject(Whole) private readonly whole: Whole, @Inject(Hq) private readonly hq: Hq) {}
 
   onModuleInit() {
@@ -46,7 +46,7 @@ export class Trips implements OnModuleInit {
       const which = `($1::text is null or t.part = $1) and case $2 when 'open' then t.state <> 'ended' when 'trouble' then t.trouble is not null or exists (select 1 from delivery.groups g where g.trip = t.id and g.attention) else true end`, of = [part ?? null, view]
       const rows = await tx.query<TripRow>(`select t.* from delivery.trips t where ${which} order by t.asked_at desc, t.id limit $3 offset $4`, [...of, PAGE, (page - 1) * PAGE]), [all] = await tx.query<{ n: number }>(`select count(*)::int n from delivery.trips t where ${which}`, of)
       const groups = await tx.query<GroupRow>("select * from delivery.groups where trip = any($1) order by id", [rows.map((r) => r.id)])
-      return { trips: rows.map((t): Trip => ({ id: t.id, part: t.part, order: t.order_id, number: t.number, store: t.store, place: t.place, pickup: t.pickup, state: t.state, currency: t.currency, charged: Number(t.charged), cost: t.cost === null ? null : Number(t.cost), differs: t.differs, trouble: t.trouble, askedAt: iso(t.asked_at)!, bookedAt: iso(t.booked_at), endedAt: iso(t.ended_at),
+      return { trips: rows.map((t): Trip => ({ id: t.id, part: t.part, order: t.order_id, number: t.number, store: t.store, place: t.place, pickup: t.pickup, lines: t.lines, state: t.state, currency: t.currency, charged: Number(t.charged), cost: t.cost === null ? null : Number(t.cost), differs: t.differs, trouble: t.trouble, askedAt: iso(t.asked_at)!, bookedAt: iso(t.booked_at), endedAt: iso(t.ended_at),
         groups: groups.filter((g) => g.trip === t.id).map((g) => ({ id: g.id, lines: g.lines, status: g.status, at: iso(g.at), attention: g.attention, parcel: g.parcel })) })), count: all!.n, pages: Math.max(1, Math.ceil(all!.n / PAGE)) }
     })
   }
@@ -61,7 +61,7 @@ export class Trips implements OnModuleInit {
       if (!p || p.store !== whom.store || p.host !== whom.business) return refuse("There is no such seller place", 404)
       if (channel && (await this.registry.nameOf(p.business, "erpnext", "company", tx))) refuse("ERPNext sends this company's goods already", 409)
       await tx.query("insert into delivery.carriers (place, business, host, store, channel) values ($1, $2, $3, $4, $5) on conflict (place) do update set channel = excluded.channel", [place, p.business, p.host, p.store, channel])
-      await history.note(tx, (await this.registry.store(p.store, tx))!.key, named(person), "delivery", channel ? `The Delivery Engine carries the goods of ${p.name}` : `${p.name} sends its goods itself`)
+      await history.note(tx, (await this.registry.store(p.store, tx))!.key, await named(this.rights, tx, person), "delivery", channel ? `The Delivery Engine carries the goods of ${p.name}` : `${p.name} sends its goods itself`)
       return { done: true }
     })
   }
@@ -260,5 +260,5 @@ export class Trips implements OnModuleInit {
   // ---- Inside ----
   private async one(tx: Tx, id: string) { return (await tx.query<TripRow>("select * from delivery.trips where id = $1 for update", [id]))[0] ?? refuse("There is no such trip", 404) }
   private trouble(tx: Tx, id: string, words: string) { return tx.query("update delivery.trips set trouble = $2 where id = $1", [id, words.slice(0, 1000)]).then(() => {}) }
-  private async note(tx: Tx, p: { store: StoreId; order: string; number: number | null }, person: By, words: string) { await history.note(tx, (await this.registry.store(p.store, tx))!.key, named(person), "delivery", `${words} order ${p.number ?? p.order}`) }
+  private async note(tx: Tx, p: { store: StoreId; order: string; number: number | null }, person: By, words: string) { await history.note(tx, (await this.registry.store(p.store, tx))!.key, await named(this.rights, tx, person), "delivery", `${words} order ${p.number ?? p.order}`) }
 }

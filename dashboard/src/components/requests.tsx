@@ -7,6 +7,7 @@ import { NotReached } from "../service"
 import { stepLink } from "../todo"
 import { Answer, Button, Decide, Give, Stage } from "./request-actions"
 import { BUYER, CHANNEL, KIND, MISSING_WORDS, STEP_WORDS, TOPIC } from "./request-words"
+import { Trade, Trades } from "./trade"
 import { Receipt, Way } from "./way"
 import { Badge, Card, Facts, n, Pick, PickShop, Table, Tiles, type Tone, Work } from "./work"
 
@@ -29,7 +30,7 @@ export const RequestsPage = (props: AdminViewServerProps) => show(props).catch((
 async function show(props: AdminViewServerProps) {
   const { initPageResult: { req }, searchParams } = props, { payload, user } = req, asked = (name: string) => String([searchParams?.[name]].flat()[0] ?? "").trim() || undefined
   // The person's own shops and no other.
-  const shops = await deskShops(payload, user), shop = shops.find((s) => s.key === asked("shop")) ?? shops[0], find = asked("find")?.slice(0, 120), ref = asked("request")
+  const shops = await deskShops(payload, user), shop = shops.find((s) => s.key === asked("shop")) ?? shops[0], find = asked("find")?.slice(0, 120), ref = asked("request"), trade = asked("trade")
   if (!shop) return <Work props={props} title="Customers' questions"><p>You don't answer customers in any shop. Ask the person who runs yours.</p></Work>
   const link = (more: Record<string, string | number | undefined> = {}) => `/admin/requests?${new URLSearchParams(Object.entries({ shop: shop.key, ...more }).flatMap(([k, v]) => (v === undefined || v === "" ? [] : [[k, String(v)]])))}`
   const view = asked("view"), now: View = view && Object.hasOwn(VIEWS, view) ? view as View : "waiting", page = /^[1-9]\d{0,3}$/.test(asked("page") ?? "") ? Number(asked("page")) : 1, hours = shop.support?.answerHours
@@ -38,6 +39,7 @@ async function show(props: AdminViewServerProps) {
   // Something is finished, or skipped: on to the next one, without a way through the list.
   if (after && !ref) { const next = await nextRequest(payload, user, shop.id, after, now); redirect(link({ ...list_, request: next ?? after, after })) }
   if (ref) return <Work props={props} title={`Customers' questions of ${shop.name}`}><p className="work-back"><a href={link(list_)}>← Back to “{find ? `Found: ${find}` : VIEWS[now]}”</a></p>{await one()}</Work>
+  if (trade) return <Work props={props} title={`Customers' questions of ${shop.name}`}><p className="work-back"><a href={link(list_)}>← Back to the list</a></p><Trade req={req} shop={shop.id} id={trade} back={link(list_)} /></Work>
 
   const [{ list, more }, pulse] = await Promise.all([listOf(payload, user, shop.id, { view: now, find, page }), pulseOf(payload, user, shop.id, hours)])
   return <Work props={props} title={`Customers' questions of ${shop.name}`}>
@@ -56,6 +58,7 @@ async function show(props: AdminViewServerProps) {
         r.waits ? <span className={hours && Date.now() - Date.parse(r.waits) > hours * 3_600_000 ? "warn" : undefined}>{lasting(Date.now() - Date.parse(r.waits))}</span> : "–", r.who ?? "Nobody", <State key="s" of={r.state} />] }))} />}
     {(page > 1 || more) && <nav className="work-on" aria-label="Pages">{page > 1 && <a className="desk-act" href={link({ view: now, find, page: page - 1 })}>Before</a>}{more && <a className="desk-act" href={link({ view: now, find, page: page + 1 })}>More</a>}</nav>}
     <p className="soft">Urgent ones come first, then whoever has waited longest. Opening one shows the customer's name and contacts, and the shop's history says who opened it.</p>
+    <Trades req={req} shop={shop.id} find={find} link={(id) => link({ ...list_, trade: id })} />
   </Work>
 
   async function one() {

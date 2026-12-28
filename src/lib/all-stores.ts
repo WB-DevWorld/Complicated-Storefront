@@ -1,7 +1,7 @@
 import type { z } from "zod"
 import { type Ask, type AskedSeller, ASKS, type Compare, foundShape, type Good, marketsAnswer, offersShape, type Seller, sellerAnswer, turnsShape } from "@/settings/all-stores"
 import { brandOf, numbersOf, specificationsOf } from "./catalogue"
-import { type Storefront, storefronts } from "./config"
+import { anyStorefront, live, type Storefront, storefronts } from "./config"
 import { openCountries } from "./countries"
 import { remember } from "./keep"
 import { call, isAvailable, ownWords, type Product, realPrice, type Region, regions, sale, type Variant } from "./medusa"
@@ -12,7 +12,7 @@ import { sellerFor, sellerKey } from "./seller"
  * back end keeps them in one index, and asks it for the pages under /shops. Off unless this server has a dashboard and
  * that dashboard has a back end for it. How it works: docs/architecture/SEARCH-ALL-STORES.md.
  */
-const EVERY = 60_000, OFF = 10 * 60_000, PATIENCE = 5_000, PIECE = 20_000, PAGE = 200, SOON = 2_000, SILENCE = 15_000
+const EVERY = 60_000, OFF = 10 * 60_000, PATIENCE = 5_000, PIECE = 20_000, PAGE = 200, SOON = 2_000, SILENCE = 15_000, /** Shops in one question. */ ASKED = 5_000
 /** Who a seller is may be a minute old, or five while nobody looks. */
 const SELLERS = { fresh: EVERY, most: 5 * EVERY }
 /** `markets`: the shops with several sellers. `quietUntil`: no page waits for an answer about a seller before then. */
@@ -114,20 +114,23 @@ async function read(s: Storefront, turn: string) {
 }
 
 const say = (reason: string | undefined) => { if (reason && reason !== state.said) console.error(JSON.stringify({ event: "all_stores_not_read", reason })); state.said = reason }
+/** The open shops by name: those in memory, and where shops are loaded one at a time, also the others that the dashboard knows. `taking`: only those whose goods stand in the index. */
+const open = () => [...new Set([...storefronts().filter((s) => !s.preview && !s.closed).map((s) => s.id), ...(live.each?.known() ?? []).filter((s) => !s.closed).map((s) => s.id)])]
+const taking = () => [...new Set([...storefronts().filter(takesPart).map((s) => s.id), ...(live.each?.known() ?? []).filter((s) => s.found && !s.closed).map((s) => s.id)])]
 /** Learns which shops have several sellers, and reads the stores whose turn it is. Several servers share the work: the back end gives each store to one of them. */
 export async function round() {
-  const open = storefronts().filter((s) => !s.preview && !s.closed), stores = open.filter(takesPart)
+  const all = open(), stores = taking(), markets = new Set<string>()
   try {
-    state.markets = new Set(marketsAnswer.parse(await ask("markets", { stores: open.map((s) => s.id) })).markets)
-    state.absent = false
+    for (let i = 0; i === 0 || i < all.length; i += ASKED) for (const id of marketsAnswer.parse(await ask("markets", { stores: all.slice(i, i + ASKED) })).markets) markets.add(id)
+    state.markets = markets; state.absent = false
     if (!stores.length) { state.on = false; return }
-    const { turns } = turnsShape.parse(await ask("turn", { stores: stores.map((s) => s.id) }))
+    const { turns } = turnsShape.parse(await ask("turn", { stores }))
     state.on = true
     let fault: string | undefined
     for (const { store, turn } of turns) {
-      const s = stores.find((x) => x.id === store)
+      const s = stores.includes(store) ? await anyStorefront(store).catch(() => undefined) : undefined
       // One store whose Medusa is away doesn't hold back the others. What was read of it stays.
-      if (s) await read(s, turn).catch((error: Error) => { if (!(error instanceof Taken)) fault = `${store}: ${error.message.slice(0, 300)}` })
+      if (s && takesPart(s)) await read(s, turn).catch((error: Error) => { if (!(error instanceof Taken)) fault = `${store}: ${error.message.slice(0, 300)}` })
     }
     say(fault)
   } catch (error) {

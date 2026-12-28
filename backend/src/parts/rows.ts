@@ -10,7 +10,7 @@ export type PartRow = Of & { id: string; order_id: string; number: number | null
   test: boolean; division: Division["parts"][number] | null; state: State; paid_at: Date | null; sent_at: Date | null; delivered_at: Date | null; closed_at: Date | null; cancelled_at: Date | null; return_days: number }
 export type LineRow = Of & { id: string; part: string; product: string | null; variant: string | null; title: string; pieces: number; total: string; tax: string }
 export type ParcelRow = Of & { id: string; part: string; lines: Pieces[]; carrier: string | null; tracking: string | null; medusa: string | null; asked_at: Date; sent_at: Date | null; delivered_at: Date | null; cancelled_at: Date | null; arrived_at: Date | null; back_at: Date | null; back_why: string | null; problem: string | null }
-export type ReturnRow = Of & { id: string; part: string; lines: Pieces[]; reason: string; state: "asked" | "agreed" | "refused" | "received" | "settled" | "withdrawn"; answer: string | null; asked_at: Date; decided_at: Date | null; received_at: Date | null; ended_at: Date | null }
+export type ReturnRow = Of & { id: string; part: string; lines: Pieces[]; reason: string; condition: string | null; note: string | null; state: "asked" | "agreed" | "refused" | "received" | "settled" | "withdrawn"; answer: string | null; asked_at: Date; decided_at: Date | null; received_at: Date | null; ended_at: Date | null }
 export type RefundRow = Of & { id: string; part: string; goods: string; delivery: string; tax: string | null; lines: (Pieces & { amount: number })[]; why: "return" | "not-sent" | "goodwill" | "dispute" | "medusa"; return_id: string | null; state: "asked" | "done" | "refused"; problem: string | null; asked_at: Date; done_at: Date | null }
 
 /** Two that work on the same order wait for each other, until the transaction ends. */
@@ -28,3 +28,8 @@ export function count(all: Pieces[]) { const n = new Map<string, number>(); for 
 export const parcelsOut = (tx: Tx, part: string) => tx.query<ParcelRow>("select * from parts.parcels where part = $1 and cancelled_at is null and back_at is null", [part])
 /** Pieces that are paid back instead of sent. */
 export const neverSent = async (tx: Tx, part: string) => count((await tx.query<{ lines: Pieces[] }>("select lines from parts.refunds where part = $1 and why = 'not-sent' and state <> 'refused'", [part])).flatMap((r) => r.lines))
+/** So many pieces of each line can still come back: those that were or will be sent, less what is on its way back. */
+export async function canComeBack(tx: Tx, part: string, lines: LineRow[]) {
+  const never = await neverSent(tx, part), back = count((await tx.query<{ lines: Pieces[] }>("select lines from parts.returns where part = $1 and state not in ('refused', 'withdrawn')", [part])).flatMap((r) => r.lines))
+  return new Map(lines.map((l) => [l.id, Math.max(0, l.pieces - (never.get(l.id) ?? 0) - (back.get(l.id) ?? 0))]))
+}
