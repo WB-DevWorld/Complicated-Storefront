@@ -63,6 +63,15 @@ it("keeps a count that nobody typed again, and shows what waits", async () => {
   await p.getByRole("link", { name: "All your offers" }).click(); await p.getByText("from").waitFor(); await shot("selling-list")
 })
 
+it("shows what is left to sell, and what is sold out", async () => {
+  const at = `/selling/${app(2)}?see=offers`, [small, large] = board.back!.sql(`select v.id from catalogue.versions v join catalogue.offer_versions ov on ov.version = v.id where ov.offer = '${offer}' order by v.place`), text = async (path: string) => (await ama.go(path)).text()
+  expect(await text(`${at}&offer=${offer}`)).not.toContain("Left to sell")
+  board.back!.sql(`insert into registry.names (system, kind, theirs, business, store) values ('medusa', 'sales_channel', 'sc_north', '${host}', '${store}'); insert into stock.channels (channel, read_at) values ('sc_north', now());
+    insert into stock.variants (channel, product, variant, title, on_sale, made_at, categories, sku, counted, backorder, placed, available, first_day, seen_in_stock) select 'sc_north', 'prod_pot', 'variant_' || n, 'Pot', true, now(), '{}', sku, true, false, true, n, now(), true from (values (2, '${small}'), (0, '${large}')) x (n, sku)`)
+  await p.goto(`${ORIGIN}${at}&offer=${offer}`); const box = p.locator(".box", { hasText: "Left to sell" }); await box.waitFor(); expect(await box.innerText()).toMatch(/Small\s+2\s+Large\s+Sold out/); await shot("selling-left")
+  await p.goto(`${ORIGIN}${at}`); await p.getByText("1 of 2 sold out").waitFor(); await shot("selling-list-out")
+})
+
 it("shows somebody only what they may do for the seller", async () => {
   const at = `/selling/${app(2)}?see=offers`, helper = async (name: string, rights: string) => { const person = board.lobby.person(name); board.back!.sql(holds(2, person.id, name, false, rights)); return board.signIn(person) }
   const looks = await helper("Esi Looks", "offers.see"), writes = await helper("Efua Writes", "offers.edit"), neither = await helper("Yaw Money", "money.see"), text = async (c: Caller, path = at) => (await c.go(path)).text()
