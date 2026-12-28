@@ -14,7 +14,7 @@ const shapes = {
   look: z.strictObject({ at }), statement: z.strictObject({ at: z.union([z.strictObject({ place }), z.strictObject({ store, place })]), before: z.string().regex(/^\d{1,18}$/).optional() }), store: z.strictObject({ store }),
   propose: z.strictObject({ store, id, place, currency }), one: z.strictObject({ store, id }), paid: z.strictObject({ store, id, reference: z.string().trim().min(3).max(200) }), stop: z.strictObject({ store, id, why: words }),
   correct: z.strictObject({ store, id, place, currency, amount: z.int().refine((n) => n !== 0), why: words }), decide: z.strictObject({ store, id, yes: z.boolean() }),
-  setRules: z.strictObject({ store, rules: rulesShape }), state: z.strictObject({}), explain: z.strictObject({ id: z.string().regex(/^\d{1,18}$/), words }),
+  setRules: z.strictObject({ store, rules: rulesShape, /** What this person was looking at. Refused when somebody else changed it meanwhile. */ was: rulesShape.optional() }), state: z.strictObject({}), explain: z.strictObject({ id: z.string().regex(/^\d{1,18}$/), words }),
 }
 /** What a person can do about the money of a store. */
 const DECIDES = ["payouts.propose", "payouts.approve", "ledger.correct"] as const satisfies Right[]
@@ -62,11 +62,14 @@ export class LedgerController {
   async decide(@Who() who: Who, @Body(new Shape(shapes.decide)) x: Of<"decide">) { return this.payouts.decide(await this.for(who, "ledger.correct", x), who.id, x.id, x.yes) }
 
   @Post("rules") @HttpCode(200) @Header("cache-control", "no-store")
-  async rules(@Who() who: Who, @Body(new Shape(shapes.store)) x: Of<"store">) { return this.ledger.rules(await this.for(who, "money.see", x), x.store) }
+  async rules(@Who() who: Who, @Body(new Shape(shapes.store)) x: Of<"store">) {
+    const rules = await this.ledger.rules(await this.for(who, "money.see", x), x.store)
+    return { rules, /** Whether this person may change them. */ may: (await this.rights.isPlatform(who.id)) && Boolean(await this.rights.may(who.id, "ledger.rules", x)) }
+  }
 
   // Only for the platform's own staff: these rest on what Paystack and the law allow, or show every business.
   @Post("rules/set") @HttpCode(204)
-  async setRules(@Who() who: Who, @Body(new Shape(shapes.setRules)) x: Of<"setRules">) { await this.platform(who); await this.for(who, "ledger.rules", x); await this.ledger.setRules(x.store, x.rules, who.id) }
+  async setRules(@Who() who: Who, @Body(new Shape(shapes.setRules)) x: Of<"setRules">) { await this.platform(who); await this.for(who, "ledger.rules", x); await this.ledger.setRules(x.store, x.rules, who.id, x.was) }
   @Post("compared") @HttpCode(200) @Header("cache-control", "no-store")
   async state(@Who() who: Who, @Body(new Shape(shapes.state)) _: Of<"state">) { await this.platform(who); return this.compare.state() }
   @Post("compared/explain") @HttpCode(200) @Header("cache-control", "no-store")

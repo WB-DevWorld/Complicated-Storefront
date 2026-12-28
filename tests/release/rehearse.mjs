@@ -218,7 +218,7 @@ try {
   const steady = async (letter, number) => { for (let i = 0; i < 120; i++) { if (names(letter).length === number && names(letter).every((n) => docker("inspect", n, "-f", "{{.State.Health.Status}}") === "healthy")) { await new Promise((d) => setTimeout(d, 3000)); return } await new Promise((d) => setTimeout(d, 500)) } assert.fail(`not ${number} healthy copies of ${letter}: ${names(letter)}`) }
   const [[new1], [old1]] = byAge(copies); await steady(new1, 2); await steady(old1, 1)
   const lost = [], from = asked; busy = true
-  const more = Array.from({ length: 12 }, async () => { while (busy) { const r = await get(`${base}/gh/en/basket`, { headers: { cookie } }).catch((e) => ({ status: String(e), text: () => "" })); const t = await r.text(); asked++; if (r.status !== 200 || !t.includes("Paint")) lost.push(r.status); await new Promise((d) => setTimeout(d, 20)) } })
+  const more = Array.from({ length: 12 }, async () => { while (busy) { const r = await get(`${base}/gh/en/basket`, { headers: { cookie } }).catch((e) => ({ status: String(e), text: () => "" })); const t = await r.text(); asked++; if (r.status !== 200 || !t.includes("Paint")) lost.push(`${r.status} at ${new Date().toISOString().slice(11, 23)}: ${t.slice(0, 200)}`); await new Promise((d) => setTimeout(d, 20)) } })
   await new Promise((d) => setTimeout(d, 2000))
   copies = publish(copies, sha.two, image.two); write(); assert.equal(await up(["up", "-d", "--remove-orphans"]), "")
   const [[new2], [old2]] = byAge(copies); await steady(new2, 2); await steady(old2, 1)

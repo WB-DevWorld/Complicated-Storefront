@@ -19,7 +19,12 @@ export class Sales implements OnModuleInit {
   constructor(@Inject(Database) private readonly db: Database, @Inject(Events) private readonly events: Events, @Inject(Medusa) private readonly medusa: Medusa, @Inject(Registry) private readonly registry: Registry) {}
 
   onModuleInit() {
-    this.events.on(orderNoticed, "sales", "read-order", (tx, { order }) => this.read(tx, order))
+    // The notice is only a hint. What counts is what Medusa says now, so the order in which notices come doesn't matter,
+    // and `keep` lets no answer asked for earlier replace a later one.
+    this.events.onAsking(orderNoticed, "sales", "read-order", {
+      ask: async ({ order }) => ({ asked: await this.db.as("sales", clock), facts: await this.medusa.order(order) }),
+      keep: async (tx, _, { asked, facts }) => { if (facts) await keep(tx, this.events, [facts], asked) },
+    }, "payment")
     // Orders may be here before anybody says whose their channel is. The database looks again whenever a row is touched.
     this.events.on(storeChanged, "sales", "whose-orders", async (tx, { store }) => {
       const s = await this.registry.store(store, tx), channel = await this.registry.nameOf(store, "medusa", "sales_channel", tx)
@@ -33,14 +38,6 @@ export class Sales implements OnModuleInit {
       const [fresh] = await tx.query("insert into sales.notices (id, topic, order_id) values ($1, $2, $3) on conflict do nothing returning id", [notice.id, notice.topic, notice.order.id])
       if (fresh) await this.events.say(tx, orderNoticed, { order: notice.order.id })
     })
-  }
-
-  /** The notice is only a hint. What counts is what Medusa says now, so the order in which notices come doesn't matter. */
-  private async read(tx: Tx, id: string) {
-    // Two notices about one order wait for each other, so that Medusa isn't asked twice at once.
-    await tx.query("select pg_advisory_xact_lock(hashtextextended($1, 0))", [`sales.order ${id}`])
-    const asked = await clock(tx), o = await this.medusa.order(id)
-    if (o) await keep(tx, this.events, [o], asked)
   }
 
   order(id: string): Promise<Order | null> {

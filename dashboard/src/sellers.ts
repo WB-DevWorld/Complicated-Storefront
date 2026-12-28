@@ -1,4 +1,5 @@
 import type { Endpoint, Payload } from "payload"
+import type { SellersAsk } from "@/settings/sellers"
 import { may, refuse } from "./access"
 import { sessionOf } from "./auth"
 import { PRIVATE, shopsWithOrders } from "./orders"
@@ -18,7 +19,7 @@ export const sellersOn = () => elsewhere(undefined as never)
 
 export type State = "filling" | "waiting" | "refused" | "withdrawn" | "active" | "paused" | "suspended" | "closed"
 export type Judge = "store" | "platform"
-export type Settings = { open: boolean; checked_by: Judge; judged_by: Judge; trial: boolean; commission: number | null; payout_days: number; new_payout_days: number; new_days: number; new_offers: number; new_orders: number }
+export type Settings = { open: boolean; checked_by: Judge; judged_by: Judge; trial: boolean; commission: number | null; payout_days: number; new_payout_days: number; new_days: number; new_offers: number; new_orders: number; dispute_days: number; answer_days: number; appeal_days: number }
 export type Terms = { id: number; version: number; words: string; lawyer: boolean; due_at: string; published_at: string }
 export type Offer = Pick<Settings, "payout_days" | "new_payout_days" | "new_days"> & { commission: number | null }
 export const DETAILS = ["name", "company", "registration", "tax", "country", "address", "contact", "email", "phone", "goods"] as const
@@ -35,6 +36,15 @@ type Listed = { settings: Settings; terms: Terms | null; invitations: Invited[];
 export type ForStore = Known & { people: Person[]; settings: Settings; seller: Seller & { limits: "lifted" | "kept" | null } }
 /** `may`: what the person has here, by the names of backend/src/registry/rights.ts. An owner has all of them. */
 export type ForSeller = Known & { owner: boolean; may: string[]; seller: Seller; store: { key: string; name: string }; offer: Offer }
+
+// ---- What customers and sellers don't agree about, and what buyers say. Amounts in whole minor units.
+export type Side = "customer" | "seller" | "store" | "platform" | "system"
+export type Dispute = { id: string; number: number; part: string; order_id: string; order_number: number | null; currency: string; about: "late" | "different" | "damaged" | "other"; state: "answering" | "judging" | "decided" | "appealed" | "over"; outcome: "withdrawn" | "agreed" | "judged" | null
+  asked: number; offered: number | null; amount: number | null; decided_by: Judge | null; reason: string | null; /** Empty until whoever has to act was told. */ answer_by: string | null; due_at: string | null; customer_content: boolean; seller_content: boolean; paid_back: number | null; opened_at: string; ended_at: string | null; seller_name?: string | null }
+export type Told = Dispute & { steps: { side: Side; who: string | null; what: string; words: string | null; amount: number | null; at: string }[] }
+type Shown = "waiting" | "shown" | "refused"
+export type Rating = { id: string; stars: number; words: string | null; words_state: Shown | null; words_reason: string | null; reply: string | null; reply_state: Shown | null; reply_reason: string | null; at: string; seller_name: string | null }
+export type OwnRatings = { count: number; stars: number; ratings: Pick<Rating, "id" | "stars" | "words" | "reply" | "reply_state" | "reply_reason" | "at">[] }
 
 // ---- Which shops are marketplaces
 
@@ -64,9 +74,14 @@ export const takesSellers = async (payload: Payload, user: unknown) => (await ma
 export const sellersOf = (shop: string) => ask<Listed>("store/list", { shop })
 export const sellerOf = (shop: string, id: string) => ask<ForStore>("store/one", { shop, id })
 
+export const disputesOf = (shop: string) => ask<{ disputes: Dispute[]; judgedBy: Judge }>("store/disputes", { shop })
+export type Letter = { key: string; side: "customer" | "seller"; what: string; at: string; state: "asking" | "nowhere" | "told" | "waiting" | "sending" | "sent" | "failed" | "unsure" }
+export const disputeOf = (shop: string, id: string) => ask<Told & { judgedBy: Judge; letters: Letter[] }>("store/dispute", { shop, id })
+export const ratingsOf = async (shop: string) => (await ask<{ ratings: Rating[] }>("store/ratings", { shop })).ratings
+
 /** The part of a link after # never reaches a server by itself, so it stands in no log. */
 const linked = (made: { token: string; expiresAt: string }) => ({ link: `${process.env.DASHBOARD_ORIGIN}/selling/invitation#${made.token}`, expiresAt: made.expiresAt })
-const STAFF = ["settings", "terms", "invite", "withdraw", "decide", "limits"], MINE = ["accept", "save", "agree", "send", "act"]
+const STAFF = ["settings", "terms", "invite", "withdraw", "decide", "limits", "judge", "say", "letter", "read"], MINE = ["accept", "save", "agree", "send", "act", "answer", "reply"]
 export const sellerEndpoints: Endpoint[] = [{ path: "/:id/sellers/:what", method: "post", handler: async (req) => {
   if (!req.user) return new Response(null, { status: 401 })
   const shop = Number(req.routeParams?.id), { shop: _, person: __, ...body } = await sent(req), what = STAFF.find((x) => x === req.routeParams?.what) ?? refuse("Nothing we can do came with this", 404)
@@ -86,6 +101,10 @@ export type Selling = NonNullable<Awaited<ReturnType<typeof sellerNow>>["person"
 export const mineOf = async (person: Selling) => (await ask<{ sellers: { id: string; store: string; storeName: string; name: string | null; state: State }[] }>("mine/list", { person })).sellers
 export const myPlace = (person: Selling, id: string) => ask<ForSeller>("mine/one", { person, id })
 
+export const myDisputes = async (person: Selling, id: string) => (await ask<{ disputes: Dispute[] }>("mine/disputes", { person, id })).disputes
+export const myDispute = (person: Selling, id: string, dispute: string) => ask<Told>("mine/dispute", { person, id, dispute })
+export const myRatings = (person: Selling, id: string) => ask<OwnRatings>("mine/ratings", { person, id })
+
 /** All that somebody who sells can press. `req.user` is empty for most of them, and never asked here. */
 export const sellingEndpoint: Endpoint = { path: "/selling/:what", method: "post", handler: async (req) => {
   const { person: _, ...body } = await sent(req), what = req.routeParams?.what, now = await sellerNow(req.headers)
@@ -97,3 +116,8 @@ export const sellingEndpoint: Endpoint = { path: "/selling/:what", method: "post
   if (!now.person) refuse("Sign in first", 401)
   return Response.json(await ask<object>(`mine/${act}`, { ...body, person: now.person }), { headers: PRIVATE })
 } }
+
+// ---- For customers, whom the shop's server has signed in
+
+const DOORS = { order: "order", open: "dispute/open", act: "dispute/act", rate: "rate", unrate: "unrate" } as const
+export const forCustomer = (x: SellersAsk) => { const { do: what, ...body } = x; return ask<object>(`customer/${DOORS[what]}`, "act" in body ? { ...body, act: undefined, do: body.act } : body) }

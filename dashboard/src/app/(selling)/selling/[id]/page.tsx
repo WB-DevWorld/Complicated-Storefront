@@ -3,42 +3,49 @@ import { notFound } from "next/navigation"
 import config from "@payload-config"
 import { APIError, getPayload } from "payload"
 import { Button } from "../../../../components/request-actions"
+import { Disputes, MyDispute, MyRatings } from "../../../../components/seller-disputes"
 import { countryOf, DETAIL, percent, SIDE, STATE, stepOf, TONE } from "../../../../components/seller-words"
 import { Agree, DetailsForm, SendIt } from "../../../../components/selling-actions"
 import { dayOf, timeOf } from "../../../../components/when"
 import { Badge, Facts, n } from "../../../../components/work"
 import { countries } from "countries-list"
 import { businessesOn } from "../../../../businesses"
-import { DETAILS, type ForSeller, myPlace, sellerNow, sellersOn } from "../../../../sellers"
-import { goodsOn } from "../../../../goods"
+import { DETAILS, type ForSeller, myDispute, myDisputes, myPlace, myRatings, type Selling, sellerNow, sellersOn } from "../../../../sellers"
 import { moneyOn } from "../../../../money"
+import { goodsOn } from "../../../../goods"
+import { soldOn } from "../../../../sold"
 import { SellingOffers } from "../../../../components/selling-offers"
 import { seesOffers } from "../../../../selling-offers"
 import { Box, reached, SignIn } from "../place"
 
 const LANDS = Object.entries(countries).map(([code, c]): [string, string] => [code, c.name]).sort((a, b) => a[1].localeCompare(b[1]))
 /** After the approval. Other parts of selling, such as offers, orders and money, add their page here. */
-const TABS = [["", "How it stands"], ["details", "Your details"], ["offers", "Offers"], ["terms", "Terms"]] as const
+const TABS = [["", "How it stands", "seller.see"], ["offers", "Offers", "offers.see"], ["disputes", "Disputes", "seller.disputes"], ["ratings", "Ratings", "seller.see"], ["details", "Your details", "seller.see"], ["terms", "Terms", "seller.see"]] as const
+/** Those that stay after the end, because orders are still to be settled. */
+const LAST = ["", "disputes", "ratings"]
 
 export default async function Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const { id } = await params, search = await searchParams, see = String(search.see ?? "")
+  const { id } = await params, asked = await searchParams, see = String(asked.see ?? ""), quarrel = String(asked.dispute ?? "")
   if (!await sellersOn() || !/^app_[0-9a-f-]{36}$/.test(id)) notFound()
   const now = await sellerNow(await headers()), person = now.person
   if (!person) return <SignIn state={now.state} to={`/selling/${id}`} />
   return reached(async () => {
     // Somebody else's looks the same as one that doesn't exist.
     const x = await myPlace(person, id).catch((error: unknown) => { if (error instanceof APIError && error.status === 404) notFound(); throw error }), { seller: a, store } = x
-    const here = ["active", "paused", "suspended"].includes(a.state), sees = x.may.includes("seller.see"), tabs = here ? TABS.filter(([t]) => (t === "offers" ? seesOffers(x) : sees)) : [], tab = tabs.find(([t]) => t === see)?.[0] ?? tabs[0]?.[0] ?? ""
+    const here = ["active", "paused", "suspended"].includes(a.state), sees = x.may.includes("seller.see"), shown = TABS.filter(([t, , right]) => a.place && (t === "offers" ? seesOffers(x) : x.may.includes(right)) && (here || LAST.includes(t))), tab = shown.find(([t]) => t === see)?.[0] ?? shown[0]?.[0] ?? ""
     // Whoever decides about the people here does it on the page that every business has, also after the end.
     const people = a.place && x.may.includes("seller.people") && businessesOn() && <a href={`/business/${a.place}`}>People</a>
     // What is owed stays owed, so this one stays after the end too.
     const money = a.place && x.may.includes("money.see") && moneyOn() && <a href={`/business/${a.place}/money`}>Money</a>
     const sells = here && x.may.includes("reports.see") && goodsOn() && businessesOn() && <a href={`/business/${a.place}/sells`}>What sells</a>
+    const orders = a.place && x.may.includes("orders.see") && soldOn() && <a href={`/business/${a.place}/orders`}>Orders</a>
     return <>
       <div className="head"><h1>{a.name ?? "Your application"}</h1><Badge tone={TONE[a.state]}>{STATE[a.state]}</Badge></div>
       <p className="soft">In {store.name}</p>
-      {(tabs.length > 0 || sells || people || money) && <nav className="tabs" aria-label="Your place">{tabs.map(([t, name]) => <a key={t} href={t ? `?see=${t}` : `/selling/${id}`} aria-current={t === tab ? "page" : undefined}>{name}</a>)}{sells}{money}{people}</nav>}
-      {tab === "offers" ? <SellingOffers payload={await getPayload({ config })} x={x} offer={String(search.offer ?? "")} /> : !sees ? <Box title="Your part here"><p>The owner lets you do some things for this seller. How it stands and its details aren’t among them.</p><p><a href={businessesOn() ? "/business" : "/selling"}>What you may do</a></p></Box> : here ? <Here x={x} tab={tab} /> : a.state === "filling" ? <Filling x={x} /> : <Over x={x} />}
+      {(shown.length > 0 || sells || people || money || orders) && <nav className="tabs" aria-label="Your place">{shown.map(([t, name]) => <a key={t} href={t ? `?see=${t}` : `/selling/${id}`} aria-current={t === tab ? "page" : undefined}>{name}</a>)}{orders}{sells}{money}{people}</nav>}
+      {tab === "offers" ? <SellingOffers payload={await getPayload({ config })} x={x} offer={String(asked.offer ?? "")} />
+        : tab === "disputes" ? await quarrels(x, person, quarrel) : tab === "ratings" ? <MyRatings id={id} r={await myRatings(person, id)} replies={x.may.includes("seller.disputes")} />
+        : !sees ? <Box title="Your part here"><p>The owner lets you do some things for this seller. How it stands and its details aren’t among them.</p><p><a href={businessesOn() ? "/business" : "/selling"}>What you may do</a></p></Box> : here ? <Here x={x} tab={tab} /> : a.state === "filling" ? <Filling x={x} /> : <Over x={x} />}
     </>
   })
 }
@@ -68,6 +75,11 @@ function Over({ x }: { x: ForSeller }) {
 }
 const History = ({ x: { steps } }: { x: ForSeller }) => <Box title="What happened"><ul className="plain">{steps.slice(0, 30).map((s, i) => <li key={i}><span><b>{s.who ?? SIDE[s.side]}</b> {stepOf(s.side, s.what)}{s.reason && <>: “{s.reason}”</>}</span><time className="soft" dateTime={s.at}>{timeOf(s.at)} UTC</time></li>)}</ul></Box>
 
+async function quarrels({ seller: { id }, may }: ForSeller, person: Selling, one: string) {
+  if (!/^dsp_[0-9a-f-]{36}$/.test(one)) return <Box title="Disputes"><p className="soft">A customer who isn’t content can open one. Answer in time: afterwards it is decided without your words. Its money waits until the end.</p><Disputes list={await myDisputes(person, id)} link={(d) => `?see=disputes&dispute=${d}`} /></Box>
+  const d = await myDispute(person, id, one).catch((error: unknown) => { if (error instanceof APIError && error.status === 404) notFound(); throw error })
+  return <MyDispute id={id} d={d} pays={may.includes("orders.refund")} />
+}
 function Here({ x, tab }: { x: ForSeller; tab: string }) {
   const { seller: a, store, terms, agreed, limits, owner } = x, closes = x.may.includes("seller.close"), due = terms && !agreedNow(x)
   if (tab === "details") return <><Box title="Your details"><What x={x} /><p className="soft">{store.name} has checked your name, company, numbers and country. Ask the store to change those.</p></Box>{x.may.includes("seller.profile") && <Box title="Change the rest"><DetailsForm id={a.id} now={a} countries={LANDS} checked /></Box>}</>

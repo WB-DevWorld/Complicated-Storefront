@@ -3,11 +3,12 @@ import { randomUUID } from "node:crypto"
 import { afterAll, beforeAll, expect, it } from "vitest"
 import { isBarcode } from "../src/catalogue/codes.js"
 import { offerChanged, Offers, type Shown } from "../src/catalogue/index.js"
-import { Database, Events, type StoreId, type Whom } from "../src/platform/index.js"
+import { Database, Events, Rounds, type StoreId, type Whom } from "../src/platform/index.js"
+import { Stock } from "../src/stock/index.js"
 import { Engine } from "../src/engine/index.js"
 import { type Place, Registry } from "../src/registry/index.js"
 import { pretendAdmin } from "./medusa-admin.js"
-import { BACKEND_KEY, startBackend } from "./start.js"
+import { BACKEND_KEY, productOf, startBackend } from "./start.js"
 
 let on: Awaited<ReturnType<typeof startBackend>>, db: Database, offers: Offers, registry: Registry
 let host: string, store: StoreId, ama: Place, kofi: Place
@@ -162,6 +163,22 @@ it("tells the history without a price or a word of the seller", async () => {
   // A draft that nobody of the store has seen says nothing there.
   await save(ama, await make(ama, { name: "Secret plan" }), { brand: "Asanka" }); expect(JSON.stringify((await ask("history", {})).body)).not.toContain("secret-plan")
   expect((await ask("history/taken", { ids: lines.map((l: { id: string }) => l.id) })).status).toBe(204)
+})
+
+it("tells the seller what customers can still have, but not what is older than their own count", async () => {
+  const offer = await live(ama, { ...whole, versions: [{ choice: "Small", price: "10", stock: "5" }, { choice: "Large", price: "20", stock: "5" }] }), [small, large] = (await one(ama, offer)).versions, stock = on.app.get(Stock)
+  expect(await one(ama, offer)).toMatchObject({ leftAt: null, versions: [{ left: null }, { left: null }] })
+  await registry.name(store, { system: "medusa", kind: "sales_channel", theirs: "sc_one" }, "test"); expect((await one(ama, offer)).leftAt).toBeNull()
+  // Asking followed the channel. The next look reads it. One that isn't in Medusa yet is not known, which isn't none.
+  process.env.STOCK_SECONDS = "3600"; on.medusa.places = [{ id: "sloc_one", sales_channels: [{ id: "sc_one" }] }]; on.medusa.products.set("prod_pot", productOf("prod_pot", [{ id: "variant_small", sku: small.id, parts: [{ at: { sloc_one: [5, 5] } }] }]))
+  const look = async () => { await db.pool.query("delete from platform.rounds; update stock.channels set due_at = now()"); await on.app.get(Rounds).due("stock.look") }
+  try {
+    await look(); expect(await one(ama, offer)).toMatchObject({ leftAt: expect.any(String), versions: [{ id: small.id, stock: 5, left: 0 }, { id: large.id, left: null }] })
+    expect((await ask("list", { place: ama.id })).body.offers.find((o: { id: string }) => o.id === offer).versions[0].left).toBe(0); expect((await stock.left("sc_one", [])).pieces.size).toBe(0)
+    await save(ama, offer, { versions: [{ id: small.id, price: "11" }] }); expect((await one(ama, offer)).versions[0].left).toBe(0)
+    await save(ama, offer, { versions: [{ id: small.id, stock: "9" }] }); expect((await one(ama, offer)).versions[0].left).toBeNull()
+    await look(); expect((await one(ama, offer)).versions[0].left).toBe(0)
+  } finally { delete process.env.STOCK_SECONDS; on.medusa.products.clear(); on.medusa.places = [] }
 })
 
 it("puts in Medusa what the store let through and nothing else, and knows its number there", async () => {

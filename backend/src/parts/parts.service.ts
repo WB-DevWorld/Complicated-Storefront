@@ -1,16 +1,21 @@
 import { Inject, Injectable } from "@nestjs/common"
+import { createHash } from "node:crypto"
 import { Engine } from "../engine/index.js"
 import { type BusinessId, Database, Events, historyOf, newId, type Person, type PlaceId, refuse, type StoreId, type Tx, type Whom } from "../platform/index.js"
-import { Registry } from "../registry/index.js"
+import { Registry, Rights } from "../registry/index.js"
 import { type Receiver, Whole } from "../sales/index.js"
 import { lookAgain, partChanged } from "./events.js"
-import { backOf, count, type LineRow, linesOf, lockOrder, neverSent, parcelsOut, type OrderRow, type ParcelRow, type PartRow, type Pieces, type RefundRow, type ReturnRow, type State } from "./rows.js"
-import { type News, See } from "./see.js"
+import { backOf, canComeBack, count, type LineRow, linesOf, lockOrder, neverSent, parcelsOut, type OrderRow, type ParcelRow, type PartRow, type Pieces, type RefundRow, type ReturnRow, type State } from "./rows.js"
+import { type News, RETURN_DAYS, See } from "./see.js"
 import { slice } from "./split.js"
 
 export const VIEWS = ["all", "waiting", "ready", "sent", "delivered", "closed", "cancelled", "returns"] as const
 export type View = (typeof VIEWS)[number]
 export type Reason = "mind" | "faulty" | "wrong" | "damaged" | "other"
+/** How the goods are, in the customer's words. `not_here`: they never came. */
+export type Condition = "not_here" | "unopened" | "opened" | "damaged"
+/** `key`: made by the page with the form. The same one again gives the first answer, and does nothing. */
+type Pressed = { key?: string }
 const PAGE = 25, history = historyOf("parts"), NONE = "There is no such part of an order here."
 const iso = (d: Date | null) => d?.toISOString() ?? null
 
@@ -18,8 +23,8 @@ const iso = (d: Date | null) => d?.toISOString() ?? null
 export type Short = { id: string; order: string; number: number | null; store: StoreId; place: PlaceId; currency: string; placedAt: string; state: State; goods: number; delivery: number; refunded: number; pieces: number; test: boolean }
 export type Full = Short & { paidAt: string | null; sentAt: string | null; deliveredAt: string | null; closedAt: string | null; cancelledAt: string | null; deliveryBy: string | null; commission: number; held: string[]
   /** `left`: to be sent still. */ lines: { id: string; title: string; variant: string | null; pieces: number; total: number; tax: number; left: number }[]
-  parcels: { id: string; lines: Pieces[]; carrier: string | null; tracking: string | null; state: "asked" | "sent" | "delivered" | "back" | "cancelled"; problem: string | null; at: string }[]
-  returns: { id: string; lines: Pieces[]; reason: string; state: ReturnRow["state"]; answer: string | null; at: string }[]
+  parcels: { id: string; lines: Pieces[]; carrier: string | null; tracking: string | null; state: "asked" | "sent" | "delivered" | "back" | "cancelled"; /** Somebody said so. Medusa may not know it yet. */ arrived: boolean; problem: string | null; at: string }[]
+  returns: { id: string; lines: Pieces[]; reason: string; condition: string | null; note: string | null; state: ReturnRow["state"]; answer: string | null; at: string }[]
   refunds: { id: string; goods: number; delivery: number; lines: Pieces[]; why: RefundRow["why"]; state: RefundRow["state"]; problem: string | null; at: string }[]
   /** Only while goods may be on their way, there or back. Null too when Medusa doesn't answer. */ receiver: Receiver | null }
 /** Who does it: a person by AccessLobby's number, a person as the dashboard names them, or null for a program. */
@@ -36,14 +41,15 @@ export type SoldLine = { order: string; placedAt: string; currency: string; prod
  */
 @Injectable()
 export class Parts {
-  constructor(@Inject(Database) private readonly db: Database, @Inject(Events) private readonly events: Events, @Inject(Engine) private readonly engine: Engine, @Inject(Registry) private readonly registry: Registry, @Inject(Whole) private readonly whole: Whole, @Inject(See) private readonly look: See) {}
+  constructor(@Inject(Database) private readonly db: Database, @Inject(Events) private readonly events: Events, @Inject(Engine) private readonly engine: Engine, @Inject(Registry) private readonly registry: Registry, @Inject(Rights) private readonly rights: Rights, @Inject(Whole) private readonly whole: Whole, @Inject(See) private readonly look: See) {}
 
   // ---- Looking ----
 
-  list(whom: Whom, { view, page }: { view: View; page: number }) {
+  /** `find`: the order's number as a customer says it, or Medusa's id of it. */
+  list(whom: Whom, { view, page, find }: { view: View; page: number; find?: string }) {
     return this.db.within(whom, "parts", async (tx) => {
-      const which = `($1::text is null or p.store = $1) and ($2::text is null or p.place = $2) and case $3 when 'all' then true when 'returns' then exists (select 1 from parts.returns r where r.part = p.id and r.state in ('asked', 'agreed', 'received')) else p.state = $3 end`, of = [whom.store ?? null, whom.place ?? null, view]
-      const rows = await tx.query<PartRow & Extra>(`select p.*, ${EXTRA} from parts.parts p where ${which} order by p.placed_at desc, p.id limit $4 offset $5`, [...of, PAGE, (page - 1) * PAGE]), [all] = await tx.query<{ n: number }>(`select count(*)::int n from parts.parts p where ${which}`, of)
+      const which = `($1::text is null or p.store = $1) and ($2::text is null or p.place = $2) and case $3 when 'all' then true when 'returns' then exists (select 1 from parts.returns r where r.part = p.id and r.state in ('asked', 'agreed', 'received')) else p.state = $3 end and ($4::text is null or p.order_id = $4 or p.number::text = $4)`, of = [whom.store ?? null, whom.place ?? null, view, find?.replace(/^#\s*/, "") || null]
+      const rows = await tx.query<PartRow & Extra>(`select p.*, ${EXTRA} from parts.parts p where ${which} order by p.placed_at desc, p.id limit $5 offset $6`, [...of, PAGE, (page - 1) * PAGE]), [all] = await tx.query<{ n: number }>(`select count(*)::int n from parts.parts p where ${which}`, of)
       return { parts: rows.map(shortOf), count: all!.n, pages: Math.max(1, Math.ceil(all!.n / PAGE)) }
     })
   }
@@ -56,8 +62,8 @@ export class Parts {
       const parcels = await by<ParcelRow>("parcels"), returns = await by<ReturnRow>("returns"), refunds = await by<RefundRow>("refunds"), holds = await by<{ why: string }>("holds")
       return { ...shortOf(p), paidAt: iso(p.paid_at), sentAt: iso(p.sent_at), deliveredAt: iso(p.delivered_at), closedAt: iso(p.closed_at), cancelledAt: iso(p.cancelled_at), deliveryBy: p.delivery_name, commission: p.division?.commission ?? 0, held: holds.map((h) => h.why),
         lines: lines.map((l) => ({ id: l.id, title: l.title, variant: l.variant, pieces: l.pieces, total: Number(l.total), tax: Number(l.tax), left: left.get(l.id)! })),
-        parcels: parcels.map((x) => ({ id: x.id, lines: x.lines, carrier: x.carrier, tracking: x.tracking, state: x.cancelled_at ? "cancelled" as const : x.back_at ? "back" as const : x.delivered_at ? "delivered" as const : x.sent_at ? "sent" as const : "asked" as const, problem: x.problem ?? x.back_why, at: iso(x.asked_at)! })),
-        returns: returns.map((x) => ({ id: x.id, lines: x.lines, reason: x.reason, state: x.state, answer: x.answer, at: iso(x.asked_at)! })),
+        parcels: parcels.map((x) => ({ id: x.id, lines: x.lines, carrier: x.carrier, tracking: x.tracking, state: x.cancelled_at ? "cancelled" as const : x.back_at ? "back" as const : x.delivered_at ? "delivered" as const : x.sent_at ? "sent" as const : "asked" as const, arrived: Boolean(x.arrived_at ?? x.delivered_at), problem: x.problem ?? x.back_why, at: iso(x.asked_at)! })),
+        returns: returns.map((x) => ({ id: x.id, lines: x.lines, reason: x.reason, condition: x.condition, note: x.note, state: x.state, answer: x.answer, at: iso(x.asked_at)! })),
         refunds: refunds.map((x) => ({ id: x.id, goods: Number(x.goods), delivery: Number(x.delivery), lines: x.lines.map(({ line, pieces }) => ({ line, pieces })), why: x.why, state: x.state, problem: x.problem, at: iso(x.asked_at)! })) }
     })
     // Asked outside the transaction, and never kept.
@@ -65,19 +71,20 @@ export class Parts {
     return { ...part, receiver }
   }
 
-  /** Orders of a store that a person must look at: no part could be made, or the money doesn't fit. */
+  /** Orders of a store that a person must look at: no part could be made, or the money doesn't fit. And for how many days goods of its new orders may come back. */
   troubles(whom: Whom & { store: StoreId }) {
     return this.db.within(whom, "parts", async (tx) => ({
       orders: await tx.query<Pick<OrderRow, "id" | "number" | "trouble">>("select id, number, trouble from parts.orders where store = $1 and trouble is not null order by placed_at desc limit 100", [whom.store]),
-      refunds: (await tx.query<{ id: string; order: string; amount: string }>(`select id, order_id as "order", amount from parts.loose_refunds where store = $1 and settled_at is null order by at limit 100`, [whom.store])).map((r) => ({ ...r, amount: Number(r.amount) })),
+      refunds: (await tx.query<{ id: string; order: string; number: number | null; currency: string; amount: string }>(`select r.id, r.order_id as "order", o.number, o.currency, r.amount from parts.loose_refunds r join parts.orders o on o.id = r.order_id where r.store = $1 and r.settled_at is null order by r.at limit 100`, [whom.store])).map((r) => ({ ...r, amount: Number(r.amount) })),
+      returnDays: (await tx.query<{ days: number }>("select return_days days from parts.rules where store = $1", [whom.store]))[0]?.days ?? RETURN_DAYS,
     }))
   }
 
   // ---- Sending ----
 
   /** Some or all pieces that are left went out. `from`: the asking area's own name for it. Asked again with the same one, it is the same parcel. */
-  send(whom: Whom, id: string, person: By, x: { lines: Pieces[]; carrier: string | null; tracking: string | null; from?: string }) {
-    return this.at(whom, id, async (tx, p) => {
+  send(whom: Whom, id: string, person: By, x: { lines: Pieces[]; carrier: string | null; tracking: string | null; from?: string } & Pressed) {
+    return this.once(whom, id, "send", x, async (tx, p) => {
       const [same] = x.from ? await tx.query<ParcelRow>("select * from parts.parcels where part = $1 and from_key = $2", [id, x.from]) : []
       if (same) return { parcel: same.id }
       if (p.state !== "ready") refuse(p.state === "waiting" ? "This order isn't paid yet" : "There is nothing left to send", 409)
@@ -132,14 +139,14 @@ export class Parts {
   // ---- Goods that come back ----
 
   /** The customer wants to send goods back. The seller's money waits from here on. */
-  askReturn(whom: Whom, id: string, person: By, x: { lines: Pieces[]; reason: Reason }) {
-    return this.at(whom, id, async (tx, p) => {
+  askReturn(whom: Whom, id: string, person: By, x: { lines: Pieces[]; reason: Reason; condition?: Condition; note?: string } & Pressed) {
+    return this.once(whom, id, "return", x, async (tx, p) => {
       if (p.state !== "sent" && p.state !== "delivered") refuse(p.state === "closed" ? "The days to send goods back are over" : "Nothing of it was sent yet", 409)
       if (p.delivered_at && Date.now() > p.delivered_at.getTime() + p.return_days * 86_400_000) refuse("The days to send goods back are over", 409)
-      const lines = merged(x.lines), all = await linesOf(tx, id), never = await neverSent(tx, id), back = count((await tx.query<ReturnRow>("select lines from parts.returns where part = $1 and state not in ('refused', 'withdrawn')", [id])).flatMap((r) => r.lines))
-      fits(lines, new Map(all.map((l) => [l.id, l.pieces - (never.get(l.id) ?? 0) - (back.get(l.id) ?? 0)])), "can come back")
+      const lines = merged(x.lines), all = await linesOf(tx, id)
+      fits(lines, await canComeBack(tx, id, all), "can come back")
       const number = newId("rtn")
-      await tx.query("insert into parts.returns (id, part, business, host, store, place, lines, reason) values ($1, $2, $3, $4, $5, $6, $7, $8)", [number, ...of(p), JSON.stringify(lines), x.reason])
+      await tx.query("insert into parts.returns (id, part, business, host, store, place, lines, reason, condition, note) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)", [number, ...of(p), JSON.stringify(lines), x.reason, x.condition ?? null, x.note || null])
       await this.look.returning(tx, p)
       await this.note(tx, p, person, "Wrote down a return of")
       return { return: number }
@@ -173,16 +180,16 @@ export class Parts {
   // ---- Money that goes back ----
 
   /** Part of the price as goodwill, tax inside, in whole minor units. The customer keeps the goods. */
-  refund(whom: Whom, id: string, person: By, x: { goods: number; delivery: number }) {
-    return this.at(whom, id, async (tx, p) => {
+  refund(whom: Whom, id: string, person: By, x: { goods: number; delivery: number } & Pressed) {
+    return this.once(whom, id, "refund", x, async (tx, p) => {
       const refund = await this.payBack(tx, p, { goods: x.goods, delivery: x.delivery, why: "goodwill" }) ?? refuse("Say how much goes back")
       await this.note(tx, p, person, "Paid back some of")
       return { refund }
     })
   }
   /** These pieces can't be sent, or aren't wanted any more. Without `lines`: everything that is left. The delivery goes back when nothing of the part was sent. */
-  cancel(whom: Whom, id: string, person: By, lines?: Pieces[]) {
-    return this.at(whom, id, async (tx, p, news) => {
+  cancel(whom: Whom, id: string, person: By, { lines, key }: { lines?: Pieces[] } & Pressed = {}) {
+    return this.once(whom, id, "cancel", { lines, key }, async (tx, p, news) => {
       if (p.state !== "ready") refuse(p.state === "waiting" ? "This order isn't paid yet. Cancel it in Medusa" : "There is nothing left to send", 409)
       const all = await linesOf(tx, id), left = await this.left(tx, id, all), gone = lines ? merged(lines) : [...left].filter(([, n]) => n > 0).map(([line, pieces]) => ({ line, pieces }))
       if (!gone.length) refuse("There is nothing left to send", 409)
@@ -211,10 +218,17 @@ export class Parts {
 
   async part(id: string, tx?: Tx): Promise<Fact | null> {
     const read = async (t: Tx) => (await t.query<PartRow & Extra>(`select p.*, ${EXTRA} from parts.parts p where p.id = $1`, [id]))[0], p = await (tx ? this.db.inside(tx, "parts", read) : this.db.as("parts", read))
-    return p ? { ...shortOf(p), business: p.business, host: p.host, paidAt: iso(p.paid_at), deliveredAt: iso(p.delivered_at), closedAt: iso(p.closed_at) } : null
+    return p ? factOf(p) : null
+  }
+  /** Every part of one order, of whichever store. */
+  ofOrder(order: string, tx?: Tx): Promise<Fact[]> {
+    const read = async (t: Tx) => (await t.query<PartRow & Extra>(`select p.*, ${EXTRA} from parts.parts p where p.order_id = $1 order by p.id`, [order])).map(factOf)
+    return tx ? this.db.inside(tx, "parts", read) : this.db.as("parts", read)
   }
   /** Whether a customer who is signed in with this email bought it. The order is asked, and nothing is kept. */
   async boughtBy(id: string, email: string) { const p = await this.part(id); return p ? this.whole.boughtBy(p.order, email) : false }
+  /** Whom to write to about this part. Asked of Medusa each time, and never kept. Null: the order has no email. */
+  async emailOf(id: string) { const p = await this.part(id); return p && this.whole.emailOf(p.order) }
   /** What was decided in a dispute goes back to the customer: from the goods first, then from the delivery. With the caller's own change. */
   settle(tx: Tx, id: string, amount: number, person: By) {
     return this.db.inside(tx, "parts", async (t) => {
@@ -232,7 +246,7 @@ export class Parts {
   setReturnDays(whom: { business: BusinessId; store: StoreId }, person: By, days: number) {
     return this.db.within(whom, "parts", async (tx) => {
       await tx.query("insert into parts.rules (store, business, return_days) values ($1, $2, $3) on conflict (store) do update set return_days = excluded.return_days", [whom.store, whom.business, days])
-      await history.note(tx, (await this.registry.store(whom.store, tx))!.key, named(person), "parts", `Goods may come back for ${days} days`)
+      await history.note(tx, (await this.registry.store(whom.store, tx))!.key, await this.named(tx, person), "parts", `Goods may come back for ${days} days`)
       return { done: true }
     })
   }
@@ -269,6 +283,17 @@ export class Parts {
       return result
     })
   }
+  /** The same for a form of a page, which a customer or a seller may send twice. */
+  private once<T extends object>(whom: Whom, id: string, what: string, { key, ...asked }: Pressed & Record<string, unknown>, work: (tx: Tx, p: PartRow, news: News) => Promise<T>): Promise<T> {
+    return this.at(whom, id, async (tx, p, news) => {
+      if (!key) return work(tx, p, news)
+      const print = createHash("sha256").update(JSON.stringify([what, asked])).digest("hex"), [had] = await tx.query<{ print: string; answer: T }>("select print, answer from parts.presses where part = $1 and key = $2", [id, key])
+      if (had) { news.changed.clear(); return had.print === print ? had.answer : refuse("This form was sent before with something else in it. Load the page again", 409) }
+      const answer = await work(tx, p, news)
+      await tx.query("insert into parts.presses (part, business, host, store, place, key, print, answer) values ($1, $2, $3, $4, $5, $6, $7, $8)", [...of(p), key, print, JSON.stringify(answer)])
+      return answer
+    })
+  }
   private async locked(tx: Tx, id: string) {
     const [is] = await tx.query<{ order_id: string }>("select order_id from parts.parts where id = $1", [id])
     if (!is) return null
@@ -278,7 +303,9 @@ export class Parts {
   private partOf(whom: Whom, table: "parcels" | "returns", id: string) {
     return this.db.within(whom, "parts", async (tx) => (await tx.query<{ part: string }>(`select part from parts.${table} where id = $1`, [id]))[0]?.part ?? refuse(NONE, 404))
   }
-  private async note(tx: Tx, p: PartRow, person: By, words: string) { await history.note(tx, (await this.registry.store(p.store, tx))!.key, named(person), "parts", `${words} order ${p.number ?? p.order_id}`) }
+  /** What readers of the history call them. */
+  private async named(tx: Tx, by: By) { return typeof by === "string" ? { id: null, name: await this.rights.called(by, tx) } : by }
+  private async note(tx: Tx, p: PartRow, person: By, words: string) { await history.note(tx, (await this.registry.store(p.store, tx))!.key, await this.named(tx, person), "parts", `${words} order ${p.number ?? p.order_id}`) }
 
   /** Pieces of each line that nobody has sent or paid back yet. */
   private async left(tx: Tx, id: string, lines: LineRow[]) {
@@ -319,6 +346,7 @@ const of = (p: PartRow) => [p.id, p.business, p.host, p.store, p.place]
 type Extra = { back: string; count: number }
 const EXTRA = `(select coalesce(sum(r.goods + r.delivery), 0) from parts.refunds r where r.part = p.id and r.state = 'done') back, (select sum(l.pieces)::int from parts.lines l where l.part = p.id) count`
 const shortOf = (p: PartRow & Extra): Short => ({ id: p.id, order: p.order_id, number: p.number, store: p.store, place: p.place, currency: p.currency, placedAt: iso(p.placed_at)!, state: p.state, goods: Number(p.goods), delivery: Number(p.delivery), refunded: Number(p.back), pieces: p.count, test: p.test })
+const factOf = (p: PartRow & Extra): Fact => ({ ...shortOf(p), business: p.business, host: p.host, paidAt: iso(p.paid_at), deliveredAt: iso(p.delivered_at), closedAt: iso(p.closed_at) })
 const parcelNow = async (tx: Tx, id: string) => (await tx.query<ParcelRow>("select * from parts.parcels where id = $1", [id]))[0]!
 const merged = (lines: Pieces[]) => [...count(lines)].map(([line, pieces]) => ({ line, pieces }))
 function fits(asked: Pieces[], there: Map<string, number>, words: string) {
@@ -329,4 +357,3 @@ function fits(asked: Pieces[], there: Map<string, number>, words: string) {
     if (pieces > n!) refuse(`Only ${n} pieces ${words}`, 409)
   }
 }
-const named = (by: By) => (typeof by === "string" ? { id: null, name: by } : by)

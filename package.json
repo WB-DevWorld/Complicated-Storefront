@@ -31,6 +31,7 @@
     "load": "node scripts/load.ts"
   },
   "dependencies": {
+    "@redis/client": "6.4.0",
     "countries-list": "3.4.1",
     "jose": "6.3.1",
     "next": "16.5.3",

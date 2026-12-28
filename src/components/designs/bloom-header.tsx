@@ -1,7 +1,7 @@
 import Link from "next/link"
 import type { ReactNode } from "react"
 import { countryName, listOfCountries } from "@/lib/countries"
-import { neighbours } from "@/lib/neighbours"
+import { hasNeighbours } from "@/lib/neighbours"
 import type { place } from "@/lib/page"
 import { Picture } from "@/media/picture"
 import { pictureFor } from "@/media/pictures"
@@ -104,7 +104,7 @@ export function BloomFooter({ w, categories }: { w: Where; categories: Branch[] 
       <div className="lists">
         {foot ? foot.map((f) => <List key={f.id} name={f.title ?? contentText(lang).information} on={f.on}><FootWays ways={f.ways} /></List>) : <>{categories.length > 0 && <List name={t.categories}>{categories.slice(0, LISTED).map((c) => <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}</Link></li>)}</List>}
         <List name={t.products}>{[["/products", t.allProducts], ["/quick-order", t.quickOrder], ["/saved", t.saved], ["/compare", t.compare]].map(([to, name]) => <li key={to}><Link href={path + to} prefetch={false}>{name}</Link></li>)}</List>
-        {(shop.content.footer.length > 0 || shop.support || neighbours(w).length > 0) && <List name={contentText(lang).information}><ShopLinks w={w} from="footer" /></List>}</>}
+        {(shop.content.footer.length > 0 || shop.support || hasNeighbours(w)) && <List name={contentText(lang).information}><ShopLinks w={w} from="footer" /></List>}</>}
       </div>
       <div className="talk">
         {(phone || whatsapp || email) && <><h2>{t.contact}</h2><ul>

@@ -507,6 +507,37 @@ describe("what can't be published", () => {
   }
   it("a link to a page that isn't there", () => refusedFor(north, { content: { footer: [{ label: "Gone", to: "/pages/gone" }] } }, "the page gone"))
   it("another shop's address", async () => { const n = (await live()).north; await refusedFor(south, { address: { publicOrigin: n.publicOrigin, publicPath: n.publicPath, hosts: n.hosts.map((host: string) => ({ host })) } }, "share the same address") })
+  // `check` reads only the shops that have to do with the same host names, so each way to clash is tried here.
+  describe("an address that another shop has", () => {
+    const at = (origin: string, path: string | null, hosts: string[], former: string[] = []) => ({ address: { publicOrigin: origin, publicPath: path, hosts: hosts.map((host) => ({ host })), former: former.map((host) => ({ host })), ours: true } })
+    const put = async (id: number, data: object) => { const a = await publish(owner, id, data); expect(a.status, JSON.stringify(a.body)).toBe(200); parseStorefronts((await published()).body.storefronts) }
+    const shared = "north-host.localhost:3100", moving = "moving.localhost:3100", HERE = "http://south.localhost:3100", OWN = "south.localhost:3100"
+    let n: any, s: any
+    beforeAll(async () => { const now = await live(); n = now.north; s = now.south })
+    afterAll(async () => {
+      await publish(owner, south, at(s.publicOrigin, s.publicPath || null, s.hosts, s.formerHosts)); await publish(owner, north, { address: { ...at(n.publicOrigin, n.publicPath || null, n.hosts, n.formerHosts).address, edgeKeyEnv: n.edgeKeyEnv } })
+      // Leaving an address writes it down as an earlier one. The other tests begin without.
+      await publish(owner, south, { address: { former: [] } }); await publish(owner, north, { address: { former: [] } }); const now = await live(); expect([now.north, now.south]).toEqual([n, s])
+    })
+    it("the same path on one host name of several", () => refusedFor(south, at(HERE, n.publicPath, [OWN, shared]), "share the same address"))
+    it("but beside it, above it or inside it is another address, until the path becomes the same", async () => {
+      for (const path of [`${n.publicPath}-south`, null, `${n.publicPath}/south`]) { await put(south, at(HERE, path, [OWN, shared])); expect((await live()).south.publicPath, String(path)).toBe(path ?? "") }
+      await refusedFor(south, at(HERE, n.publicPath, [OWN, shared]), "share the same address")
+      await refusedFor(north, at(n.publicOrigin, `${n.publicPath}/south`, n.hosts), "share the same address")
+      await put(south, at(HERE, null, [OWN]))
+    })
+    it("a host name that moves: only once the first shop has let go of it, and then it is the second one's", async () => {
+      const keep = (hosts: string[], former?: string[]) => at(n.publicOrigin, n.publicPath, hosts, former), take = at(HERE, n.publicPath, [OWN, moving])
+      await put(north, keep([...n.hosts, moving])); await refusedFor(south, take, "share the same address")
+      // It left, and still sends its visitors on from there.
+      await put(north, keep(n.hosts)); expect((await live()).north.formerHosts).toEqual([moving])
+      await refusedFor(south, take, `The earlier address ${moving} of north belongs to another storefront`)
+      await refusedFor(south, at(`http://${moving}`, null, [OWN]), `The earlier address ${moving} of north belongs to another storefront`)
+      await put(north, keep(n.hosts, [])); await put(south, take)
+      await refusedFor(north, keep([...n.hosts, moving]), "share the same address")
+      await refusedFor(north, keep(n.hosts, [moving]), `The earlier address ${moving} of north belongs to another storefront`)
+    })
+  })
   it("payment in a country with no shop", () => refusedFor(north, { selling: { excludedCountries: ["gh"] } }, "gh is excluded"))
   it("an address that runs code", () => refusedFor(north, { content: { noticeTo: "javascript:alert(1)" } }, "The notice"))
   it("taking away a page that a link still needs", async () => {

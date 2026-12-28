@@ -83,7 +83,7 @@ it("shows a seller its own parts and nothing of the others, and answers 404 for 
   await expect(parts.send(of(ama), a.id, person, { lines: [{ line: `k_${id}`, pieces: 1 }], carrier: null, tracking: null })).rejects.toMatchObject({ status: 404 })
   // Every table: without a business there is no row, and a stranger finds none.
   const stranger = await registry.makeBusiness({ name: "Stranger", country: "GH", by })
-  for (const t of ["orders", "parts", "lines", "parcels", "returns", "refunds", "loose_refunds", "holds", "quotes", "rules", "reach", "history"]) {
+  for (const t of ["orders", "parts", "lines", "parcels", "returns", "refunds", "loose_refunds", "holds", "quotes", "rules", "reach", "presses", "history"]) {
     expect([t, (await db.within({ business: stranger.id }, "parts", (tx) => tx.query(`select 1 from parts.${t}`))).length]).toEqual([t, 0])
     const none = await db.whole(async (c) => { await c.query("set local role backend_parts"); return (await c.query(`select 1 from parts.${t}`)).rowCount })
     expect([t, none]).toEqual([t, 0])
@@ -117,7 +117,7 @@ it("sends a parcel once more that came back, and begins no return days meanwhile
   expect(await parts.one(of(kofi), k.id)).toMatchObject({ state: "ready", lines: [{ left: 2 }], parcels: [{ state: "back", problem: "Nobody was there" }, { state: "sent" }] })
   await expect(parts.arrived(of(kofi), parcel, person)).rejects.toMatchObject({ status: 409 }); await expect(send([{ line: line("k"), pieces: 1 }], "half")).rejects.toMatchObject({ status: 409 })
   // One of the two is cancelled, and the other goes out in the same parcel, which Medusa has already.
-  await parts.cancel(of(kofi), k.id, person, [{ line: line("k"), pieces: 1 }]); await work()
+  await parts.cancel(of(kofi), k.id, person, { lines: [{ line: line("k"), pieces: 1 }] }); await work()
   expect((await send([{ line: line("k"), pieces: 1 }], "two")).parcel).toBe(parcel); await work()
   expect(made.fulfillments).toHaveLength(2); expect((await partsOf(id)).kofi.state).toBe("sent"); expect(said("delivered")).toEqual([])
   const at = new Date(Date.now() - 3_600_000)
@@ -161,7 +161,7 @@ it("cancels what can't be sent: money and delivery go back, and the shelf is fre
   await parts.cancel(of(ama), a.id, person); await work()
   expect((await partsOf(id)).ama).toMatchObject({ state: "cancelled", refunded: 12998 }); expect(medusa.refunds).toEqual([129.98])
   // One of three pieces: the delivery stays paid, because the rest is still sent.
-  await parts.cancel(of(kofi), k.id, person, [{ line: line("k"), pieces: 1 }]); await work()
+  await parts.cancel(of(kofi), k.id, person, { lines: [{ line: line("k"), pieces: 1 }] }); await work()
   expect(medusa.refunds).toEqual([129.98, 12.5]); expect(medusa.reservations.filter((r) => r.id.endsWith(id))).toMatchObject([{ quantity: 2 }])
   await parts.send(of(kofi), k.id, person, { lines: [{ line: line("k"), pieces: 2 }], carrier: null, tracking: null }); await work()
   expect((await partsOf(id)).kofi).toMatchObject({ state: "sent", refunded: 1250 })
@@ -272,7 +272,7 @@ it("tells the reports what was sold and what came back, and leaves tests out", a
   expect((await parts.troubles(whole())).orders).toMatchObject([{ id, trouble: expect.stringContaining("Real payments") }, {}])
   process.env.LEDGER_LIVE = "yes"; await look(id); delete process.env.LEDGER_LIVE
   const { kofi: k } = await partsOf(id), day = { from: new Date(Date.now() - 86_400_000), before: new Date(Date.now() + 86_400_000) }
-  await parts.cancel(of(kofi), k.id, person, [{ line: `k_${id}`, pieces: 1 }]); await work(); await parts.refund(of(kofi), k.id, person, { goods: 500, delivery: 0 }); await work()
+  await parts.cancel(of(kofi), k.id, person, { lines: [{ line: `k_${id}`, pieces: 1 }] }); await work(); await parts.refund(of(kofi), k.id, person, { goods: 500, delivery: 0 }); await work()
   const sold = await parts.sold({ store: market.id as StoreId, ...day })
   expect(sold.map((s) => s.order)).toEqual([id, id])
   expect(sold.find((s) => s.place === kofi.id)).toMatchObject({ pieces: 3, goods: 3750 - 489, piecesReturned: 1, refunded: 1750 - slice(489, 3750, 0, 1750), spread: true, state: "paid" })
@@ -291,7 +291,7 @@ it("does nothing while it is switched off, and catches up afterwards", async () 
 
 it("answers the dashboard only, for a person who may, and only what has the right shape", async () => {
   const rights = on.app.get(Rights, { strict: false }), [boss, seller, helper] = [randomUUID(), randomUUID(), randomUUID()] as [string, string, string]
-  await rights.give(boss, { business: market.business }, { owner: true }, "test"); await rights.give(seller, { place: ama.id }, { owner: true }, "test"); await rights.give(helper, { place: ama.id }, { rights: ["orders.see"] }, "test")
+  await rights.give(boss, { business: market.business }, { owner: true }, "test"); await rights.give(seller, { place: ama.id }, { owner: true }, "test", undefined, "Esi Seller"); await rights.give(helper, { place: ama.id }, { rights: ["orders.see"] }, "test")
   const post = (path: string, body: object, who = boss, key = BACKEND_KEY) => fetch(`${on.address}/parts/${path}`, { method: "POST", headers: { authorization: `Bearer ${key}`, "content-type": "application/json", "x-person": who }, body: JSON.stringify(body) })
   const store = { store: market.id }, mine = { place: ama.id }, status = async (...x: Parameters<typeof post>) => (await post(...x)).status
   expect(await status("list", { at: store, view: "all" }, boss, QUOTE_KEY)).toBe(401); expect(await status("list", { at: store, view: "all" }, "nobody")).toBe(401); expect(await status("list", { view: "all" })).toBe(400)
@@ -299,6 +299,44 @@ it("answers the dashboard only, for a person who may, and only what has the righ
   // A seller sees neither the store nor another seller, and the store's owner nothing as if they were the seller.
   expect(await status("list", { at: store, view: "all" }, seller)).toBe(404); expect(await status("one", { at: mine, part: k.id }, seller)).toBe(404); expect(await status("one", { at: mine, part: a.id }, seller)).toBe(200); expect(await status("one", { at: mine, part: a.id }, boss)).toBe(404)
   expect(await status("refund", { at: mine, part: a.id, goods: 1.5, delivery: 0 }, seller)).toBe(400); expect(await status("refund", { at: mine, part: a.id, goods: 100, delivery: 0 }, helper)).toBe(403); expect(await status("refund", { at: mine, part: a.id, goods: 100, delivery: 0 }, seller)).toBe(200)
-  const { lines } = await (await post("history", {})).json() as { lines: { id: string; who: string | null; staff: number | null; words: string }[] }; expect(lines.find((l) => l.who === seller)).toMatchObject({ staff: null, words: expect.stringMatching(/order \d+$/) })
+  const { lines } = await (await post("history", {})).json() as { lines: { id: string; who: string | null; staff: number | null; words: string }[] }; expect(lines.find((l) => l.who === "Esi Seller")).toMatchObject({ staff: null, words: expect.stringMatching(/order \d+$/) })
   expect(await status("history/taken", { ids: lines.map((l) => l.id) })).toBe(204)
+})
+
+it("does the work of a form once, however often it is sent", async () => {
+  const { id, line } = await order(), { kofi: k } = await partsOf(id), key = randomUUID(), pay = (goods: number, by = key) => parts.refund(of(kofi), k.id, person, { goods, delivery: 0, key: by })
+  const first = await pay(100); expect(await pay(100)).toEqual(first); await expect(pay(200)).rejects.toMatchObject({ status: 409 }); expect(await pay(100, randomUUID())).not.toEqual(first); await work()
+  expect((await parts.one(of(kofi), k.id)).refunds).toHaveLength(2)
+  const send = { lines: [{ line: line("k"), pieces: 1 }], carrier: null, tracking: null, key: randomUUID() }, sent = await parts.send(of(kofi), k.id, person, send); expect(await parts.send(of(kofi), k.id, person, send)).toEqual(sent)
+  // The key of another form can't stand for this one.
+  await expect(parts.cancel(of(kofi), k.id, person, { key })).rejects.toMatchObject({ status: 409 })
+  // A form that was refused did nothing, so it may be sent again.
+  const again = randomUUID(); await expect(pay(1_000_000, again)).rejects.toMatchObject({ status: 409 }); await expect(pay(50, again)).resolves.toHaveProperty("refund")
+  await db.pool.query("update parts.presses set at = now() - interval '31 days'"); await db.pool.query("delete from platform.rounds"); await on.app.get(Rounds).due("parts.close"); expect((await db.pool.query("select 1 from parts.presses")).rowCount).toBe(0)
+})
+
+it("finds an order by its number, tells how long goods may come back, and that a parcel arrived before Medusa knows", async () => {
+  const { id, made, line } = await order(), { kofi: k } = await partsOf(id), find = async (words: string) => (await parts.list(whole(), { view: "all", page: 1, find: words })).parts.map((p) => p.order)
+  expect(new Set(await find(id))).toEqual(new Set([id])); expect(await find(`#${made.display_id}`)).toContain(id); expect(await find("no such")).toEqual([]); expect(await find("%")).toEqual([])
+  expect((await parts.troubles(whole())).returnDays).toBe(14); await parts.setReturnDays(whole(), person, 7); expect((await parts.troubles(whole())).returnDays).toBe(7); await parts.setReturnDays(whole(), person, 14)
+  const { parcel } = await parts.send(of(kofi), k.id, person, { lines: [{ line: line("k"), pieces: 3 }], carrier: null, tracking: null }); await work(); medusa.away = true
+  expect((await parts.one(of(kofi), k.id)).parcels).toMatchObject([{ arrived: false }]); await parts.arrived(of(kofi), parcel, person); expect((await parts.one(of(kofi), k.id)).parcels).toMatchObject([{ state: "sent", arrived: true }])
+})
+
+it("shows a customer each seller's part, and takes a return for it", async () => {
+  const { id, line } = await order(), { ama: a, kofi: k } = await partsOf(id), post = async (what: string, body: object) => { const r = await fetch(`${on.address}/parts/customer/${what}`, { method: "POST", headers: { authorization: `Bearer ${BACKEND_KEY}`, "content-type": "application/json" }, body: JSON.stringify(body) }); return { status: r.status, body: await r.json() as any } }
+  const seen = async () => { const { body } = await post("look", { shop: "market", order: id }); return { body, ama: body.parts.find((p: any) => p.id === a.id), kofi: body.parts.find((p: any) => p.id === k.id) } }
+  expect((await seen()).kofi).toEqual({ id: k.id, seller: "kofi", place: kofi.id, own: false, state: "ready", deliveryBy: expect.any(String), lines: [{ line: line("k"), pieces: 3, back: 3 }], parcels: [], returns: [], refunded: 0, returnable: false, returnUntil: null })
+  const back = { shop: "market", order: id, part: k.id, lines: [{ line: line("k"), pieces: 2 }], reason: "faulty", condition: "opened", note: "It hums", key: randomUUID() }
+  expect((await post("return", back)).status).toBe(409)
+  const { parcel } = await parts.send(of(kofi), k.id, person, { lines: [{ line: line("k"), pieces: 3 }], carrier: "Rider", tracking: "T9" }); await work(); await parts.arrived(of(kofi), parcel, person); await work()
+  expect((await seen()).kofi).toMatchObject({ state: "delivered", returnable: true, returnUntil: expect.any(String), parcels: [{ carrier: "Rider", tracking: "T9", state: "delivered" }] }); expect((await seen()).ama).toMatchObject({ state: "ready", returnable: false })
+  const made = await post("return", back); expect(made.status).toBe(200); expect(await post("return", back)).toEqual(made)
+  expect((await seen()).kofi).toMatchObject({ lines: [{ back: 1 }], returns: [{ state: "asked", reason: "faulty", lines: [{ pieces: 2 }] }] }); expect((await seen()).body.parts.flatMap((p: any) => p.returns.map((r: any) => r.note))).toEqual([undefined])
+  expect((await parts.one(of(kofi), k.id)).returns).toMatchObject([{ note: "It hums", condition: "opened" }]); expect((await post("return", { ...back, key: randomUUID() })).status).toBe(409)
+  // Another store of the platform finds nothing, and one part can't stand for another order's.
+  expect((await post("look", { shop: "amas", order: id })).body).toEqual({ parts: [] }); expect((await post("return", { ...back, shop: "amas", key: randomUUID() })).status).toBe(404); expect((await post("return", { ...back, order: "order_other", key: randomUUID() })).status).toBe(404)
+  // The customer's own words go half a year after the return ended.
+  await parts.decideReturn(of(kofi), made.body.return, person, { to: "refuse", answer: "It is meant to hum" }); expect((await seen()).kofi.returns).toMatchObject([{ state: "refused", answer: "It is meant to hum" }])
+  await db.pool.query("update parts.returns set ended_at = now() - interval '181 days'"); await db.pool.query("delete from platform.rounds"); await on.app.get(Rounds).due("parts.close"); expect((await parts.one(of(kofi), k.id)).returns).toMatchObject([{ note: null, condition: "opened" }])
 })
