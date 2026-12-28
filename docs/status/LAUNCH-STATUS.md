@@ -1,6 +1,6 @@
 # Launch status: storefront, opening in January 2028
 
-**Last updated: 28 Dec 2026, 23:02 Ghana time (UTC).** Other teams' repositories last read: 28 Dec, 23:01.
+**Last updated: 28 Dec 2026, 23:16 Ghana time (UTC).** Other teams' repositories last read: 28 Dec, 23:01.
 
 **Live copy:** [on the status branch](https://github.com/WB-DevWorld/Complicated-Storefront/blob/claude/project-thread-y0ladg/docs/status/LAUNCH-STATUS.md). The aim is to renew it about every 15 minutes and read the other teams' repositories about every 30 minutes, through the launch. If the time above is much older than that, a round was missed. **A copy** is written to the owner's local folder at each round, as `docs/status/LAUNCH-STATUS-LIVE.md`; when that computer is off, the copy is older and is renewed at the next round that reaches it.
 
@@ -30,7 +30,7 @@ Before that, the opening was planned for Monday 28 December, the same day as Mat
 
 | Part | State |
 |---|---|
-| The CETECH shop's code | **On staging:** `4f45fae` (seen 28 Dec, 23:01), at `staging-intl.cetechbpa.com/intl` (checked by us at 10:22, on `3836cdf`: the country page, home, lists, search and basket pages answer, with products from staging Medusa). `main` is at `af32dad`. **Not on production.** The build thread reports every test passing on `db4f37b`: 125 unit, 40 web, 13 speed, 10 search, 8 catalogue, and 5 whole-order tests on CETECH Medusa's real code (`76cb4ba`) with a pretend Paystack, where a CETECH payment returns to CETECH's own address. **Not tested:** a paid order: with real Paystack, with the rider's money, or with both sellers in one basket; load with orders in it, screen readers. Payment is open on staging only, in test mode |
+| The CETECH shop's code | **On staging:** `4f45fae` (seen 28 Dec, 23:16), at `staging-intl.cetechbpa.com/intl` (checked by us at 10:22, on `3836cdf`: the country page, home, lists, search and basket pages answer, with products from staging Medusa). `main` is at `3b5bb86`. **Not on production.** The build thread reports every test passing on `db4f37b`: 125 unit, 40 web, 13 speed, 10 search, 8 catalogue, and 5 whole-order tests on CETECH Medusa's real code (`76cb4ba`) with a pretend Paystack, where a CETECH payment returns to CETECH's own address. **Not tested:** a paid order: with real Paystack, with the rider's money, or with both sellers in one basket; load with orders in it, screen readers. Payment is open on staging only, in test mode |
 | Quantity prices in Medusa | **Tested on our own machine** (reported by the build thread) against CETECH Medusa's code (`6a3b246`): 1, 10 and 50 pieces were charged at three prices. Not tested on staging |
 | Requests to the other teams | **Written and merged** (PR 12). Seen by Medusa, AccessLobby, Matlao, the Delivery Engine and, from their work, ERPNext and the Bridge. M1, M2 and M3 are on staging; the other A items are not |
 | Repository basics: rules, checks, this status file | **Merged** (PR 1, `9793bfa`). Checks green |
@@ -396,6 +396,7 @@ Newest first. Times are Ghana time (UTC).
 
 | Time | What changed |
 |---|---|
+| 28 Dec 23:16 | Our staging shops and Medusa's staging answered at 23:16. `main` moved to `3b5bb86` (415). Nothing new on the shared issues |
 | 28 Dec 23:02 | Our staging shops and Medusa's staging answered at 23:01. `main` moved to `af32dad` (401). Other teams read: nothing new asked of us |
 | 28 Dec 22:46 | Our staging shops and Medusa's staging answered at 22:46. `main` moved to `5f2d914` (408). Nothing new on the shared issues |
 | 28 Dec 22:31 | Our staging shops and Medusa's staging answered at 22:31. `main` moved to `bc5dcc7` (412). Other teams read: nothing new asked of us. AccessLobby reports that whole signed-in journeys passed on its new staging release (its pull request 447) |
