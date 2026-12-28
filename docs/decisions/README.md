@@ -57,6 +57,7 @@ Status and date · who decided
 |---|---|---|---|---|
 | Customers sign in through AccessLobby | Decided, 23 Dec | One account for all the owner's sites. No passwords here | Medusa's own accounts | [Sign-in](../architecture/SIGN-IN.md) |
 | AccessLobby's kit is copied unchanged, and fitted from outside | Chosen | Their fixes can be taken over by copying again | Changing it here, or writing our own | PR 20, [the kit](../../src/auth/kit/README.md) |
+| Shops on any web domain sign in through one door of the platform, with one registration | Chosen, 28 Dec. Built, switched off until AccessLobby agrees | A store that a business opens itself can't wait for a DNS record and a person at AccessLobby | A registration for each shop; one that lists all addresses; our own sign-in service | [The record](sign-in-door.md) |
 | People are matched by their AccessLobby number, never by email | Chosen | An email can change hands | Matching by email | PR 20 |
 | The dashboard is built on Payload, with its own database | Chosen | Drafts, versions, translations and access rules were there already | Medusa's admin, Matlao's admin, writing our own | [Why Payload](../../dashboard/README.md#why-payload), PR 29 |
 | The dashboard can't open payment, sign-in or connections by itself | Chosen | A fault or a stolen staff account must not redirect money | Trusting the dashboard fully | [Published settings](../architecture/PUBLISHED-SETTINGS.md) |
