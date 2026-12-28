@@ -17,7 +17,9 @@ export const { follow: followDelivery, fetchNow } = partOf("delivery", { own: []
 
 export const WAYS = ["standard", "same-day", "next-day", "station", "rider", "pickup"] as const
 export type Way = (typeof WAYS)[number]
-export type Option = { id: string; name: string; description: string | null; way: Way; country: string; /** None: the whole country. */ regions: string[]; currency: string; price: number; freeFrom: number | null; live: boolean; /** Order by then, and the weekdays without delivery. Only a newer back end keeps them, and the page doesn't show them yet. */ before?: string | null; off?: string[]; state: "asked" | "there" | "refused"; problem: string | null }
+export const WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"] as const
+export type Weekday = (typeof WEEKDAYS)[number]
+export type Option = { id: string; name: string; description: string | null; way: Way; country: string; /** None: the whole country. */ regions: string[]; currency: string; price: number; freeFrom: number | null; live: boolean; /** Order by then, such as 17:00, for the day that the way promises. */ before: string | null; /** Weekdays without delivery. */ off: Weekday[]; state: "asked" | "there" | "refused"; problem: string | null }
 type Shop = { id: number; key: string; name: string; brand?: unknown }
 
 const asker = async (req: PayloadRequest) => (await whoAsks(req.headers)) ?? refuse("Sign in again.", 401)
@@ -48,11 +50,14 @@ const work: Endpoint = { path: "/:id/delivery", method: "post", handler: async (
     const chosen = Array.isArray(x.regions) ? x.regions : []
     if (x.where === "some" && !chosen.length) refuse("Choose at least one region, or the whole country", 400)
     if (!chosen.every((r) => all.includes(r as string))) refuse("Choose the regions from the list", 400)
+    // Only a way that promises a day has an hour to order by.
+    const before = (way === "same-day" || way === "next-day") && x.before ? (typeof x.before === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(x.before) ? x.before : refuse("Write the hour like 17:00", 400)) : null
+    const days = Array.isArray(x.off) ? x.off : [], off = WEEKDAYS.filter((d) => days.includes(d))
+    if (off.length !== days.length) refuse("Choose the days from the list", 400)
+    if (off.length === WEEKDAYS.length) refuse("Leave at least one day with delivery, or switch this way off.", 400)
     const price = way === "rider" ? 0 : amountOf(x.price, currency, "Price"), free = amountOf(x.freeFrom, currency, "Free from")
     if (way !== "rider" && (typeof x.price !== "string" || !x.price.trim())) refuse("Write the price. When it costs nothing, write 0.", 400)
-    now = { name, description: line(x.words, 1000, "The words about it") || null, way, country, regions: x.where === "some" ? (chosen as string[]) : [], currency, price, freeFrom: free || null, live: had?.live ?? true,
-        // A save writes the whole way, so what this page doesn't show goes back as it was read.
-        ...(had?.before === undefined ? {} : { before: way === "same-day" || way === "next-day" ? had.before : null }), ...(had?.off === undefined ? {} : { off: had.off }) }
+    now = { name, description: line(x.words, 1000, "The words about it") || null, way, country, regions: x.where === "some" ? (chosen as string[]) : [], currency, price, freeFrom: free || null, before, off, live: had?.live ?? true }
   }
   await askOpening("delivery/options/save", { at: { store: of.store }, id: had?.id ?? null, ...now, place: of.place }, undefined, await asker(req))
   await fetchNow(req.payload)
