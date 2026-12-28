@@ -28,7 +28,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
   const facts = await productFacts(params, searchParams), theme = await themeOf(facts.w.shop), written = aboutProduct(facts.w.shop, facts.handle, 3)
   await countProduct(facts.w, facts.here)
   return <>
-    <ProductData where={facts.w} product={facts.publicProduct} canPay={facts.canBuy} rating={facts.rating} kinds={facts.way.map((c) => c.name)} />
+    <ProductData where={facts.w} product={facts.publicProduct} canPay={facts.canBuy} rating={facts.rating} kinds={facts.way.map((c) => c.name)} seller={facts.stock?.seller} />
     {theme?.Product ? <theme.Product facts={facts} settings={theme.values} /> : <ProductView facts={facts} />}
     <AskAbout w={facts.w} handle={facts.handle} />
     <OtherKind w={facts.w} handle={facts.handle} />

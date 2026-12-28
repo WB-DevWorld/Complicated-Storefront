@@ -22,9 +22,9 @@ import { isColour, Swatch } from "@/components/catalogue/swatch"
 import { Promises } from "@/components/content"
 import { PageLinks } from "@/components/page-links"
 import { Reviews, Stars } from "@/components/reviews"
+import { SoldBy } from "@/components/sold-by"
 import { byCode } from "@/lib/catalogue"
 import type { Product } from "@/lib/medusa"
-import { soldLine } from "@/lib/seller"
 import { Picture } from "@/media/picture"
 import { Breadcrumbs } from "@/seo/structured"
 import { plain, productWords } from "@/seo/words"
@@ -118,7 +118,7 @@ export function ClayProduct({ facts: x, settings: own }: { facts: ProductFacts; 
         {x.description && <Part id="description" title={t.description}><Description source={x.description} more={t.readAll} /></Part>}
         {features.length > 0 && <Part id="features" title={words.features}><ul className="points">{features.map((f, i) => <li key={i}>{f}</li>)}</ul></Part>}
         {promises && <Promises w={w} part={{ ...promises, promises: promises.promises.slice(0, PROMISES) }} />}
-        {(x.code || stock?.seller) && <p className="soft code">{[x.code && `${t.code}: ${x.code}`, stock?.seller && soldLine(w, [stock.seller])].filter(Boolean).join(" · ")}</p>}
+        {(x.code || stock?.seller) && <p className="soft code">{x.code && `${t.code}: ${x.code}`}{x.code && stock?.seller && " · "}{stock?.seller && <SoldBy w={w} seller={stock.seller} page={stock.sellerPage} />}</p>}
         {x.ask && <p className="ask"><a className="button quiet" href={x.ask} rel="nofollow noopener" target="_blank">{t.askWhatsApp}</a></p>}
       </div>
     </article>

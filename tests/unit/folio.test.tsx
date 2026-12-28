@@ -101,9 +101,9 @@ it("shows the newest articles above the footer unless staff turn them off, and s
   expect(renderToStaticMarkup(<>{FolioClosing({ w })}</>)).toBe("")
   expect(renderToStaticMarkup(<FolioHeader w={with_({ folio: { names: "always" } })} categories={[]} />)).toContain('data-names="always"')
 })
-it("names the shop's pages elsewhere in the footer, and only those people know", () => {
+it("names the shop's pages elsewhere in the footer, and only those people know", async () => {
   const own = { ...w, shop: { ...w.shop, brand: { ...w.shop.brand, sameAs: ["https://www.facebook.com/shop", "https://notfacebook.com/shop", "https://www.wikidata.org/wiki/Q1", "https://x.com/shop"] } } }
-  const html = renderToStaticMarkup(<FolioFooter w={own} categories={[]} />)
+  const html = await new Response((await prerender(<FolioFooter w={own} categories={[]} />)).prelude).text()
   expect([...html.matchAll(/rel="noopener">([^<]+)</g)].map((m) => m[1])).toEqual(["Facebook", "X"])
 })
 it("fills a staff banner without a picture with covers, and no cover twice", () => {

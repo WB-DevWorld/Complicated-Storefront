@@ -1,5 +1,4 @@
 import { WhenBack } from "../wanted"
-import { soldLine } from "@/lib/seller"
 import Link from "next/link"
 import { Suspense } from "react"
 import { extrasOf, kindOf } from "@/commerce/extras"
@@ -14,6 +13,7 @@ import { ShopPromises } from "../content"
 import { pageOf, slides } from "../designs/shared"
 import { PageLinks } from "../page-links"
 import { Reviews, Stars } from "../reviews"
+import { SoldBy } from "../sold-by"
 import { AskPrice } from "./ask-price"
 import { Buy } from "./buy"
 import { Description } from "./description"
@@ -83,7 +83,7 @@ export function ProductView({ facts: x }: { facts: ProductFacts }) {
           {price?.unit && <p className="soft">{price.unit}</p>}
           {price?.local && <p className="soft">{t.about} {price.local.amount}. {t.rateAt} {price.local.at}. {t.yourBank}</p>}
         </div>
-        {stock && <p className={`stock ${stock.yes ? "yes" : "no"}`}>{!stock.yes ? t.outOfStock : stock.left !== undefined ? `${t.onlyLeft} ${stock.left}` : t.inStock}{stock.seller && <span> · {soldLine(w, [stock.seller])}</span>}</p>}
+        {stock && <p className={`stock ${stock.yes ? "yes" : "no"}`}>{!stock.yes ? t.outOfStock : stock.left !== undefined ? `${t.onlyLeft} ${stock.left}` : t.inStock}{stock.seller && <span> · <SoldBy w={w} seller={stock.seller} page={stock.sellerPage} /></span>}</p>}
         <Counts w={w} product={x.id} />
         {x.choices.map((g, i) => <div className="option" key={i}>
           <h2>{g.title}{g.chosen && <span>: {g.chosen}</span>}</h2>

@@ -6,6 +6,7 @@ import { Arrives } from "@/components/arrives"
 import { Email } from "@/components/email"
 import { PayMarks } from "@/components/catalogue/pay-marks"
 import { foreign, Go, said } from "@/components/content"
+import { SoldBy } from "@/components/sold-by"
 import type { ProductFacts } from "@/commerce/product"
 import { quoteLink } from "@/lib/quotes"
 import { offeredFor, byBus, byPickup, byRider, clockNearby, clockOf, priceOf, shortFor, termsOf } from "@/lib/delivery"
@@ -13,7 +14,6 @@ import { deliveryAhead } from "@/lib/delivery-ahead"
 import { money } from "@/lib/money"
 import type { place } from "@/lib/page"
 import { ratedShop } from "@/lib/reviews"
-import { soldLine } from "@/lib/seller"
 import { customersOf, daysLine, placeOf, sameDayOf } from "@/lib/signals"
 import { Mark } from "./marks"
 import { atlasText } from "./text"
@@ -23,12 +23,12 @@ type Where = ReturnType<typeof place>
 export type Policy = { name: string; title: string; foreign?: string }
 const GOOGLE = 1
 
-export function Seller({ w, seller }: { w: Where; /** The company that sells this product here, when the shop knows. */ seller?: string }) {
+export function Seller({ w, seller, page }: { w: Where; /** The company that sells this product here, when the shop knows. */ seller?: string; /** The page about it, in a shop with several sellers. */ page?: string }) {
   const { shop, lang, t } = w, words = atlasText(lang), spot = placeOf(w, "short"), many = customersOf(w), google = shop.signals.google, { phone, email } = shop.brand, own = ratedShop(shop)
   const number = (n: number) => n.toLocaleString(lang, { minimumFractionDigits: GOOGLE, maximumFractionDigits: GOOGLE })
   return <section className="atlas-side seller" aria-labelledby="who">
     <div className="who">{shop.brand.logoUrl && <span aria-hidden><Brand shop={shop} href={w.path} /></span>}
-      <div><h2 id="who">{!seller ? shop.name : /* The company carries the shop's own name: that says both. */ seller.toLowerCase().startsWith(`${shop.name.toLowerCase()} `) ? `${t.soldBy} ${seller}` : soldLine(w, [seller])}</h2>{shop.brand.tagline[lang] && <p>{shop.brand.tagline[lang]}</p>}</div>
+      <div><h2 id="who">{!seller ? shop.name : /* The company carries the shop's own name: that says both. */ seller.toLowerCase().startsWith(`${shop.name.toLowerCase()} `) ? `${t.soldBy} ${seller}` : <SoldBy w={w} seller={seller} page={page} />}</h2>{shop.brand.tagline[lang] && <p>{shop.brand.tagline[lang]}</p>}</div>
       {(phone || email) && <Info label={words.about(seller ?? shop.name)}>{seller && seller !== shop.name && <p>{shop.name}</p>}{phone && <p>{words.call}: <a href={`tel:${phone.replace(/[^+\d]/g, "")}`}>{phone}</a></p>}{email && <p>{words.write}: <Email to={email} /></p>}</Info>}</div>
     <ul className="knows">
       {spot && <li><Icon name="place" /><span>{spot.address}</span><a href={spot.map} rel="noopener" target="_blank">{words.getThere}</a></li>}
@@ -85,9 +85,7 @@ export function Confidence({ w, ask, policies }: { w: Where; ask?: string; polic
       : policies.length > 1 && <p><a className="more" href="#policies">{words.allPolicies}<Mark name="arrow" /></a></p>}
   </section>
 }
-export function Pays({ w }: { w: Where }) {
-  return w.shop.payments.length > 0 && <section className="atlas-side pays" aria-labelledby="pays"><h2 id="pays">{atlasText(w.lang).payments}</h2><PayMarks w={w} /></section>
-}
+export const Pays = ({ w }: { w: Where }) => <PayMarks w={w} title={atlasText(w.lang).payments} />
 
 /** For businesses: the form for trade prices, the form that asks for a price, or a talk with the shop while there is neither. */
 export function Wholesale({ w, variant }: { w: Where; variant?: string }) {

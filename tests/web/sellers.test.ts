@@ -40,6 +40,7 @@ async function bought(go: ReturnType<typeof visitor>, chosen: Record<string, str
 
 it("asks for a delivery of each seller, and names them from the basket to the order", async () => {
   const go = await basket("ama", "kofi"), before = words((await go(`${page}/basket`)).body)
+  expect(words((await go(`${page}/products/goods-ama`)).body)).toContain("Sold by Ama Crafts")
   for (const x of ["Sold by Ama Crafts", "Sold by Kofi Tools", "Each seller sends its own part", "Delivery by Ama", "Delivery by Kofi"]) expect(before).toContain(x)
   // A payment can't begin before each has one.
   expect((await go(`${page}/checkout/pay`)).to).toBe(`${site}${page}/checkout/delivery`)

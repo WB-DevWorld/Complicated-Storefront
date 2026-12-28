@@ -36,7 +36,7 @@ A customer pays once, also for goods of several sellers. The area `parts` of [th
 - **Paid back by hand in Medusa.** With one seller it is that seller's. With several it stands under `troubles` until a person says whose it is.
 - **Days for returns:** 14 after delivery. A store can set another number, which counts for new orders.
 
-Who says that a parcel arrived also begins the time until a payout. A seller's own word is weak evidence for that. The area for deliveries should say it, from the carrier's proof.
+Who says that a parcel arrived also begins the time until a payout. A seller's own word is weak evidence for that. The area [`delivery`](DELIVERIES.md) says it from the carrier's proof, where the Delivery Engine carries the goods.
 
 ## How a payment is divided
 

@@ -25,6 +25,14 @@ export function sellerFor(s: Storefront, currency: string, p: Pick<Product, "met
   const entry = all[channel]?.[currency.toLowerCase()]
   return entry ? { sold: true, name: named(entry), code: coded(entry) } : { sold: false, name: null }
 }
+/**
+ * Whose goods these are, in one word to compare: the seller place of another business, which our back end writes on its
+ * offers (`core.place`), or what ERPNext calls the company. Undefined: nobody is named, so it is the shop's own company.
+ */
+export function sellerKey(s: Storefront, currency: string, p: Pick<Product, "metadata">, v?: Pick<Variant, "metadata"> | null): { by: "place" | "company"; is: string } | undefined {
+  const place = word((p.metadata?.core as Meta)?.place), { code, name } = sellerFor(s, currency, p, v), company = code ?? name
+  return place ? { by: "place", is: place } : company ? { by: "company", is: company } : undefined
+}
 /** The seller Medusa wrote on a line of a basket or an order. */
 export const sellerOn = (l: Pick<Line, "metadata">) => named(l.metadata?.cetech_seller)
 
@@ -53,7 +61,7 @@ export const collected = (s: Storefront, p: Pick<Product, "metadata">) => ["pick
  */
 export const placeOn = (s: Partial<Pick<Storefront, "marketplace">>, x: { metadata?: Meta }) => (s.marketplace ? word((x.metadata?.core as Meta)?.place) : undefined)
 /** Who sells a line, as a customer reads it. The name of another business comes with its offer. Beside those, goods that name nobody are the shop's own. */
-export const sellerOf = (s: Storefront, currency: string, p: Pick<Product, "metadata">, v?: Pick<Variant, "metadata"> | null) =>
+export const soldAs = (s: Storefront, currency: string, p: Pick<Product, "metadata">, v?: Pick<Variant, "metadata"> | null) =>
   placeOn(s, p) ? word((p.metadata?.core as Meta)?.seller) : sellerFor(s, currency, p, v).name ?? (s.marketplace ? s.name : null)
 /** What one seller has in a basket. A shop with one seller has one group with everything in it. */
 export type Group = { place?: string | null; seller: string | null; /** Their ids. */ lines: string[]; collect: boolean; companies: string[] }
@@ -74,7 +82,7 @@ export function review(s: Storefront, country: string, c: Pick<Cart, "items" | "
     if (sendTo(s, country, p) !== "yes") return { stop: "not_sent" as const, ...stopped }
     const place = placeOn(s, p), group = groups.get(place) ?? { place, seller: null, lines: [], collect: false, companies: [] }
     groups.set(place, group); group.lines.push(line.id); group.collect ||= collected(s, p)
-    const name = sellerOn(line) ?? sellerOf(s, c.currency_code, p, v)
+    const name = sellerOn(line) ?? soldAs(s, c.currency_code, p, v)
     if (name) { names.add(name); group.seller ??= name }
     const company = coded(line.metadata?.cetech_seller) ?? seller.code
     if (company) { companies.add(company); if (!group.companies.includes(company)) group.companies.push(company) }

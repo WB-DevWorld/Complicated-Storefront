@@ -39,6 +39,6 @@ The page asks the dashboard, which asks the back end (`parts/customer/look`), fo
 ## Not there yet
 
 - No email tells the customer of a seller's answer or parcel. They read it on the order's page.
-- The seller's name isn't a link. That comes with the sellers' own pages.
+- On the product page the seller's name leads to [the seller's own page](SEARCH-ALL-STORES.md#a-sellers-page). In the basket and on the order it isn't a link.
 - Goods for pick-up count as "Ready to collect" once the seller marks them as sent.
 - The French words are by a machine. **RECOMMENDED:** let a person read them before a shop opens in French.

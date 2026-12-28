@@ -33,7 +33,7 @@ Everything works without scripts, in English and French. The French was written 
 
 **Only the server's own file opens a country.** `abroad`, `payments[].currencies` and `payments[].chargedIn` never follow the dashboard, whatever `SETTINGS_MAY_SELL` says.
 
-**A way to pay names what it takes.** Abroad only ways whose `currencies` hold the basket's currency are offered. A payment company that can't take it would refuse the customer at the last step.
+**A way to pay names what it takes.** Abroad only ways whose `currencies` hold the basket's currency are offered. A payment company that can't take it would refuse the customer at the last step. The names of ways to pay at the foot of the pages follow the same rule, and are left out where nobody can pay yet (`src/components/catalogue/pay-marks.tsx`).
 
 **The amount comes from Medusa.** The shop never works out what a card is charged. It only checks the amount it is given against the basket's total and the rate it is given. If anything is missing or doesn't fit, nobody is sent to pay, and the log says `charge_unclear`.
 
@@ -111,7 +111,6 @@ In this order, on staging first:
 
 | Gap | Effect |
 |---|---|
-| The list of ways to pay at the foot of the pages names every way of the shop, also one that isn't offered in this country | A customer abroad may expect Mobile Money |
 | [The order email](ORDER-EMAILS.md) doesn't repeat who pays import duty | The customer read it before paying, but doesn't have it in writing |
 | `deploy/ready-to-sell.mjs` checks only the first country that may pay | A second country without prices isn't noticed before opening. Check it by hand |
 | Returns from abroad have no rule: who pays, and to which address | Decide before the first country opens |

@@ -20,6 +20,7 @@ From the Delivery Engine team, 25 December 2026, 23:15 Ghana time (UTC). It give
 | Goods that come back | Shop staff | **Testing** | Medusa's own return screen put the stock back on our machine | A rule for faulty or wrong goods. The owner chose on 26 December to leave the returns page as it is for now: 14 days, and staff ask about each such case | The owner looks at the rule again later |
 | Hour and town checked by the system | Medusa ([PR 84](https://github.com/WB-DevWorld/CETECH_Medusa/pull/84), a draft) | **Implemented**, off | Refuses the Accra choices for another region | Review | After the opening |
 | Riders' page, tracking, proof of delivery | Bridge (dispatch board and rider page) | **Implemented**, off | The page "Dispatch" in its documents | A trial with a rider; a tracking page in the shops | After the opening |
+| Sellers' own ways of delivery, and handing their parts of orders to the Delivery Engine | This repository, area `delivery` | **Implemented**, off, 28 December | [Tests with a stand-in and with the real programs](../architecture/DELIVERIES.md#what-was-tried-with-the-real-programs) | Delivery HQ on a server, and D4 to D10 in [the requests](REQUESTS-TO-TEAMS.md) | January 2028 |
 | Delivery abroad | The owner | **Blocked** | [A proposal](DELIVERY-ANSWERS.md) | The owner's decision, packed weights, a dollar region | After the opening |
 
 ## The WooCommerce shop (our plugin)

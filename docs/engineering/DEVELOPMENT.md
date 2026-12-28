@@ -97,6 +97,7 @@ Main packages: Next.js, React, zod (rules for data), jose (signatures), sharp (p
 | `documents.yml` | Changes to documents, in pull requests and on `main` | The quick checks: documents, nothing private. Enough when nothing else changes |
 | `checks.yml` | Changes to more than documents, in pull requests and on `main` | Five jobs: `checks` (documents, nothing private), `shop`, `iphone`, `real-medusa`, `dashboard` |
 | `backend.yml` | Changes to `backend/`, and to what it shares with the shop. `checks.yml` runs too | Types, build and tests of the back end |
+| `copies.yml` | Changes to `recovery/` | Builds the image for [copies elsewhere](../operations/RECOVERY.md), loses a server and brings it back. On `main` it publishes the image |
 | `release-rehearsal.yml`, `dashboard-rehearsal.yml` | Pull requests that touch images, releases or records | A whole release with the real image |
 | `release.yml`, `release-dashboard.yml` | After green checks on `main` | Images, rehearsal, staging |
 | `release-production.yml`, `path-switch.yml` | By hand, with the owner's yes | Production; `/intl` on or off |

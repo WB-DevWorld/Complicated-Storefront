@@ -4,6 +4,7 @@ import { choices, pick } from "@/components/catalogue/choices"
 import { attachments, isPackChoice, piecesIn, specifications } from "@/components/catalogue/facts"
 import { mostOf, sale, sellable } from "@/components/catalogue/offer"
 import { menuCategories, trail, tree } from "@/components/catalogue/tree"
+import { sellerOf } from "@/lib/all-stores"
 import { brandHandle, brandOf, listing, shownCode, type Scope } from "@/lib/catalogue"
 import { countryName, localCurrency } from "@/lib/countries"
 import { isAvailable, market, product, type Product, sellsIn } from "@/lib/medusa"
@@ -11,7 +12,7 @@ import { money, quantitySteps } from "@/lib/money"
 import { about, one, type Search, where } from "@/lib/page"
 import { dated, ratesFor } from "@/lib/rates"
 import { mayWrite, ratingOf } from "@/lib/reviews"
-import { placeOn, collected, sellerFor, sendTo } from "@/lib/seller"
+import { placeOn, collected, sellerFor, sendTo, soldAs } from "@/lib/seller"
 import { picturesOf } from "@/media/pictures"
 import { productWords } from "@/seo/words"
 import { noticesOf } from "./notices"
@@ -68,6 +69,8 @@ export async function productFacts(params: Params, search: Search) {
   const asked = one(s.v), v = pick(p.variants, asked), amount = v?.calculated_price?.calculated_amount
   const print = (n: number) => money(n, currency, lang)
   const off = sale(v), pieces = piecesIn(v), words = productWords(p, country, lang), brand = brandOf(p), seller = sellerFor(shop, currency, p, v)
+  // Only in a shop with several sellers. Another business is known only there, by its place.
+  const who = await sellerOf(shop, currency, p, v), soldBy = (placeOn(shop, p) && soldAs(shop, currency, p, v)) || (seller.name ?? who?.name)
   const goes = m.canPay ? sendTo(shop, country, p) : "yes"
   // Nobody sells it here, or it may not leave the country: it is shown, and can't be ordered.
   const canBuy = m.canPay && goes === "yes", inStock = Boolean(v && isAvailable(v) && seller.sold)
@@ -118,7 +121,7 @@ export async function productFacts(params: Params, search: Search) {
     place: placeOn(shop, p),
     /** Nobody brings it: the customer comes for it. */
     collect: collected(shop, p),
-    stock: v && { yes: inStock, left: inStock && left !== undefined && left <= FEW ? left : undefined, seller: seller.name ?? undefined },
+    stock: v && { yes: inStock, left: inStock && left !== undefined && left <= FEW ? left : undefined, seller: soldBy, /** The page about that seller, in a shop with several. */ sellerPage: who ? `${path}/sellers/${who.handle}` : undefined },
     choices: choices(p, v).map((g) => ({ title: isPackChoice(g.title) ? t.packSize : g.title ?? t.choices, option: g.title, chosen: g.chosen, values: g.values.map((c) => ({ ...c, href: `${here}?v=${c.variant}` })) })),
     /** The form that puts it in the basket: `variant`, `handle` and `quantity`, and `now` = 1 to go straight to checkout. Undefined when it can't be bought. */
     buy: v && amount !== undefined && inStock && canBuy ? { action: `${path}/basket/add`, variant: v.id, handle, max: mostOf(v) } : undefined,

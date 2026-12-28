@@ -4,7 +4,7 @@ import { afterAll, beforeAll, expect, it, vi } from "vitest"
 import { ORIGIN, startDashboard } from "./start"
 
 type Caller = Awaited<ReturnType<Awaited<ReturnType<typeof startDashboard>>["signIn"]>>
-const settings: Record<string, string> = { BACKEND_PARTS: "registry sellers", REGISTRY_SECONDS: "1" }
+const settings: Record<string, string> = { BACKEND_PARTS: "registry sellers ledger", REGISTRY_SECONDS: "1" }
 let board: Awaited<ReturnType<typeof startDashboard>>, platform: Caller, clerk: Caller, other: Caller, plain: Caller, north: number, south: number, browser: Browser, n = 0
 const add = async (shop: number, permissions: string[]) => {
   const name = `Person ${++n}`, person = board.lobby.person(name), role = await platform.call("POST", "/roles/save", { shop, name: `Role ${n}`, permissions }); expect(role.status).toBe(200)
@@ -47,7 +47,9 @@ it("goes from the first setting to a seller who sells, in the browser", async ()
   const b = await boss.newPage(); await b.goto(`${ORIGIN}/admin/sellers?shop=north&see=terms`); for (const box of ["New sellers can be invited", "A trial with sellers we know"]) { await b.getByRole("checkbox", { name: box }).click(); await expect.poll(() => b.getByRole("checkbox", { name: box }).isChecked(), { timeout: 10_000 }).toBe(true) } await picture(b, "platform")
   const s = await staff.newPage(); await s.goto(`${ORIGIN}/admin/sellers?shop=north`); await s.getByText("Before anybody can be invited").waitFor(); await s.getByRole("link", { name: "Terms and settings" }).first().click()
   s.on("dialog", (d) => void d.accept())
-  await s.getByLabel("Commission of the store, in percent").fill("12.5"); await s.getByRole("button", { name: "Save" }).click(); await s.getByText("Saved.").waitFor()
+  await s.getByLabel("Commission of the store, in percent").fill("12.5"); await s.getByRole("button", { name: "Save" }).click()
+  // The answer stays once the page has read the new figures, and doesn't only blink before that.
+  await s.locator('input[name="commission"][value="12.5"]').waitFor(); await s.getByText("Saved.").waitFor()
   await s.getByRole("button", { name: "Publish" }).click(); await s.getByText("No: this is a draft").waitFor(); await picture(s, "settings")
   await s.goto(`${ORIGIN}/admin/sellers?shop=north`); await s.getByLabel("For whom").fill("Ama from the market"); await s.getByRole("button", { name: "Make a link" }).click()
   const link = await s.getByLabel("Send this link to the seller").inputValue(); expect(link).toMatch(new RegExp(`^${ORIGIN}/selling/invitation#[A-Za-z0-9_-]{43}$`))
@@ -71,7 +73,7 @@ it("goes from the first setting to a seller who sells, in the browser", async ()
 
   // Pausing, somebody who helps, and leaving nothing out on a phone.
   await v.getByRole("button", { name: "Pause", exact: true }).click(); await v.getByRole("button", { name: "Sell again" }).click(); await v.getByRole("heading", { name: "You can sell here" }).waitFor()
-  const id = v.url().split("/").at(-1)!; await v.getByRole("link", { name: "People" }).click(); await v.getByRole("heading", { name: "Invite somebody" }).waitFor(); const place = v.url().split("/").at(-1)!; expect(place).toMatch(/^plc_/)
+  const id = v.url().split("/").at(-1)!; await v.getByRole("link", { name: "Money" }).click(); await v.getByRole("heading", { name: /^Your money in/ }).waitFor(); await v.getByText("Nothing was sold yet.").waitFor(); await v.goBack(); await v.getByRole("link", { name: "People" }).click(); await v.getByRole("heading", { name: "Invite somebody" }).waitFor(); const place = v.url().split("/").at(-1)!; expect(place).toMatch(/^plc_/)
   const joins = async (name: string, rights: string[]) => { const c = await board.signIn(board.lobby.person(name)), made = await seller.call("POST", "/business/invite", { id: place, holds: { rights } }); expect((await c.call("POST", "/business/accept", { token: tokenOf(made.body.link) })).status).toBe(200); return c }
   const kwame = await joins("Kwame Help", ["seller.see", "offers.see"]), stands = await read(kwame, `/selling/${id}`); expect(stands.words).toContain("You can sell here"); expect(stands.words).not.toContain("Leave this store"); expect(stands.html).not.toContain(`/business/${place}`)
   expect((await read(kwame, `/selling/${id}?see=details`)).words).not.toContain("Change the rest"); expect((await mine(kwame, "act", { id, do: "leave" })).status).toBe(403)
@@ -98,7 +100,8 @@ it("gives somebody else's place to nobody, and nothing to whoever isn't signed i
   expect((await mine(stranger, "act", { id, do: "pause", person: { id: board.lobby.state.person.id, name: "Ama" } })).status).toBe(404); expect((await mine(stranger, "list")).status).toBe(404); expect((await mine(stranger, "one", { id })).status).toBe(404)
   expect((await stranger.call("POST", "/selling/act", { id, do: "pause" }, { origin: "https://evil.test" })).status).toBe(403)
   const out = await fetch(`${ORIGIN}/api/selling/act`, { method: "POST", headers: { origin: ORIGIN, "content-type": "application/json" }, body: JSON.stringify({ id, do: "pause" }) }); expect(out.status).toBe(401); expect(nobody.jar.size).toBe(0)
-  expect(await (await fetch(`${ORIGIN}/selling/${id}`)).text()).not.toContain("Ama"); expect(await (await fetch(`${ORIGIN}/admin/sellers?shop=north`)).text()).not.toMatch(/Ama|Invite a seller/)
+  // The whole name: every page of the dashboard has random letters in its script, and three of them can be "Ama".
+  expect(await (await fetch(`${ORIGIN}/selling/${id}`)).text()).not.toContain("Ama Pots"); expect(await (await fetch(`${ORIGIN}/admin/sellers?shop=north`)).text()).not.toMatch(/Ama Pots|Invite a seller/)
   // Selling gives nothing in the dashboard.
   expect((await stranger.call("GET", "/shops")).status).toBe(403); expect((await act(stranger, "invite")).status).toBe(401)
 })
