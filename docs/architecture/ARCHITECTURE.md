@@ -107,6 +107,7 @@ sequenceDiagram
 - **The return proves nothing.** The shop always asks Medusa.
 - **A basket at the payment page never changes.** Further shopping happens in a copy.
 - **A basket has one line for each variant,** and our server never sends `metadata` with a line. Medusa checks the stock line by line. A basket that has two all the same is copied into one before it is changed or paid (`src/lib/settle.ts`).
+- **When Medusa refuses to start a payment, its `code` decides what the customer sees, never the words of its message.** `total_changed`: the payment step with the new total. `no_price` and `insufficient_inventory`: the basket, which names the line without a price. `no_delivery`: the delivery step. The list is `errorCode` and `stepFor` in `src/lib/page.ts`. Medusa says `total_changed` only once, so `startPayment` also compares the amount of the payment with the total the customer saw, and shows the new total first when they differ.
 - **Medusa makes one order for one basket,** however often it is asked.
 - If the customer never returns, Paystack's own message to Medusa makes the order.
 

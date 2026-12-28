@@ -7,7 +7,8 @@ import type { RawPrice } from "./money"
 import { readAnswer } from "./signs"
 
 export class Refused extends Error {
-  constructor(readonly status: number, readonly type: string, message: string) { super(message) }
+  /** `code` is Medusa's fixed word for the reason, where it has one. Its messages may be worded anew. */
+  constructor(readonly status: number, readonly type: string, message: string, readonly code = "") { super(message) }
 }
 /** Medusa did not answer. Not the same as a refusal: what we asked for may have happened. */
 export class NoAnswer extends Error {}
@@ -78,7 +79,7 @@ export async function call<T>(s: Storefront, path: string, init: { method?: stri
   // 429 is "not now", never "sold out" or "not found".
   if (answer.status >= 500 || answer.status === 429) throw new NoAnswer(`Medusa answered ${answer.status} to ${path.split("?")[0]}`)
   const body = text ? readAnswer(text) : {}
-  if (!answer.ok) throw new Refused(answer.status, body.type ?? "", body.message ?? "")
+  if (!answer.ok) throw new Refused(answer.status, body.type ?? "", body.message ?? "", body.code ?? "")
   // For /healthz/shops: a shop whose Medusa stopped answering shows there.
   ;(live.medusaOk ??= new Map()).set(s.id, Date.now())
   return body as T
@@ -228,8 +229,12 @@ export const taxes = async (s: Storefront, id: string) =>
 
 export async function startPayment(s: Storefront, c: Cart, provider_id: string) {
   const { payment_collection } = await post<{ payment_collection: { id: string } }>(s, "/store/payment-collections", { cart_id: c.id })
-  const made = await post<{ payment_collection: { payment_sessions: PaymentSession[] } }>(
+  const made = await post<{ payment_collection: { amount?: number; payment_sessions: PaymentSession[] } }>(
     s, `/store/payment-collections/${payment_collection.id}/payment-sessions`, { provider_id, data: { email: c.email } })
+  // Medusa says "total_changed" once. After a double press or a lost answer another request may have heard it,
+  // and this payment is for a total the customer has not seen. They see it first; the payment then goes on as it is.
+  const { amount } = made.payment_collection
+  if (amount !== undefined && Math.round(amount * 100) !== Math.round(c.total * 100)) throw new Refused(400, "not_allowed", `The payment is for ${amount}, the page showed ${c.total}`, "total_changed")
   return paymentPage(made.payment_collection.payment_sessions.find((p) => p.provider_id === provider_id))
 }
 /** Where a payment is made, when that is a page of the payment company. */

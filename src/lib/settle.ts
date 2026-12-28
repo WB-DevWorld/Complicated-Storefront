@@ -3,7 +3,7 @@ import { attachCustomer, hasCustomers } from "@/auth/customer"
 import { type Cart, cart, complete, copyCart, doubled, joined, NoAnswer, openPayment, order, Refused, reprice, stockOf } from "./medusa"
 import { carryCodes, codesOf } from "./discount"
 import { offersMomo, unpaidMomo } from "./momo"
-import { errorCode, goTo, type place } from "./page"
+import { errorCode, goTo, type place, stepFor } from "./page"
 import { emailOrder } from "@/order-email/tell"
 import { countBasket, countPieces, sameBasket } from "@/measure/tally"
 import { marksOf } from "./campaign"
@@ -56,7 +56,7 @@ export async function orderFirst(w: Where, id: string) {
     const code = errorCode(error)
     // It may have been made all the same. The basket is kept, and asking again gives the same order.
     if (code === "no_answer") return goTo(`${w.url}/waiting?for=order`)
-    return goTo(`${w.url}/${["stock", "not_sold", "seller"].includes(code) ? "basket" : "checkout/pay"}?error=${code}`)
+    return goTo(`${w.url}/${stepFor(code)}?error=${code}`)
   }
 }
 

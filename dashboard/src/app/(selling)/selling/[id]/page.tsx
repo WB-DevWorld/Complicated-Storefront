@@ -1,6 +1,7 @@
 import { headers } from "next/headers"
 import { notFound } from "next/navigation"
-import { APIError } from "payload"
+import config from "@payload-config"
+import { APIError, getPayload } from "payload"
 import { Button } from "../../../../components/request-actions"
 import { countryOf, DETAIL, percent, SIDE, STATE, stepOf, TONE } from "../../../../components/seller-words"
 import { Agree, DetailsForm, SendIt } from "../../../../components/selling-actions"
@@ -11,21 +12,23 @@ import { businessesOn } from "../../../../businesses"
 import { DETAILS, type ForSeller, myPlace, sellerNow, sellersOn } from "../../../../sellers"
 import { goodsOn } from "../../../../goods"
 import { moneyOn } from "../../../../money"
+import { SellingOffers } from "../../../../components/selling-offers"
+import { seesOffers } from "../../../../selling-offers"
 import { Box, reached, SignIn } from "../place"
 
 const LANDS = Object.entries(countries).map(([code, c]): [string, string] => [code, c.name]).sort((a, b) => a[1].localeCompare(b[1]))
 /** After the approval. Other parts of selling, such as offers, orders and money, add their page here. */
-const TABS = [["", "How it stands"], ["details", "Your details"], ["terms", "Terms"]] as const
+const TABS = [["", "How it stands"], ["details", "Your details"], ["offers", "Offers"], ["terms", "Terms"]] as const
 
 export default async function Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const { id } = await params, see = String((await searchParams).see ?? "")
+  const { id } = await params, search = await searchParams, see = String(search.see ?? "")
   if (!await sellersOn() || !/^app_[0-9a-f-]{36}$/.test(id)) notFound()
   const now = await sellerNow(await headers()), person = now.person
   if (!person) return <SignIn state={now.state} to={`/selling/${id}`} />
   return reached(async () => {
     // Somebody else's looks the same as one that doesn't exist.
     const x = await myPlace(person, id).catch((error: unknown) => { if (error instanceof APIError && error.status === 404) notFound(); throw error }), { seller: a, store } = x
-    const here = ["active", "paused", "suspended"].includes(a.state), sees = x.may.includes("seller.see"), tab = TABS.find(([t]) => sees && t === see)?.[0] ?? ""
+    const here = ["active", "paused", "suspended"].includes(a.state), sees = x.may.includes("seller.see"), tabs = here ? TABS.filter(([t]) => (t === "offers" ? seesOffers(x) : sees)) : [], tab = tabs.find(([t]) => t === see)?.[0] ?? tabs[0]?.[0] ?? ""
     // Whoever decides about the people here does it on the page that every business has, also after the end.
     const people = a.place && x.may.includes("seller.people") && businessesOn() && <a href={`/business/${a.place}`}>People</a>
     // What is owed stays owed, so this one stays after the end too.
@@ -34,8 +37,8 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     return <>
       <div className="head"><h1>{a.name ?? "Your application"}</h1><Badge tone={TONE[a.state]}>{STATE[a.state]}</Badge></div>
       <p className="soft">In {store.name}</p>
-      {(here || people || money) && <nav className="tabs" aria-label="Your place">{here && sees && TABS.map(([t, name]) => <a key={t} href={t ? `?see=${t}` : `/selling/${id}`} aria-current={t === tab ? "page" : undefined}>{name}</a>)}{sells}{money}{people}</nav>}
-      {!sees ? <Box title="Your part here"><p>The owner lets you do some things for this seller. How it stands and its details aren’t among them.</p><p><a href={businessesOn() ? "/business" : "/selling"}>What you may do</a></p></Box> : here ? <Here x={x} tab={tab} /> : a.state === "filling" ? <Filling x={x} /> : <Over x={x} />}
+      {(tabs.length > 0 || sells || people || money) && <nav className="tabs" aria-label="Your place">{tabs.map(([t, name]) => <a key={t} href={t ? `?see=${t}` : `/selling/${id}`} aria-current={t === tab ? "page" : undefined}>{name}</a>)}{sells}{money}{people}</nav>}
+      {tab === "offers" ? <SellingOffers payload={await getPayload({ config })} x={x} offer={String(search.offer ?? "")} /> : !sees ? <Box title="Your part here"><p>The owner lets you do some things for this seller. How it stands and its details aren’t among them.</p><p><a href={businessesOn() ? "/business" : "/selling"}>What you may do</a></p></Box> : here ? <Here x={x} tab={tab} /> : a.state === "filling" ? <Filling x={x} /> : <Over x={x} />}
     </>
   })
 }
