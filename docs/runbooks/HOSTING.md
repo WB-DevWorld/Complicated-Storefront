@@ -123,8 +123,9 @@ A second small Cloudflare Worker (`edge/watch.mjs`) reads the shop every minute 
 | The front page at the public address | customers can't open the shop, whatever the reason |
 | The product list, and the first product on it | a page is broken, or the shop shows no products |
 | Medusa's own health address, if one is given | Medusa doesn't answer |
+| `/health/alerts` on the hosting name | the shop answers, but in the last ten minutes five pages or forms failed, three orders couldn't be made, or signing in failed ten times |
 
-- **When:** after three looks in a row fail, so about a minute after the fault, or two. A restart between two looks doesn't ring. One message at once, again after 15 minutes and then every hour, one more if something else stops, and one when the shop answers again.
+- **When:** after three looks in a row fail, so about a minute after the fault, or two. A restart between two looks doesn't ring. One message at once, again after 15 minutes and then every hour, one more if something else stops, and one when the shop answers again. A message about a fault opens [the steps for whoever is woken](TROUBLE.md), with a button for the shop.
 - **Every day after 07:00 UTC** a quiet "all is well" comes. If it doesn't, the alarm itself is broken.
 - **What it can't see:** that payment fails at Paystack, a wrong price, or that Cloudflare as a whole is away, because it runs there. "Live check" on GitHub still reads the shops, but only every few hours: 5 times in the 24 hours to 27 December 2026, and not at all since it was switched off that evening.
 
@@ -136,7 +137,7 @@ A second small Cloudflare Worker (`edge/watch.mjs`) reads the shop every minute 
 4. On Android, switch on instant delivery for the topic, and allow the highest priority to ring in "Do not disturb". On an iPhone, look what your Focus settings let through.
 5. In GitHub, Settings, Secrets and variables, Actions: `ALARM_TOPIC` and `ALARM_TOKEN`, and if they aren't there yet `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. If Medusa's team names an address that answers 200 when it is well: `MEDUSA_HEALTH_STAGING` and `MEDUSA_HEALTH_PRODUCTION`.
 
-Then start the workflow **"Alarm"**, first for staging. Within about two minutes each phone gets "the alarm is on". Production follows once `/intl` is open to everybody; before that the workflow refuses, because the alarm would ring at once. `off` in the same workflow removes it, for example before planned work.
+Then start the workflow **"Alarm"**, first for staging. Within about two minutes each phone gets "the alarm is on", at every start of the workflow with `on`, so that is also the way to test it. Production follows once `/intl` is open to everybody; before that the workflow refuses, because the alarm would ring at once. `off` in the same workflow removes it, for example before planned work.
 
 **When it rings:** [the shop is down](../operations/OPERATIONS.md#the-shop-is-down).
 
