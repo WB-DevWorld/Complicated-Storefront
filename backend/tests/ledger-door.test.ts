@@ -40,6 +40,19 @@ it("lets each of the store's people do what they were given", async () => {
   expect(await as(clerk, "payouts/propose", { store, id: two.made.south.payout, place, currency: "GHS" })).toMatchObject({ status: 409 })
 })
 
+it("lets nobody decide about money for a seller they work for, whatever else they may do", async () => {
+  const place = two.made.south.seller as PlaceId, store = two.whom.south.store, id = two.made.south.payout, both = randomUUID(), of = await rights.must(two.owners.south, "sellers.see", { store }), fix = randomUUID(); expect(of.store).toBe(store)
+  await rights.give(both, { store }, { rights: ["money.see", "payouts.approve", "ledger.correct"] }, "test"); await rights.give(both, { place }, { rights: ["offers.see"] }, "test")
+  expect((await as(two.owners.south, "corrections/ask", { store, id: fix, place, currency: "GHS", amount: 500, why: "Broken goods" })).status).toBe(200)
+  const no = { status: 403, body: expect.objectContaining({}) }
+  expect(await as(both, "payouts/approve", { store, id })).toMatchObject(no); for (const yes of [true, false]) expect(await as(both, "corrections/decide", { store, id: fix, yes })).toMatchObject(no)
+  const other = randomUUID(); await rights.give(other, { store }, { rights: ["payouts.approve"] }, "test"); expect((await as(other, "payouts/approve", { store, id })).status).toBe(200)
+  expect(await as(both, "payouts/paid", { store, id, reference: "BANK-1" })).toMatchObject(no); expect((await two.db.pool.query("select state from ledger.payouts where id = $1", [id])).rows[0].state).toBe("approved")
+  // The platform's own staff too.
+  await rights.take(both, { store }, "test"); vi.stubEnv("OWNER_PERSON_ID", both); expect((await as(both, "payouts/paid", { store, id, reference: "BANK-1" })).status).toBe(403)
+  vi.unstubAllEnvs(); expect((await as(other, "payouts/paid", { store, id, reference: "BANK-1" })).status).toBe(200)
+})
+
 it("leaves the rules and the comparison to the platform's own staff", async () => {
   const store = two.whom.north.store; vi.stubEnv("OWNER_PERSON_ID", boss)
   expect((await as(two.owners.north, "rules", { store })).body).toMatchObject({ rules: { way: "later" }, may: false }); for (const [what, body] of [["rules/set", { store, rules: {} }], ["compared", {}], ["compared/explain", { id: "1", words: "Because" }]] as const) expect((await as(two.owners.north, what, body)).status, what).toBe(404)
@@ -49,6 +62,9 @@ it("leaves the rules and the comparison to the platform's own staff", async () =
   expect(await as(boss, "rules/set", { store, rules: { way: "later" }, was: {} })).toMatchObject({ status: 409 }); expect((await as(boss, "rules/set", { store, rules: { feeBearer: "sellers" }, was: { feeBearer: "sellers" } })).status).toBe(204); expect(await rows()).toBe(before)
   expect((await as(boss, "rules/set", { store, rules: { leastPayout: 5000 }, was: { feeBearer: "sellers" } })).status).toBe(204); expect((await as(boss, "rules", { store })).body.rules).toMatchObject({ feeBearer: "store", leastPayout: 5000 })
   expect((await as(boss, "compared", {})).body).toEqual({ looks: [], differences: [] })
+  // Of the platform's staff only those who were given money to see, and to correct.
+  const [ratings, looks] = [randomUUID(), randomUUID()] as [string, string]; await rights.staff(ratings, ["ratings.moderate"], boss); await rights.staff(looks, ["money.see"], boss); const words = { id: "1", words: "Because" }
+  expect([(await as(ratings, "compared", {})).status, (await as(ratings, "compared/explain", words)).status, (await as(looks, "compared", {})).status, (await as(looks, "compared/explain", words)).status]).toEqual([403, 403, 200, 403])
 })
 
 it("keeps every table's rows to those whom they are about", async () => {

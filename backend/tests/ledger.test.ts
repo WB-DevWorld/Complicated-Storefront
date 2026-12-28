@@ -9,13 +9,13 @@ import { Paystack, paystackNow } from "../src/ledger/paystack.js"
 import { spread, takenOf, USUAL } from "../src/ledger/shares.js"
 import { Database, Events, type Event, Rounds, type Whom } from "../src/platform/index.js"
 import { chargeMade, chargeSettled } from "../src/plans/index.js"
-import { Registry } from "../src/registry/index.js"
+import { Registry, Rights } from "../src/registry/index.js"
 import { freshDatabase } from "./start.js"
 
 let fresh: Awaited<ReturnType<typeof freshDatabase>>, db: Database, events: Events, registry: Registry, ledger: Ledger, payouts: Payouts, compare: Compare
 beforeAll(async () => {
   fresh = await freshDatabase(); process.env.DATABASE_URL = fresh.url
-  db = new Database(); events = new Events(db); registry = new Registry(db, events); ledger = new Ledger(db, events, registry); payouts = new Payouts(db, registry); compare = new Compare(db, new Rounds(db), ledger)
+  db = new Database(); events = new Events(db); registry = new Registry(db, events); ledger = new Ledger(db, events, registry); payouts = new Payouts(db, registry, new Rights(db, registry)); compare = new Compare(db, new Rounds(db), ledger)
   ledger.onModuleInit()
 })
 afterAll(async () => { await db.onApplicationShutdown(); await fresh.drop() })

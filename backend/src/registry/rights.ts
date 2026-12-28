@@ -69,6 +69,13 @@ export class Rights {
   async isPlatform(person: string, tx?: Tx): Promise<boolean> {
     return platformOwner(person) || this.do(tx, async (t) => (await t.query(`select 1 from registry.staff where person = $1 and rights <> '{}' and ${STILL}`, [person])).length > 0)
   }
+  /** What isn't about one business, such as our books beside Paystack's: for the platform's owner, and its staff who were given this right. */
+  async mustPlatform(person: string, right: Right, tx?: Tx): Promise<void> {
+    if (platformOwner(person)) return
+    const [staff] = await this.do(tx, (t) => t.query<{ rights: Right[] }>(`select rights from registry.staff where person = $1 and rights <> '{}' and ${STILL}`, [person]))
+    if (!staff) refuse(NONE, 404)
+    if (!staff!.rights.includes(right)) refuse("You may not do this. Ask the owner.", 403)
+  }
 
   /** Everybody with something exactly here. Also those whose last day is over. */
   people(at: At, tx?: Tx) { return this.do(tx, async (t) => { const w = await this.where(t, at) ?? refuse(NONE, 404); return t.query<Held>(`select ${COLUMNS} from registry.people where business = $1 and store is not distinct from $2 and place is not distinct from $3 order by owner desc, given_at, id`, scope(w)) }) }

@@ -17,7 +17,9 @@ export default async function Page() {
   const now = await personNow(await headers())
   if (!now.person) return <SignIn state={now.state} to="/business/compared" />
   return reached(async () => {
-    const { looks, differences } = await comparedFor(now.person!).catch((error: unknown) => { if (error instanceof APIError && error.status === 404) notFound(); throw error }), open = differences.filter((d) => !d.explanation)
+    const said = await comparedFor(now.person!).catch((error: unknown) => { if (error instanceof APIError && error.status === 404) notFound(); if (error instanceof APIError && error.status === 403) return error.message; throw error })
+    if (typeof said === "string") return <section className="box"><h1>Compared with Paystack</h1><p>{said}</p><p><a href="/business">Back</a></p></section>
+    const { looks, differences } = said, open = differences.filter((d) => !d.explanation)
     const sum = (x: number | null, c: string | null) => (x === null || !c ? "nothing" : amountOf(x, c))
     return <><h1>Compared with Paystack</h1><p className="soft">Each night the last seven days are compared. A difference leaves this list by itself once a later night finds that both agree.</p>
       <Box title={open.length ? `${open.length} to look at` : "Nothing to look at"} tone={open.length ? "bad" : undefined}>{differences.length ? <ul className="plain people">{differences.map((d) => <li key={d.id}><div className="person">

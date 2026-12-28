@@ -961,3 +961,13 @@ Some lessons stand in the file under another subject than here.
 5. **Outcome.** The two tests fail with the old forms and pass with the new ones.
 6. **What we learned.** The failing test showed what a person would have seen too. Starting it again would have hidden that.
 7. **Do.** Give a `key` that changes only to what has to start afresh, never to the part that tells the outcome.
+
+### Two people who decide, and one who gains
+
+1. **Context.** Payouts and corrections in the [seller ledger](docs/architecture/SELLER-LEDGER.md) need two people. A review on 28 December 2026 looked at who the second one may be.
+2. **Challenge.** The rule was kept by comparing the second person with the first. It said nothing about somebody who works for the store and for the seller who gets the money.
+3. **Root cause.** One person can have rights in several businesses. Each right was checked alone, and nobody asked what they mean together.
+4. **Action.** Whoever works for the seller's business can't approve, mark as paid or decide a correction there, the platform's staff included. The comparison with Paystack now asks for a right of its own.
+5. **Outcome.** Tests try each of these with a person who has both.
+6. **What we learned.** "Two people" is only half of the rule. The other half is that neither decides about their own money.
+7. **Do.** Where money moves, ask of each person who decides: does any of it go to them?

@@ -1,13 +1,13 @@
 import { Inject, Injectable } from "@nestjs/common"
 import { Database, type PlaceId, refuse, type Tx } from "../platform/index.js"
-import { Registry } from "../registry/index.js"
+import { Registry, Rights } from "../registry/index.js"
 import { balancesOf, book, decides, type For, forOf, forReal, rulesNow } from "./store.js"
 
 /** Who does it, by AccessLobby's number for them. Whoever asks has checked that they may. */
 export type Who = string
 type Row = { id: string; place: string; business: string; host: string; store: string; currency: string; test: boolean; amount: string; state: string; proposed_by: string; proposed_at: Date; approved_by: string | null; approved_at: Date | null; ended_by: string | null; ended_at: Date | null; reference: string | null; why: string | null }
 type Fix = { id: string; place: string; business: string; host: string; store: string; currency: string; test: boolean; amount: string; why: string; state: string; proposed_by: string; proposed_at: Date; decided_by: string | null; decided_at: Date | null }
-const NONE = "There is no such payout", NO_FIX = "There is no such correction", SECOND = "A second person has to decide this, not the one who proposed it", BARRED = "This seller is suspended and gets no payouts for now"
+const NONE = "There is no such payout", NO_FIX = "There is no such correction", SECOND = "A second person has to decide this, not the one who proposed it", OWN = "You work for this seller, so somebody else has to decide this", BARRED = "This seller is suspended and gets no payouts for now"
 const iso = (d: Date | null) => d?.toISOString() ?? null
 
 /**
@@ -16,13 +16,15 @@ const iso = (d: Date | null) => d?.toISOString() ?? null
  */
 @Injectable()
 export class Payouts {
-  constructor(@Inject(Database) private readonly db: Database, @Inject(Registry) private readonly registry: Registry) {}
+  constructor(@Inject(Database) private readonly db: Database, @Inject(Registry) private readonly registry: Registry, @Inject(Rights) private readonly rights: Rights) {}
   private for<T>(whom: For, work: (tx: Tx) => Promise<T>) { return forOf(this.db)(whom, work) }
   /** Suspended by the store or the platform, or its business is. One that only stopped selling still gets what is owed. */
   private async barred(place: PlaceId, tx: Tx) {
     const p = await this.registry.place(place, tx)
     return !p || p.status === "suspended" || (await this.registry.business(p.business, tx))?.status === "suspended"
   }
+  /** The businesses this person works for. Nobody decides about money that goes to one of them, whatever else they may do. Asked before the work begins, because a store doesn't see who works for its sellers. */
+  private async worksFor(by: Who) { return new Set<string>((await this.rights.mine(by)).map((h) => h.business)) }
   private real(test: boolean) { if (!test && !forReal()) refuse("Real money isn't paid out on this server", 409) }
 
   /** Everything that is free now for one seller, set aside at once. Sent twice with the same id, it is one payout. */
@@ -46,11 +48,13 @@ export class Payouts {
     })
   }
 
-  approve(whom: For, by: Who, id: string) {
+  async approve(whom: For, by: Who, id: string) {
+    const own = await this.worksFor(by)
     return this.change(whom, id, async (tx, p) => {
       if (p.state === "approved" && p.approved_by === by) return
       if (p.state !== "proposed") refuse("This payout was decided already", 409)
       if (p.proposed_by === by) refuse(SECOND, 409)
+      if (own.has(p.business)) refuse(OWN, 403)
       if (await this.barred(p.place as PlaceId, tx)) refuse(BARRED, 409)
       // A refund or a dispute since then can have taken what was free.
       const now = (await balancesOf(tx, p.test, { places: [p.place] })).find((b) => b.currency === p.currency)
@@ -60,10 +64,12 @@ export class Payouts {
   }
 
   /** The money has gone. `reference`: what the bank or Paystack calls it. */
-  paid(whom: For, by: Who, id: string, reference: string) {
+  async paid(whom: For, by: Who, id: string, reference: string) {
+    const own = await this.worksFor(by)
     return this.change(whom, id, async (tx, p) => {
       if (p.state === "paid" && p.reference === reference) return
       if (p.state !== "approved") refuse("Only an approved payout can be paid", 409)
+      if (own.has(p.business)) refuse(OWN, 403)
       await tx.query("update ledger.payouts set state = 'paid', ended_by = $2, ended_at = now(), reference = $3 where id = $1", [id, by, reference])
       await this.move(tx, p, "paid_out", by, [{ account: "on_its_way", place: p.place, amount: -Number(p.amount) }, { account: "main", amount: -Number(p.amount) }])
     })
@@ -96,12 +102,15 @@ export class Payouts {
       return this.fix(row)
     })
   }
-  decide(whom: For, by: Who, id: string, yes: boolean) {
+  async decide(whom: For, by: Who, id: string, yes: boolean) {
+    const own = await this.worksFor(by)
     return this.for(whom, async (tx) => {
       const [c] = await tx.query<Fix>("select * from ledger.corrections where id = $1 for update", [id])
       if (!c || !decides(whom, c)) return refuse(NO_FIX, 404)
       if (c.state !== "proposed") return c.state === (yes ? "approved" : "refused") ? this.fix(c) : refuse("This correction was decided already", 409)
       if (yes && c.proposed_by === by) refuse(SECOND, 409)
+      // Whoever asked for it can still take it back.
+      if (c.proposed_by !== by && own.has(c.business)) refuse(OWN, 403)
       const [row] = await tx.query<Fix>("update ledger.corrections set state = $2, decided_by = $3, decided_at = now() where id = $1 returning *", [id, yes ? "approved" : "refused", by])
       if (yes) await book(tx, { ...c, cause: `correction ${id}`, kind: "correction", note: c.why }, [{ account: "place", place: c.place, amount: Number(c.amount) }, { account: "store", amount: -Number(c.amount) }])
       return this.fix(row!)
