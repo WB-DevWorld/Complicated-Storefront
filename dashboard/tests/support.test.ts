@@ -128,8 +128,9 @@ it("a request for a price stands in the same list, with what staff need and noth
   expect(body).toMatchObject({ kind: "quote", state: "waiting", stage: null, name: "Efua Buyer", email: "efua@example.test", phone: "+233 20 000 0009", product: "paint" })
   const said = body.list[0].words; for (const x of ["500 × Paint", "Prix dans la boutique pour cette quantité", "Efua Builders", "C0009", "Kumasi", "By March."]) expect(said).toContain(x)
   expect(said).not.toMatch(/connecté|vérifié/); expect((await platform.call("GET", `/shops/${id.south}/requests`)).body.list.filter((r: { kind: string }) => r.kind === "quote")).toHaveLength(1)
-  // The mailbox hears that something waits, not who or how much. The mail program's own number is left out: it is random, and can hold "500".
-  const [note, ...more] = mailsTo(HOSTS.south.desk); expect(more).toEqual([]); expect(note).toContain(ref); expect(note!.replace(/^Message-ID: .*$/mi, "")).not.toMatch(/Efua|500|Kumasi/)
+  // The mailbox hears that something waits, not who or how much.
+  const [note, ...more] = mailsTo(HOSTS.south.desk); expect(more).toEqual([]); expect(note).toContain(ref); // The mail server's own random number may hold any digits.
+  expect(note!.replace(/^Message-ID:.*$/m, "")).not.toMatch(/Efua|500|Kumasi/)
   // What the list has no room for goes by email, whole.
   mail.state.mails = []; const long = "Efua ".repeat(27).trim()
   expect((await go("south", "/gh/en/quote/send", { ...form, name: long })).to).toContain("/quote?sent="); const [whole] = mailsTo(HOSTS.south.desk); expect(whole).toContain(long); expect(whole).toContain("500 × Paint")
