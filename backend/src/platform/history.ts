@@ -9,7 +9,7 @@ export type Person = { id: number; name: string }
  * it down and then says so. A line names no customer and no partner.
  */
 export const historyOf = (area: Area) => ({
-  note: (tx: Tx, shop: string, person: { id: number | null; name: string } | null, what: string, words: string) => tx.query(`insert into ${area}.history (shop, staff, who, what, words) values ($1, $2, $3, $4, $5)`, [shop, person?.id ?? null, person?.name ?? null, what, words]),
+  note: (tx: Tx, shop: string, /** `id` null: no staff, such as a seller. */ person: { id: number | null; name: string } | null, what: string, words: string) => tx.query(`insert into ${area}.history (shop, staff, who, what, words) values ($1, $2, $3, $4, $5)`, [shop, person?.id ?? null, person?.name ?? null, what, words]),
   /** Lines that the dashboard hasn't taken yet, oldest first. */
   waiting: async (tx: Tx) => ({ lines: await tx.query(`select id::text, shop, staff, who, what, words, at from ${area}.history order by id limit 200`) }),
   /** The dashboard has written these down. */
