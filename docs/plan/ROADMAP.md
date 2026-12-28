@@ -69,6 +69,5 @@ The [open pull requests](https://github.com/WB-DevWorld/Complicated-Storefront/p
 | 7 | Error tracking | Small. Look at privacy first |
 | 8 | A security test by an outsider | Money, and a decision |
 | 9 | A licence, or "all rights reserved" | A decision |
-| 10 | Firefox in the browser checks | Small |
-| 11 | Quotes, companies with several buyers, spending limits | Large, in Medusa and ERPNext first |
-| 12 | Orders through AI assistants | Large. A second way to buy, with its own security review |
+| 10 | Quotes, companies with several buyers, spending limits | Large, in Medusa and ERPNext first |
+| 11 | Orders through AI assistants | Large. A second way to buy, with its own security review |

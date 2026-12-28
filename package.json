@@ -19,6 +19,7 @@
     "test:cycle": "vitest run --dir tests/cycle --disable-console-intercept",
     "test:speed": "vitest run --dir tests/speed",
     "test:iphone": "vitest run --dir tests/iphone",
+    "test:firefox": "FIREFOX=1 vitest run tests/iphone/ tests/access/pages --no-file-parallelism",
     "test:access": "vitest run --dir tests/access --no-file-parallelism",
     "test:reviews": "vitest run --dir tests/reviews",
     "test:measure": "vitest run --dir tests/measure",

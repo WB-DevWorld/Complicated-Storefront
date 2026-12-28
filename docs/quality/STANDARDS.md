@@ -113,7 +113,7 @@ Which recognised standards and practices matter for this platform, how far it fo
 |---|---|
 | Functional suitability | An order from start to end is tested. The missing parts are in [known issues](../plan/KNOWN-ISSUES.md) |
 | Performance | Limits in every pull request; real visits not measured |
-| Compatibility | Chrome and the iPhone's engine; Firefox is not tested |
+| Compatibility | Chrome and the iPhone's engine with every change, Firefox every night |
 | Interaction capability | WCAG above; two languages |
 | Reliability | Two copies, going back, last known settings. Practised on staging in 13 seconds; not in production |
 | Security | Above |
@@ -121,7 +121,7 @@ Which recognised standards and practices matter for this platform, how far it fo
 | Flexibility | A new shop by settings. Not yet proven with a second real brand |
 | Safety | Goods that may not travel are not sold abroad |
 
-- **Next (2).** Firefox in the checks. A second real brand.
+- **Next (2).** A second real brand.
 
 ## ISO/IEC 27001, information security
 

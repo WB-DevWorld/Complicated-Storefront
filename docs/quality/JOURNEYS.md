@@ -37,12 +37,12 @@ Own machine, 25 December 2026, `tests/real/trouble.test.ts`, on the Medusa code 
 
 ## A market of several sellers, and a store that a business opened
 
-Own machine, 28 December 2026, `dashboard/tests/everything/walk.test.ts` ([how to run it](../engineering/TESTING.md#everything-switched-on-together)), with every new part switched on together. Medusa divided payments as we ask for in M15. The walk passed on `main` of that evening joined with pull requests 371 and 378 to 380, which were still open. **On no server, and never with the real Paystack.**
+Own machine, 28 December 2026, `dashboard/tests/everything/walk.test.ts` ([how to run it](../engineering/TESTING.md#everything-switched-on-together)), with every new part switched on together. Medusa divided payments as we ask for in M15. The walk passed on `main` at `387900f`. **On no server, and never with the real Paystack.**
 
 | Step | Tried | Not tried |
 |---|---|---|
 | A business opens a store | Invitation, name, plan, account, delivery, first publish, and a customer sees it | A page to open a market, and to say in the dashboard that a store is one: there is none |
-| A seller joins | Invitation, details, terms, approval | A page where a seller of a market gives their account for the money and their ways to deliver: there is none, so the walk asks the back end |
+| A seller joins | Invitation, details, terms, approval, a way of delivery with its price | A page where a seller of a market gives their account for the money: there is none yet, so the walk asks the back end |
 | Offers | Written with a picture on a phone's screen, approved, found by search | Many products. A page for the products of a store of one business: there is none |
 | Buying | Goods of two sellers in one basket, a delivery from each, one payment, divided | |
 | Sending | Each seller sees and sends only their own part, and the customer follows both | A real delivery service |

@@ -19,6 +19,7 @@ Build first for those marked **B**: `ASSET_ORIGIN=http://north-host.localhost:31
 | `pnpm test:speed` | B | Speed limits, pictures, offline use, on a slowed Chrome | same |
 | `pnpm test:access` | B | WCAG 2.2 AA with axe, an order by keyboard alone, 320 pixels wide. The main pages and the account pages of every design, menus that staff arranged, and the checkout and order of several sellers. `DESIGN=volt` runs the whole set in another design | same |
 | `pnpm test:iphone` | B | The engine of the iPhone's browser | same |
+| `pnpm test:firefox` | B | The iPhone's tests and the main file of `test:access` in Firefox, with a whole order by keyboard. [Every night](../../.github/workflows/firefox.yml), not in pull requests | same |
 | `tests/real/medusa.sh <folder>`, then `pnpm test:real` | B | Orders, trade prices and accounts, lost and repeated messages around a payment, two shops on one Medusa, one payment for goods of two sellers | **CETECH Medusa's real code** with a pretend Paystack |
 | `tests/cycle/run.sh <folder>` ([what it proves](../quality/WHOLE-CYCLE.md)) | B | One new product from the customers who ask for it to the delivered parcel and a refund. By hand, not on GitHub | **ERPNext, the PIM, the Bridge and CETECH Medusa with their real code**, a pretend Paystack |
 | `pnpm test:everything` in `dashboard/` ([how](#everything-switched-on-together)) | B | The platform as one: two businesses open stores, sellers join a market and offer goods, one customer pays them all at once, then sending, a return, a dispute, a rating, payouts, and the same for a store of one business. Every amount is checked. By hand, not on GitHub | **CETECH Medusa's real code**, the built shop, dashboard and back end, a real Postgres, a pretend Paystack and AccessLobby |
@@ -72,8 +73,8 @@ The suites on the right, except load, run on GitHub. They passed for the last co
 |---|---|
 | The real Paystack | Test keys on staging |
 | A real AccessLobby sign-in, for customers and for staff | A registration and test accounts |
-| Real phones: installing, offline, speed | A phone and the staging address |
-| A person with a screen reader | That person, on staging |
+| Real phones: installing, offline, speed | [A list for people](../quality/PHONES-AND-SCREEN-READERS.md), a phone and the staging address |
+| A person with a screen reader | That person, on staging, and [the list](../quality/PHONES-AND-SCREEN-READERS.md) |
 | Load and going back on the real server; Cloudflare's Worker on the live website | A quiet hour on staging; the owner's yes |
 | French words, read by a French speaker | That person |
 | An attack by an outside tester | A decision and a budget |
