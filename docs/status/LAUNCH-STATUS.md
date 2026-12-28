@@ -1,6 +1,6 @@
 # Launch status: storefront, opening in January 2028
 
-**Last updated: 28 Dec 2026, 22:02 Ghana time (UTC).** Other teams' repositories last read: 28 Dec, 22:01.
+**Last updated: 28 Dec 2026, 22:16 Ghana time (UTC).** Other teams' repositories last read: 28 Dec, 22:01.
 
 **Live copy:** [on the status branch](https://github.com/WB-DevWorld/Complicated-Storefront/blob/claude/project-thread-y0ladg/docs/status/LAUNCH-STATUS.md). The aim is to renew it about every 15 minutes and read the other teams' repositories about every 30 minutes, through the launch. If the time above is much older than that, a round was missed. **A copy** is written to the owner's local folder at each round, as `docs/status/LAUNCH-STATUS-LIVE.md`; when that computer is off, the copy is older and is renewed at the next round that reaches it.
 
@@ -30,7 +30,7 @@ Before that, the opening was planned for Monday 28 December, the same day as Mat
 
 | Part | State |
 |---|---|
-| The CETECH shop's code | **On staging:** `4f45fae` (seen 28 Dec, 22:01), at `staging-intl.cetechbpa.com/intl` (checked by us at 10:22, on `3836cdf`: the country page, home, lists, search and basket pages answer, with products from staging Medusa). `main` is at `a7881d0`. **Not on production.** The build thread reports every test passing on `db4f37b`: 125 unit, 40 web, 13 speed, 10 search, 8 catalogue, and 5 whole-order tests on CETECH Medusa's real code (`76cb4ba`) with a pretend Paystack, where a CETECH payment returns to CETECH's own address. **Not tested:** a paid order: with real Paystack, with the rider's money, or with both sellers in one basket; load with orders in it, screen readers. Payment is open on staging only, in test mode |
+| The CETECH shop's code | **On staging:** `4f45fae` (seen 28 Dec, 22:16), at `staging-intl.cetechbpa.com/intl` (checked by us at 10:22, on `3836cdf`: the country page, home, lists, search and basket pages answer, with products from staging Medusa). `main` is at `a7881d0`. **Not on production.** The build thread reports every test passing on `db4f37b`: 125 unit, 40 web, 13 speed, 10 search, 8 catalogue, and 5 whole-order tests on CETECH Medusa's real code (`76cb4ba`) with a pretend Paystack, where a CETECH payment returns to CETECH's own address. **Not tested:** a paid order: with real Paystack, with the rider's money, or with both sellers in one basket; load with orders in it, screen readers. Payment is open on staging only, in test mode |
 | Quantity prices in Medusa | **Tested on our own machine** (reported by the build thread) against CETECH Medusa's code (`6a3b246`): 1, 10 and 50 pieces were charged at three prices. Not tested on staging |
 | Requests to the other teams | **Written and merged** (PR 12). Seen by Medusa, AccessLobby, Matlao, the Delivery Engine and, from their work, ERPNext and the Bridge. M1, M2 and M3 are on staging; the other A items are not |
 | Repository basics: rules, checks, this status file | **Merged** (PR 1, `9793bfa`). Checks green |
@@ -396,6 +396,7 @@ Newest first. Times are Ghana time (UTC).
 
 | Time | What changed |
 |---|---|
+| 28 Dec 22:16 | Our staging shops and Medusa's staging answered at 22:16. No change: `main` still at `a7881d0`, nothing new on the shared issues |
 | 28 Dec 22:02 | Our staging shops and Medusa's staging answered at 22:01. `main` moved to `a7881d0` (399, 404, 407). Other teams read: nothing new asked of us. All turns on the shared staging server are done for tonight; Matlao starts Tuesday at 01:00. Medusa's repair of the mixed tax lines (its 112) still waits for its owner's yes |
 | 28 Dec 21:46 | Our staging shops and Medusa's staging answered at 21:46. `main` moved to `9d67cdf` ([398](https://github.com/WB-DevWorld/Complicated-Storefront/pull/398): a size guide under the sizes; 410). **Our turn on the shared staging server on Tuesday is confirmed:** the fifth, after DonLoft, or a free gap after 09:00 ([367](https://github.com/WB-DevWorld/AccessLobby/issues/367)) |
 | 28 Dec 21:31 | All teams read, and nothing is asked of us. Our staging shops and Medusa's staging answered at 21:31. `main` moved to `fa6341f` (394, 396, 400, 405, 406, 411). **We asked for a turn on the shared staging server on Tuesday** for our shop and dashboard, after DonLoft or in a gap after 09:00 ([367](https://github.com/WB-DevWorld/AccessLobby/issues/367)). AccessLobby's own install there is done (21:20); 12 GB free at 21:31 |
