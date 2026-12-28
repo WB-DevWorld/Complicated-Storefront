@@ -8,12 +8,16 @@ import type { Language } from "./config"
 export type Terms = {
   /** Until when, such as "15:00". */
   before: string
+  /** Whether the minute named still counts, as in "paid by 5:00". Else it is too late already. */
+  included?: boolean
   /** Where the clock stands. */
   zone: string
   /** The days it goes, when somebody said so. Without them nobody can say "today". */
   days?: Day[]
   /** Dates without delivery, such as "2026-12-25". */
   closed?: string[]
+  /** Dates with delivery, whatever `days` and `closed` say. */
+  open?: string[]
   /**
    * `rule` is true at any time. `today` before the hour, `late` after it, `shut` on a day without delivery.
    */
@@ -43,19 +47,22 @@ export function zoneOf(country: string | undefined): string | undefined {
 }
 
 /** Where the goods are: the date, the time, and whether anything is delivered so many days from now. */
-export function dayAt({ zone, days, closed }: Pick<Terms, "zone" | "days" | "closed">, now: number) {
+export function dayAt({ zone, days, closed, open }: Pick<Terms, "zone" | "days" | "closed" | "open">, now: number) {
   const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(now).map((x) => [x.type, x.value]))
   const on = (ahead: number) => new Date(Date.parse(`${p.year}-${p.month}-${p.day}T00:00Z`) + ahead * DAY)
-  const goes = (ahead: number) => { const d = on(ahead); return !closed?.includes(d.toISOString().slice(0, 10)) && (!days || days.includes(WEEK[(d.getUTCDay() + 6) % 7]!)) }
+  const goes = (ahead: number) => { const d = on(ahead), date = d.toISOString().slice(0, 10); return open?.includes(date) || (!closed?.includes(date) && (!days || days.includes(WEEK[(d.getUTCDay() + 6) % 7]!))) }
   return { time: `${p.hour}:${p.minute}`, goes, /** The first day with a delivery, this many days from now or later. */ from: (ahead: number) => { for (let i = ahead; i < ahead + MOST; i++) if (goes(i)) return on(i).toISOString().slice(0, 10); return undefined } }
 }
+/** Whether the hour hasn't passed. */
+export const inTime = ({ before, included }: Pick<Terms, "before" | "included">, time: string) => time < before || (Boolean(included) && time === before)
 /** The day a delivery on the next working day comes, as ERPNext counts it (the Bridge's medusa/promise.py): a day after the payment, two after the hour, and then the first day with a delivery. */
-function dayOf({ before, zone, days, closed, dated }: Terms, now: number) {
-  if (!dated || !days) return undefined
-  const { time, from } = dayAt({ zone, days, closed }, now), soon = from(1), late = from(2)
+function dayOf(terms: Terms, now: number) {
+  const { before, dated } = terms
+  if (!dated || !terms.days) return undefined
+  const { time, from } = dayAt(terms, now), soon = from(1), late = from(2)
   if (!soon || !late) return undefined
-  // `tight`: the hour still decides, so the sentence names it.
-  const tight = time < before && soon !== late, date = time < before ? soon : late
+  // `tight`: the hour still decides, so the sentence names it. In its last minute "before" would be wrong, and the day still holds.
+  const tight = time < before && soon !== late, date = inTime(terms, time) ? soon : late
   return { date, tight, say: (tight ? dated.before : dated.after).replace("{date}", dateName(date, dated.lang)) }
 }
 /** The day a delivery would come if it were paid now, such as 2026-12-28. Undefined where nobody can tell. */
@@ -63,14 +70,14 @@ export function dayPromised(terms: Terms, now: number): string | undefined {
   if (!terms.days) return undefined
   if (terms.dated || !terms.say.today) return dayOf(terms, now)?.date
   const { time, goes, from } = dayAt(terms, now)
-  return from(goes(0) && time < terms.before ? 0 : 1)
+  return from(goes(0) && inTime(terms, time) ? 0 : 1)
 }
 export function arrives(terms: Terms, now: number): string {
-  const { before, days, say } = terms, dated = dayOf(terms, now)
+  const { days, say } = terms, dated = dayOf(terms, now)
   if (dated) return dated.say
   const { time, goes } = dayAt(terms, now)
   if (!goes(0)) return say.shut ?? say.rule
-  if (time < before) return (days && say.today) ?? say.rule
+  if (inTime(terms, time)) return (days && say.today) ?? say.rule
   return say.late ?? say.rule
 }
 
