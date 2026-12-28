@@ -1,6 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common"
 import type pg from "pg"
-import { type Area, become, Database, type Tx, txOf } from "./database.js"
+import { type Area, become, Database, PLATFORM, type Tx, txOf } from "./database.js"
 
 /** Something that happened, for other areas to act on. Exported by the area that says it, from its index.ts. */
 export type Event<T> = { name: string; /** Only for the type. */ of?: T }
@@ -47,8 +47,8 @@ export class Events {
       const { area, run } = this.handlers.get(job.handler)!
       await client.query("savepoint before_job")
       try {
-        await become(client, area)
-        await run(txOf(client), job.said as never)
+        await become(client, area, PLATFORM)
+        await run(txOf(client, area, PLATFORM), job.said as never)
         await client.query("reset role")
         await client.query("update platform.jobs set done_at = now(), attempts = attempts + 1, problem = null where id = $1", [job.id])
       } catch (error) {
