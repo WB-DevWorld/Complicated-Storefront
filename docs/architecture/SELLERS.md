@@ -1,8 +1,8 @@
 # Sellers in a store
 
-How another business comes to sell in one of our stores, on which terms, and who stops it. Code: `backend/src/sellers/`, tests in `backend/tests/sellers.test.ts`.
+How another business comes to sell in one of our stores, on which terms, and who stops it. Code: `backend/src/sellers/` and `dashboard/src/sellers.ts`, tests in `backend/tests/sellers.test.ts` and `dashboard/tests/sellers.test.ts`.
 
-**State, 28 December 2026.** Joining, the check, terms, suspension and limits are built in the back end and tested on one computer. **No store takes sellers:** each has to be a marketplace in the registry and be opened by the platform, and the back end runs on no server. There are no screens yet. Planned next: the screens, then disputes and ratings of sellers.
+**State, 28 December 2026.** Joining, the check, terms, suspension and limits are built in the back end and tested on one computer. **No store takes sellers:** each has to be a marketplace in the registry and be opened by the platform, and the back end runs on no server. The screens for staff and for sellers are built too, and off until `BACKEND_PARTS` on the dashboard names `sellers`. Planned next: disputes and ratings of sellers.
 
 A store with one seller, our own company, has nothing of this. It sees no word about sellers.
 
@@ -16,6 +16,21 @@ A store with one seller, our own company, has nothing of this. It sees no word a
 6. **With the approval** the registry gets the business, its place in this store and its terms, all in one database transaction. Somebody approved before with the same person, name, country and registration number is the same business. Whoever left and comes back gets the same place again.
 
 Nobody signs in to Medusa for any of this, and nobody ever will.
+
+## The screens
+
+| Who | Where | What for |
+|---|---|---|
+| A store's staff with the permission `sellers.manage` | `/admin/sellers` in the dashboard | Invite, check, suspend and close sellers, publish terms, set the commission, days and limits |
+| The platform owner | The same page | Also: open the store to sellers, call it a trial, choose who checks and who judges |
+| Those who sell | `/selling`, on the dashboard's address | Apply, read and agree to terms, see how they stand, pause, leave, let others help |
+
+- **Sellers are no staff.** They sign in with AccessLobby, and the page knows them only by that session. The back end checks at each question whether they work for the seller they name. Somebody else's place is answered like one that doesn't exist.
+- **A store with one seller shows no word of this:** no menu entry, no page, and no permission in its list of roles.
+- **Another part of selling adds its page** (offers, orders, money) as one line in `TABS` in `dashboard/src/app/(selling)/selling/[id]/page.tsx`.
+- **The terms start with a draft** (`DRAFT` in `dashboard/src/components/seller-words.tsx`) that says about itself that no lawyer has checked it. The pages are in English only.
+
+**Switch on:** the back end runs with the registry, the store is a marketplace there, and `BACKEND_PARTS` on the dashboard names `sellers`. Then the platform owner opens the store under Sellers, Terms and settings. **Go back:** take the word out. The pages are gone, and what was written stays in the back end.
 
 ## Who decides
 

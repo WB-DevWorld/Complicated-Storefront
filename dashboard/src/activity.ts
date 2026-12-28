@@ -11,6 +11,7 @@ export const KINDS = {
   customers: ["Looking at orders and customers", ["saw order", "saw customers", "saw download", "saw request"]],
   requests: ["Customers' questions, wishes and returns", ["request", "want"]],
   reviews: ["Reviews", ["review"]],
+  sellers: ["Sellers", ["sellers"]],
   shop: ["The shop, its domains and its data", ["closed", "opened", "domain", "access", "referrals", "spending", "brand", "export", "activity"]],
 } as const satisfies Record<string, readonly [name: string, what: readonly string[]]>
 export type Kind = keyof typeof KINDS

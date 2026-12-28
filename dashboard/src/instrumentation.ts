@@ -1,7 +1,7 @@
 /** Runs once when the server starts. */
 export async function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs") return
-  const [{ followDomains }, { followWants }, { followHandOver }, { followService }, { followPartners }] = await Promise.all([import("./domain-steps"), import("./want-lines"), import("./totals"), import("./service"), import("./partners")])
+  const [{ followDomains }, { followWants }, { followHandOver }, { followService }, { followPartners }, { followSellers }] = await Promise.all([import("./domain-steps"), import("./want-lines"), import("./totals"), import("./service"), import("./partners"), import("./sellers")])
   // Loaded only when the first round is due, so that a start never waits for it.
   const ready = async () => {
     const [{ default: config }, { getPayload }] = await Promise.all([import("@payload-config"), import("payload")])
@@ -12,4 +12,5 @@ export async function register() {
   followHandOver(ready)
   followService(ready)
   followPartners(ready)
+  followSellers(ready)
 }

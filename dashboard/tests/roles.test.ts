@@ -72,6 +72,7 @@ const DOES: Record<Permission, (c: Caller, shop: number) => Promise<boolean>> = 
   "support.answer": async (c, s) => ok(await post(c, `/shops/${s}/requests/${ask[s]}`, { do: "note", words: `Note ${++n}` })),
   "referrals.manage": async (c, s) => { const made = await c.call("POST", "/referrers?depth=0", { shop: s, name: "Kofi" }); if (ok(made)) await platform.call("DELETE", `/referrers/${made.body.doc.id}`); return ok(made) },
   "wants.manage": async (c, s) => { const material = `MAT-MR-${++n}`; await post(c, `/shops/${s}/wants/${want[s]}`, { do: "set", step: "buying", material }); return (await platform.call("GET", `/shops/${s}/wants/${want[s]}`)).body.material === material },
+  "sellers.manage": async (c, s) => (await post(c, `/shops/${s}/sellers/invite`, {})).status === 409, // past the check, and no store takes sellers here
   "products.see": async (c, s) => ok(await c.call("GET", `/shops/${s}/products`)),
   "orders.see": async (c, s) => ok(await c.call("GET", `/shops/${s}/orders`)),
   "orders.download": async (c, s) => (await c.go(`/api/shops/${s}/orders.csv?days=7`)).status === 200,

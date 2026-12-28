@@ -36,7 +36,7 @@ const seller = async (who: string, shop = "market") => { const id = await apply(
 const stateOf = async (id: string, shop = "market") => (await store("one", { id }, null, shop)).body.seller.state
 
 it("lets nobody in before the platform opened the store, and says what is missing", async () => {
-  for (const what of ["store/list", "store/decide", "mine/list", "mine/accept", "store/history"]) expect((await post(what, {}, "wrong")).status, what).toBe(401)
+  for (const what of ["store/list", "store/decide", "mine/list", "mine/accept", "history"]) expect((await post(what, {}, "wrong")).status, what).toBe(401)
   expect((await store("invite", {})).body.error).toContain("takes no sellers yet")
   expect((await store("settings", { open: true })).status).toBe(403); expect((await store("settings", { trial: true })).status).toBe(403); expect((await store("settings", { checked_by: "store" })).status).toBe(403)
   expect((await store("settings", { open: true }, boss)).status).toBe(200)
@@ -152,7 +152,7 @@ it("keeps limits for new sellers until the days are over, or somebody lifts them
 })
 
 it("writes the history without a name of any seller, and keeps no link", async () => {
-  const { lines } = (await ask("store/history", {})).body, all = JSON.stringify(lines)
+  const { lines } = (await ask("history", {})).body, all = JSON.stringify(lines)
   expect(all).toContain("Approved seller 1"); expect(all).not.toMatch(/Ama|Pots|Person|example/); expect(lines[0]).toMatchObject({ what: "sellers", staff: 1 })
   const { token } = (await store("invite", {})).body, kept = await db.as("sellers", (tx) => tx.query("select * from sellers.invitations")); expect(JSON.stringify(kept)).not.toContain(token)
   await db.as("sellers", (tx) => tx.query("update sellers.invitations set expires_at = now() - interval '1 minute'")); expect((await mine("accept", "late", { token })).status).toBe(410)

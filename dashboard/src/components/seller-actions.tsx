@@ -1,0 +1,64 @@
+"use client"
+import { type FormEvent, useState } from "react"
+import type { Settings } from "../sellers"
+import { useDo } from "./request-actions"
+import { send } from "./send"
+import { dayOf } from "./when"
+
+/** What staff press under Sellers. The back end holds the rules and says in words what it refuses. */
+const typed = (form: HTMLFormElement, name: string) => String(new FormData(form).get(name) ?? "")
+/** Percent as people write it, in hundredths. What is no number, or too fine, the back end refuses. */
+const hundredths = (x: string) => Number((Number(x.replace(",", ".")) * 100).toFixed(6))
+
+/** The link shows once: nobody can look it up again, only make a new one. For staff and for a seller's owner. */
+export function Invite({ path, body = {}, what, label }: { path: string; body?: object; what: string; label: string }) {
+  const [made, setMade] = useState<{ link: string; expiresAt: string } | null>(null), [bad, setBad] = useState(""), [busy, setBusy] = useState(false), [copied, setCopied] = useState(false)
+  async function go(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault(); const note = typed(e.currentTarget, "note"); setBusy(true); setBad("")
+    try { setMade(await send(path, { ...body, note })) } catch (x) { setBad((x as Error).message) } finally { setBusy(false) }
+  }
+  if (made) return <div className="people-form" role="status">
+    <label>Send this link to {what} <input readOnly value={made.link} onFocus={(e) => e.currentTarget.select()} /></label>
+    <span className="people-do"><button type="button" className="btn btn--style-primary btn--size-medium" onClick={() => void navigator.clipboard.writeText(made.link).then(() => setCopied(true), () => {})}>{copied ? "Copied" : "Copy the link"}</button><button type="button" className="btn btn--style-secondary btn--size-medium" onClick={() => { setMade(null); setCopied(false); location.reload() }}>Done</button></span>
+    <p className="soft">It works once, until {dayOf(made.expiresAt)}, and it shows only now. Whoever has it can use it, so send it to this one person.</p></div>
+  return <form className="people-form" onSubmit={go}>
+    <label>For whom <input name="note" maxLength={80} placeholder="Ama from the market" /><small className="soft">Only you and your colleagues read this, to tell open invitations apart.</small></label>
+    <span className="people-do"><button className="btn btn--style-primary btn--size-medium" disabled={busy}>{label}</button></span>{bad && <span role="alert" className="desk-bad">{bad}</span>}</form>
+}
+
+/** One decision that needs a reason. The box opens first, so that nobody presses it by accident. */
+export function WithReason({ path, body, label, say, warn }: { path: string; body: object; label: string; say: string; warn?: string }) {
+  const { go, busy, bad } = useDo(path)
+  return <details className="seller-why"><summary>{label}</summary><form className="people-form" onSubmit={(e) => { e.preventDefault(); void go({ ...body, reason: typed(e.currentTarget, "reason") }) }}>
+    {warn && <p className="desk-bad">{warn}</p>}
+    <label>{say} <textarea name="reason" rows={3} maxLength={1000} required /><small className="soft">The seller reads this.</small></label>
+    <span className="people-do"><button className="btn btn--style-primary btn--size-small" disabled={busy}>{label}</button></span>{bad}</form></details>
+}
+
+const OFFER = { commission: "Commission of the store, in percent", payout_days: "Days from delivery until the money is paid out", new_payout_days: "The same while the seller is new" } as const
+const LIMITS = { new_days: "For how many days a seller is new", new_offers: "Offers at the same time while new", new_orders: "Paid orders not sent yet while new" } as const
+export function OfferForm({ path, now }: { path: string; now: Settings }) {
+  const { go, busy, bad } = useDo(path), [done, setDone] = useState(false)
+  const box = (key: keyof typeof OFFER | keyof typeof LIMITS, name: string) => <label key={key}>{name} <input name={key} inputMode="decimal" autoComplete="off" required defaultValue={key === "commission" ? (now.commission === null ? "" : now.commission / 100) : now[key]} /></label>
+  return <form className="people-form" onChange={() => setDone(false)} onSubmit={(e) => { e.preventDefault(); const form = e.currentTarget
+    void go({ commission: hundredths(typed(form, "commission")), ...Object.fromEntries([...Object.keys(OFFER).slice(1), ...Object.keys(LIMITS)].map((k) => [k, Number(typed(form, k))])) }).then(setDone) }}>
+    {Object.entries(OFFER).map(([k, name]) => box(k as keyof typeof OFFER, name))}{Object.entries(LIMITS).map(([k, name]) => box(k as keyof typeof LIMITS, name))}
+    <span className="people-do"><button className="btn btn--style-primary btn--size-medium" disabled={busy}>Save</button>{done && <span role="status">Saved.</span>}</span>{bad}</form>
+}
+/** Only the platform owner sees this. */
+export function PlatformForm({ path, now }: { path: string; now: Settings }) {
+  const { go, busy, bad } = useDo(path)
+  const choose = (key: "checked_by" | "judged_by", name: string) => <label>{name} <select value={now[key]} disabled={busy} onChange={(e) => void go({ [key]: e.target.value })}><option value="store">The store. The platform can overrule it</option><option value="platform">Only the platform</option></select></label>
+  const tick = (key: "open" | "trial", name: string, more: string) => <label><input type="checkbox" checked={now[key]} disabled={busy} onChange={(e) => void go({ [key]: e.target.checked })} /> <span>{name}<br /><small className="soft">{more}</small></span></label>
+  return <div className="people-form"><fieldset><legend>This store</legend>{tick("open", "New sellers can be invited", "Off: whoever sells here stays, and nobody new comes in.")}{tick("trial", "A trial with sellers we know", "Terms that no lawyer has checked are then enough. Never for a store that is open to everybody.")}</fieldset>
+    {choose("checked_by", "Who checks new sellers")}{choose("judged_by", "Who judges disputes")}{bad}</div>
+}
+export function TermsForm({ path, words, trial, first }: { path: string; words: string; trial: boolean; first: boolean }) {
+  const { go, busy, bad } = useDo(path), [lawyer, setLawyer] = useState(false), [done, setDone] = useState(false)
+  return <form className="people-form seller-terms" onChange={() => setDone(false)} onSubmit={(e) => { e.preventDefault(); const form = e.currentTarget
+    if (confirm(first ? "Publish these terms?" : "Publish these terms? Every seller has to agree to them again.")) void go({ words: typed(form, "words"), lawyer, days: Number(typed(form, "days")) }).then(setDone) }}>
+    <label>The terms <textarea name="words" rows={16} required defaultValue={words} /></label>
+    <fieldset><legend>Checked</legend><label><input type="checkbox" checked={lawyer} onChange={(e) => setLawyer(e.target.checked)} /> <span>A lawyer has checked exactly these words<br /><small className="soft">{trial ? "This store is in a trial, so a draft can be published without it. Sellers then read that it is a draft." : "Without that they can't be published."}</small></span></label></fieldset>
+    <label>Days that present sellers have to agree <input name="days" type="number" min={14} max={180} defaultValue={30} /></label>
+    <span className="people-do"><button className="btn btn--style-primary btn--size-medium" disabled={busy || (!lawyer && !trial)}>Publish</button>{done && <span role="status">Published.</span>}</span>{bad}</form>
+}
