@@ -379,22 +379,22 @@ it("shows a customer each seller's part, and takes a return for it", async () =>
 
 it("divides by the sellers' real accounts and the store's plan, and only while each account counts", async () => {
   const real = on.app.get(Accounts, { strict: false }), stand = real.of; delete (real as Partial<Accounts>).of
-  const pay = await pretendPaystack(); Object.assign(process.env, { RECEIVING_KEY: PAYSTACK_KEY, RECEIVING_URL: pay.url })
-  const post = async (what: string, body: object) => { const a = await fetch(`${on.address}/${what}`, { method: "POST", headers: { authorization: `Bearer ${BACKEND_KEY}`, "content-type": "application/json" }, body: JSON.stringify(body) }); expect(a.status, what).toBe(200); return JSON.parse(await a.text()) as { id: string } }
-  const account = async (business: BusinessId, name: string, number: string, place: PlaceId) => {
-    pay.state.names.set(number, name); const { id } = await post("receiving/add", { business, by, currency: "GHS", bank: "230100", account: number, nameThere: name })
-    await post("receiving/choose", { business, place, account: id, by }); return { id, code: ((await db.pool.query("select code from receiving.accounts where id = $1", [id])).rows[0] as { code: string }).code }
+  const pay = await pretendPaystack(); const boss = randomUUID(), before = process.env.OWNER_PERSON_ID; Object.assign(process.env, { OWNER_PERSON_ID: boss, RECEIVING_KEY: PAYSTACK_KEY, RECEIVING_URL: pay.url })
+  const post = async (what: string, body: object) => { const a = await fetch(`${on.address}/${what}`, { method: "POST", headers: { authorization: `Bearer ${BACKEND_KEY}`, "content-type": "application/json", "x-person": boss }, body: JSON.stringify(body) }); expect(a.status, what).toBe(200); return JSON.parse(await a.text()) as { id: string } }
+  const account = async (name: string, number: string, place: PlaceId) => {
+    pay.state.names.set(number, name); const { id } = await post("receiving/add", { place, currency: "GHS", bank: "230100", account: number, nameThere: name })
+    await post("receiving/choose", { place, account: id }); return { id, code: ((await db.pool.query("select code from receiving.accounts where id = $1", [id])).rows[0] as { code: string }).code }
   }
   const words = async () => { const a = await ask(); return a.ok ? "divided" : ((await a.json()) as { error: string }).error }
   try {
     expect(await words()).toBe("This store can't take payments yet")
-    const store = await account(market.business, "Market", "0100000001", market.own), a = await account(ama.business, "Ama", "0100000002", ama.id)
+    const store = await account("Market", "0100000001", market.own), a = await account("Ama", "0100000002", ama.id)
     // An account alone isn't enough: nobody agreed yet what the platform takes.
     expect(await words()).toBe("This store can't take payments yet")
     const terms = { currency: "GHS", price: 0, percent: 250, fixed: 50, trialDays: 0, introMonths: 0, introPrice: 0, marketplace: true, limits: { products: null, people: null, domains: null } }
-    const plan = await post("plans/make", { by, name: "Market", words: "For a test", terms }); await post("plans/change", { by, plan: plan.id, offered: true }); await post("plans/choose", { business: market.business, store: market.id, by, plan: plan.id })
+    const plan = await post("plans/make", { name: "Market", words: "For a test", terms }); await post("plans/change", { plan: plan.id, offered: true }); await post("plans/choose", { store: market.id, plan: plan.id })
     expect(await words()).toBe("Goods of kofi can't be paid for yet")
-    const k = await account(kofi.business, "Kofi", "0100000003", kofi.id), answer = await (await ask()).json() as { shares: { account: string; share: number }[]; bearer: string }
+    const k = await account("Kofi", "0100000003", kofi.id), answer = await (await ask()).json() as { shares: { account: string; share: number }[]; bearer: string }
     const of = (code: string) => answer.shares.find((s) => s.account === code)!.share
     expect(answer.shares).toHaveLength(3); expect(answer.bearer).toBe(store.code)
     // Ten percent commission on the goods, and the platform keeps 2.5 percent of 184.48 and the fixed 0.50.
@@ -402,13 +402,13 @@ it("divides by the sellers' real accounts and the store's plan, and only while e
     // Real money never goes by an account that was only tried, and nothing goes in a currency that the accounts don't have.
     expect(await real.of(market.id, [ama.id], { currency: "GHS", test: false })).toMatchObject({ store: undefined, places: new Map() }); expect(await real.of(market.id, [ama.id], { currency: "USD", test: true })).toMatchObject({ store: undefined, places: new Map() })
     // Stopped this second: the next payment doesn't begin.
-    await post("receiving/status", { business: kofi.business, account: k.id, status: "stopped", by }); expect(await words()).toBe("Goods of kofi can't be paid for yet")
+    await post("receiving/status", { business: kofi.business, account: k.id, status: "stopped" }); expect(await words()).toBe("Goods of kofi can't be paid for yet")
     // An order that nobody divided is booked with the plan of its day all the same.
     const { id } = await order({ placedAt: new Date().toISOString() } as never); expect(said("paid").at(-1)).toMatchObject({ order: id, division: { account: null, share: null } }); expect(said("paid").at(-1).division.parts.reduce((n: number, p: any) => n + p.platformFee, 0)).toBeGreaterThan(500)
     // Our own companies are paid into the main account, and the platform takes nothing.
-    const main = await post("receiving/main", { business: market.business, currency: "GHS", by }); await post("receiving/choose", { business: market.business, place: market.own, account: main.id, by }); await db.pool.query("update receiving.choices set counts_from = now() where account = $1", [main.id])
+    const main = await post("receiving/main", { business: market.business, currency: "GHS" }); await post("receiving/choose", { place: market.own, account: main.id }); await db.pool.query("update receiving.choices set counts_from = now() where account = $1", [main.id])
     for (const test of [true, false]) expect(await real.of(market.id, [ama.id], { currency: "GHS", test })).toMatchObject({ store: null, fee: null })
-  } finally { real.of = stand; for (const x of ["RECEIVING_KEY", "RECEIVING_URL"]) delete process.env[x]; await pay.stop() }
+  } finally { real.of = stand; for (const x of ["RECEIVING_KEY", "RECEIVING_URL"]) delete process.env[x]; if (before === undefined) delete process.env.OWNER_PERSON_ID; else process.env.OWNER_PERSON_ID = before; await pay.stop() }
 })
 
 it("lets a seller pay back only what is theirs still, and keeps payouts away from money that goes back", async () => {
