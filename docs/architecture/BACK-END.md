@@ -30,7 +30,7 @@ flowchart LR
 | Costs, books, invoices, commission booked and paid, points | ERPNext | Reads them. Hands over what should be booked |
 | A partner's terms, what each order earned them, and who approved it | **The back end** | Staff approve in the dashboard and write the sum into ERPNext ([how](REFERRALS.md#what-a-partner-earns)) |
 | What a seller in a marketplace store earned, and what they are owed | **The back end** ([ledger](SELLER-LEDGER.md)) | |
-| Products, texts, pictures, stock | PIM and ERPNext, through Medusa | Keeps only their numbers |
+| Products, texts, pictures, stock | PIM and ERPNext, through Medusa | Keeps only their numbers, and a dated copy of names and stock to report on |
 | What outside businesses sell, and its price | **The back end** ([offers](OFFERS.md)) | |
 | Who a person is | AccessLobby | Keeps only AccessLobby's number |
 | Shops, staff, roles, articles, reviews | The dashboard | Never decides who may do what: the dashboard checks the right and then asks |
@@ -43,7 +43,7 @@ flowchart LR
 |---|---|---|---|
 | `platform` | Database, jobs, events, amounts, health. Later: sign-in of staff and services, history | Nothing | Built, without sign-in. The dashboard keeps the history, and `platform/history.ts` hands it the lines |
 | `registry` | Businesses, stores, seller places and their terms, their lasting ids, what other systems call them, and who may do what there ([how](#businesses-stores-and-seller-places)) | `platform` only. Every area may use it | Built. The other areas ask it whose their rows are. The dashboard tells it of brands and shops with `BACKEND_PARTS=registry`, off until then |
-| `sales` | What Medusa says about orders. It only reads there | `registry` | Built, switched off |
+| `sales` | What Medusa says about orders. The only area that reads orders there | `registry` | Built, switched off |
 | `engine` | What we make in Medusa, and which of our ids is which of Medusa's. The only area that writes there | `platform` only | Built for a store's sales channel, key and stock place, for parcels and refunds, and for ways of delivery |
 | `receiving` | Where a business's money goes: its accounts at Paystack, and which one counts for which store or seller ([how](RECEIVING-ACCOUNTS.md)) | `registry`, `messages` | Built, tried with a pretend Paystack only |
 | `plans` | What a store may use and pays for, and what it owes for each month ([how](PLANS.md)) | `registry` | Built. No plan exists until the owner types one, and charging is off |
@@ -61,8 +61,9 @@ flowchart LR
 | `content` | Sponsored and paid content, memberships: terms and ends. The texts stay in the dashboard | `sales`, `advertising` | Planned |
 | `catalogue` | What outside businesses sell: products, offers, prices, counts, and where each value came from. Never our own companies' products ([offers](OFFERS.md)) | `registry` | Built, with the store's page in the dashboard, switched off |
 | `sellers` | How another business comes to sell in a store: invitations, applications, terms, why somebody is stopped, limits ([how](SELLERS.md)). Planned: disputes and ratings of sellers | `platform`, `registry`. Later the parts of an order | Built, switched off: no store takes sellers yet |
-| `insight` | Revenue generated, revenue attributed, profit. Reads from all, and nothing reads from it | All others | The report is built, with its page in the dashboard, switched off. It waits for costs |
-| `search` | A copy of what stores show to everybody, to find goods over all of them. It can be read again at any time | `platform` only; `registry` and `catalogue` once they exist | [Built](SEARCH-ALL-STORES.md), with its pages in the shop. Off until `BACKEND_PARTS` names `search` |
+| `stock` | What each sales channel has in stock, as Medusa said at the last look, and the days without. Medusa stays the owner | `registry` | Built, switched off ([how it reads](STORE-REVIEWS.md#how-stock-is-read)) |
+| `insight` | Revenue generated, revenue attributed, profit; what sells and what is missing. Reads from all, and nothing reads from it | All others | Both reports are built, with their pages in the dashboard, switched off. Profit waits for costs. [What sells](STORE-REVIEWS.md) uses the lines of `parts` as soon as it reads orders |
+| `search` | A copy of what stores show to everybody, to find goods over all of them. It can be read again at any time | `registry`; `catalogue` once it says that two sellers offer the same thing | [Built](SEARCH-ALL-STORES.md), with its pages in the shop. Off until `BACKEND_PARTS` names `search` |
 
 An area is made when its first feature is built, never empty in advance. The areas for businesses, stores, sellers, offers, parts of an order and the ledger, and what they agreed on: [Stores and sellers](STORES-AND-SELLERS.md).
 

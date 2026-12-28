@@ -17,7 +17,7 @@ Watching the platform, reading its log, copies of data, and what to do when some
 | `vital` lines | The same log | How fast real visits are |
 | Medusa's own alarm | Medusa's team | Paid, but no order |
 
-**Gap on 25 December 2026:** the alarm is built and rehearsed, and not switched on: it needs [15 minutes of the owner](../runbooks/HOSTING.md#the-alarm). Until then nobody's phone rings; a red run sends an email to whoever follows the repository on GitHub. **RECOMMENDED** before the first real customer, with one named person for each day.
+**Gap on 25 December 2026:** the alarm is built and rehearsed, and not switched on: it needs [15 minutes of the owner](../runbooks/HOSTING.md#the-alarm). Until then nobody's phone rings; a red run sends an email to whoever follows the repository on GitHub. **RECOMMENDED** before the first real customer, with [two named people for each week](SUPPORT-AND-NIGHT-DUTY.md).
 
 ## What the log says
 
@@ -83,9 +83,11 @@ The shop stores nothing that lasts, so it can be put up anywhere the images and 
 | GitHub | No releases. What runs goes on | Wait | |
 | Medusa | No products, baskets or orders | Medusa's team | Theirs |
 
-**RECOMMENDED:** send the dashboard's copies to another place before staff put real work in it, and practise a move to a new server once.
+**RECOMMENDED:** send the dashboard's copies to another place before staff put real work in it, and practise a move to a new server once. The copies are built and tried, and wait for a bucket: [copies elsewhere, and a lost server](RECOVERY.md).
 
 ## When there is an incident
+
+**Each kind of trouble, step by step,** for people who don't work on the code: [when there is trouble](../runbooks/TROUBLE.md). Who is called, and what may wake them: [support and night duty](SUPPORT-AND-NIGHT-DUTY.md).
 
 1. **Say it.** Tell the owner what customers see and since when. One person leads.
 2. **Stop the harm first,** and look for the cause after:

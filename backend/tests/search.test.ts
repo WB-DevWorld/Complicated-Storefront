@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto"
 import { afterAll, beforeAll, expect, it } from "vitest"
 import { z } from "zod"
-import { Database } from "../src/platform/index.js"
+import { Database, Events } from "../src/platform/index.js"
+import { Registry } from "../src/registry/index.js"
 import * as words from "../src/search/words.js"
 import { BACKEND_KEY, startBackend } from "./start.js"
 
@@ -63,15 +64,15 @@ it("sells only where the store sells, and in the currency of that country", asyn
 })
 
 it("shows the same thing in several stores once, and side by side when asked", async () => {
-  await read("one", [good("same-item", "Ladder", { price: 300 })]); await read("two", [good("same-item", "Ladder", { price: 250, was: 280, seller: { name: "two-ltd", title: "Two Ltd" } })]); await read("three", [good("same-item", "Ladder", { price: 100, inStock: false })])
+  await read("one", [good("same-item", "Ladder", { price: 300 })]); await read("two", [good("same-item", "Ladder", { price: 250, was: 280, seller: "Two Ltd" })]); await read("three", [good("same-item", "Ladder", { price: 100, inStock: false })])
   const stores = ["one", "two", "three"], found = await search(stores, "ladder")
   // The cheapest that can be bought now, not the sold-out one.
-  expect(found.goods).toMatchObject([{ store: "two", price: 25000, was: 28000, offers: 3, seller: { name: "two-ltd", title: "Two Ltd" } }]); expect(found.count).toBe(1)
+  expect(found.goods).toMatchObject([{ store: "two", price: 25000, was: 28000, offers: 3, seller: "Two Ltd" }]); expect(found.count).toBe(1)
   const compare = async (stores: string[], store = "one") => ((await (await call("compare", { stores, country: "gh", currency: "ghs", store, handle: "same-item-page" })).json()) as { offers: Line[] }).offers.map((o) => o.store)
   expect(await compare(stores)).toEqual(["two", "one", "three"]); expect(await compare(["one", "three"])).toEqual(["one", "three"])
   // A store that the page may not name gives nothing away.
   expect(await compare(["one", "three"], "two")).toEqual([])
-  expect(await titles(stores, undefined, { store: "two", seller: "two-ltd" })).toEqual(["Ladder"])
+  expect(await titles(stores, undefined, { store: "two" })).toEqual(["Ladder"])
 })
 
 it("forgives a slip only when nobody sells anything by the word, and says how it read it", async () => {
@@ -85,6 +86,34 @@ it("forgives a slip only when nobody sells anything by the word, and says how it
   expect(await titles(["slips"], "wrench")).toEqual(["Wrench Set", "Wrench"])
   expect(await titles(["slips"], "spanner", { also: ["wrench"] })).toEqual(["Wrench Set", "Wrench"])
   for (const odd of ["'", "a & | !", "':*", "\\", "''''", "<->"]) expect((await call("search", { stores: ["slips"], country: "gh", currency: "ghs", q: odd, limit: 5, offset: 0 })).status).toBe(200)
+})
+
+it("names the sellers of a store with several, and hides one that may no longer sell", async () => {
+  const registry = on.app.get(Registry), by = "test", work = async () => { const events = on.app.get(Events); while (await events.runOne()); }
+  const ask = async (what: string, body: object) => (await call(what, body)).json() as Promise<{ markets: string[]; seller: Record<string, unknown> | null }>
+  const host = await registry.makeBusiness({ name: "Host", country: "GH", by }), [market, single] = [await registry.makeStore({ business: host.id, key: "bazaar", name: "Bazaar", kind: "marketplace", by }), await registry.makeStore({ business: host.id, key: "alone", name: "Alone", by })]
+  const [esi, kofi] = [await registry.makeBusiness({ name: "Esi Trading", country: "GH", by }), await registry.makeBusiness({ name: "Kofi Tools", country: "GH", by, known: { system: "erpnext", kind: "company", theirs: "Kofi Tools Ltd" } })]
+  const place = await registry.makePlace({ store: market.id, business: esi.id, name: "Esi's Shop", handle: "esis-shop", by }); await registry.makePlace({ store: market.id, business: kofi.id, name: "Kofi", handle: "kofi", by })
+  const seller = async (by: string, is = "", store = "bazaar") => (await ask("seller", { store, by, is })).seller
+  // Not open yet: no word about sellers.
+  expect([(await ask("markets", { stores: ["bazaar", "alone"] })).markets, await seller("handle", "esis-shop")]).toEqual([[], null])
+  for (const store of [market, single]) await registry.changeStore(store.id, { status: "open", by })
+  expect((await ask("markets", { stores: ["bazaar", "alone", "made-up"] })).markets).toEqual(["bazaar"]); expect((await ask("markets", { stores: ["alone"] })).markets).toEqual([])
+  expect(await seller("handle", "esis-shop")).toEqual({ place: place.id, name: "Esi's Shop", handle: "esis-shop", since: place.joinedAt.toISOString(), own: false, companies: [] })
+  expect([(await seller("place", place.id))!.handle, (await seller("company", "Kofi Tools Ltd"))!.companies, (await seller("own"))!.own]).toEqual(["esis-shop", ["Kofi Tools Ltd"], true])
+  // Nobody guesses: an unknown company, a place of another store, and a store with one seller.
+  expect([await seller("company", "Kofi"), await seller("place", single.own), await seller("own", "", "alone"), await seller("own", "", "made-up")]).toEqual([null, null, null, null])
+
+  const goods = [good("b1", "Bazaar Kettle", { place: place.id }), good("b2", "Bazaar Pan", { seller: "Kofi Tools Ltd" }), good("b3", "Bazaar Cup", { place: single.own, seller: "Odd" })]
+  await read("bazaar", goods); await work()
+  const names = async () => Object.fromEntries((await search(["bazaar"], "bazaar")).goods.map((g) => [g.title, g.seller]))
+  expect(await names()).toEqual({ "Bazaar Kettle": "Esi's Shop", "Bazaar Pan": "Kofi Tools Ltd", "Bazaar Cup": "Odd" })
+  await registry.changePlace(place.id, { name: "Esi & Co", by }); await work(); expect(await names()).toMatchObject({ "Bazaar Kettle": "Esi & Co" })
+  await registry.changePlace(place.id, { status: "suspended", by }); await work()
+  expect([Object.keys(await names()).sort(), await seller("handle", "esis-shop")]).toEqual([["Bazaar Cup", "Bazaar Pan"], null])
+  // Medusa may still show it for a moment. It doesn't come back by that.
+  await read("bazaar", goods); expect(await names()).not.toHaveProperty("Bazaar Kettle")
+  await registry.changePlace(place.id, { status: "active", by }); await read("bazaar", goods); expect(await names()).toMatchObject({ "Bazaar Kettle": "Esi & Co" })
 })
 
 it("lets one server read a store at a time, and loses nothing when a reading stops half way", async () => {
@@ -115,10 +144,10 @@ it("writes a product again only when something of it changed", async () => {
 
 it("reads the same shapes that the shop writes", async () => {
   const own = (await import("../src/search/shapes.js")) as Record<string, unknown>, shop = (await import(new URL("../../src/settings/all-stores.ts", import.meta.url).href)) as typeof own
-  for (const name of ["turnShape", "goodsShape", "doneShape", "searchShape", "compareShape"]) expect(z.toJSONSchema(shop[name] as z.ZodType, { io: "input" }), name).toEqual(z.toJSONSchema(own[name] as z.ZodType, { io: "input" }))
+  for (const name of ["turnShape", "goodsShape", "doneShape", "searchShape", "compareShape", "marketsShape", "sellerShape"]) expect(z.toJSONSchema(shop[name] as z.ZodType, { io: "input" }), name).toEqual(z.toJSONSchema(own[name] as z.ZodType, { io: "input" }))
   // And the shop understands what comes back.
   const { foundShape, offersShape } = shop as Record<string, z.ZodType>
-  await read("shapes", [good("s1", "Shape sander", { seller: { name: "a", title: "A" }, picture: "https://pictures.test/s.png" })])
+  await read("shapes", [good("s1", "Shape sander", { seller: "A", picture: "https://pictures.test/s.png" })])
   expect(foundShape!.safeParse(await search(["shapes"], "sander")).error).toBeUndefined()
   expect(offersShape!.safeParse(await (await call("compare", { stores: ["shapes"], country: "gh", currency: "ghs", store: "shapes", handle: "s1-page" })).json()).error).toBeUndefined()
 })

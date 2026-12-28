@@ -24,5 +24,7 @@ export type Batch = z.infer<typeof batchShape>
 export const asked = z.strictObject({ shop, days, country: country.optional() })
 export const ofShop = z.strictObject({ shop })
 export const soldAsked = z.strictObject({ shops: z.array(z.strictObject({ shop, days, least: z.int().min(1) })).max(1000) })
+/** One shop, from one day until before another. */
+export type SoldIn = { shop: string; from: string; before: string }
 export const carriedShape = z.strictObject({ rows: z.array(z.strictObject({ shop, day: z.iso.date(), country: z.union([country, z.literal("")]), kind: z.enum(KINDS), name: z.string().min(1).max(200), count: z.int().min(0) })).min(1).max(2000) })
 export type Carried = z.infer<typeof carriedShape>["rows"]
