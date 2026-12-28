@@ -16,7 +16,7 @@ export const businessesOn = () => (process.env.BACKEND_PARTS ?? "").split(/\s+/)
 type Names = { business: string; store: string | null; place: string | null }
 export type Held = { person: string; name: string | null; business: string; store: string | null; place: string | null; owner: boolean; rights: string[]; lastDay: string | null }
 export type Give = { owner: boolean; rights: string[] }
-export type Team = { names: Names; stopped: boolean; give: Give; people: Held[]; above: Held[]; invitations: { id: number; owner: boolean; rights: string[]; lastDay: string | null; note: string | null; byName: string; expiresAt: string }[]; inside: { id: string; name: string; in: string | null }[] }
+export type Team = { names: Names; stopped: boolean; give: Give; people: Held[]; above: Held[]; invitations: { id: number; owner: boolean; rights: string[]; lastDay: string | null; note: string | null; byName: string; expiresAt: string }[]; inside: { id: string; name: string; in: string | null }[]; /** Only for the platform's owner, at a whole business: whether it is one of their own companies. */ ours: boolean | null }
 export type Mine = { platform: boolean; held: (Held & { names: Names })[] }
 export type Listed = { businesses: { id: string; name: string; status: "active" | "suspended" | "closed"; owners: number; stores: { id: string; name: string }[] }[]; more: boolean }
 
@@ -50,6 +50,8 @@ export type Here = { names: Names; stopped: boolean; may: string[]; places: { id
 export const hereOf = ({ who }: Now, at: object) => ask<Here>("here", { at }, who)
 export const teamOf = ({ who }: Now, at: object) => ask<Team>("people", { at }, who)
 export const businessesFor = ({ who }: Now, find: string, page: number) => ask<Listed>("businesses", { find, page }, who)
+/** Which of these stores belong to one of the platform owner's own companies. Any other doesn't, or isn't known. */
+export const oursAmong = async (stores: string[]) => (stores.length ? (await ask<{ stores: string[] }>("ours/among", { stores })).stores : [])
 
 /** All that these pages can press. `req.user` is empty for most who come, and never asked here. */
 export const businessEndpoint: Endpoint = { path: "/business/:what", method: "post", handler: async (req) => {
@@ -62,6 +64,7 @@ export const businessEndpoint: Endpoint = { path: "/business/:what", method: "po
   if (what === "accept") return done(await ask<object>("invitation/accept", { name, token: String(x.token ?? "") }, who))
   const at = atOf(x.id) ?? refuse("There is no such page, or it isn't yours", 404)
   if (what === "give") return done(await ask<object>("people/give", { at, person: x.person, holds: x.holds }, who))
+  if (what === "ours" && "business" in at) { await ask("ours", { ...at, ours: x.ours }, who); return done({ done: true }) }
   if (what === "take") { await ask("people/take", { at, person: x.person === "me" ? who.id : x.person }, who); return done({ done: true }) }
   if (what === "withdraw") { await ask("people/withdraw", { at, id: x.invitation }, who); return done({ done: true }) }
   if (what === "invite") {

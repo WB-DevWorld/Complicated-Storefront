@@ -13,6 +13,8 @@ export type Team = {
   names: Names; stopped: boolean
   /** What whoever asks may give here. `owner`: also that somebody is an owner. */
   give: { owner: boolean; rights: Right[] }
+  /** Only for the platform's owner, at a whole business: whether it is one of their own companies. */
+  ours: boolean | null
   people: Held[]
   /** Those of the business around it, who reach this too. They are changed there. */
   above: Held[]
@@ -60,9 +62,13 @@ export class People {
         names: await this.names(tx, where), stopped, give, people, above,
         invitations: await tx.query<Open>(`select id::int, owner, rights, last_day::text as "lastDay", note, by_name as "byName", expires_at as "expiresAt" from registry.invitations where ${HERE} and ${STILL_OPEN} order by id desc`, here),
         inside: "business" in at ? await this.inside(tx, where.business) : [],
+        ours: "business" in at && this.rights.isOwner(who.id) ? (await this.registry.business(where.business, tx))!.ours : null,
       }
     })
   }
+
+  /** Whether it is one of the companies of the platform's owner. Nobody else may say so, also not the platform's staff. */
+  async setOurs(who: Named, business: BusinessId, ours: boolean): Promise<void> { return this.rights.isOwner(who.id) ? this.registry.setOurs(business, ours, who.id) : refuse("There is no such page, or it isn't yours", 404) }
 
   /** The link shows once. It gives what `who` may give when somebody accepts it, and nothing if that is over by then. */
   invite(who: Named, at: At, holds: Holds, note: string | null): Promise<{ token: string; expiresAt: Date }> {

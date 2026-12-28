@@ -7,7 +7,7 @@ export type StoreKind = "single" | "marketplace"
 export type StoreStatus = "preparing" | "open" | "paused" | "suspended" | "closed"
 export type PlaceStatus = "active" | "paused" | "suspended" | "closed"
 
-export type Business = { id: BusinessId; name: string; legalName: string | null; country: string; status: BusinessStatus; madeAt: Date }
+export type Business = { id: BusinessId; name: string; legalName: string | null; country: string; status: BusinessStatus; /** One of the companies of the platform's owner. */ ours: boolean; madeAt: Date }
 /** `key`: the shop's short name elsewhere. `own`: the seller place of the store's own business, which every store has. */
 export type Store = { id: StoreId; business: BusinessId; key: string; name: string; kind: StoreKind; status: StoreStatus; /** Other stores' search may show it. */ found: boolean; own: PlaceId; madeAt: Date }
 /** `business` sells in the store of `host`. `sells`: something may be sold now, because the place and both businesses are active and the store is open. */
@@ -18,7 +18,7 @@ export type Limits = { offers: number | null; orders: number | null }
 /** What another system calls a business or a store: ("medusa", "sales_channel", "sc_…"), ("erpnext", "company", "…"), ("accesslobby", "organization", "…"). */
 export type Known = { system: string; kind: string; theirs: string }
 
-const BUSINESS = `id, name, legal_name as "legalName", country, status, made_at as "madeAt"`
+const BUSINESS = `id, name, legal_name as "legalName", country, status, ours, made_at as "madeAt"`
 const STORES = `select s.id, s.business, s.key, s.name, s.kind, s.status, s.found, (select p.id from registry.places p where p.store = s.id and p.own) as own, s.made_at as "madeAt" from registry.stores s`
 /** The one answer to whether something may be sold now. */
 const SELLS = "p.status = 'active' and s.status = 'open' and b.status = 'active' and h.status = 'active'"
@@ -102,6 +102,18 @@ export class Registry {
       return now
     })
   }
+
+  /** Says that it is one of the companies of the platform's owner, or isn't. Only for the owner: `People.setOurs` asks. */
+  setOurs(id: BusinessId, ours: boolean, by: string, tx?: Tx): Promise<void> {
+    return this.do(tx, async (t) => {
+      if ((await t.query("update registry.businesses set ours = $2, changed_at = now() where id = $1 and ours <> $2 returning id", [id, ours])).length) {
+        await this.note(t, { business: id }, by, ours ? "Said that this is one of the platform owner's own companies" : "Said that this is no company of the platform owner's")
+        await this.events.say(t, businessChanged, { business: id })
+      } else if (!await this.business(id, t)) refuse("There is no such business", 404)
+    })
+  }
+  /** Which of these stores belong to a company of the platform's owner. One that isn't in the answer doesn't, or isn't known. */
+  oursAmong(stores: StoreId[], tx?: Tx) { return this.do(tx, async (t) => (await t.query<{ id: StoreId }>("select s.id from registry.stores s join registry.businesses b on b.id = s.business where s.id = any($1) and b.ours order by s.id", [stores])).map((s) => s.id)) }
 
   /** A new store with the place of its own business. Asking again with the same key and business gives the one that is there. */
   makeStore(x: { business: BusinessId; key: string; name: string; kind?: StoreKind; by: string }, tx?: Tx): Promise<Store> {

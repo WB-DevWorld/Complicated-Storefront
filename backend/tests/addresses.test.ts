@@ -32,7 +32,7 @@ const LINES: Record<string, { with: (x: Theirs) => object } | { plain: object } 
   "POST registry/listed": { whole: "The dashboard names every brand and shop at once. A store never moves between businesses (tests/listed.test.ts)" },
   "POST registry/mine": { plain: { name: "Efua" } }, "POST registry/businesses": { with: () => ({ find: "", page: 1 }) }, "POST registry/here": { with: ({ store }) => ({ at: { store } }) }, "POST registry/people": { with: ({ store }) => ({ at: { store } }) }, "POST registry/people/give": { with: ({ store, helper }) => ({ at: { store }, person: helper, holds: { owner: true } }) },
   "POST registry/people/take": { with: ({ store, helper }) => ({ at: { store }, person: helper }) }, "POST registry/people/invite": { with: ({ store }) => ({ name: "Efua", at: { store }, holds: { owner: true }, note: "" }) }, "POST registry/people/withdraw": { with: ({ store, link }) => ({ at: { store }, id: link }) },
-  "POST registry/invitation/look": { with: () => ({ token: "x".repeat(43) }) }, "POST registry/invitation/accept": { with: () => ({ name: "Efua", token: "x".repeat(43) }) }, "POST registry/staff": { with: ({ helper }) => ({ person: helper, rights: ["sellers.see"] }) },
+  "POST registry/invitation/look": { with: () => ({ token: "x".repeat(43) }) }, "POST registry/invitation/accept": { with: () => ({ name: "Efua", token: "x".repeat(43) }) }, "POST registry/ours": { with: ({ business }) => ({ business, ours: true }) }, "POST registry/ours/among": { whole: "Says of any store only whether it is the platform owner's own (tests/people.test.ts)" }, "POST registry/staff": { with: ({ helper }) => ({ person: helper, rights: ["sellers.see"] }) },
   "POST measuring/add": { whole: "The visits of every shop. Whose each row is comes from its shop" }, "POST measuring/carry": { whole: "The same, moved once" },
   "POST service/carry": { whole: "Every shop's lists, moved once and never over what is there" }, "POST partners/carry": { whole: "The same" },
   "POST service/history": { whole: "The dashboard keeps the history of every shop" }, "POST service/history/taken": { whole: "The same" }, "POST partners/history": { whole: "The same" }, "POST partners/history/taken": { whole: "The same" },
@@ -138,7 +138,7 @@ it("lets nobody in without the key", async () => {
 })
 
 it("answers nothing about rights to a request that names nobody", async () => {
-  for (const what of ["mine", "here", "businesses", "people", "people/give", "people/take", "people/invite", "people/withdraw", "invitation/accept", "staff"]) expect((await two.post(`registry/${what}`, {})).status, what).toBe(401)
+  for (const what of ["mine", "here", "businesses", "people", "people/give", "people/take", "people/invite", "people/withdraw", "invitation/accept", "ours", "staff"]) expect((await two.post(`registry/${what}`, {})).status, what).toBe(401)
 })
 
 it("answers for one shop with nothing of the other, and to the other's ids as to ids that nobody has", async () => {

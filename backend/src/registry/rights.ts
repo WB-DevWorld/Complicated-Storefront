@@ -77,10 +77,13 @@ export class Rights {
       return { where: f.where, stopped: f.stopped, may: ALL_RIGHTS.filter((r) => f.has(r) && (looks(r) || !f.stopped) && (!f.where.place || RIGHTS[r] === "place")) }
     })
   }
-  /** What to call a person in a history that people read. The platform's own staff may have no name here. */
+  /** The one who owns the platform, and none of its staff. */
+  isOwner(person: string) { return platformOwner(person) }
+
+  /** What to call a person in a history that people read. Without a name here it stays the number, for which the dashboard looks among its staff. */
   async called(person: string, tx?: Tx): Promise<string> {
     if (!isPerson(person)) return person
-    return this.do(tx, async (t) => (await t.query<{ name: string }>("select name from registry.people where person = $1 and name is not null order by given_at desc limit 1", [person]))[0]?.name ?? ((await this.isPlatform(person, t)) ? "Somebody of the platform" : "Somebody who has left"))
+    return this.do(tx, async (t) => (await t.query<{ name: string }>("select name from registry.people where person = $1 and name is not null order by given_at desc limit 1", [person]))[0]?.name ?? person)
   }
 
   /** Everybody with something exactly here. Also those whose last day is over. */

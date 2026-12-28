@@ -179,6 +179,7 @@ The dashboard's server asks for the person who is signed in (`askBackend` with `
 | `registry/here` | What a page about one store or place begins with: its names, what this person may do there now, and for the store's people what each seller is called. For anybody who works there. Every other address decides again by itself |
 | `registry/people` | Everybody with something exactly there: a business, a store or a seller place. Beside them who reaches it from above, the open invitations, what whoever asks may give, and what a business has inside. Only for whoever decides about its people |
 | `registry/people/invite`, `registry/people/withdraw` | Makes a link that gives one person something there, or ends it |
+| `registry/ours`, `registry/ours/among` | Whether a business is one of the companies of the platform's owner. Everybody starts as "no", and only the owner (`OWNER_PERSON_ID`) can say so, not the staff and not the business. The second, without a person, takes `stores` and answers those that belong to such a company; a store that isn't in the answer counts as "no". Shared sign-in for customers needs it |
 | `registry/invitation/look`, `registry/invitation/accept` | What a link offers, for whoever has it and without a person; and taking it |
 | `registry/people/give`, `registry/people/take` | Gives a person exactly this in place of what they had there, or takes it away. Anybody may take away their own |
 | `registry/staff` | The platform's staff. Only for its owner |
