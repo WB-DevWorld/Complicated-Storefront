@@ -9,8 +9,9 @@ export const termsShape = z.strictObject({ firstDay: z.iso.date(), /** Hundredth
 export type Terms = z.output<typeof termsShape>
 /** What the platform takes of a store's sale, by the store's plan. `percent` in hundredths. */
 export const feeShape = z.strictObject({ percent: z.int().min(0).max(10_000), fixed: amount })
-type Take = Pick<Terms, "commission" | "fixed" | "least" | "most" | "onDelivery">
-export const takeOf = (fee: z.output<typeof feeShape> | null): Take => ({ commission: fee?.percent ?? 0, fixed: fee?.fixed ?? 0, least: null, most: null, onDelivery: false })
+type Take = Pick<Terms, "commission" | "fixed" | "least" | "most" | "onDelivery"> & { onTax?: boolean }
+/** It counts on the whole payment, tax and delivery too: Medusa does the same by itself for a store with one seller, and both have to come to one number. */
+export const takeOf = (fee: z.output<typeof feeShape> | null): Take => ({ commission: fee?.percent ?? 0, fixed: fee?.fixed ?? 0, least: null, most: null, onDelivery: true, onTax: true })
 
 /** How a store's money is handled. Paystack and a lawyer haven't said yet which of these are possible, so none is fixed in code. */
 export const rulesShape = z.strictObject({
@@ -33,10 +34,10 @@ export const rulesShape = z.strictObject({
 export type Rules = z.output<typeof rulesShape>
 export const USUAL: Rules = rulesShape.parse({})
 
-export type Sold = { goods: number; delivery: number }
-/** On what remains of one part, after discounts and without tax. Rounded once, half up, and never more than what it is counted on. */
+export type Sold = { goods: number; delivery: number; tax: number }
+/** On what remains of one part, after discounts. Rounded once, half up, and never more than what it is counted on. */
 export function takenOf(terms: Take, sold: Sold): number {
-  const basis = Math.max(0, sold.goods) + (terms.onDelivery ? Math.max(0, sold.delivery) : 0)
+  const basis = Math.max(0, sold.goods) + (terms.onDelivery ? Math.max(0, sold.delivery) : 0) + (terms.onTax ? Math.max(0, sold.tax) : 0)
   if (!basis) return 0
   const raw = Number((BigInt(basis) * BigInt(terms.commission) + 5000n) / 10_000n) + terms.fixed
   return Math.min(basis, terms.most ?? Infinity, Math.max(terms.least ?? 0, raw))

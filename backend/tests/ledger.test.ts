@@ -58,7 +58,7 @@ const storeHas = async (m: Market) => (await ledger.balances("platform", m.store
 const main = async (m: Market) => Number((await db.as("ledger", (tx) => tx.query<{ n: string }>("select coalesce(sum(amount), 0) n from ledger.lines where store = $1 and account = 'main'", [m.store.id])))[0]!.n)
 
 it("counts commission once for a part, rounded half up, within its limits", () => {
-  const of = (terms: Partial<Terms>, goods: number, delivery = 0) => takenOf({ ...TERMS, ...terms }, { goods, delivery })
+  const of = (terms: Partial<Terms>, goods: number, delivery = 0) => takenOf({ ...TERMS, ...terms }, { goods, delivery, tax: 777 })
   expect([of({}, 1005), of({}, 1004), of({}, 0), of({ onDelivery: true }, 1000, 500), of({}, 1000, 500)]).toEqual([101, 100, 0, 150, 100])
   expect([of({ fixed: 50 }, 1000), of({ least: 300 }, 1000), of({ most: 40 }, 1000), of({ fixed: 5000 }, 1000), of({ least: 300 }, 0)]).toEqual([150, 300, 40, 1000, 0])
   expect(of({ commission: 3333 }, 9_007_199_254_740)).toBe(3_002_099_511_605)
@@ -71,11 +71,11 @@ it("divides to the last unit", () => {
 it("divides one payment between two sellers, the store and the platform", async () => {
   const m = await market(), fee = { percent: 200, fixed: 0 }
   const d = await ledger.divide(ask(m, [part(m.a, 10_000, { delivery: 2000, tax: 500, fee }), part(m.b, 5000, { fee }), part(m.own, 3000, { fee, account: null })]))
-  expect(d.parts.map((p) => [p.gross, p.commission, p.platformFee, p.share])).toEqual([[12_500, 1000, 200, 11_500], [5000, 500, 100, 4500], [3000, 0, 60, null]])
-  expect(d).toMatchObject({ amount: 20_500, share: 4140, bearer: "ACCT_store" })
+  expect(d.parts.map((p) => [p.gross, p.commission, p.platformFee, p.share])).toEqual([[12_500, 1000, 250, 11_500], [5000, 500, 100, 4500], [3000, 0, 60, null]])
+  expect(d).toMatchObject({ amount: 20_500, share: 4090, bearer: "ACCT_store" })
   await pay(d)
   // Everybody was paid at once. Only the platform's fee is still in the main account.
-  expect(await balance(m, m.a.id)).toEqual([0, 0, 0]); expect(await balance(m, m.b.id)).toEqual([0, 0, 0]); expect(await storeHas(m)).toBe(0); expect(await main(m)).toBe(360)
+  expect(await balance(m, m.a.id)).toEqual([0, 0, 0]); expect(await balance(m, m.b.id)).toEqual([0, 0, 0]); expect(await storeHas(m)).toBe(0); expect(await main(m)).toBe(410)
 })
 
 it("books nothing twice, and nothing before its payment", async () => {
@@ -97,8 +97,8 @@ it("books nothing twice, and nothing before its payment", async () => {
 
 it("gives commission back with a refund, and none is left after a whole one", async () => {
   const m = await market({ way: "later" }), fee = { percent: 200, fixed: 0 }, d = await ledger.divide(ask(m, [part(m.a, 3333, { delivery: 700, fee })], { account: null })), p = d.parts[0]!.part
-  await pay(d); expect(await balance(m, m.a.id)).toEqual([3700, 0, 0]); expect(await storeHas(m)).toBe(333 - 67)
-  await done(partRefunded, refund(p, 1111)); expect(await balance(m, m.a.id)).toEqual([2222 - 222 + 700, 0, 0]); expect(await storeHas(m)).toBe(222 - 44)
+  await pay(d); expect(await balance(m, m.a.id)).toEqual([3700, 0, 0]); expect(await storeHas(m)).toBe(333 - 81)
+  await done(partRefunded, refund(p, 1111)); expect(await balance(m, m.a.id)).toEqual([2222 - 222 + 700, 0, 0]); expect(await storeHas(m)).toBe(222 - 58)
   await done(partRefunded, refund(p, 1111)); await done(partRefunded, refund(p, 1111, { delivery: 700 }))
   expect(await balance(m, m.a.id)).toEqual([0, 0, 0]); expect(await storeHas(m)).toBe(0); expect(await main(m)).toBe(0)
 
