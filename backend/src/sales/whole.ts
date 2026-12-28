@@ -1,6 +1,6 @@
-import { Inject, Injectable } from "@nestjs/common"
+import { Inject, Injectable, type OnModuleInit } from "@nestjs/common"
 import { z } from "zod"
-import { Database, minorOf } from "../platform/index.js"
+import { Database, minorOf, Rounds, type Tx } from "../platform/index.js"
 import { Medusa } from "./medusa.js"
 
 /**
@@ -27,7 +27,7 @@ const answer = z.object({
   fulfillments: list(z.object({ id: z.string(), shipped_at: text, delivered_at: text, canceled_at: text, metadata: z.record(z.string(), z.unknown()).nullish(), items: list(z.object({ line_item_id: text, quantity: num })) })),
 })
 // `total` is asked for because Medusa works out the amounts of lines and deliveries only with it. Nothing about the customer. Of a payment's data only what is named below is kept: Medusa puts the email there too.
-const FIELDS = ["id,display_id,sales_channel_id,created_at,status,currency_code,total,cart.id,metadata", "items.id,items.product_id,items.variant_id,items.product_title,items.variant_title,items.title,items.quantity,items.total,items.tax_total",
+export const WHOLE_FIELDS = ["id,display_id,sales_channel_id,created_at,status,currency_code,total,cart.id,metadata", "items.id,items.product_id,items.variant_id,items.product_title,items.variant_title,items.title,items.quantity,items.total,items.tax_total",
   "shipping_methods.id,shipping_methods.name,shipping_methods.shipping_option_id,shipping_methods.total,shipping_methods.tax_total,shipping_methods.shipping_option.shipping_profile_id",
   "payment_collections.payments.id,payment_collections.payments.payment_session_id,payment_collections.payments.captured_at,payment_collections.payments.data,payment_collections.payments.captures.amount",
   "payment_collections.payments.refunds.id,payment_collections.payments.refunds.amount,payment_collections.payments.refunds.created_at,payment_collections.payments.refunds.idempotency_key,payment_collections.payments.refunds.status",
@@ -56,12 +56,32 @@ export type Receiver = { name: string; company: string | null; phone: string | n
 const receiver = z.object({ shipping_address: z.object({ first_name: text, last_name: text, company: text, phone: text, address_1: text, address_2: text, city: text, province: text, postal_code: text, country_code: text }).nullish() })
 
 @Injectable()
-export class Whole {
-  constructor(@Inject(Medusa) private readonly medusa: Medusa, @Inject(Database) private readonly db: Database) {}
+export class Whole implements OnModuleInit {
+  /** Whether somebody here divides orders, so that a new one is worth reading whole at once. */
+  wanted = () => false
+  constructor(@Inject(Medusa) private readonly medusa: Medusa, @Inject(Database) private readonly db: Database, @Inject(Rounds) private readonly rounds: Rounds) {}
+
+  onModuleInit() { this.rounds.every("sales.copies", () => (this.wanted() ? 3600 : 0), async () => { await this.db.as("sales", (tx) => tx.query("delete from sales.copies where asked_at < now() - interval '1 day'")) }) }
+
+  /** Only for this area. Keeps the answer that the facts of a new order were just read from. One that isn't understood is left out: whoever needs it asks Medusa and says what is wrong. */
+  async keepCopy(tx: Tx, sent: unknown, asked: Date) {
+    let whole: WholeOrder | null
+    try { whole = wholeOf(sent) } catch { return }
+    if (whole) await tx.query(`insert into sales.copies as c (order_id, asked_at, whole) values ($1, $2, $3)
+      on conflict (order_id) do update set asked_at = excluded.asked_at, whole = excluded.whole where c.asked_at < excluded.asked_at`, [whole.id, asked, JSON.stringify(whole)])
+  }
+
+  /**
+   * A new order as Medusa answered a moment ago, without asking again. Null when there is none, or when the order's facts
+   * changed since. Only for an order that the asker has never seen: it may be older than what they know.
+   */
+  copy(id: string): Promise<WholeOrder | null> {
+    return this.db.as("sales", async (tx) => (await tx.query<{ whole: WholeOrder }>("select c.whole from sales.copies c join sales.orders o on o.id = c.order_id where c.order_id = $1 and c.asked_at >= o.read_at", [id]))[0]?.whole ?? null)
+  }
 
   /** Null when Medusa has no such order, or it belongs to no sales channel. */
   async order(id: string): Promise<WholeOrder | null> {
-    const sent = await this.medusa.ask(`orders/${encodeURIComponent(id)}`, { fields: FIELDS })
+    const sent = await this.medusa.ask(`orders/${encodeURIComponent(id)}`, { fields: WHOLE_FIELDS })
     return sent && wholeOf(sent.order)
   }
 

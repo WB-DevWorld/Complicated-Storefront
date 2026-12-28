@@ -167,7 +167,7 @@ it("limits a new seller until a time, and never the store's own business", async
 })
 
 /** Tables that belong to nobody, and the search's copy of what every visitor may see: behind a wall Postgres couldn't use the index of words (SEARCH-ALL-STORES.md). Every other table of every area stands behind a wall. */
-const NO_WALL = ["measuring.batches", "partners.carried", "plans.plans", "plans.rates", "plans.terms", "sales.look", "sales.notices", "search.goods", "search.met", "search.sold_in", "search.stores", "search.words", "service.carried"]
+const NO_WALL = ["measuring.batches", "partners.carried", "plans.plans", "plans.rates", "plans.terms", "sales.copies", "sales.look", "sales.notices", "search.goods", "search.met", "search.sold_in", "search.stores", "search.words", "service.carried"]
 it("has a wall around every table that isn't on the list", async () => {
   const { rows } = await db.pool.query("select c.oid::regclass::text name from pg_class c join pg_namespace n on n.oid = c.relnamespace where c.relkind in ('r', 'p') and n.nspname not in ('platform', 'public', 'information_schema') and n.nspname not like 'pg\\_%' and not c.relrowsecurity order by 1")
   expect(rows.map((r) => r.name)).toEqual(NO_WALL)

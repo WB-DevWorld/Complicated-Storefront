@@ -26,6 +26,7 @@ const ONLY_IN_THE_SHOP: Record<string, string> = {
   marketplace: "Several businesses sell there. Only the server's file may, until a payment can be divided",
   "delivery.mixedBy": "A word agreed with Medusa's team. Only the server's file may",
   "delivery.days": "Staff can't promise other days than Medusa and the drivers keep. Only the server's file may",
+  "delivery.fromMedusa": "A release switch: on once Medusa sends the words and somebody has read them. Only the server's file may",
   "delivery.closed": "Medusa will hold the holidays. Until then only the server's file may",
   earlierShop: "Written once, when a brand moves from another shop. No field was made for it",
   tradeRequests: "Where a server sends requests, and with which key. Only the server's file may",

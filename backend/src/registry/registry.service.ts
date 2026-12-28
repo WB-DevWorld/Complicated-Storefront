@@ -114,8 +114,8 @@ export class Registry {
       } else if (!await this.business(id, t)) refuse("There is no such business", 404)
     })
   }
-  /** Which of these stores belong to a company of the platform's owner. One that isn't in the answer doesn't, or isn't known. */
-  oursAmong(stores: StoreId[], tx?: Tx) { return this.do(tx, async (t) => (await t.query<{ id: StoreId }>("select s.id from registry.stores s join registry.businesses b on b.id = s.business where s.id = any($1) and b.ours order by s.id", [stores])).map((s) => s.id)) }
+  /** Which of these stores, by their short names, belong to a company of the platform's owner. One that isn't in the answer doesn't, or isn't known. */
+  oursAmong(keys: string[], tx?: Tx) { return this.do(tx, async (t) => (await t.query<{ key: string }>("select s.key from registry.stores s join registry.businesses b on b.id = s.business where s.key = any($1) and b.ours order by s.key", [keys])).map((s) => s.key)) }
 
   /** A new store with the place of its own business. Asking again with the same key and business gives the one that is there. */
   makeStore(x: { business: BusinessId; key: string; name: string; kind?: StoreKind; by: string }, tx?: Tx): Promise<Store> {
