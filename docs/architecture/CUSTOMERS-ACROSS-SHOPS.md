@@ -62,6 +62,6 @@ Every page and form asks `mayDo` or `hold` in `src/auth/customer.ts`. Hiding a b
 
 ## For a new shop
 
-One registration at AccessLobby for each address of a shop, filed by a person ([why](https://github.com/WB-DevWorld/AccessLobby/issues/397)). Its client id goes in `signIn` ([steps](SIGN-IN.md#switching-it-on-for-a-shop)). Shops run by other companies can't register there yet. A shop that uses [the platform's door](SIGN-IN.md#the-door-for-shops-on-any-domain) needs no registration; it is built and switched off, until AccessLobby has agreed.
+One registration at AccessLobby for each address of a shop, filed by a person ([why](https://github.com/WB-DevWorld/AccessLobby/issues/397)). Its client id goes in `signIn` ([steps](SIGN-IN.md#switching-it-on-for-a-shop)). Shops run by other companies can't register there yet, so their customers order as guests ([decision](../decisions/sign-in-door.md)).
 
 `tests/web/shared-sign-in.test.ts` holds each rule above, with six shops on one pretend AccessLobby and one pretend Medusa.

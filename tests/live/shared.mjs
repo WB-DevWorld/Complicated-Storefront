@@ -3,10 +3,6 @@
 //   ASSET_ORIGIN=http://shop.localhost:3120 pnpm build
 //   node tests/live/shared.mjs config/cetech-staging.json           the built app here, with a pretend Medusa
 //   node tests/live/shared.mjs config/cetech-staging.json hosted    the shops at their own addresses
-//   node tests/live/shared.mjs config/cetech-staging.json door      here too, each shop on a web domain of its own, through the platform's door
-//
-// "door" borrows the first shop's registration: the door stands where that shop's sign-in is, and AccessLobby sees only that.
-// There the shop that keeps to itself belongs to another company, so the door asks each person first.
 //
 // It takes the shops of that file that have sign-in: the first, one more that takes a shared sign-in, and
 // one that keeps to itself. The accounts come from TEST_EMAIL, TEST_PASSWORD, TEST_EMAIL_2 and TEST_PASSWORD_2, as in
@@ -17,24 +13,21 @@ import { join } from "node:path"
 import { chromium } from "playwright-core"
 import { shopsHere } from "./here.mjs"
 
-const [, , settings, where] = process.argv, hosted = where === "hosted", split = where === "door"
+const [, , settings, where] = process.argv, hosted = where === "hosted"
 const { TEST_EMAIL, TEST_PASSWORD, TEST_EMAIL_2, TEST_PASSWORD_2, CHROME, HTTPS_PROXY } = process.env
 const shops = JSON.parse(readFileSync(settings, "utf8")).filter((s) => s.signIn), [home] = shops
 const other = shops.find((s) => s !== home && s.access?.sharedSignIn), alone = shops.find((s) => s.access && !s.access.sharedSignIn)
 if (!other || !alone || !TEST_EMAIL || !TEST_EMAIL_2) throw new Error("It needs three shops with sign-in, one of them keeping to itself, and two test accounts")
 if (hosted && !/staging/.test(home.publicOrigin)) throw new Error("Only on a staging address")
-const lobby = new URL(home.signIn.issuer).origin, door = split ? { ...home.signIn, address: `${home.publicOrigin}${home.publicPath}/account` } : undefined
-if (split) [home, other, alone].forEach((s, i) => Object.assign(s, { publicOrigin: `https://shop-${i + 1}.example${i + 1}.test`, signIn: { door: true, ...(s === alone ? { business: "Example Works Ltd" } : {}) } }))
-if (split) door.own = ["example1.test", "example2.test"]
-const dir = mkdtempSync(join(tmpdir(), "live-shared-")), running = []
+const lobby = new URL(home.signIn.issuer).origin, dir = mkdtempSync(join(tmpdir(), "live-shared-")), running = []
 const at = (shop, tail = "") => `${shop.publicOrigin}${shop.publicPath}/gh/en/account${tail}`
 let bad = 0
 const check = (what, ok) => { console.log(`${ok ? "pass" : "FAIL"}  ${what}`); if (!ok) bad++; return ok }
 
 async function run() {
-  const args = hosted ? [] : await shopsHere({ door, shops: [home, other, alone].map(({ id, name, publicOrigin, publicPath, signIn, access }) => ({ id, name, publicOrigin, publicPath, signIn, access })), running, dir })
+  const args = hosted ? [] : await shopsHere({ shops: [home, other, alone].map(({ id, name, publicOrigin, publicPath, signIn, access }) => ({ id, name, publicOrigin, publicPath, signIn, access })), running, dir })
   const host = new URL(home.publicOrigin).hostname
-  const browser = await chromium.launch({ ...(CHROME ? { executablePath: CHROME } : { channel: "chrome" }), ...(HTTPS_PROXY ? { proxy: { server: HTTPS_PROXY, bypass: hosted ? "127.0.0.1" : [host, other, alone, door && { publicOrigin: door.address }].flatMap((s) => s?.publicOrigin ? new URL(s.publicOrigin).hostname : s ?? []).concat("127.0.0.1").join() } } : {}), args: ["--no-sandbox", ...args] })
+  const browser = await chromium.launch({ ...(CHROME ? { executablePath: CHROME } : { channel: "chrome" }), ...(HTTPS_PROXY ? { proxy: { server: HTTPS_PROXY, bypass: hosted ? "127.0.0.1" : `${host},127.0.0.1` } } : {}), args: ["--no-sandbox", ...args] })
   running.push(() => browser.close())
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } }), page = await context.newPage()
   page.setDefaultTimeout(20_000)
@@ -50,12 +43,7 @@ async function run() {
   }
   const password = async (shop, value) => {
     await page.fill("input[name=password]", value); await page.locator("[type=submit]").first().click()
-    const atDoor = (u) => split && u.href.startsWith(door.address)
-    await page.waitForURL((u) => u.href.startsWith(at(shop)) || (shop === alone && atDoor(u))); await page.waitForLoadState()
-    if (!split || shop !== alone) return
-    check("the door asks first, and names the company and the person", atDoor(new URL(page.url())) && await shows("Example Works Ltd") && await shows("Yes, sign in"))
-    if (process.env.PICTURE) await page.screenshot({ path: process.env.PICTURE })
-    await button("Yes, sign in").click(); await page.waitForURL((u) => u.href.startsWith(at(shop))); await page.waitForLoadState()
+    await page.waitForURL((u) => u.href.startsWith(at(shop))); await page.waitForLoadState()
   }
   const enter = async (shop, email, value) => {
     await page.fill("input[name=username]", email)

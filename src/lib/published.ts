@@ -4,7 +4,6 @@ import { isDeepStrictEqual } from "node:util"
 import { z } from "zod"
 import { keepOwn } from "@/media/own"
 import { addressesOf, fromFile, live, lostHosts, MOMO, type Storefront, storefrontSchema } from "./config"
-import { needsDoor, withoutStopped } from "./door"
 import { previewId } from "./preview"
 import { open } from "./vault"
 
@@ -27,7 +26,7 @@ const reasonOf = (error: unknown) => (error instanceof z.ZodError ? error.issues
  */
 type Role = "urlEnv" | "publishableKeyEnv" | "customerKeyEnv" | "edgeKeyEnv" | "privateKeyEnv" | "listsUrlEnv" | "listsKeyEnv" | "mailEnv" | "noticeKeyEnv" | "visitsUrlEnv"
 const ENDS: Record<Role, RegExp> = { urlEnv: /^([A-Z0-9_]+_)?MEDUSA_URL$/, publishableKeyEnv: /^[A-Z0-9_]+_MEDUSA_KEY$/, customerKeyEnv: /^[A-Z0-9_]+_CUSTOMER_KEY$/, edgeKeyEnv: /^[A-Z0-9_]+_EDGE_KEY$/, privateKeyEnv: /^[A-Z0-9_]+_SIGNIN_KEY$/, listsUrlEnv: /^([A-Z0-9_]+_)?NEWSLETTER_URL$/, listsKeyEnv: /^([A-Z0-9_]+_)?NEWSLETTER_KEY$/, mailEnv: /^[A-Z0-9_]+_MAIL_PASSWORD$/, noticeKeyEnv: /^[A-Z0-9_]+_NOTICE_KEY$/, visitsUrlEnv: /^([A-Z0-9_]+_)?VISITS_URL$/ }
-const namesIn = (s: Storefront | undefined): Record<Role, string | undefined> => ({ urlEnv: s?.medusa.urlEnv, publishableKeyEnv: s?.medusa.publishableKeyEnv, customerKeyEnv: s?.medusa.customerKeyEnv, edgeKeyEnv: s?.edgeKeyEnv, privateKeyEnv: s?.signIn && !("door" in s.signIn) ? s.signIn.privateKeyEnv : undefined, listsUrlEnv: s?.newsletter?.urlEnv, listsKeyEnv: s?.newsletter?.keyEnv, mailEnv: s?.orderEmails?.passwordEnv, noticeKeyEnv: s?.orderEmails?.noticeKeyEnv, visitsUrlEnv: s?.visitors?.urlEnv })
+const namesIn = (s: Storefront | undefined): Record<Role, string | undefined> => ({ urlEnv: s?.medusa.urlEnv, publishableKeyEnv: s?.medusa.publishableKeyEnv, customerKeyEnv: s?.medusa.customerKeyEnv, edgeKeyEnv: s?.edgeKeyEnv, privateKeyEnv: s?.signIn?.privateKeyEnv, listsUrlEnv: s?.newsletter?.urlEnv, listsKeyEnv: s?.newsletter?.keyEnv, mailEnv: s?.orderEmails?.passwordEnv, noticeKeyEnv: s?.orderEmails?.noticeKeyEnv, visitsUrlEnv: s?.visitors?.urlEnv })
 const rolesOf = (s: Storefront | undefined) => Object.entries(namesIn(s)) as [Role, string | undefined][]
 /** One brand's alone. With another shop's Medusa key, a record would show that brand's products. The rest are the platform's, and shops may share them. */
 const ALONE = { publishableKeyEnv: "_MEDUSA_KEY", customerKeyEnv: "_CUSTOMER_KEY", privateKeyEnv: "_SIGNIN_KEY", mailEnv: "_MAIL_PASSWORD" } as Partial<Record<Role, string>>
@@ -95,17 +94,14 @@ function hold(published: Storefront, raw: object, ours: Storefront | undefined):
     if (may) notes.push("Shown, but without Mobile Money sent by hand: only the server's own file switches that on.")
   }
   // Closing needs no agreement, because it can only close. Opening what the file closed does.
-  // The same for a sign-in that the platform stopped.
-  const stopped = withoutStopped(s).signIn !== s.signIn ? { signIn: undefined } : {}
-  const kept = { ...(may ? {} : { ...guarded(ours), closed: s.closed || (ours?.closed ?? false) }), ...stopped }
-  const held = [...Object.entries(kept).filter(([k, v]) => !(k in stopped) && !isDeepStrictEqual(s[k as keyof Storefront], v)).map(([k]) => k), ...(may ? [] : given.filter((k) => !isDeepStrictEqual(published[k], s[k])))]
+  const kept = may ? {} : { ...guarded(ours), closed: s.closed || (ours?.closed ?? false) }
+  const held = [...Object.entries(kept).filter(([k, v]) => !isDeepStrictEqual(s[k as keyof Storefront], v)).map(([k]) => k), ...(may ? [] : given.filter((k) => !isDeepStrictEqual(published[k], s[k])))]
   if (held.length) notes.push(`Shown. ${[...new Set(held.map((k) => HELD[k] ?? k))].join(", ")}: the server still uses its own file for this. The platform owner lets it follow the dashboard by naming this shop in SETTINGS_MAY_SELL there.`)
   return { shop: { ...s, ...kept }, ...(notes.length ? { held: notes.join(" ") } : {}) }
 }
 
 /** A shop whose keys this server doesn't have would answer every visitor with an error. A key counts when it was typed here, or came locked with the record and opens. */
 function needsKeys(s: Storefront, id: string, ours: Storefront | undefined) {
-  needsDoor(s)
   const theirs = namesIn(ours), missing: string[] = []
   for (const [role, name] of rolesOf(s)) {
     if (!name || process.env[name]) continue

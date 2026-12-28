@@ -43,11 +43,6 @@ x-shop: &shop
     PREVIEW_ORIGIN: ${PREVIEW_ORIGIN:-@PREVIEW@}
     # Opens the brands' keys that the dashboard sends sealed. The same value as on the dashboard.
     VAULT_KEY: ${VAULT_KEY:-}
-    # The platform's sign-in door (docs/architecture/SIGN-IN.md). Off while empty.
-    SIGN_IN_DOOR: ${SIGN_IN_DOOR:-}
-    SIGN_IN_DOOR_SECRET: ${SIGN_IN_DOOR_SECRET:-}
-    SIGN_IN_DOOR_KEY: ${SIGN_IN_DOOR_KEY:-}
-    SIGN_IN_DOOR_MARKS: /home/node/sign-in-door
 #end of many-brands
 @SECRETS@
   healthcheck:

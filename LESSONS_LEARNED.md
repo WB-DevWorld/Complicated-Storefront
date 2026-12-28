@@ -364,13 +364,13 @@ Some lessons stand in the file under another subject than here.
 
 ### Our code ran everywhere, and the domain still wasn't ours
 
-1. **Context.** Shops on web domains of their own share one sign-in, the door. The sign-in is handed to a shop as a pass that only the right browser can use.
+1. **Context.** Shops on web domains of their own were to share one sign-in, the door. The sign-in is handed to a shop as a pass that only the right browser can use.
 2. **Challenge.** We asked AccessLobby to agree, because "all these shops run our code on our server". They read the code and found a way around it.
 3. **Root cause.** Whoever holds a domain decides where its name points. They can put a server of their own in front of ours, which sees and passes on everything: the pass, the browser's half and the session. Our tests changed the pass, the browser and the shop, never what stands between.
-4. **Action.** The door asks each person on its own address before a shop of another company learns who they are. A pass works once, the door has its own key, and one shop can be stopped alone.
-5. **Outcome.** Found and repaired before any shop used it. In a test, the button can't be pressed from the shop's domain.
+4. **Action.** We made the door ask each person on its own address first, in a trial on 28 December 2026. The same day AccessLobby's owner decided to keep reviewing each shop, so we took the door out again ([why](docs/decisions/sign-in-door.md)).
+5. **Outcome.** No shop ever used it. We had built and merged it, switched off, before the other team had agreed, and then took it out.
 6. **What we learned.** On somebody else's domain, treat the shop's page as somebody else's page, whatever code made it.
-7. **Do.** Ask "who can change where this name points?" for every address that gets a secret. Let the team whose rule you want to change read the code, not only the design.
+7. **Do.** Ask "who can change where this name points?" for every address that gets a secret. When a design needs another team to change its rule, ask before building more than a trial.
 
 ### A limit that was tested, and was not the one we need
 

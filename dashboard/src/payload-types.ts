@@ -842,6 +842,9 @@ export interface Shop {
           id?: string | null;
         }[]
       | null;
+    /**
+     * A country that goods are sent to from another one also needs a decision about import duty, which the platform owner puts in the server's own file. Until then nobody can pay there.
+     */
     checkoutCountries?:
       | (
           | 'af'
@@ -2507,13 +2510,9 @@ export interface Shop {
       offline?: boolean | null;
     };
     /**
-     * Without the door and without a client number, customers order as guests.
+     * Leave the client number empty and customers order as guests.
      */
     signIn?: {
-      /**
-       * For a shop on any web address. Nothing else has to be filled in here, and what stands below then doesn't count. It works once the shop's server has the door's settings; until then the server refuses the shop and says so.
-       */
-      door?: boolean | null;
       clientId?: string | null;
       issuer?: string | null;
       api?: string | null;
@@ -3915,7 +3914,6 @@ export interface ShopsSelect<T extends boolean = true> {
         signIn?:
           | T
           | {
-              door?: T;
               clientId?: T;
               issuer?: T;
               api?: T;

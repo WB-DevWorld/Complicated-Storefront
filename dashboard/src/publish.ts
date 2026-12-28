@@ -53,10 +53,7 @@ async function records({ payload, req, draft, shop }: Ask) {
     const typed = complete(toRecord(s, texts, told, book, ownKeys(s.key, mine(keys.docs)), themes, draft ? draftMenus(mine(menus.docs), there) : mine(menus.docs)))
     // Without a line the record says nothing about it, and the shop's own file decides.
     const [rules] = mine(access.docs); if (rules) (typed as Record<string, unknown>).access = accessRecord(rules)
-    const hosts = mine(domains.docs), record = withDomains(typed, hosts)
-    // The proof of the address it stands at is gone for sure. The shop stays open for the days it has to put it back, but its visitors may be with somebody else.
-    const lost = hosts.some((d) => d.main && d.status === "live" && d.missingSince)
-    return { shop: s.id, typed, address: s.address, record, book, lost }
+    return { shop: s.id, typed, address: s.address, record: withDomains(typed, mine(domains.docs)), book }
   }
 }
 /** What is public now, exactly as the shop's servers are told it. */
@@ -65,9 +62,7 @@ async function told(payload: Payload) {
   // An address that another shop uses now no longer leads to the shop that had it.
   const used = new Map<string, unknown>()
   for (const { shop, record: r } of open) for (const h of r.hosts as string[]) used.set(`${h}${r.publicPath}`, shop)
-  return open.map(({ shop, record: whole, lost }) => {
-    // At the platform's door this shop gets nobody's sign-in meanwhile (src/lib/door.ts).
-    const signIn = whole.signIn as { door?: boolean } | undefined, record = lost && signIn?.door ? { ...whole, signIn: { ...signIn, stopped: true } } : whole
+  return open.map(({ shop, record }) => {
     const former = record.formerHosts as string[] | undefined
     const r = former ? { ...record, formerHosts: former.filter((h) => (used.get(`${h}${record.publicPath}`) ?? shop) === shop) } : record
     return { shop, record: shut.has(shop) ? { ...r, closed: true } : r }

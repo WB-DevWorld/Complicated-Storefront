@@ -186,15 +186,10 @@ describe("with Cloudflare", () => {
     expect((await again(shop)).status).toBe("live"); cf.work("shop.brand-b.com")
   })
   it("warns when the proof is gone, and gives everything back after seven days", async () => {
-    const door = async (on: boolean) => expect((await owner.call("PATCH", `/shops/${south}`, { connection: { signIn: { door: on } }, _status: "published" })).status).toBe(200)
-    await door(true); expect((await live()).south.signIn).toEqual({ door: true })
     const txt = dns.txt.get("_shop-verify.shop.brand-b.com")!; dns.txt.delete("_shop-verify.shop.brand-b.com")
     expect(await again(shop)).toMatchObject({ status: "live", reason: expect.stringContaining("Put it back before") })
     expect(await (await kofi.go("/admin")).text()).toContain("Put it back before")
-    // The shop is still there, but nobody signs in at an address that may have somebody else behind it.
-    expect((await live()).south).toMatchObject({ publicOrigin: "https://shop.brand-b.com", signIn: { door: true, stopped: true } })
     dns.txt.set("_shop-verify.shop.brand-b.com", txt); expect(await again(shop)).toMatchObject({ status: "live", missingSince: null, reason: null })
-    expect((await live()).south.signIn).toEqual({ door: true }); await door(false)
     dns.txt.delete("_shop-verify.shop.brand-b.com"); await again(shop)
     expect(await again(shop, owner, ", missing_since = now() - interval '8 days'")).toMatchObject({ status: "failed", main: false })
     expect(cf.of("shop.brand-b.com")).toBeUndefined(); expect((await live()).south.publicOrigin).toBe("https://ticked.com")
