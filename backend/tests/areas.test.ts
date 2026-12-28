@@ -36,7 +36,7 @@ function breaks(files: typeof code, rules = MAY_USE) {
 /** Files that may use `db.as`, which reaches every business at once, and why. */
 const FOR_ALL = new Map([
   ["registry/registry.service.ts", "Others ask it before anybody knows whose the id is"],
-  ...["marketing/spending.service.ts", "measuring/totals.service.ts", "partners/partners.service.ts", "service/answers.ts", "service/requests.service.ts", "service/wants.service.ts"].map((f) => [f, "From before there were ids of businesses"] as const),
+  ...["marketing/spending.service.ts", "measuring/totals.service.ts", "partners/earnings.service.ts", "partners/partners.service.ts", "service/answers.ts", "service/requests.service.ts", "service/wants.service.ts"].map((f) => [f, "From before there were ids of businesses"] as const),
   ["sales/look.ts", "Reads the orders of every store"], ["sales/sales.service.ts", "The same"], ["service/to-erpnext.ts", "A job for every store"], ["messages/sending.ts", "The same"],
 ])
 
