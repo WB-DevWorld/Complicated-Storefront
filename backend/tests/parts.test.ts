@@ -1,7 +1,7 @@
 // Orders of several sellers: whose goods, whose delivery, and what goes back.
 import { randomUUID } from "node:crypto"
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest"
-import { orderPaid, partClosed, partDelivered, partHeld, partRefunded } from "../src/ledger/index.js"
+import { Ledger, orderPaid, partClosed, partDelivered, partHeld, partRefunded, Payouts } from "../src/ledger/index.js"
 import { Accounts, feesOf } from "../src/parts/accounts.js"
 import { Parts } from "../src/parts/index.js"
 import { amountsOf, chargeOf, shares, slice } from "../src/parts/split.js"
@@ -10,6 +10,7 @@ import { type Place, Registry, Rights, type Store } from "../src/registry/index.
 import { orderWith, pretendOrders } from "./medusa-orders.js"
 import { Whole } from "../src/sales/index.js"
 import { BACKEND_KEY, startBackend } from "./start.js"
+import { PAYSTACK_KEY, pretendPaystack } from "./paystack.js"
 
 const QUOTE_KEY = "test-only-quotes-test-only-quotes-test-only", by = "test", person = { id: 1, name: "Esi" }
 let on: Awaited<ReturnType<typeof startBackend>>, medusa: Awaited<ReturnType<typeof pretendOrders>>, db: Database, events: Events, parts: Parts, registry: Registry
@@ -94,7 +95,7 @@ it("makes one part for each seller, and tells the ledger once", async () => {
   await look(id)
   expect(said("paid")).toHaveLength(1)
   const [paid] = said("paid")
-  expect(paid).toMatchObject({ order: id, reference: "random", division: { amount: 18448, test: true, business: market.business, store: market.id } })
+  expect(paid).toMatchObject({ order: id, reference: `random_${id}`, division: { amount: 18448, test: true, business: market.business, store: market.id } })
   expect(paid.division.parts.reduce((n: number, p: any) => n + p.goods + p.delivery + p.tax, 0)).toBe(18448)
   expect(paid.division.parts.find((p: any) => p.part === a.id)).toMatchObject({ place: ama.id, gross: 12998, share: null, terms: { commission: 1000 } })
 })
@@ -275,6 +276,8 @@ it("divides a payment when it begins, and uses that division for the order also 
   try {
     const { id } = await order({ payment: { data: { paystackTxRef: quote.reference, paystackTxData: { domain: "test" } } } }), { kofi: k } = await partsOf(id)
     expect(said("paid")[0].reference).toBe(quote.reference); expect(said("paid")[0].division.parts.find((p: any) => p.part === k.id)).toMatchObject({ share: 5450 - 326, account: "ACCT_kofi", terms: { commission: 1000 } })
+    // Paystack gave Kofi the share already. An ordinary refund goes back all the same, and Kofi owes it.
+    const before = await ledgerOf(kofi); await parts.refund(of(kofi), k.id, person, { goods: 3750, delivery: 0 }); await work(); expect(medusa.refunds).toEqual([37.5]); expect(await ledgerOf(kofi)).toBe(before - (3750 - 326))
     // The same payment for a second order, or for another basket.
     const { id: again } = await order({ payment: { data: { paystackTxRef: quote.reference } } }); expect(await partsOf(again)).toEqual({}); expect((await parts.troubles(whole())).orders).toContainEqual(expect.objectContaining({ id: again, trouble: expect.stringContaining("another basket") }))
   } finally { await registry.setTerms(kofi.id, { firstDay: new Date().toISOString().slice(0, 10), commission: 1000, fixed: 0, least: null, most: null, currency: null, onDelivery: false, payoutDays: 7, by }) }
@@ -368,3 +371,69 @@ it("shows a customer each seller's part, and takes a return for it", async () =>
   await db.pool.query("update parts.returns set note = null, answer = null"); await db.pool.query("update parts.parcels set carrier = null, tracking = null"); await look(id)
   expect(await parts.one(of(kofi), k.id)).toMatchObject({ returns: [{ note: null, answer: null }], parcels: [{ carrier: null, tracking: null }] })
 })
+
+it("divides by the sellers' real accounts and the store's plan, and only while each account counts", async () => {
+  const real = on.app.get(Accounts, { strict: false }), stand = real.of; delete (real as Partial<Accounts>).of
+  const pay = await pretendPaystack(); Object.assign(process.env, { RECEIVING_KEY: PAYSTACK_KEY, RECEIVING_URL: pay.url })
+  const post = async (what: string, body: object) => { const a = await fetch(`${on.address}/${what}`, { method: "POST", headers: { authorization: `Bearer ${BACKEND_KEY}`, "content-type": "application/json" }, body: JSON.stringify(body) }); expect(a.status, what).toBe(200); return JSON.parse(await a.text()) as { id: string } }
+  const account = async (business: BusinessId, name: string, number: string, place: PlaceId) => {
+    pay.state.names.set(number, name); const { id } = await post("receiving/add", { business, by, currency: "GHS", bank: "230100", account: number, nameThere: name })
+    await post("receiving/choose", { business, place, account: id, by }); return { id, code: ((await db.pool.query("select code from receiving.accounts where id = $1", [id])).rows[0] as { code: string }).code }
+  }
+  const words = async () => { const a = await ask(); return a.ok ? "divided" : ((await a.json()) as { error: string }).error }
+  try {
+    expect(await words()).toBe("This store can't take payments yet")
+    const store = await account(market.business, "Market", "0100000001", market.own), a = await account(ama.business, "Ama", "0100000002", ama.id)
+    // An account alone isn't enough: nobody agreed yet what the platform takes.
+    expect(await words()).toBe("This store can't take payments yet")
+    const terms = { currency: "GHS", price: 0, percent: 250, fixed: 50, trialDays: 0, introMonths: 0, introPrice: 0, marketplace: true, limits: { products: null, people: null, domains: null } }
+    const plan = await post("plans/make", { by, name: "Market", words: "For a test", terms }); await post("plans/change", { by, plan: plan.id, offered: true }); await post("plans/choose", { business: market.business, store: market.id, by, plan: plan.id })
+    expect(await words()).toBe("Goods of kofi can't be paid for yet")
+    const k = await account(kofi.business, "Kofi", "0100000003", kofi.id), answer = await (await ask()).json() as { shares: { account: string; share: number }[]; bearer: string }
+    const of = (code: string) => answer.shares.find((s) => s.account === code)!.share
+    expect(answer.shares).toHaveLength(3); expect(answer.bearer).toBe(store.code)
+    // Ten percent commission on the goods, and the platform keeps 2.5 percent of 184.48 and the fixed 0.50.
+    const kept = 18448 - answer.shares.reduce((n, s) => n + s.share, 0); expect(Math.abs(kept - (461 + 50))).toBeLessThanOrEqual(1); expect(of(a.code)).toBeGreaterThan(of(k.code)); expect(of(store.code)).toBeGreaterThan(0)
+    // Real money never goes by an account that was only tried, and nothing goes in a currency that the accounts don't have.
+    expect(await real.of(market.id, [ama.id], { currency: "GHS", test: false })).toMatchObject({ store: undefined, places: new Map() }); expect(await real.of(market.id, [ama.id], { currency: "USD", test: true })).toMatchObject({ store: undefined, places: new Map() })
+    // Stopped this second: the next payment doesn't begin.
+    await post("receiving/status", { business: kofi.business, account: k.id, status: "stopped", by }); expect(await words()).toBe("Goods of kofi can't be paid for yet")
+    // An order that nobody divided is booked with the plan of its day all the same.
+    const { id } = await order({ placedAt: new Date().toISOString() } as never); expect(said("paid").at(-1)).toMatchObject({ order: id, division: { account: null, share: null } }); expect(said("paid").at(-1).division.parts.reduce((n: number, p: any) => n + p.platformFee, 0)).toBeGreaterThan(500)
+    // Our own companies are paid into the main account, and the platform takes nothing.
+    const main = await post("receiving/main", { business: market.business, currency: "GHS", by }); await post("receiving/choose", { business: market.business, place: market.own, account: main.id, by }); await db.pool.query("update receiving.choices set counts_from = now() where account = $1", [main.id])
+    for (const test of [true, false]) expect(await real.of(market.id, [ama.id], { currency: "GHS", test })).toMatchObject({ store: null, fee: null })
+  } finally { real.of = stand; for (const x of ["RECEIVING_KEY", "RECEIVING_URL"]) delete process.env[x]; await pay.stop() }
+})
+
+it("lets a seller pay back only what is theirs still, and keeps payouts away from money that goes back", async () => {
+  const payouts = on.app.get(Payouts, { strict: false }), host = { business: market.business }, propose = () => payouts.propose(host, "person-9", { id: randomUUID(), place: kofi.id, currency: "GHS" }), all = (l: string) => [{ line: l, pieces: 3 }]
+  // Undivided at Paystack, so that the money waits for a payout. What this seller had from older orders is taken off first.
+  await db.pool.query("update ledger.parts set free_at = now(), held = false where part in (select id from parts.parts where place = $1)", [kofi.id])
+  const older = await ledgerOf(kofi), close = async (id: string) => { await db.pool.query("update parts.parts set delivered_at = now() - interval '15 days' where id = $1", [id]); await db.pool.query("delete from platform.rounds"); await on.app.get(Rounds).due("parts.close"); await work(); await db.pool.query("update ledger.parts set free_at = now() where part = $1", [id]) }
+  const deliver = async (o: Awaited<ReturnType<typeof order>>, id: string) => { const { parcel } = await parts.send(of(kofi), id, person, { lines: all(o.line("k")), carrier: null, tracking: null }); await work(); await parts.arrived(of(kofi), parcel, person); await work() }
+  if (older) await payouts.correct(host, "person-9", { id: randomUUID(), place: kofi.id, currency: "GHS", amount: -older, why: "Starts at nothing for this test" }).then((c) => payouts.decide(host, "person-8", c.id, true))
+  expect(await ledgerOf(kofi)).toBe(0)
+
+  const o = await order(), { kofi: k } = await partsOf(o.id); await deliver(o, k.id); await close(k.id); expect((await partsOf(o.id)).kofi.state).toBe("closed")
+  // The store pays some back. Until Medusa has done it, the money waits, and no payout can take it.
+  medusa.away = true; await parts.refund(whole(), k.id, person, { goods: 750, delivery: 0 }); await work()
+  expect(said("held").at(-1)).toMatchObject({ part: k.id, held: true, why: "refund" }); await expect(propose()).rejects.toMatchObject({ status: 409 })
+  medusa.away = false; await work(); expect(medusa.refunds).toEqual([7.5]); expect(said("held").at(-1)).toMatchObject({ part: k.id, held: false })
+  // One that Medusa refused lets the money go again.
+  medusa.refuse = "Paystack says no"; await parts.refund(whole(), k.id, person, { goods: 100, delivery: 0 }); await work(); medusa.refuse = null; expect(said("held").at(-1)).toMatchObject({ part: k.id, held: false })
+  const paid = await propose(); await payouts.approve(host, "person-8", paid.id); await payouts.paid(host, "person-8", paid.id, "bank-1"); expect(await ledgerOf(kofi)).toBe(0)
+  // Closed and paid out: only the store may.
+  await expect(parts.refund(of(kofi), k.id, person, { goods: 1000, delivery: 0 })).rejects.toMatchObject({ status: 409, words: expect.stringContaining("closed") })
+
+  // Two open orders, and a balance that bears only one of them.
+  const [x, y] = [await order(), await order()], a = (await partsOf(x.id)).kofi, b = (await partsOf(y.id)).kofi, net = await ledgerOf(kofi)
+  await payouts.correct(host, "person-9", { id: randomUUID(), place: kofi.id, currency: "GHS", amount: -net / 2, why: "As if it had been paid out" }).then((c) => payouts.decide(host, "person-8", c.id, true))
+  medusa.away = true; await parts.cancel(of(kofi), a.id, person)
+  // The first isn't booked yet, and counts.
+  await expect(parts.cancel(of(kofi), b.id, person)).rejects.toMatchObject({ status: 409, words: expect.stringContaining("balance") }); expect((await parts.one(of(kofi), b.id)).refunds).toEqual([])
+  medusa.away = false; await work(); expect(await ledgerOf(kofi)).toBe(0); await expect(parts.refund(of(kofi), b.id, person, { goods: 1, delivery: 0 })).rejects.toMatchObject({ status: 409 })
+  await parts.cancel(whole(), b.id, person); await work(); expect((await partsOf(y.id)).kofi.state).toBe("cancelled"); expect(await ledgerOf(kofi)).toBe(-net / 2)
+})
+/** What the ledger says belongs to a seller. */
+const ledgerOf = async (p: Place) => (await on.app.get(Ledger, { strict: false }).balances("platform", market.id, true)).sellers.find((s) => s.place === p.id)?.balance ?? 0
