@@ -2,7 +2,7 @@ import { createHash } from "node:crypto"
 import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
-import { OWN } from "@/settings/picture"
+import { KEPT } from "@/settings/picture"
 
 /**
  * The shop's copies of the pictures staff gave the dashboard. Each is named after its content, so a
@@ -11,7 +11,7 @@ import { OWN } from "@/settings/picture"
  */
 const PATIENCE = 8_000, MOST_BYTES = 12_000_000, AT_ONCE = 4, DAY = 86_400_000
 const folder = () => join(process.env.SETTINGS_COPY ? dirname(process.env.SETTINGS_COPY) : tmpdir(), "shop-pictures")
-const hashOf = (source: string) => OWN.exec(source)?.[1]
+const hashOf = (source: string) => KEPT.exec(source)?.[1]
 const fits = (hash: string, bytes: Buffer) => createHash("sha256").update(bytes).digest("hex") === hash
 
 async function fetchOwn(hash: string): Promise<Buffer> {
