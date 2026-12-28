@@ -1,12 +1,10 @@
+import { clean, collect } from "./collect"
 import { storefronts } from "./config"
 import { resolve } from "./resolve"
+import { trouble } from "./trouble"
 
 type Request = { path: string; method: string; headers: NodeJS.Dict<string | string[]> }
 type Told = Error & { digest?: string; status?: number; type?: string }
-
-/** An error's message without what could be about a person: quoted text, emails, phone numbers and what follows a "?". */
-const clean = (text: string) => text
-  .replace(/"[^"]*"?/g, '"…"').replace(/\S+@\S+/g, "…").replace(/\?\S*/g, "").replace(/\+?\d[\d ()-]{6,}\d/g, "…").slice(0, 200)
 
 /** The log line for a page or a form that failed on the server. Next.js prints the error itself beside it; this one can be counted. */
 export function fault(error: unknown, request: Request, context: { routePath: string; routeType: string }) {
@@ -27,5 +25,8 @@ const told = new WeakMap<object, unknown>()
 export function sayFault(error: unknown, request: Request, context: { routePath: string; routeType: string }) {
   if (told.get(request.headers) === error) return
   told.set(request.headers, error)
-  console.error(JSON.stringify(fault(error, request, context)))
+  const said = fault(error, request, context)
+  console.error(JSON.stringify(said))
+  trouble("serverErrors")
+  collect(said, error, "shop")
 }
