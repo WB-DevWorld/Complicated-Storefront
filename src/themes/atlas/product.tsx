@@ -85,6 +85,7 @@ export function AtlasProduct({ facts: x, settings }: { facts: ProductFacts; sett
           {kind.saleEnds && <p className="ends">{words.offerEnds} <time dateTime={kind.saleEnds.toISOString()}>{kind.saleEnds.toLocaleDateString(lang, { day: "numeric", month: "long", timeZone: "UTC" })}</time></p>}
           {price?.everybody && <p>{t.yourPrice}. <span className="soft">{t.publicPrice}: {price.everybody}. {t.yourPriceMore}</span></p>}
           {price?.pack && <p>{price.pack.pieces} {t.piecesInPack}, {price.pack.each} {t.forOne}</p>}
+          {price?.unit && <p className="soft">{price.unit}</p>}
           {price?.local && <p className="soft">{t.about} {price.local.amount}. {t.rateAt} {price.local.at}. {t.yourBank}</p>}
         </div>
         {short && <p className="brief">{short}</p>}

@@ -48,10 +48,10 @@ it.each(themes)("keeps the theme %s to itself, with its facts from the foundatio
     expect(far, f).toEqual([])
   }
 })
-it("shows what to know before buying in every design's product page, before its button", () => {
+it("shows the price of a litre in every design's product page, and what to know before buying before its button", () => {
   for (const f of ["src/components/catalogue/product-view.tsx", ...files("src/themes").filter((f) => f.endsWith("/product.tsx"))]) {
     const code = read(f), at = code.indexOf("<Heed notices={x.notices}")
-    expect(at, f).toBeGreaterThan(0); expect(at, f).toBeLessThan(code.indexOf("<Buy "))
+    expect(at, f).toBeGreaterThan(0); expect(at, f).toBeLessThan(code.indexOf("<Buy ")); expect(code, f).toContain("{price.unit}")
   }
 })
 it("gives the home page its search-engine data once, from the route", () => {

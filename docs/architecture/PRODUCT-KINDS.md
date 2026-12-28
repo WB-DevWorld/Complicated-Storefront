@@ -132,7 +132,7 @@ In order of worth for the effort, once the facts arrive. "Size" is the work in t
 | 3 | Facts belong to the whole product, never to one version | Weight, power or load of the chosen size is missing or wrong | Read specifications of the version first. Needs R2 | Shop, after R2 | Small |
 | 4 | Nothing says new, used or refurbished | A used phone can't be sold honestly | State beside the price, a filter, and `itemCondition`. Needs R1 | Shop, after R1 | Small |
 | 5 | No place for a warning beside the button | "Battery not included", "needs installing", "not for children under 3" are found too late | One table of codes and values that count as notices, for the page and the basket. A safety detail that the table does not know counts as one. **Built on 28 December 2026** ([how](#what-to-know-before-buying)) | Shop | Done |
-| 6 | No price of one kilo, litre or metre | Sizes can't be compared | Work it out from the amount in the pack (`netcontent`), show it under the price and give it to search engines | Shop, once the fact comes with a number and a unit | Small |
+| 6 | No price of one kilo, litre or metre | Sizes can't be compared | Work it out from the amount in the pack (`netcontent`), show it under the price. **Built on 28 December 2026** for litres and kilos ([how](#the-price-of-a-litre-or-a-kilo)). Metres wait for R10 | Shop | Done, but for metres |
 | 7 | Filters know only exact words | "1.5 kW" and "1500 W" are two boxes, and nobody can ask for 1 to 2 kW | From-to filters for numbers, one unit for each fact. Needs R4 | Shop, after R4 | Medium |
 | 8 | The six filters are chosen by how many products carry a fact | Useless filters can push out useful ones | Follow the PIM's own marks for filters and comparison. Needs R4 | Shop, after R4 | Small |
 | 9 | Long facts have no place of their own | Ingredients, directions and nutrition squeeze into a table's cell | A folding part for each long fact, and a small table for nutrition | Shop | Small |
@@ -164,6 +164,18 @@ A shopper reads "battery not supplied" or "flammable" before the button for the 
 - If the products can't be read while the basket is drawn, the basket stands without notices. It is never lost for them.
 
 **VERIFIED** on 28 December 2026 with a pretend product, at 390 and 1280 pixels, in all seven designs. **Not tested:** with a real product from the PIM, because the Bridge's switch for specifications is still off, and with shoppers.
+
+## The price of a litre or a kilo
+
+`src/commerce/unit-price.ts` works it out, and every design shows it under the price.
+
+- **The amount** comes from the size the customer chose, when that choice is named "Net volume", "Net weight" or "Amount inside". Otherwise it comes from the detail `net_amount`, `net_volume` or `net_weight`, in that order. A pack counts all its pieces. The Commerce Bridge's list for Google goes by the same three details.
+- **A choice named only "Size" counts for nothing.** A kettle of 1.7 L isn't sold by the litre. So paint shows its price per litre only when its sizes are entered under one of those three names.
+- **All sizes of a product are priced by the same amount:** a litre or a kilo, or 100 ml or 100 g when the largest holds no more than 250.
+- **Nothing is shown** when the text isn't one plain amount, when the size is exactly one litre or kilo, or for gallons and pounds.
+- **Not in the data for search engines.** By [Google's page](https://developers.google.com/search/docs/appearance/structured-data/merchant-listing), read on 28 December 2026, the unit price stands inside `priceSpecification`, and that is ignored where the offer also has a plain `price`, which other readers rely on. Google gets the amount from the Bridge's list.
+
+**VERIFIED** on 28 December 2026 with pretend products, on a phone's width in all seven designs. **Not tested:** with a real product from the PIM.
 
 ## What we ask the other teams for
 

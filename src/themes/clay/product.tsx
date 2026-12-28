@@ -91,6 +91,7 @@ export function ClayProduct({ facts: x, settings: own }: { facts: ProductFacts; 
         <Counts w={w} product={x.id} />
         {price?.everybody && <p className="soft">{t.yourPrice}. {t.publicPrice}: {price.everybody}. {t.yourPriceMore}</p>}
         {price?.pack && <p className="soft">{price.pack.pieces} {t.piecesInPack}, {price.pack.each} {t.forOne}</p>}
+        {price?.unit && <p className="soft">{price.unit}</p>}
         {price?.local && <p className="soft">{t.about} {price.local.amount}. {t.rateAt} {price.local.at}. {t.yourBank}</p>}
         {x.choices.map((g, i) => <div className="option" key={i}>
           <h2>{g.title}{g.chosen && <span>: {g.chosen}</span>}</h2>

@@ -287,3 +287,11 @@ it("says what to know before buying, before the button and again in the basket, 
     expect(titles(list)).toEqual(["Tin 22"]); expect(list).toContain("Look of the surface: Satin")
   } finally { tin.metadata = before; shop.back.state.facts = {} }
 })
+it("says what a litre costs in the chosen size, and nothing for a size that isn't an amount", async () => {
+  const pail = shop.back.state.more.find((p) => p.id === "prod_t30")!, before = pail.options, bare = async (v: string) => (await get(`/products/bucket?v=${v}`)).body.replaceAll("<!-- -->", "")
+  expect(await bare("b20")).not.toContain("per litre")
+  pail.options = [{ ...before[0], title: "Net volume" }]
+  try {
+    expect(await bare("b20")).toMatch(/5\.00 per litre</); expect(await bare("b50")).toMatch(/4\.00 per litre</)
+  } finally { pail.options = before }
+})

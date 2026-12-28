@@ -15,6 +15,7 @@ import { collected, sellerFor, sendTo } from "@/lib/seller"
 import { picturesOf } from "@/media/pictures"
 import { productWords } from "@/seo/words"
 import { noticesOf } from "./notices"
+import { unitPrice } from "./unit-price"
 import { wholesaleFrom, wholesaleLink, withWholesale } from "./wholesale"
 
 type Params = Promise<{ storefront: string; country: string; lang: string; handle: string }>
@@ -71,6 +72,7 @@ export async function productFacts(params: Params, search: Search) {
   // Nobody sells it here, or it may not leave the country: it is shown, and can't be ordered.
   const canBuy = m.canPay && goes === "yes", inStock = Boolean(v && isAvailable(v) && seller.sold)
   const left = v?.manage_inventory && !v.allow_backorder ? v.inventory_quantity ?? 0 : undefined
+  const each = amount === undefined ? undefined : unitPrice(p, v, amount)
   const local = amount === undefined ? null : about(rates, amount, currency, country, lang)
   // The longest way down the tree says most about the product.
   const way = (p.categories ?? []).map((c) => trail(tree(all), c.handle)).sort((a, b) => b.length - a.length)[0] ?? []
@@ -101,6 +103,8 @@ export async function productFacts(params: Params, search: Search) {
       now: print(amount), was: off ? print(off.was) : undefined, percent: off && off.off > 0 ? off.off : undefined,
       /** What everybody else pays, when this business has a price of its own. */
       everybody: v?.public_amount === undefined ? undefined : print(v.public_amount),
+      /** What a litre or a kilo costs, ready to print. Every design shows it under the price. */
+      unit: each && `${print(each.amount)} ${t[each.per]}`,
       pack: pieces ? { pieces, each: print(amount / pieces) } : undefined,
       local: local && rates ? { amount: local, at: `${dated(rates, currency, localCurrency(country)!).toLocaleString(lang, { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" })} UTC` } : undefined,
     },
