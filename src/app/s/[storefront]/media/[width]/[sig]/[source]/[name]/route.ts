@@ -3,7 +3,7 @@ import { storefront } from "@/lib/config"
 import { type Asked, readAddress } from "@/media/address"
 import { Gone } from "@/media/gone"
 import { resized } from "@/media/resize"
-import { OWN } from "@/settings/picture"
+import { KEPT } from "@/settings/picture"
 
 /**
  * Browsers and the CDN ask again after a day, and may show their copy once more while they do. So a
@@ -24,7 +24,7 @@ export async function GET(request: Request, { params }: { params: Promise<Asked 
     const headers = { "cache-control": KEEP, etag: tag }
     return !body || tag === held ? new Response(null, { status: 304, headers }) : new Response(new Uint8Array(body), { headers: { ...headers, "content-type": "image/webp" } })
   } catch (error) {
-    const own = OWN.test(asked.source)
+    const own = KEPT.test(asked.source)
     console.error(JSON.stringify({ event: "picture_failed", storefront: shop.id, site: own ? "dashboard" : new URL(asked.source).host, reason: (error as Error).message }))
     if (error instanceof Gone) return new Response(null, { status: 404, headers: { "cache-control": "public, max-age=300" } })
     if (own) return new Response(null, { status: 503, headers: { "cache-control": "no-store", "retry-after": "30" } })
