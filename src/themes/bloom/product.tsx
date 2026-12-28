@@ -1,11 +1,12 @@
 import { WhenBack } from "@/components/wanted"
+import { Fact } from "@/components/catalogue/fact"
 import { Heed } from "@/components/catalogue/heed"
 import Link from "next/link"
 import { Suspense } from "react"
 import { extrasOf, kindOf } from "@/commerce/extras"
 import { openingOf, pointsOf, repeats } from "@/commerce/points"
 import type { ProductFacts } from "@/commerce/product"
-import { Icon, Notice, Pending } from "@/components"
+import { Icon, Notice } from "@/components"
 import { AskPrice } from "@/components/catalogue/ask-price"
 import { Buy } from "@/components/catalogue/buy"
 import { Description } from "@/components/catalogue/description"
@@ -18,7 +19,7 @@ import { Products, WaitingRail } from "@/components/catalogue/product-card"
 import { Recent } from "@/components/catalogue/recent"
 import { Sending } from "@/components/catalogue/sending"
 import { Counts, Customers, Nearby } from "@/components/catalogue/signals"
-import { isColour, Swatch } from "@/components/catalogue/swatch"
+import { Values } from "@/components/catalogue/values"
 import { PageLinks } from "@/components/page-links"
 import { Reviews, Stars } from "@/components/reviews"
 import { SoldBy } from "@/components/sold-by"
@@ -52,7 +53,7 @@ export function BloomProduct({ facts: x, settings }: { facts: ProductFacts; sett
   const panels = [
     about.trim() && !beside && { id: "description", title: t.description, inside: <Description source={about} /> },
     specs.length > 0 && { id: "specs", title: t.specs, inside: specs.map((g) => <table key={g.group}>{g.group && <caption>{g.group}</caption>}
-      <tbody>{g.specs.map((s, i) => <tr key={i}><th scope="row">{s.name}</th><td>{s.value}</td></tr>)}</tbody></table>) },
+      <tbody>{g.specs.map((s, i) => <Fact key={i} {...s} all={t.seeAll} />)}</tbody></table>) },
     files.length > 0 && { id: "files", title: t.files, inside: links(files) },
     videos.length > 0 && { id: "videos", title: t.videos, inside: links(videos) },
     extra.questions.length > 0 && { id: "questions", title: words.questions, inside: extra.questions.map((q) => <div key={q.question}><h3>{q.question}</h3><p>{q.answer}</p></div>) },
@@ -84,9 +85,7 @@ export function BloomProduct({ facts: x, settings }: { facts: ProductFacts; sett
         {summary && <p className="brief">{summary}</p>}
         {x.choices.map((g, i) => <div className="option" key={i}>
           <h2>{g.title}{g.chosen && <span>: {g.chosen}</span>}</h2>
-          <ul className="choices">{g.values.map((c) => <li key={c.value + c.variant}>
-            <Link href={c.href} replace scroll={false} prefetch={false} aria-current={c.selected ? "true" : undefined} data-out={c.available ? undefined : ""}>{isColour(g.option) && <Swatch value={c.value} />}{c.value}{c.instead && <small> ({c.instead})</small>}{!c.available && <span className="unseen">, {t.outOfStock}</span>}<Pending /></Link>
-          </li>)}</ul>
+          <Values group={g} t={t} />
         </div>)}
         {panels.length > 0 && <div className="openers">{panels.map((p) => <Fold key={p.id} shop={shop} id={p.id} title={p.title} close={t.close}>{p.inside}</Fold>)}</div>}
         <Heed notices={x.notices} title={t.heed} />
