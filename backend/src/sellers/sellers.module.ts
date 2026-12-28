@@ -11,8 +11,9 @@ import { SellerController } from "./seller.controller.js"
 import { RegistryModule } from "../registry/index.js"
 import { Sellers } from "./sellers.service.js"
 import { StoreController } from "./store.controller.js"
+import { Waiting } from "./waiting.js"
 import { Whose } from "./whose.js"
 
 /** Independent sellers inside one store: joining by invitation, the check, the terms, stopping, what a new one may do, disputes with customers, emails to sellers, and ratings by buyers. */
-@Module({ imports: [RegistryModule, PartsModule, LedgerModule], controllers: [StoreController, SellerController, CustomerController], providers: [Whose, Sellers, Letters, Disputes, Notices, Ratings, SellersPrivacy], exports: [Sellers, Ratings, SellersPrivacy] })
+@Module({ imports: [RegistryModule, PartsModule, LedgerModule], controllers: [StoreController, SellerController, CustomerController], providers: [Whose, Sellers, Letters, Disputes, Notices, Ratings, SellersPrivacy, Waiting], exports: [Sellers, Ratings, SellersPrivacy] })
 export class SellersModule {}

@@ -22,7 +22,7 @@ beforeAll(async () => {
   board = await startDashboard({ BACKEND_PARTS: "registry sellers", MEDUSA_URL: `http://127.0.0.1:${(medusa.address() as AddressInfo).port}`, MEDUSA_ADMIN_KEY: "test-only" }, true)
   browser = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: "chrome" }), args: ["--no-sandbox"] })
   const platform = await board.signIn(board.owner), ama = board.lobby.person("Ama Pots"), clerk = board.lobby.person("Efua Clerk"), sql = board.back!.sql, north = (await platform.call("GET", "/shops?draft=true&depth=0")).body.docs.find((s: { key: string }) => s.key === "north").id
-  const role = await platform.call("POST", "/roles/save", { shop: north, name: "Sellers", permissions: ["sellers.manage"] }); expect((await platform.call("POST", "/staff", { name: "Efua Clerk", person: clerk.id, shops: [{ shop: north, role: "custom", custom: role.body.id }] })).status).toBe(201)
+  const role = await platform.call("POST", "/roles/save", { shop: north, name: "Judges", permissions: ["sellers.judge"] }); expect((await platform.call("POST", "/staff", { name: "Efua Clerk", person: clerk.id, shops: [{ shop: north, role: "custom", custom: role.body.id }] })).status).toBe(201)
   // The dashboard hands its shops over by itself.
   await vi.waitFor(() => { [sto, host] = (sql("select id || ' ' || business from registry.stores where key = 'north'")[0] ?? "").split(" ") as [string, string]; if (!host) throw new Error("Nothing was handed over") }, { timeout: 30_000, interval: 300 })
   sql(`update registry.stores set kind = 'marketplace', status = 'open', name = 'The north market' where key = 'north'; insert into registry.businesses (id, name, country) values ('${id("biz", 2)}', 'Ama Pots', 'GH')`)
@@ -68,6 +68,9 @@ it("lets staff decide, both ask the platform again, and the platform end it", as
   await staff.reload(); await sees(staff, "Not sent: we have no address"); await picture(staff, "staff-letters"); await staff.getByRole("button", { name: "I have told them" }).click(); await sees(staff, "Told in another way")
   const said = (await ask({ do: "order", order: "order_2" })).body.parts[0].disputes[0]; expect(said).toMatchObject({ state: "over", decided_by: "platform", amount: 0 }); expect(JSON.stringify(said)).not.toMatch(/Efua|Ama Pots|Owner/)
   await staff.goto(at); await picture(staff, "staff-disputes")
+  // Whoever judges needn't see a seller's papers, nor change what new ones are offered.
+  for (const name of ["Sellers", "Terms and settings"]) expect(await staff.locator(".work-picks").getByRole("link", { name, exact: true }).count(), name).toBe(0)
+  await staff.goto(`${ORIGIN}/admin/sellers?shop=north&see=terms`); expect(await staff.getByText("Who decides").count()).toBe(0); await staff.goto(`${ORIGIN}/admin/sellers?shop=north&seller=${app}`); expect(await staff.getByText("What they agreed").count() + await staff.getByText("Who works for them").count()).toBe(0)
 })
 
 it("shows a buyer's words only after staff have read them, and then the seller's answer", async () => {

@@ -17,7 +17,7 @@ export const forStore = {
   which: z.strictObject({ shops: z.array(shop).max(1000) }),
   shop: z.strictObject({ shop }),
   one: z.strictObject({ shop, id }),
-  settings: z.strictObject({ shop, person: staff, open: z.boolean().optional(), checked_by: z.enum(["store", "platform"]).optional(), judged_by: z.enum(["store", "platform"]).optional(), trial: z.boolean().optional(), emails: z.boolean().optional(), new_days: number, new_offers: number, new_orders: number, payout_days: number, new_payout_days: number, commission: number, dispute_days: number, answer_days: number, appeal_days: number }),
+  settings: z.strictObject({ shop, person: staff, open: z.boolean().optional(), checked_by: z.enum(["store", "platform"]).optional(), judged_by: z.enum(["store", "platform"]).optional(), trial: z.boolean().optional(), emails: z.boolean().optional(), store_inbox: box.optional(), platform_inbox: box.optional(), new_days: number, new_offers: number, new_orders: number, payout_days: number, new_payout_days: number, commission: number, dispute_days: number, answer_days: number, appeal_days: number }),
   terms: z.strictObject({ shop, person: staff, words: z.string().max(200_000), lawyer: z.boolean(), days: z.number().nullish() }),
   invite: z.strictObject({ shop, person: staff, note: box.nullish() }),
   withdraw: z.strictObject({ shop, person: staff, invitation: z.int().positive() }),

@@ -4,6 +4,7 @@ import { may, refuse } from "./access"
 import { sessionOf } from "./auth"
 import { PRIVATE, shopsWithOrders } from "./orders"
 import { partOf } from "./part"
+import { OF_SELLERS } from "./permissions"
 import { sent } from "./together"
 
 /**
@@ -19,7 +20,7 @@ export const sellersOn = () => elsewhere(undefined as never)
 
 export type State = "filling" | "waiting" | "refused" | "withdrawn" | "active" | "paused" | "suspended" | "closed"
 export type Judge = "store" | "platform"
-export type Settings = { open: boolean; checked_by: Judge; judged_by: Judge; trial: boolean; emails: boolean; commission: number | null; payout_days: number; new_payout_days: number; new_days: number; new_offers: number; new_orders: number; dispute_days: number; answer_days: number; appeal_days: number }
+export type Settings = { open: boolean; checked_by: Judge; judged_by: Judge; trial: boolean; emails: boolean; /** Where emails go about what waits. Null: none. */ store_inbox: string | null; platform_inbox: string | null; commission: number | null; payout_days: number; new_payout_days: number; new_days: number; new_offers: number; new_orders: number; dispute_days: number; answer_days: number; appeal_days: number }
 export type Terms = { id: number; version: number; words: string; lawyer: boolean; due_at: string; published_at: string }
 export type Offer = Pick<Settings, "payout_days" | "new_payout_days" | "new_days"> & { commission: number | null }
 export const DETAILS = ["name", "company", "registration", "tax", "country", "address", "contact", "email", "phone", "lang", "goods"] as const
@@ -61,10 +62,10 @@ export async function marketsAmong(keys: string[]): Promise<string[]> {
   } catch { /* What was known before still counts, and part.ts has written down that nobody answered. */ }
   return keys.filter((k) => markets.get(k)?.is)
 }
-/** The marketplaces whose sellers this person looks after. */
+/** The marketplaces whose sellers this person looks after, or whose disputes they judge. */
 export async function marketsOf(payload: Payload, user: unknown) {
   if (!await sellersOn()) return []
-  const shops = await shopsWithOrders(payload, user, "sellers.manage"), are = new Set(await marketsAmong(shops.map((s) => s.key)))
+  const shops = await shopsWithOrders(payload, user, OF_SELLERS), are = new Set(await marketsAmong(shops.map((s) => s.key)))
   return shops.filter((s) => are.has(s.key))
 }
 export const takesSellers = async (payload: Payload, user: unknown) => (await marketsOf(payload, user)).length > 0
@@ -81,11 +82,14 @@ export const ratingsOf = async (shop: string) => (await ask<{ ratings: Rating[] 
 
 /** The part of a link after # never reaches a server by itself, so it stands in no log. */
 const linked = (made: { token: string; expiresAt: string }) => ({ link: `${process.env.DASHBOARD_ORIGIN}/selling/invitation#${made.token}`, expiresAt: made.expiresAt })
-const STAFF = ["settings", "terms", "invite", "withdraw", "decide", "limits", "judge", "say", "letter", "read"], MINE = ["accept", "save", "agree", "send", "act", "answer", "reply"]
+/** Judging is a right of its own: whoever brings sellers in needn't decide against them, and a judge needn't see their papers. */
+const STAFF = { settings: "sellers.manage", terms: "sellers.manage", invite: "sellers.manage", withdraw: "sellers.manage", decide: "sellers.manage", limits: "sellers.manage", judge: "sellers.judge", say: "sellers.judge", letter: "sellers.judge", read: "sellers.judge" } as const
+const isDone = (x: unknown): x is keyof typeof STAFF => typeof x === "string" && Object.hasOwn(STAFF, x), MINE = ["accept", "save", "agree", "send", "act", "answer", "reply"]
 export const sellerEndpoints: Endpoint[] = [{ path: "/:id/sellers/:what", method: "post", handler: async (req) => {
   if (!req.user) return new Response(null, { status: 401 })
-  const shop = Number(req.routeParams?.id), { shop: _, person: __, ...body } = await sent(req), what = STAFF.find((x) => x === req.routeParams?.what) ?? refuse("Nothing we can do came with this", 404)
-  if (!Number.isSafeInteger(shop) || !may(req.user, shop, "sellers.manage")) refuse("You may not look after the sellers of this store. Ask its owner.")
+  const shop = Number(req.routeParams?.id), { shop: _, person: __, ...body } = await sent(req), what = req.routeParams?.what
+  if (!isDone(what)) return refuse("Nothing we can do came with this", 404)
+  if (!Number.isSafeInteger(shop) || !may(req.user, shop, STAFF[what])) refuse(STAFF[what] === "sellers.judge" ? "You may not judge disputes in this store. Ask its owner." : "You may not look after the sellers of this store. Ask its owner.")
   if (!await sellersOn()) refuse("This store takes no sellers.", 409)
   const { id, name, person: account, platform } = req.user
   const done = await change<object>(req, shop, `store/${what}`, { ...body, person: { id, name, account, platform: platform === true } })
