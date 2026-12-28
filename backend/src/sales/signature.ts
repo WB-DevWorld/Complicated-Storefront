@@ -12,7 +12,7 @@ export function genuine(key: string, time: string, signature: string, body: stri
   return good.length === given.length && timingSafeEqual(good, given)
 }
 
-const notice = z.object({ id: z.string().min(1).max(100), topic: z.string().min(1).max(100), order: z.object({ id: z.string().regex(/^\w+$/).max(100) }) })
+const notice = z.object({ id: z.string().min(1).max(100), topic: z.string().min(1).max(100), order: z.object({ id: z.string().regex(/^\w+$/).max(100), /** Only says whose turn it is to be read. */ sales_channel_id: z.string().max(100).nullish() }) })
 export function noticeOf(body: string) {
   try { return notice.safeParse(JSON.parse(body)).data ?? null } catch { return null }
 }

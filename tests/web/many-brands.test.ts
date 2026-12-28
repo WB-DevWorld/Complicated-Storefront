@@ -64,6 +64,12 @@ it("sends visitors of an earlier domain to the same page, and doesn't let a brow
   expect((await go("/gh/en/products/paint?v=2")).status).toBe(200)
 })
 
+it("tells everybody whether something is wrong, and nothing more", async () => {
+  const r = await fetch(`http://127.0.0.1:${APP}/health/alerts`)
+  expect([r.status, r.headers.get("cache-control")]).toEqual([200, "no-store"])
+  expect(await r.json()).toEqual({ status: "ok", checks: { serverErrors: "ok", ordersNotMade: "ok", signInFailures: "ok" } })
+})
+
 it("tells monitoring how each shop is, and nobody else", async () => {
   for (const r of [await fetch(`http://127.0.0.1:${APP}/healthz/shops`), await report("wrong")]) { expect(r.status).toBe(404); expect(await r.text()).toBe("Page not found") }
   const r = await report(), { settings, release, shops } = await r.json(), of = (id: string) => shops.find((s: { id: string }) => s.id === id)

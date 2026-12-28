@@ -978,6 +978,16 @@ Some lessons stand in the file under another subject than here.
 6. **What we learned.** A pretend answer written from the documentation proves only that we agree with ourselves.
 7. **Do.** Look at one real answer before writing the pretend one, and let one test read the final result from the real system.
 
+### Two people who decide, and one who gains
+
+1. **Context.** Payouts and corrections in the [seller ledger](docs/architecture/SELLER-LEDGER.md) need two people. A review on 28 December 2026 looked at who the second one may be.
+2. **Challenge.** The rule was kept by comparing the second person with the first. It said nothing about somebody who works for the store and for the seller who gets the money.
+3. **Root cause.** One person can have rights in several businesses. Each right was checked alone, and nobody asked what they mean together.
+4. **Action.** Whoever works for the seller's business can't approve, mark as paid or decide a correction there, the platform's staff included. The comparison with Paystack now asks for a right of its own.
+5. **Outcome.** Tests try each of these with a person who has both.
+6. **What we learned.** "Two people" is only half of the rule. The other half is that neither decides about their own money.
+7. **Do.** Where money moves, ask of each person who decides: does any of it go to them?
+
 ### Five seconds for the clocks, and a question nobody was asked
 
 1. **Context.** On 26 December 2026 AccessLobby registered two more test shops, so one real account could go from shop to shop for the first time.
@@ -1018,15 +1028,15 @@ Some lessons stand in the file under another subject than here.
 6. **What we learned.** The failing test showed what a person would have seen too. Starting it again would have hidden that.
 7. **Do.** Give a `key` that changes only to what has to start afresh, never to the part that tells the outcome.
 
-### Two people who decide, and one who gains
+### "200" from a place that kept nothing
 
-1. **Context.** Payouts and corrections in the [seller ledger](docs/architecture/SELLER-LEDGER.md) need two people. A review on 28 December 2026 looked at who the second one may be.
-2. **Challenge.** The rule was kept by comparing the second person with the first. It said nothing about somebody who works for the store and for the seller who gets the money.
-3. **Root cause.** One person can have rights in several businesses. Each right was checked alone, and nobody asked what they mean together.
-4. **Action.** Whoever works for the seller's business can't approve, mark as paid or decide a correction there, the platform's staff included. The comparison with Paystack now asks for a right of its own.
-5. **Outcome.** Tests try each of these with a person who has both.
-6. **What we learned.** "Two people" is only half of the rule. The other half is that neither decides about their own money.
-7. **Do.** Where money moves, ask of each person who decides: does any of it go to them?
+1. **Context.** On 28 December 2026 our own few lines that send faults to GlitchTip were ready, and every test with a pretend GlitchTip passed.
+2. **Challenge.** The real one answered "200", with a number for each fault, and its list stayed empty.
+3. **Root cause.** GlitchTip only puts a fault in a queue when it answers. We had started it without the part that empties the queue.
+4. **Action.** Started the way the monitoring starts it, all faults were there. The page says which setting it needs.
+5. **Outcome.** We know that our faults arrive in the real thing, in groups and with the line of code.
+6. **What we learned.** "Accepted" is a promise, and nobody hears when it is broken.
+7. **Do.** End a try where a person would look, and not at the answer to the request.
 
 ### A database step that only worked where everything had run before
 
@@ -1047,3 +1057,13 @@ Some lessons stand in the file under another subject than here.
 5. **Outcome.** 70 runs under load without a failure. On a server the old way only meant five seconds more, until the next round.
 6. **What we learned.** Printing the row and the clock at the moment of the failure showed in one run what guessing had not.
 7. **Do.** When a test must find something due, remember that a shorter column rounds. Repeat a rare failure under load before you call it chance.
+
+### Fair turns that made one store wait for itself
+
+1. **Context.** On 28 December 2026 a load test showed that the orders of all stores stood in one line. We gave the reading of an order the turn of its store.
+2. **Challenge.** The other store's order was now done after one second instead of 84. But with a Medusa that takes 150 ms for an answer, the busy store got only 5.6 orders a second, with an almost idle computer.
+3. **Root cause.** One business may take half of a lane's places. The lane for payments had two places, so half was one: its orders were read one after another. Before, that work belonged to nobody in particular, and the tests for turns used short jobs and many businesses, which hides this.
+4. **Action.** A worker does 16 jobs side by side instead of 8, six of them for payments, and a new order is asked from Medusa once instead of twice.
+5. **Outcome.** 16.3 orders a second with the slow Medusa and 46.3 with a quick one, and the other store still waits only a second or two.
+6. **What we learned.** A fair share of very little is very little. Fairness and speed have to be measured together, with one busy store, a quiet one and a slow partner.
+7. **Do.** After a change to lanes or places run `pnpm test:scale orders` twice, the second time with `MEDUSA_MS=150`.

@@ -8,6 +8,7 @@ import { amountsOf, chargeOf, shares, slice } from "../src/parts/split.js"
 import { type BusinessId, Database, Events, type PlaceId, Rounds, type StoreId } from "../src/platform/index.js"
 import { type Place, Registry, Rights, type Store } from "../src/registry/index.js"
 import { orderWith, pretendOrders } from "./medusa-orders.js"
+import { Whole } from "../src/sales/index.js"
 import { BACKEND_KEY, startBackend } from "./start.js"
 
 const QUOTE_KEY = "test-only-quotes-test-only-quotes-test-only", by = "test", person = { id: 1, name: "Esi" }
@@ -61,6 +62,30 @@ it("divides amounts so that the pieces always add up to what was charged", () =>
   }
   // Three refunds of one piece each give back exactly the tax of three.
   expect(slice(100, 3, 0, 1) + slice(100, 3, 1, 1) + slice(100, 3, 2, 1)).toBe(100)
+})
+
+it("asks Medusa once for a new order, and again for whatever happens to it later", async () => {
+  const facts = { item_total: 137.48, item_tax_total: 17.93, shipping_total: 47, shipping_tax_total: 6.13, discount_total: 0, total: 184.48 }, tell = async (id: string) => { await on.notice("order.placed", id, { channel: "sc_market" }); await work() }
+  const place = (unpaid: boolean) => { const id = `order_${randomUUID().slice(0, 8)}`, tag = <T extends { id: string }>(x: T) => ({ ...x, id: `${x.id}_${id}` }); const made = orderWith(id, { channel: "sc_market", lines: basket.lines.map(tag), deliveries: basket.deliveries.map(tag), ...(unpaid && { payment: null }) }); medusa.orders.set(id, { ...made, ...facts }); return id }
+  const id = place(false); medusa.read.length = 0
+  await tell(id)
+  expect(medusa.read).toEqual([id]); expect((await partsOf(id)).ama).toMatchObject({ state: "ready", goods: 9998, delivery: 3000 }); expect(said("paid")).toHaveLength(1)
+  // Nothing of the customer is in what was kept for a moment, and it goes away.
+  const copies = async () => JSON.stringify((await db.pool.query("select * from sales.copies")).rows)
+  expect(await copies()).toContain(id); expect(await copies()).not.toMatch(/somebody@example|0200000000|1 Road/)
+  await db.pool.query("update sales.copies set asked_at = now() - interval '2 days'"); await on.app.get(Rounds).due("sales.copies"); expect(await copies()).toBe("[]")
+
+  // Paid later: the first answer said nothing of the money, so Medusa is asked once more by each of the two.
+  const late = place(true); await tell(late); expect((await partsOf(late)).ama).toMatchObject({ state: "waiting" }); medusa.read.length = 0
+  const { payment_collections } = orderWith(late, { channel: "sc_market", ...basket })
+  medusa.orders.set(late, { ...medusa.orders.get(late)!, payment_collections: payment_collections.map((c: object) => ({ ...c, captured_amount: 184.48 })) }); await tell(late)
+  expect(medusa.read).toEqual([late, late]); expect((await partsOf(late)).ama).toMatchObject({ state: "ready" })
+
+  // It changes between our reading and the dividing: the copy is too old then, and isn't used.
+  const quick = place(true); await on.notice("order.placed", quick, { channel: "sc_market" })
+  while ((await db.pool.query("select 1 from platform.jobs where handler = 'sales.read-order' and done_at is null")).rowCount) await events.runOne()
+  await db.pool.query("delete from parts.orders where id = $1", [quick]); await db.pool.query("update sales.orders set read_at = clock_timestamp() where id = $1", [quick])
+  expect(await on.app.get(Whole, { strict: false }).copy(quick)).toBeNull(); await work()
 })
 
 it("makes one part for each seller, and tells the ledger once", async () => {
