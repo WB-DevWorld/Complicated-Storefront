@@ -45,6 +45,7 @@ Some lessons stand in the file under another subject than here.
 - [Five seconds for the clocks, and a question nobody was asked](#five-seconds-for-the-clocks-and-a-question-nobody-was-asked)
 - [A change that Medusa took and didn't make](#a-change-that-medusa-took-and-didnt-make)
 - [A pretend answer that was kinder than the real one](#a-pretend-answer-that-was-kinder-than-the-real-one)
+- [A saved form that threw away the next word](#a-saved-form-that-threw-away-the-next-word)
 - [A test that failed now and then, and was right](#a-test-that-failed-now-and-then-and-was-right)
 - [Every part was tested, and the walk through all of them still found a wrong company](#every-part-was-tested-and-the-walk-through-all-of-them-still-found-a-wrong-company)
 - [A test that fails now and then had found a real fault](#a-test-that-fails-now-and-then-had-found-a-real-fault)
@@ -884,6 +885,16 @@ Some lessons stand in the file under another subject than here.
 5. **Outcome.** With the pretend dashboard slowed by 1.5 seconds, three of its four tests failed before the change and all pass after it.
 6. **What we learned.** "It fails by chance" has a cause, and slowing one side down is a quick way to find it.
 7. **Do.** Wait for the exact thing that must have happened. When a stand-in gets a second kind of visitor, look at everything that counts visits.
+
+### A saved form that threw away the next word
+
+1. **Context.** On 28 December 2026 the form for a product was tried with seven test files side by side on a busy computer. It makes a new form after each save, so that nobody types into what is old.
+2. **Challenge.** One test failed once and passed alone, and passed twice more in the same company. It had typed right after "Saved." showed.
+3. **Root cause.** Read from the code, because the failure didn't come back: "Saved." showed when the server had answered, and the new form came a moment later with the page. What was typed in between went away with the old form. On a slow connection that moment is long, and a customer's product keeps its old name.
+4. **Action.** The old form takes no typing from the press of the button until the new one is there (`inert`, with `useTransition` around `router.refresh()`), and "Saved." shows only then. A test holds the new page back and looks (`dashboard/tests/selling-offers.test.ts`).
+5. **Outcome.** The seven files passed twice more side by side.
+6. **What we learned.** `router.refresh()` comes back at once. The page doesn't.
+7. **Do.** Where a form is replaced after a save, lock it until the replacement is there. When a test fails now and then, ask first what a person on a slow phone would have lost.
 
 ### A test that failed now and then, and was right
 
