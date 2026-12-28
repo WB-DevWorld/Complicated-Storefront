@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto"
 import { Inject, Injectable } from "@nestjs/common"
-import { Database, type Tx } from "../platform/index.js"
+import type { Tx } from "../platform/index.js"
+import { Registry } from "../registry/index.js"
 import { begin, wordsIn } from "./requests.service.js"
 import { type Buyer, CHANNELS, type Missing, newSchema, OPEN_STEPS, SHORT, type Step, STEPS } from "./shapes.js"
 import { add, change, find, inLine, messagesOf, note, type Person, personOf, refuse, talking, type Want, wishes } from "./store.js"
@@ -92,21 +93,21 @@ const DO: Record<string, (x: Doing) => Promise<void>> = {
  */
 @Injectable()
 export class Wants {
-  constructor(@Inject(Database) private readonly db: Database) {}
-  private as<T>(work: (tx: Tx) => Promise<T>) { return this.db.as("service", work) }
+  constructor(@Inject(Registry) private readonly registry: Registry) {}
+  private in<T>(shop: string, work: (tx: Tx) => Promise<T>) { return this.registry.inShop(shop, "service", work) }
 
-  list(shop: string, asked: { view: WantView; find?: string | undefined; page: number; most: number }) { return this.as((tx) => listOf(tx, shop, asked)) }
+  list(shop: string, asked: { view: WantView; find?: string | undefined; page: number; most: number }) { return this.in(shop, (tx) => listOf(tx, shop, asked)) }
   /** The next wish to decide about, or to tell customers about, after this one: in the list's own order, round and round. */
   next(shop: string, after: number, view: WantView) {
-    return this.as(async (tx) => {
+    return this.in(shop, async (tx) => {
       const list = (await listOf(tx, shop, { view: view === "tell" ? "tell" : "decide", page: 1, most: 200 })).list.map((w) => w.id), at = list.indexOf(after)
       return { id: [...list.slice(at + 1), ...list.slice(0, Math.max(at, 0))].find((id) => id !== after) ?? null }
     })
   }
-  stands(shop: string, id: number) { return this.as(async (tx) => { const w = await wantIn(tx, shop, id); return { now: w ? { id: w.id, title: w.title, step: w.step } : null } }) }
+  stands(shop: string, id: number) { return this.in(shop, async (tx) => { const w = await wantIn(tx, shop, id); return { now: w ? { id: w.id, title: w.title, step: w.step } : null } }) }
   /** One wish with the requests that belong to it, without a name or a contact. */
   one(shop: string, id: number) {
-    return this.as(async (tx) => {
+    return this.in(shop, async (tx) => {
       const want = await wantIn(tx, shop, id)
       if (!want) return { want: null }
       const list = await requestsOf(tx, want.id), most = new Map<string, number>()
@@ -121,7 +122,7 @@ export class Wants {
   }
   act(shop: string, id: number, person: Person, body: Record<string, unknown>) {
     const act = typeof body.do === "string" && Object.hasOwn(DO, body.do) ? DO[body.do]! : refuse("Nothing we can do came with this")
-    return this.as(async (tx) => {
+    return this.in(shop, async (tx) => {
       await inLine(tx, wishes(shop))
       const want = await wantIn(tx, shop, id) ?? refuse("This shop has no such wish.", 404)
       await act({ tx, shop, want, person, body, line: (words) => note(tx, shop, person, "want", words) })
@@ -130,7 +131,7 @@ export class Wants {
   }
   /** What staff heard in the store, on the phone or in a chat. The same list, so that it is counted and bought together. */
   writeDown(shop: string, person: Person, country: string, body: Record<string, unknown>) {
-    return this.as(async (tx) => {
+    return this.in(shop, async (tx) => {
       const into = body.into === undefined ? undefined : (Number.isSafeInteger(body.into) ? await wantIn(tx, shop, body.into as number) : undefined) ?? refuse("This shop has no such wish.", 404)
       const title = into?.title ?? short(body.title, 300), channel = CHANNELS.find((c) => c === body.channel && c !== "web") ?? refuse("Choose where the customer asked.")
       if (into && !isOpen(into.step)) refuse("That one is finished already. Open it again first.", 409)

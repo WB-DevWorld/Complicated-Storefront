@@ -157,10 +157,18 @@ it("forgets for whom it worked before the connection is used again", async () =>
   for (const { rows } of all) expect(rows).toEqual([{ me: true, everywhere: false, business: null }])
 })
 
-/** Tables that belong to nobody, or don't know yet whose they are. Every other table of every area stands behind a wall. */
-const NO_WALL = ["sales.notices", "sales.look", "measuring.batches", "partners.carried", "service.carried"]
-const NOT_YET = ["marketing.spending", "measuring.totals", "messages.mails", "partners.history", "partners.partners", "sales.orders", "service.history", "service.request_messages", "service.requests", "service.want_lines", "service.wants"]
+it("limits a new seller until a time, and never the store's own business", async () => {
+  const [host, seller] = [await registry.makeBusiness({ name: "Limits", country: "GH", by }), await registry.makeBusiness({ name: "New", country: "GH", by })], store = await registry.makeStore({ business: host.id, key: "limits", name: "Limits", kind: "marketplace", by })
+  const { id } = await registry.makePlace({ store: store.id, business: seller.id, name: "New", handle: "new", by }), soon = new Date(Date.now() + 86_400_000)
+  expect(await registry.limitsOf(id)).toEqual({ offers: null, orders: null })
+  await registry.setLimits(id, { offers: 20, orders: null, until: soon, by }); expect(await registry.limitsOf(id)).toEqual({ offers: 20, orders: null })
+  await registry.setLimits(id, { offers: 20, orders: 5, until: new Date(0), by }); expect(await registry.limitsOf(id)).toEqual({ offers: null, orders: null })
+  await expect(registry.setLimits(store.own, { offers: 1, orders: 1, until: null, by })).rejects.toMatchObject({ status: 409 })
+})
+
+/** Tables that belong to nobody. Every other table of every area stands behind a wall. */
+const NO_WALL = ["measuring.batches", "partners.carried", "sales.look", "sales.notices", "service.carried"]
 it("has a wall around every table that isn't on the list", async () => {
   const { rows } = await db.pool.query("select c.oid::regclass::text name from pg_class c join pg_namespace n on n.oid = c.relnamespace where c.relkind in ('r', 'p') and n.nspname not in ('platform', 'public', 'information_schema') and n.nspname not like 'pg\\_%' and not c.relrowsecurity order by 1")
-  expect(rows.map((r) => r.name)).toEqual([...NO_WALL, ...NOT_YET].sort())
+  expect(rows.map((r) => r.name)).toEqual(NO_WALL)
 })
