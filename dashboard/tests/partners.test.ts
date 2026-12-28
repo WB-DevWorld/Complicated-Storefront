@@ -19,8 +19,8 @@ const add = async (shop: number, permissions: string[]) => {
 const act = (c: Caller, shop: number, body: object) => c.call("POST", `/shops/${shop}/partners`, body)
 const page = async (c: Caller, query = "") => (await (await c.go(`/admin/referrals?shop=north${query}`)).text()).replaceAll("<!-- -->", "").replace(/<script.*?<\/script>/gs, "")
 const words = (html: string) => html.replace(/<[^>]*>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ")
-/** All that the page says about partners and orders, without when a partner was written down. */
-const table = (html: string) => [...html.matchAll(/<t(?:r|body)[^>]*>.*?<\/tr>/gs)].map((m) => words(m[0]))
+/** All that the page says about partners and orders, without when a partner was written down, and without what they earn, which only the back end works out. */
+const table = (html: string) => [...html.split(/(?:What they earn|Terms)<\/h2>/)[0]!.matchAll(/<t(?:r|body)[^>]*>.*?<\/tr>/gs)].map((m) => words(m[0]))
 const history = async () => (await platform.call("GET", `/history?limit=200&depth=0&where[what][equals]=referrals`)).body.docs.map((l: { who: string; words: string }) => `${l.who}: ${l.words}`) as string[]
 /** Medusa tells the back end of each order, as it does on a server. */
 async function tell() {

@@ -41,7 +41,7 @@ Assessed on 26 December 2026 at `625ba8d`, because the owner asked whether to mo
 | Feature | What it needs | Fits today? |
 |---|---|---|
 | Revenue, attribution, profit | Order facts kept over time, costs, spending on campaigns | No. The dashboard counts orders live from Medusa, 2,000 at most, and nobody records spending |
-| Affiliates and referrals | Clicks, claims, approval, a list to pay out, a page for partners | Following a link and partners' codes are built. The rest has no home |
+| Affiliates and referrals | Clicks, claims, approval, a list to pay out, a page for partners | Following a link and partners' codes are built. The rest has no home (since 28 December: [terms, approval and the list for ERPNext](REFERRALS.md#what-a-partner-earns)) |
 | Advertising | Advertisers, places, bookings, counting views without slowing pages | No |
 | Contests, polls, rewards | Entries, one per person, a fair draw, an end that happens by itself | No |
 | Paid and sponsored content | Texts are there (articles). Sponsors, terms and ends are not | Half |
