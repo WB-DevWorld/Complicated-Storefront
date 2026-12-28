@@ -1,7 +1,6 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
-import { AboutList, factsFor } from "@/components/catalogue/about-list"
-import { Listing } from "@/components/catalogue/listing"
+import { factsFor, listFacts } from "@/commerce/list"
 import { isFiltered, readQuery } from "@/components/catalogue/query"
 import { sellerAt, severalSellers } from "@/lib/all-stores"
 import { ENOUGH } from "@/lib/catalogue"
@@ -10,6 +9,7 @@ import { listingMeta } from "@/seo/metadata"
 import { Breadcrumbs } from "@/seo/structured"
 import type { Seller } from "@/settings/all-stores"
 import { fill } from "@/text/seo"
+import { List } from "../../list"
 
 type Props = { params: Promise<{ storefront: string; country: string; lang: string; seller: string }>; searchParams: Search }
 
@@ -32,12 +32,9 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 export default async function SellerPage(props: Props) {
   const { w, seller, tail, query } = await find(props), { t, lang, path } = w
   if (!seller) return <><h1>{t.sellerIs}</h1><div className="nothing"><p role="status">{t.sellerSilent}</p><p><a className="button" href={`${path}/products`}>{t.products}</a></p></div></>
-  const scope = scopeOf(seller), first = query.page === 1 && !isFiltered(query), since = new Date(seller.since).toLocaleDateString(lang, { month: "long", year: "numeric", timeZone: "UTC" })
+  const since = new Date(seller.since).toLocaleDateString(lang, { month: "long", year: "numeric", timeZone: "UTC" })
   return <>
     <Breadcrumbs where={w} items={[{ name: seller.name, tail }]} />
-    <h1>{seller.name}</h1>
-    <p className="soft">{seller.own ? t.sellerOwn : fill(t.sellerSince, { date: since })}</p>
-    {first && <AboutList w={w} scope={scope} />}
-    <Listing w={w} tail={tail} title={seller.name} query={query} scope={scope} />
+    <List facts={await listFacts(w, { kind: "seller", name: seller.name, tail, query, scope: scopeOf(seller), note: seller.own ? t.sellerOwn : fill(t.sellerSince, { date: since }) })} />
   </>
 }
