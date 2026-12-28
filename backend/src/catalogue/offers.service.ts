@@ -1,6 +1,8 @@
 import { Inject, Injectable, type OnModuleInit } from "@nestjs/common"
 import { Database, decimalsOf, Events, historyOf, newId, type PlaceId, refuse, type StoreId, type Tx } from "../platform/index.js"
-import { type Place, Registry, selling } from "../registry/index.js"
+import { Engine, engineDone, engineRefused } from "../engine/index.js"
+import { type Place, placeChanged, Registry, selling } from "../registry/index.js"
+import { Stock } from "../stock/index.js"
 import { type Code, CODES } from "./codes.js"
 import { offerChanged } from "./events.js"
 import type { Of, Seller, What } from "./shapes.js"
@@ -14,6 +16,8 @@ type Texts = { name?: string; description?: string; brand?: string; pictures?: s
 /** What the seller and the store's staff see. `changed`: words or pictures that shoppers don't see yet. */
 export type Told = Texts & { id: string; product: string; handle: string; language: string; currency: string; state: State; asked: string | null; answer: string | null; /** Medusa didn't take it. A person of the platform has to look. */ stuck: boolean; changed: boolean; revision: number; updated: string
   versions: { id: string; choice?: string; barcode?: string; code: string | null; /** Whole minor units. */ price: number | null; stock: number | null; off: boolean; /** Shoppers can see it. */ released: boolean }[] }
+/** For the seller: `left` is what customers can still have, as Medusa said at `leftAt`. Null while nobody knows, or when the seller counted after that. */
+export type Mine = Told & { leftAt: string | null; versions: (Told["versions"][number] & { left: number | null })[] }
 /** What anybody may see. `price`: of the cheapest version in stock, or of the cheapest one. `from`: others cost more. */
 export type Shown = { offer: string; store: string; place: PlaceId; product: string; /** A person or a proven code says that others sell this very thing. Nothing decides that yet. */ matched: false; handle: string; language: string; title: string; description: string | null; brand: string | null; categories: string[]; codes: string[]; picture: string; pictures: string[]
   /** Medusa's number of it. Null until `engine` has made it there. */ item: string | null; condition: "new"; price: number; was: null; from: boolean; currency: string; inStock: boolean; versions: { id: string; choice: string | null; barcode: string | null; price: number; inStock: boolean }[] }
@@ -43,12 +47,40 @@ function countOf(typed: string): number {
  */
 @Injectable()
 export class Offers implements OnModuleInit {
-  constructor(@Inject(Database) private readonly db: Database, @Inject(Events) private readonly events: Events, @Inject(Registry) private readonly registry: Registry) {}
+  constructor(@Inject(Database) private readonly db: Database, @Inject(Events) private readonly events: Events, @Inject(Registry) private readonly registry: Registry, @Inject(Engine) private readonly engine: Engine, @Inject(Stock) private readonly stock: Stock) {}
   /** A place that may not sell now can still prepare its offers. `shown` asks whether it may. */
   onModuleInit() {
     this.events.on(selling, "catalogue", "place", async (tx, { place }) => {
       for (const { id } of await tx.query<{ id: string }>("select id from catalogue.offers where place = $1 and state = 'live' order by id", [place])) await this.events.say(tx, offerChanged, { offer: id })
     })
+    // Its name stands beside each offer in Medusa, also of one that is paused.
+    this.events.on(placeChanged, "catalogue", "place-name", async (tx, { place }) => {
+      for (const { id } of await tx.query<{ id: string }>("select id from catalogue.offers where place = $1 and released is not null order by id", [place])) await this.send(tx, id)
+    })
+    this.events.on(offerChanged, "catalogue", "to-medusa", (tx, { offer }) => this.send(tx, offer))
+    this.events.on(engineDone, "catalogue", "in-medusa", async (tx, { kind, id, medusa }) => {
+      if (kind !== "offer") return
+      // Said only the first time: from now on it can be bought.
+      const [was] = await tx.query<{ item: string | null }>("select item from catalogue.offers where id = $1 for update", [id])
+      await tx.query("update catalogue.offers set item = $2, refused = null where id = $1 and (item is distinct from $2 or refused is not null)", [id, medusa])
+      if (was && was.item !== medusa) await this.events.say(tx, offerChanged, { offer: id })
+    })
+    this.events.on(engineRefused, "catalogue", "refused", async (tx, { kind, id, why }) => { if (kind === "offer") await tx.query("update catalogue.offers set refused = $2 where id = $1", [id, why]) })
+  }
+
+  /** What Medusa should have of this offer now. Never a word or a version that the store hasn't let through. */
+  private async send(tx: Tx, id: string) {
+    // Locked before it is read, so that what is read last is also asked for last.
+    const [o] = await tx.query<Offer>(`select ${OFFER} from catalogue.offers where id = $1 for update`, [id])
+    if (!o?.released) return
+    const said = await this.values(tx, [id], true), x = said(id), versions = ((await this.versions(tx, [id])).get(id) ?? []).filter((v) => v.released)
+    const counts = new Map((await tx.query<{ version: string; which: string; pieces: string | null }>("select distinct on (version) version, id::text which, amount::text pieces from catalogue.figures where offer = $1 and what = 'stock' order by version, id desc", [id])).map((c) => [c.version, c]))
+    const open = versions.some((v) => !v.off && v.price !== null), at = (await this.registry.place(o.place))!, of = { business: o.business, about: "" }
+    if (!o.item) await this.engine.want(tx, { ...of, kind: "shipping-profile", id: o.place, facts: {} })
+    await this.engine.want(tx, { ...of, kind: "offer", id, facts: {
+      store: o.store, place: o.place, seller: at.name, handle: o.handle, language: o.language, title: x.name!, description: x.description ?? null, pictures: x.pictures ?? [], currency: o.currency, onSale: o.state === "live" && at.sells && open,
+      versions: versions.map((v) => ({ id: v.id, name: said(id, v.id).choice ?? null, price: v.price === null ? null : Number(v.price), off: v.off, counted: { which: counts.get(v.id)?.which ?? "0", pieces: Number(counts.get(v.id)?.pieces ?? 0) } })),
+    } })
   }
 
   /** For the seller of a place. `shop`: the store's short name, for the dashboard's history. */
@@ -68,10 +100,17 @@ export class Offers implements OnModuleInit {
 
   // ---- The seller ----
 
-  list(place: PlaceId) {
-    return this.at(place, async (tx, place) => ({ offers: await this.told(tx, await tx.query<Offer>(`select ${OFFER} from catalogue.offers where place = $1 order by state = 'ended', updated_at desc, id`, [place.id])) }))
+  async list(place: PlaceId) {
+    return { offers: await this.withLeft(place, await this.at(place, async (tx, place) => this.told(tx, await tx.query<Offer>(`select ${OFFER} from catalogue.offers where place = $1 order by state = 'ended', updated_at desc, id`, [place.id])))) }
   }
-  one(place: PlaceId, id: string) { return this.at(place, async (tx, place) => (await this.told(tx, [await this.own(tx, place, id)]))[0]!) }
+  async one(place: PlaceId, id: string) { return (await this.withLeft(place, await this.at(place, async (tx, place) => this.told(tx, [await this.own(tx, place, id)]))))[0]! }
+  private async withLeft(at: PlaceId, offers: Told[]): Promise<Mine[]> {
+    const { store } = (await this.registry.place(at))!, channel = offers.length ? await this.registry.nameOf(store, "medusa", "sales_channel") : null
+    const { readAt, pieces } = channel ? await this.stock.left(channel, offers.flatMap((o) => o.versions.map((v) => v.id))) : { readAt: null, pieces: new Map<string, number>() }
+    // What Medusa said before the seller counted again is no longer true.
+    const since = new Set(readAt && (await this.at(at, (tx) => tx.query<{ version: string }>("select distinct f.version from catalogue.figures f join catalogue.sources s on s.id = f.source where f.offer = any($1) and f.what = 'stock' and s.at >= $2", [offers.map((o) => o.id), readAt]))).map((r) => r.version))
+    return offers.map((o) => ({ ...o, leftAt: readAt?.toISOString() ?? null, versions: o.versions.map((v) => ({ ...v, left: since.has(v.id) ? null : pieces.get(v.id) ?? null })) }))
+  }
 
   make({ place: at, person, currency, language, what }: Of<"make">) {
     if (!empty(what.name)) refuse("The product needs a name")

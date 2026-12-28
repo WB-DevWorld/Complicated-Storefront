@@ -6,7 +6,7 @@ import { live, secret, type Storefront, storefronts } from "./lib/config"
 import { isCountry, languagesFor, listOfCountries, onlyCountry } from "./lib/countries"
 import { allow, atMost, costly, mayRead } from "./lib/limit"
 import { askerOf, roomFor } from "./lib/pressure"
-import { previewGate } from "./lib/preview"
+import { ENDED, originalId, previewGate, strangerTo } from "./lib/preview"
 import { noteCampaign } from "./lib/campaign"
 import { noteReferral } from "./lib/referral"
 import { resolve } from "./lib/resolve"
@@ -66,6 +66,8 @@ function opensIn(shop: Storefront, { headers, cookies }: NextRequest) {
   return `${shop.publicOrigin}${shop.publicPath}/${country}/${languagesFor(shop, country)[0]}`
 }
 
+const PLAIN = { "content-type": "text/plain; charset=utf-8", "x-robots-tag": "noindex", "cache-control": "no-store" }
+
 /** Whom to count. Once an hour the log says that a shop's limits can't work. */
 const mayComplain = atMost(3_600_000)
 function counted(shop: Storefront, request: NextRequest) {
@@ -78,8 +80,16 @@ export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl
   if (pathname === "/healthz" || pathname === "/healthz/shops") return NextResponse.next()
 
-  const look = () => resolve(storefronts(), request.headers.get("host") ?? "", pathname)
-  let found = look()
+  const host = request.headers.get("host") ?? ""
+  // Whoever has no pass learns nothing about a draft, and nobody asks the dashboard for them.
+  if (live.each && strangerTo(host, request.nextUrl, (name) => request.cookies.get(name)?.value)) return new NextResponse(ENDED, { status: 403, headers: { ...PLAIN, "content-security-policy": `frame-ancestors ${live.dashboard ?? "'none'"}` } })
+  const look = async () => resolve(live.each ? await live.each.at(host, pathname) : storefronts(), host, pathname)
+  let found: Awaited<ReturnType<typeof look>>
+  try { found = await look() } catch (error) {
+    if (!live.each) throw error
+    // The dashboard is away, and nobody here has ever had this shop. A search engine must not take that for a shop that is gone.
+    return new NextResponse("We can't open this shop at the moment. Please try again in a minute.", { status: 503, headers: { ...PLAIN, "retry-after": "30" } })
+  }
   // Without "no-store" the CDN keeps the answer for an address like /new-shop/sw.js, and the shop that opens there a minute later seems broken.
   if (found.kind === "none") return new NextResponse("Page not found", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", "x-robots-tag": "noindex", "cache-control": "no-store" } })
   // No browser may remember the way from an earlier domain: if the shop goes back to it, the two redirects would send people round and round.
@@ -89,8 +99,8 @@ export async function proxy(request: NextRequest) {
     const stop = previewGate(found.storefront, request.nextUrl, (name) => request.cookies.get(name)?.value)
     if (stop) { stop.headers.set("content-security-policy", `frame-ancestors ${framers(found.storefront)}`); return stop }
     if (!/\/media\/|\/icons\//.test(found.path)) {
-      await live.refresh?.()
-      found = look()
+      await live.refresh?.(originalId(found.storefront.id))
+      found = await look()
       if (found.kind !== "page") return new NextResponse("This draft has changed. Open it again from the dashboard.", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", "x-robots-tag": "noindex", "cache-control": "no-store" } })
     }
   }

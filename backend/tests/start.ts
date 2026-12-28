@@ -32,7 +32,11 @@ export async function freshDatabase() {
  */
 function listed(name: "orders" | "payments", all: Record<string, unknown>[], q: URLSearchParams): [number, object?] {
   const ids = q.getAll("id[]"), from = Date.parse(q.get("updated_at[$gte]") ?? "1970-01-01"), offset = Number(q.get("offset") ?? 0), limit = Number(q.get("limit") ?? (name === "orders" ? 15 : 20))
-  const time = (x: Record<string, unknown>) => Date.parse(String(x.updated_at)), found = all.filter((x) => (!ids.length || ids.includes(String(x.id))) && time(x) >= from)
+  const time = (x: Record<string, unknown>) => Date.parse(String(x.updated_at)), channels = q.getAll("sales_channel_id[]"), made = (x: Record<string, unknown>) => String(x.created_at)
+  const found = all.filter((x) => (!ids.length || ids.includes(String(x.id))) && time(x) >= from && (!channels.length || channels.includes(String(x.sales_channel_id))) && (!q.has("status") || x.status === q.get("status"))
+    // Its search also looks through emails, phone numbers and addresses.
+    && (!q.has("q") || JSON.stringify(x).includes(q.get("q")!)) && made(x) >= (q.get("created_at[$gte]") ?? "") && (!q.has("created_at[$lt]") || made(x) < q.get("created_at[$lt]")!))
+  if (q.get("order") === "-created_at") found.sort((a, b) => made(b).localeCompare(made(a)))
   if (q.get("order") === "updated_at") found.sort((a, b) => time(a) - time(b))
   // It adds an order's payment status by itself.
   const fields = new Set([...(q.get("fields") ?? "id").split(",").map((f) => f.split(".")[0]!), "payment_status"])
@@ -50,14 +54,14 @@ function offered(name: "products" | "stock_locations", all: Record<string, any>[
 /** The whole service with a pretend Medusa, whose orders a test may change. */
 export async function startBackend() {
   const database = await freshDatabase()
-  const medusa = { orders: new Map<string, Record<string, unknown>>(), payments: new Map<string, Record<string, unknown>>(), products: new Map<string, Record<string, any>>(), places: [] as Record<string, any>[], away: false, asked: [] as string[], /** Runs before each answer: a test may change things in the middle. */ before: (_: URL) => {} }
+  const medusa = { orders: new Map<string, Record<string, unknown>>(), payments: new Map<string, Record<string, unknown>>(), products: new Map<string, Record<string, any>>(), places: [] as Record<string, any>[], away: false, /** Medusa forgets every filter. */ careless: false, asked: [] as string[], /** Runs before each answer: a test may change things in the middle. */ before: (_: URL) => {} }
   const pretend = createServer((request, response) => {
     medusa.asked.push(request.url ?? "")
     const url = new URL(request.url ?? "", "http://medusa"), id = /^\/admin\/orders\/(\w+)$/.exec(url.pathname)?.[1], list = /^\/admin\/(orders|payments)$/.exec(url.pathname)?.[1] as "orders" | "payments" | undefined
     medusa.before(url)
     const good = request.headers.authorization === `Basic ${Buffer.from(`${ADMIN_KEY}:`).toString("base64")}`, order = medusa.orders.get(id ?? "")
     const goods = /^\/admin\/(products|stock-locations)$/.exec(url.pathname)?.[1]
-    const [status, body] = medusa.away ? [503] : !good ? [401] : goods === "products" ? offered("products", [...medusa.products.values()], url.searchParams) : goods ? offered("stock_locations", medusa.places, url.searchParams) : list ? listed(list, [...medusa[list].values()], url.searchParams) : order ? [200, { order }] : [404]
+    const [status, body] = medusa.away ? [503] : !good ? [401] : goods === "products" ? offered("products", [...medusa.products.values()], url.searchParams) : goods ? offered("stock_locations", medusa.places, url.searchParams) : list ? listed(list, [...medusa[list].values()], medusa.careless ? new URLSearchParams([...url.searchParams].filter(([k]) => ["fields", "limit", "offset", "order"].includes(k))) : url.searchParams) : order ? [200, { order }] : [404]
     response.statusCode = status!; response.end(JSON.stringify(body ?? {}))
   })
   await new Promise<void>((done) => pretend.listen(0, "127.0.0.1", done))

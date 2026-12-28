@@ -2,20 +2,30 @@ name: Dashboard rehearsal
 # Rehearses releases of the operator dashboard with its real image and database, for changes that
 # can break one: tests/release/rehearse-dashboard.mjs. release-dashboard.yml does the same
 # before every release, so a page or a field of the dashboard doesn't need it here.
+# Then a whole server is lost and built again from a copy: recovery/practise.mjs. Every month too, without any change.
 on:
+  schedule: [{cron: "20 5 2 * *"}]
+  workflow_dispatch:
   pull_request:
-    paths: [dashboard/Dockerfile, dashboard/package.json, dashboard/pnpm-lock.yaml, dashboard/next.config.ts, dashboard/src/payload.config.ts, dashboard/src/seed.ts, "dashboard/src/migrations/**", "dashboard/src/app/healthz/**", "backend/**", package.json, pnpm-lock.yaml, "config/cetech*.json", deploy/dashboard.yml, deploy/render.mjs, deploy/release.mjs, deploy/check-copy.mjs, tests/release/rehearse-dashboard.mjs, ".github/workflows/*dashboard*.yml"]
+    paths: [dashboard/Dockerfile, dashboard/package.json, dashboard/pnpm-lock.yaml, dashboard/next.config.ts, dashboard/src/payload.config.ts, dashboard/src/seed.ts, "dashboard/src/migrations/**", "dashboard/src/app/healthz/**", "backend/**", package.json, pnpm-lock.yaml, "config/cetech*.json", deploy/dashboard.yml, deploy/render.mjs, deploy/release.mjs, deploy/check-copy.mjs, tests/release/rehearse-dashboard.mjs, "recovery/**", ".github/workflows/*dashboard*.yml"]
 concurrency:
-  group: dashboard-rehearsal-${{ github.event.pull_request.number }}
+  group: dashboard-rehearsal-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 permissions:
   contents: read
 jobs:
   rehearsal:
     runs-on: ubuntu-latest
-    timeout-minutes: 18
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
         with: {persist-credentials: false}
       - run: docker build -f dashboard/Dockerfile -t dashboard:rehearsal .
       - run: node tests/release/rehearse-dashboard.mjs dashboard:rehearsal
+      - run: corepack enable && pnpm install --frozen-lockfile --prod --ignore-workspace
+        working-directory: recovery/copies
+      - name: Lose a server and build it again from the copy
+        run: |
+          copies=$(node -p 'import("./deploy/render.mjs").then((r) => console.log(r.elsewhere)), ""' | tr -d '\n')
+          docker pull -q "$copies" && docker tag "$copies" copies:published
+          node recovery/practise.mjs dashboard:rehearsal copies:published

@@ -7,7 +7,8 @@ import type { RawPrice } from "./money"
 import { readAnswer } from "./signs"
 
 export class Refused extends Error {
-  constructor(readonly status: number, readonly type: string, message: string) { super(message) }
+  /** `code` is Medusa's fixed word for the reason, where it has one. Its messages may be worded anew. */
+  constructor(readonly status: number, readonly type: string, message: string, readonly code = "") { super(message) }
 }
 /** Medusa did not answer. Not the same as a refusal: what we asked for may have happened. */
 export class NoAnswer extends Error {}
@@ -78,7 +79,7 @@ export async function call<T>(s: Storefront, path: string, init: { method?: stri
   // 429 is "not now", never "sold out" or "not found".
   if (answer.status >= 500 || answer.status === 429) throw new NoAnswer(`Medusa answered ${answer.status} to ${path.split("?")[0]}`)
   const body = text ? readAnswer(text) : {}
-  if (!answer.ok) throw new Refused(answer.status, body.type ?? "", body.message ?? "")
+  if (!answer.ok) throw new Refused(answer.status, body.type ?? "", body.message ?? "", body.code ?? "")
   // For /healthz/shops: a shop whose Medusa stopped answering shows there.
   ;(live.medusaOk ??= new Map()).set(s.id, Date.now())
   return body as T
@@ -186,8 +187,7 @@ export async function copyCart(s: Storefront, c: Cart, { country, lang }: { coun
     for (const i of items) await addLine(s, cart.id, i.variant_id, i.quantity).catch((e) => { if (!(e instanceof Refused)) throw e; leftOut = true })
     return cart
   })
-  const option = c.shipping_methods[0]?.shipping_option_id
-  if (option && items.length) await setDelivery(s, made.id, option).catch((e) => { if (!(e instanceof Refused)) throw e })
+  if (items.length) for (const m of waysOn(s, c)) await setDelivery(s, made.id, m.shipping_option_id).catch((e) => { if (!(e instanceof Refused)) throw e })
   return { id: made.id, leftOut }
 }
 /** How many of each of these can be had now, in one question. A variant this shop does not sell is not in the answer. */
@@ -222,14 +222,21 @@ export const setSecondLine = (s: Storefront, c: Cart, id: string, country: strin
 export const setEmail = (s: Storefront, id: string, email: string) => post(s, `/store/carts/${id}`, { email })
 export const deliveries = async (s: Storefront, id: string) =>
   (await call<{ shipping_options: Delivery[] }>(s, `/store/shipping-options?cart_id=${encodeURIComponent(id)}&fields=%2Bmetadata`)).shipping_options
+/** What was chosen: one delivery, or one for each seller where several sell. */
+export const waysOn = (s: Partial<Pick<Storefront, "marketplace">>, c: Pick<Cart, "shipping_methods">) => (s.marketplace ? c.shipping_methods : c.shipping_methods.slice(0, 1))
+/** Takes the place of what was chosen for the same seller only. */
 export const setDelivery = (s: Storefront, id: string, option_id: string) => post(s, `/store/carts/${id}/shipping-methods`, { option_id })
 export const taxes = async (s: Storefront, id: string) =>
   (await orNull(call<{ tax_split: { taxes: Tax[] } }>(s, `/store/carts/${encodeURIComponent(id)}/tax-split`)))?.tax_split.taxes ?? []
 
 export async function startPayment(s: Storefront, c: Cart, provider_id: string) {
   const { payment_collection } = await post<{ payment_collection: { id: string } }>(s, "/store/payment-collections", { cart_id: c.id })
-  const made = await post<{ payment_collection: { payment_sessions: PaymentSession[] } }>(
+  const made = await post<{ payment_collection: { amount?: number; payment_sessions: PaymentSession[] } }>(
     s, `/store/payment-collections/${payment_collection.id}/payment-sessions`, { provider_id, data: { email: c.email } })
+  // Medusa says "total_changed" once. After a double press or a lost answer another request may have heard it,
+  // and this payment is for a total the customer has not seen. They see it first; the payment then goes on as it is.
+  const { amount } = made.payment_collection
+  if (amount !== undefined && Math.round(amount * 100) !== Math.round(c.total * 100)) throw new Refused(400, "not_allowed", `The payment is for ${amount}, the page showed ${c.total}`, "total_changed")
   return paymentPage(made.payment_collection.payment_sessions.find((p) => p.provider_id === provider_id))
 }
 /** Where a payment is made, when that is a page of the payment company. */

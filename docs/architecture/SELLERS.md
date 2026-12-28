@@ -2,7 +2,7 @@
 
 How another business comes to sell in one of our stores, on which terms, and who stops it. Code: `backend/src/sellers/` and `dashboard/src/sellers.ts`, tests in `backend/tests/sellers.test.ts` and `dashboard/tests/sellers.test.ts`.
 
-**State, 28 December 2026.** Joining, the check, terms, suspension and limits are built in the back end and tested on one computer. **No store takes sellers:** each has to be a marketplace in the registry and be opened by the platform, and the back end runs on no server. The screens for staff and for sellers are built too, and off until `BACKEND_PARTS` on the dashboard names `sellers`. Planned next: disputes and ratings of sellers.
+**State, 28 December 2026.** Joining, the check, terms, suspension and limits are built in the back end and tested on one computer. **No store takes sellers:** each has to be a marketplace in the registry and be opened by the platform, and the back end runs on no server. The screens for staff and for sellers are built too, and off until `BACKEND_PARTS` on the dashboard names `sellers`. [Disputes and ratings](DISPUTES-AND-RATINGS.md) have a page of their own.
 
 A store with one seller, our own company, has nothing of this. It sees no word about sellers.
 
@@ -37,7 +37,7 @@ Nobody signs in to Medusa for any of this, and nobody ever will.
 | Question | Setting of the store | From the start |
 |---|---|---|
 | Who checks a new seller? | `checked_by`: the store, or the platform alone | The store |
-| Who judges a dispute? | `judged_by`: the same (disputes themselves are planned) | The store |
+| Who judges a dispute? | `judged_by`: the same ([how a dispute goes](DISPUTES-AND-RATINGS.md)) | The store |
 
 **The platform can overrule the store in both, and never the other way round.** What the platform refused, suspended or closed, only the platform can take back. The two settings, and whether a store takes sellers at all, are the platform's. *The owner hasn't confirmed this split yet. It is a setting, so another answer needs no new code.*
 
@@ -88,7 +88,7 @@ A seller's contact person, address, email and phone, registration and tax number
 
 ## Walls
 
-Each table carries the store and the business that owns it, and the database shows an area's work only the rows of the store it works for. Three questions have to look over all stores, because a person or a link names none: whose application this is, where a link leads, and who is late with new terms. They are in `whose.ts`, with the fetching of the history, and nowhere else.
+Each table carries the store and the business that owns it, and the database shows an area's work only the rows of the store it works for. Five questions have to look over all stores, because a person, a link or the clock names none: whose application this is, where a link leads, who is late with new terms, which disputes time has decided, and which emails about them are on their way. They are in `whose.ts`, with the fetching of the history, and nowhere else.
 
 ## For other areas
 

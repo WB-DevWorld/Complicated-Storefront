@@ -42,8 +42,12 @@ it("lets each of the store's people do what they were given", async () => {
 
 it("leaves the rules and the comparison to the platform's own staff", async () => {
   const store = two.whom.north.store; vi.stubEnv("OWNER_PERSON_ID", boss)
-  expect((await as(two.owners.north, "rules", { store })).body).toMatchObject({ way: "later" }); for (const [what, body] of [["rules/set", { store, rules: {} }], ["compared", {}], ["compared/explain", { id: "1", words: "Because" }]] as const) expect((await as(two.owners.north, what, body)).status, what).toBe(404)
-  expect((await as(boss, "rules/set", { store, rules: { feeBearer: "sellers" } })).status).toBe(204); expect((await as(boss, "rules", { store })).body).toMatchObject({ way: "divided", feeBearer: "sellers" })
+  expect((await as(two.owners.north, "rules", { store })).body).toMatchObject({ rules: { way: "later" }, may: false }); for (const [what, body] of [["rules/set", { store, rules: {} }], ["compared", {}], ["compared/explain", { id: "1", words: "Because" }]] as const) expect((await as(two.owners.north, what, body)).status, what).toBe(404)
+  expect((await as(boss, "rules/set", { store, rules: { feeBearer: "sellers" } })).status).toBe(204); expect((await as(boss, "rules", { store })).body).toMatchObject({ rules: { way: "divided", feeBearer: "sellers" }, may: true })
+  // Two people at once: whoever looked at older rules has to look again. The same rules once more leave no second row.
+  const rows = async () => (await two.db.pool.query("select 1 from ledger.rules where store = $1", [store])).rowCount, before = await rows()
+  expect(await as(boss, "rules/set", { store, rules: { way: "later" }, was: {} })).toMatchObject({ status: 409 }); expect((await as(boss, "rules/set", { store, rules: { feeBearer: "sellers" }, was: { feeBearer: "sellers" } })).status).toBe(204); expect(await rows()).toBe(before)
+  expect((await as(boss, "rules/set", { store, rules: { leastPayout: 5000 }, was: { feeBearer: "sellers" } })).status).toBe(204); expect((await as(boss, "rules", { store })).body.rules).toMatchObject({ feeBearer: "store", leastPayout: 5000 })
   expect((await as(boss, "compared", {})).body).toEqual({ looks: [], differences: [] })
 })
 

@@ -28,7 +28,9 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   CREATE INDEX "shop_accounts_updated_at_idx" ON "shop_accounts" USING btree ("updated_at");
   CREATE INDEX "shop_accounts_created_at_idx" ON "shop_accounts" USING btree ("created_at");
   ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_shop_accounts_fk" FOREIGN KEY ("shop_accounts_id") REFERENCES "public"."shop_accounts"("id") ON DELETE cascade ON UPDATE no action;
-  CREATE INDEX "payload_locked_documents_rels_shop_accounts_id_idx" ON "payload_locked_documents_rels" USING btree ("shop_accounts_id");`)
+  CREATE INDEX "payload_locked_documents_rels_shop_accounts_id_idx" ON "payload_locked_documents_rels" USING btree ("shop_accounts_id");
+  ALTER TABLE "shops" DROP COLUMN "connection_sign_in_door";
+  ALTER TABLE "_shops_v" DROP COLUMN "version_connection_sign_in_door";`)
 }
 
 export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {
@@ -38,6 +40,8 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT "payload_locked_documents_rels_shop_accounts_fk";
   
   DROP INDEX "payload_locked_documents_rels_shop_accounts_id_idx";
+  ALTER TABLE "shops" ADD COLUMN "connection_sign_in_door" boolean DEFAULT false;
+  ALTER TABLE "_shops_v" ADD COLUMN "version_connection_sign_in_door" boolean DEFAULT false;
   ALTER TABLE "payload_locked_documents_rels" DROP COLUMN "shop_accounts_id";
   DROP TYPE "public"."enum_shop_accounts_status";`)
 }

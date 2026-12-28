@@ -1,6 +1,7 @@
 import type { Payload, PayloadRequest } from "payload"
 import { type Id, idOf, isOwner } from "./access"
 import { stoppedShops } from "./brands"
+import { brandsToOpen } from "./opening"
 import { type Permission, READY, type Role, whole } from "./permissions"
 
 /** One line under "Works in". `role: "custom"` is a role the shop made itself, and `custom` says which. */
@@ -57,7 +58,7 @@ export const above = (made: Doc[], code: string): Doc[] => { const next = made.f
  * The person with what they may do, by shop. Read again at every request, so a changed role, a person
  * who was switched off or whose last day has passed, and a suspended brand all count for the very next click.
  */
-export async function withRights<T extends { platform?: boolean | null; shops?: unknown }>(payload: Payload, staff: T, req?: PayloadRequest) {
+export async function withRights<T extends { id?: Id; platform?: boolean | null; shops?: unknown }>(payload: Payload, staff: T, req?: PayloadRequest) {
   const can: Record<string, Permission[]> = {}, owned: Id[] = [], ends: Record<string, string> = {}
   if (isOwner(staff)) return { ...staff, can, owns: owned, ends, stopped: [] as Id[] }
   const rows = ((staff.shops ?? []) as Row[]).filter(works), made = await madeRoles(payload, [...new Set(rows.flatMap((r) => idOf(r.shop) ?? []))], req)
@@ -68,5 +69,5 @@ export async function withRights<T extends { platform?: boolean | null; shops?: 
     if (role.role === "owner" && !owned.includes(shop)) owned.push(shop)
   }
   for (const shop of Object.keys(can)) { const end = lastEnd(rows.filter((r) => String(idOf(r.shop)) === shop)); if (end) ends[shop] = end }
-  return { ...staff, can, owns: owned, ends, stopped: await stoppedShops(payload, req) }
+  return { ...staff, can, owns: owned, ends, stopped: await stoppedShops(payload, req), opens: (await brandsToOpen(payload, staff, req)).length > 0 }
 }

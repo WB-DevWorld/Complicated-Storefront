@@ -97,6 +97,8 @@ One word on a product counts for every shop that sells it from the same Medusa. 
 
 ## Goods of two companies
 
+*For companies of our own in one shop. Where other businesses sell too, each brings its own goods: [buying from several sellers](BUYING-FROM-SEVERAL-SELLERS.md).*
+
 Each code starts with the selling company's short word, such as `cb-pickup`. When Medusa links two companies to a shop, it lists both companies' choices. The words under picking up are always the shop's own (`pickupBody` in `src/text/commerce.ts`), because the customer must wait for our message. An order keeps only the name of its choice, so the order pages know a pickup by a name that begins with "Pick up". They say "Ready to collect" and "Collected" for it.
 
 - A basket with one seller gets that seller's choices (`company` on the product). A seller without choices of its own gets all there are.

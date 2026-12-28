@@ -23,6 +23,7 @@ How goods reach the customer: the ways of delivery that each seller offers, and 
 
 One row for each way (`dlo_`): name, description, kind, country, regions, price, hour, days, and whether it is on. The engine makes it in Medusa as a delivery choice on the seller's own shipping profile, so it carries only that seller's goods, in a zone of its own, so one seller's regions never touch another's. It waits until the store has its stock place and the seller its first goods there.
 
+- **Where it is set:** the owner of a shop that its business opened itself uses the page [Deliveries](OPENING-A-STORE.md#in-the-dashboard). It writes everything about one way each time, so of two owners at the same moment the later one counts. A seller in somebody else's store has no page yet.
 - **Kinds:** `pickup`, `standard`, `same-day`, `next-day`, `station` and `rider`. The end of the choice's code in Medusa says which, as the shop reads it (`src/lib/delivery.ts`).
 - **Names carry meaning,** because an order keeps nothing but the name. A pickup begins with "Pick up". When the customer pays the rider, the name says "paid to the rider" and the price is 0. Anything else is refused.
 - **Regions** are compared letter by letter by Medusa, so take the names from the shop's address form.
@@ -74,7 +75,7 @@ What is missing on HQ's side is D4 to D10 in [our requests](../plan/REQUESTS-TO-
 
 ## Asking it
 
-For the dashboard's server, with `BACKEND_KEY`: `POST /delivery/options`, `options/save`, `carriers`, `carriers/set`, `trips`, `trips/book`, `trips/again`, `trips/cancel`, `history` and `history/taken` (shapes in `backend/src/delivery/delivery.controller.ts`). `at` names the store or the seller's place, as for [parts](ORDER-PARTS.md#asking-it), and the registry's rights decide: `offers.see` and `offers.edit` for ways of delivery, `orders.see` and `orders.send` for trips, and the store's `sellers.decide` for who carries the goods. No screen uses them yet.
+For the dashboard's server, with `BACKEND_KEY`: `POST /delivery/options`, `options/save`, `carriers`, `carriers/set`, `trips`, `trips/book`, `trips/again`, `trips/cancel`, `history` and `history/taken` (shapes in `backend/src/delivery/delivery.controller.ts`). `at` names the store or the seller's place, as for [parts](ORDER-PARTS.md#asking-it), and the registry's rights decide: `offers.see` and `offers.edit` for ways of delivery, `orders.see` and `orders.send` for trips, and the store's `sellers.decide` for who carries the goods. Trips and who carries the goods have [pages](ORDER-PARTS.md#goods-that-the-delivery-engine-carries); the ways of delivery have one for shops that their business opened, and none yet for sellers in a marketplace.
 
 **Switched on** by `DELIVERY_SECONDS` with HQ's address and two keys with their secrets (`backend/.env.example`). Offering ways of delivery needs none of them. **Go back** by emptying `DELIVERY_SECONDS`: nothing new is booked and nothing is followed. Trips that are open go on at the carrier, so finish them by hand in the orders.
 

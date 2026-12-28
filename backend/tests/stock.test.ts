@@ -69,6 +69,14 @@ it("keeps two channels apart, and a fault with one holds up no other", async () 
   wrong.mockRestore()
 })
 
+it("says what is left of a few kinds in one channel, and nothing of what isn't known, counted or there", async () => {
+  const kind = (sku: string, more: object = {}) => ({ id: `v_${sku}`, sku, ...more })
+  put(productOf("prod_a", [kind("A", { parts: [{ at: { sloc_one: [7, 3] } }] }), kind("B", { counted: false }), kind("C", { parts: [{ at: { sloc_far: [8, 0] } }] }), kind("D")]), productOf("prod_b", [kind("E", { parts: [{ at: { sloc_two: [6, 0] } }] })], { sales_channels: [{ id: "sc_two" }] }))
+  const skus = ["A", "B", "C", "E"], left = async (channel: string) => { const x = await stock.left(channel, skus); return [x.readAt !== null, Object.fromEntries(x.pieces)] }
+  expect(await left("sc_one")).toEqual([false, {}]); await left("sc_two"); await look()
+  expect(await left("sc_one")).toEqual([true, { A: 4 }]); expect(await left("sc_two")).toEqual([true, { E: 6 }])
+})
+
 it("learns whose the stock is, also when that is said only later", async () => {
   const registry = on.app.get(Registry), store = await registry.houseStore("late"), whose = async () => (await Promise.all(["channels", "variants", "days", "out_days"].map(async (t) => (await db.pool.query(`select distinct store from stock.${t}`)).rows))).flat()
   put(productOf("prod_a", [{ id: "v_a", parts: [{ at: { sloc_one: [0, 0] } }] }])); await of(); await look(); expect(await whose()).toEqual(Array(4).fill({ store: null }))

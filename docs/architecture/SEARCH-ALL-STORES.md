@@ -67,6 +67,7 @@ A store is read again after 10 minutes (`SEARCH_SECONDS`). One that nobody reads
 - **Two currencies are never compared.** A filter on the price leaves other currencies out, and a list ordered by price puts them last.
 - **What can't be bought now comes last,** as in the shop's own search.
 - **Words** are split, and a slip is forgiven, by the same rules as in the shop's own search. The rules stand twice, in `src/lib/find.ts` and `backend/src/search/words.ts`, because the two are separate apps. `backend/tests/search.test.ts` compares them. A shop's own words that mean the same are sent along (`inOtherWords`).
+- **A slip is read only as a word of the goods that this page may show.** The list of known words holds those of every store, so each candidate is looked up among those goods first. A hidden store's words are never answered.
 - Unlike the shop's own search, it doesn't find a part in the middle of a word: "berry" doesn't find "Blackberry".
 
 ## Why Postgres and no search engine
@@ -78,10 +79,11 @@ A store is read again after 10 minutes (`SEARCH_SECONDS`). One that nobody reads
 | A usual word | 8 ms | 9 ms |
 | Two of the commonest words | 19 ms | 22 ms |
 | Everything in one store | 5 ms | 7 ms |
-| A slip in a very common word | 154 ms | 170 ms |
-| The most common word of all | 336 ms | 381 ms |
+| A slip in a very common word | 156 ms | 249 ms |
+| The most common word of all | 324 ms | 351 ms |
+| A word that nothing has | 6 ms | 7 ms |
 | 200 different words, 10 at a time | 193 searches a second | |
 
-Reading all of it in took 39 seconds, and the database had 409 MB. That is enough for the opening, and it spares a server of its own. The usual argument against Postgres, that rules for each row slow the search down, doesn't count here: everything in this index is public.
+Reading all of it in took 39 seconds, and the database had 409 MB. After many goods came in, `search.count_anew()` has Postgres count its tables anew at once: until then the most common word takes seconds. That is enough for the opening, and it spares a server of its own. The usual argument against Postgres, that rules for each row slow the search down, doesn't count here: everything in this index is public.
 
 **Not compared:** a search engine such as Typesense on the same goods. **Look again** when usual searches take over 300 ms, or beyond about a million offers. Only `backend/src/search/` would change.

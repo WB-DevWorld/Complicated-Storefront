@@ -14,7 +14,8 @@ export async function calledNow(req: PayloadRequest, data: Named, had?: Named & 
   if (!now.name) return typed || null
   const followed = !typed || (had && (typed === had.name || typed === own(had)) && typed === had.called?.trim())
   if (!followed) return typed
-  const { docs } = await req.payload.find({ collection: "shops", draft: true, depth: 0, limit: 1, select: { key: true }, req, ...(req.user ? { overrideAccess: false, user: req.user } : { overrideAccess: true }), where: { and: [{ or: [{ name: { equals: now.name } }, { called: { equals: now.name } }] }, ...(had?.id ? [{ id: { not_equals: had.id } }] : [])] } })
+  // Somebody whose first shop this is sees none yet, and that is no fault.
+  const { docs } = await req.payload.find({ collection: "shops", draft: true, depth: 0, limit: 1, select: { key: true }, req, ...(req.user ? { overrideAccess: false, disableErrors: true, user: req.user } : { overrideAccess: true }), where: { and: [{ or: [{ name: { equals: now.name } }, { called: { equals: now.name } }] }, ...(had?.id ? [{ id: { not_equals: had.id } }] : [])] } })
   return docs.length ? own(now) : now.name
 }
 

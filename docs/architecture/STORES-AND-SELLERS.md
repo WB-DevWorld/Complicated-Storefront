@@ -58,7 +58,7 @@ An arrow in one direction only. Whoever needs the other direction says an event.
 | `ledger` | `registry`, only to hear when a place may no longer sell. Terms and amounts are handed to it |
 | `parts` | `registry`, `engine`, `receiving`, `sales`, `ledger` |
 | `delivery` | `registry`, `engine`, `parts`, and `sales` only for product codes. Nothing uses `delivery` |
-| `sellers` | `registry`, `parts` |
+| `sellers` | `registry`, `parts`, and `messages` for emails about disputes |
 | `search` | `registry`, `catalogue` |
 | `insight` | Everything, as today |
 
@@ -131,9 +131,23 @@ An event names the part and what can't change any more. The same event may come 
 | Business's owner | Its own stores, people, places and money | Other businesses |
 | Store's staff | One store, with the parts and public offers of its sellers | A seller's other stores, costs and bank details |
 | Seller | Its own offers, parts and balance | Other sellers' orders and figures |
-| Customer | Their own orders, in the store they bought from | |
+| Customer | Their own orders, in the store they bought from. A guest sees one order, through its private link | |
 
 A seller gets the name, address and phone number that a delivery needs, only for its own parts, and no longer than the delivery and its return need them. A seller's figures come from its own offers and parts. A store's owner sees the whole store.
+
+## Customers' accounts
+
+**There is no shared sign-in for all stores.** AccessLobby's owner decided on 28 December 2026 that every shop goes on being reviewed ([the answer](https://github.com/WB-DevWorld/AccessLobby/issues/431)). What counts is who owns the store, not who sells in it:
+
+| Store | Its customers |
+|---|---|
+| Of the platform owner's own companies, also when outside sellers sell in it | Guests from the first day. Accounts once AccessLobby has reviewed the store's own registration |
+| Of an outside company, of either kind | Guests only, until AccessLobby has rules for outside apps. There is no date for that |
+
+- **No area may need an account.** This is a rule for what is being built, not a statement that all of it exists: paying, following a part, asking for a return and opening a quarrel must work for a guest, through [the order's private link](ORDER-EMAILS.md).
+- **Opening a store never switches sign-in on,** and no plan or page promises an outside store customer accounts. A person types a store's registration into its settings after the review. `registry` has no mark yet for the owner's own companies; whoever files registrations automatically needs one, set only by the platform.
+- **What only an account can do stays away in a store without one,** such as an address book. It isn't shown and then refused.
+- **Businesses, their staff and sellers are not customers.** They sign in to the dashboard, which has its own registration. Nothing changes for them.
 
 ## Building it side by side
 

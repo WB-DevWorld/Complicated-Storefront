@@ -35,7 +35,7 @@ it("changes, deletes and plants nothing in another business's rows, even without
     const south = () => db.within(whom.south, area, (tx) => tx.query<{ row: string }>(`select t::text as row from ${area}.${name} t order by 1`)), before = await south()
     // What decides whose the row is: its shop, or its sales channel.
     const [mark] = (await db.pool.query("select split_part(encode(tgargs, 'escape'), '\\', 1) first from pg_trigger where tgrelid = $1::regclass and tgname = 'whose'", [`${area}.${name}`])).rows as { first: string }[], first = mark?.first ?? "store"
-    const [may] = (await db.pool.query("select has_table_privilege($1, $2, 'update') or has_any_column_privilege($1, $2, 'update') or has_table_privilege($1, $2, 'delete') change", [roleOf(area), `${area}.${name}`])).rows as [{ change: boolean }]
+    const [may] = (await db.pool.query("select has_table_privilege($1, $2, 'update') or has_any_column_privilege($1, $2, 'update') or has_table_privilege($1, $2, 'delete') change, has_table_privilege($1, $2, 'delete') remove", [roleOf(area), `${area}.${name}`])).rows as [{ change: boolean; remove: boolean }]
     if (!may.change) {
       // Rows of this table are only added, so planting is a new row for the other shop.
       const { rows } = await db.pool.query<{ c: string }>("select quote_ident(attname) c from pg_attribute where attrelid = $1::regclass and attnum > 0 and not attisdropped and attidentity = '' and attgenerated = '' and attname not in ('business', 'store')", [`${area}.${name}`]), list = rows.map((r) => r.c)
@@ -49,8 +49,9 @@ it("changes, deletes and plants nothing in another business's rows, even without
     await db.within(whom.north, area, (tx) => tx.query(`update ${area}.${name} set ${first} = ${first}`))
     // Handing one's own row to the other shop is planting.
     await expect(db.within(whom.north, area, (tx) => tx.query(`update ${area}.${name} set ${first} = $1`, [first === "shop" ? "south" : first === "store" ? whom.south.store : "sc_south"])), `${area}.${name}`).rejects.toThrow(/row-level security/)
+    if (!may.remove) await expect(db.within(whom.north, area, (tx) => tx.query(`delete from ${area}.${name}`)), `${area}.${name}`).rejects.toThrow(/permission denied/)
     // Taken back each time. Where another table still points to the rows (23503), Postgres refuses the whole delete by itself.
-    await db.within(whom.north, area, async (tx) => {
+    else await db.within(whom.north, area, async (tx) => {
       const gone = await tx.query<{ store: string }>(`delete from ${area}.${name} returning store`)
       expect([...new Set(gone.map((r) => r.store))], `${area}.${name}`).toEqual([whom.north.store]); throw new Error("undo")
     }).catch((e: Error & { code?: string }) => { if (e.message !== "undo" && e.code !== "23503") throw e })

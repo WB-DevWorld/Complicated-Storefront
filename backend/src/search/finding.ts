@@ -21,26 +21,36 @@ export class Finding {
       const typed = x.q?.trim() ? telling(x.q) : null
       if (typed && !typed.length) return { goods: [], count: 0, more: false, partly: false, stores: [] }
       if (!typed) return { ...(await this.look(tx, x, null)), partly: false }
-      const { words, slipped } = await this.meant(tx, typed)
+      // Compiling a statement took longer than the statement: 130 ms for a word that nothing has, against 6 (measured with 500,000 offers).
+      await tx.query("set local jit = off")
       const others = (x.also ?? []).flatMap((q) => { const w = telling(q); return w.length ? [`(${queryOf(w, q)})`] : [] })
       // What was typed as a code still counts when its letters look like a slip.
-      const full = await this.look(tx, x, [`(${queryOf(words, x.q!)})`, ...others].join(" | "))
+      const all = (words: string[]) => this.look(tx, x, [`(${queryOf(words, x.q!)})`, ...others].join(" | "))
+      const asTyped = await all(typed)
+      if (asTyped.count) return { ...asTyped, partly: false }
+      const { words, slipped } = await this.meant(tx, x, typed), full = slipped ? await all(words) : asTyped
       if (full.count || words.length < 2) return { ...full, partly: false, ...(slipped ? { read: words.join(" ") } : {}) }
       return { ...(await this.look(tx, x, queryOf(words, x.q!, "|"))), partly: true }
     })
   }
 
-  /** A word that no product has is read as the likeliest one that some product has. */
-  private async meant(tx: Tx, typed: string[]) {
+  /**
+   * A word that no product has is read as the likeliest one that some product has. Only products that this page may show
+   * count: the list of words holds those of every store, and another store's word must not be answered.
+   */
+  private async meant(tx: Tx, x: Search, typed: string[]) {
+    const has = async (word: string) => (await tx.query(`select 1 from search.goods g join search.sold_in c on c.store = g.store and c.currency = g.currency and c.country = $2
+      where g.store = any($1) and g.words @@ $3::tsquery limit 1`, [x.stores, x.country, word])).length > 0
+    const words: string[] = []
     let slipped = false
-    const words = await Promise.all(typed.map(async (w) => {
-      if (w.length < 5 || /\p{N}/u.test(w)) return w
-      if ((await tx.query("select 1 from search.words where word ^@ $1 limit 1", [w.replace(/s$/, "")])).length) return w
-      const close = await tx.query<{ word: string }>("select word from search.words where word % $1 order by similarity(word, $1) desc, word limit 50", [w])
-      const found = close.find((c) => slip(w, c.word))
-      if (found) slipped = true
-      return found?.word ?? w
-    }))
+    for (const w of typed) {
+      let read = w
+      if (w.length >= 5 && !/\p{N}/u.test(w) && !(await has(`'${w.replace(/s$/, "")}':*`))) {
+        const close = await tx.query<{ word: string }>("select word from search.words where word % $1 order by similarity(word, $1) desc, word limit 50", [w])
+        for (const c of close) if (slip(w, c.word) && (await has(`'${c.word}'`))) { read = c.word; slipped = true; break }
+      }
+      words.push(read)
+    }
     return { words, slipped }
   }
 

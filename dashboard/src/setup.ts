@@ -10,7 +10,7 @@ import { type Step, stepLink, stepsOf } from "./todo"
 type Doc = Record<string, any>
 export const PARTS = ["look", "pages", "links", "address", "publish"] as const
 export type PartId = (typeof PARTS)[number]
-export type Task = { id: string; say: string; why: string; done: boolean; /** There, with lines that still say what to write. */ begun?: boolean; /** The shop can't be public without it. */ needed?: boolean; /** Only the platform owner can do it. */ owners?: boolean; to: string; /** What a button here can begin by itself. */ begin?: Begin }
+export type Task = { id: string; say: string; why: string; done: boolean; /** There, with lines that still say what to write. */ begun?: boolean; /** The shop can't be public without it. */ needed?: boolean; /** Only the platform owner can do it. */ owners?: boolean; to: string; /** What a button here can begin by itself. */ begin?: Begin; /** It comes by itself, and nobody has to do anything. */ waits?: boolean }
 export type Part = { id: PartId; name: string; say: string; help: string; tasks: Task[] }
 
 /** The pages every shop is asked for, with the words a new one gets. The rest is for the shop's own people to write. */
@@ -26,8 +26,10 @@ const WHY: Record<string, string> = {
   delivery: "How long it takes, where you deliver and what it costs.", returns: "Until when something can come back, and who pays for it.", privacy: "What you keep about customers, and why. The law asks for it in many countries.", contact: "Where you are, when you are open and how to reach you.",
 }
 const has = (x: unknown) => JSON.stringify(x ?? "").includes(MARK)
+/** Of a shop that its business opens by itself (opening.ts): its short name, whether Medusa has its place, and whether its account and plan are fine. */
+export type Own = { key: string; made: boolean; money: boolean; /** Whether it has a way of delivery. Left out while nobody can say. */ delivery?: boolean }
 /** `docs`: the shop's pages as they are in the dashboard, also those too empty to be in the record. */
-export function partsOf(record: Doc, shop: number, docs: { id: number; name?: string | null; body?: unknown; parts?: unknown }[]): Part[] {
+export function partsOf(record: Doc, shop: number, docs: { id: number; name?: string | null; body?: unknown; parts?: unknown }[], own?: Own): Part[] {
   const all = stepsOf(record, true), by = (test: (s: Step) => boolean) => all.filter(test), one = (s: Step, id: string, why: string, more: Partial<Task> = {}): Task => ({ id, say: s.say, why, done: s.done, to: stepLink(shop, s), ...more })
   const field = (name: string) => all.find((s) => s.field === name)!, said = (s: Step) => one(s, s.opening ?? s.field ?? s.say, WHY[s.opening ?? ""] ?? WHY.icon!)
   const pages = (Object.keys(PAGES) as (keyof typeof PAGES)[]).map((name): Task => {
@@ -46,7 +48,12 @@ export function partsOf(record: Doc, shop: number, docs: { id: number; name?: st
       one(field("search__homeTitle"), "search", "This is what people read in Google before they come."),
       ...by((s) => Boolean(s.locale) && s.tab === "words").map((s) => one(s, `in-${s.locale}`, "Customers who read this language see gaps otherwise.")),
     ] },
-    { id: "address", name: "Address and products", say: "Give it an address and its products", help: "The platform owner does this part. The shop can't open without the first two.", tasks: [
+    own ? { id: "address", name: "Address and money", say: "Say where your money goes", help: "Your shop has its address already. It opens as soon as it knows where to send your money.", tasks: [
+      { id: "address", say: "The shop has its address", why: "You can use a web domain of your own later, under Domains.", done: Boolean(record.publicOrigin && record.hosts?.length), needed: true, waits: true, to: address },
+      { id: "key", say: "The shop has its place for products and orders", why: "We make it for you. That takes about a minute.", done: own.made, needed: true, waits: true, to: address },
+      { id: "money", say: "Add the account that your money goes to", why: "A bank account or a Mobile Money wallet. Until then nobody can pay, so the shop can't open.", done: own.money, needed: true, to: `/admin/money?shop=${own.key}` },
+      ...(own.delivery === undefined ? [] : [{ id: "delivery", say: "Say where you deliver, and what it costs", why: "Customers can't order before there is a way for it to reach them.", done: own.delivery, to: `/admin/delivery?shop=${own.key}` }]),
+    ] } : { id: "address", name: "Address and products", say: "Give it an address and its products", help: "The platform owner does this part. The shop can't open without the first two.", tasks: [
       { id: "address", say: "Give the shop its address", why: "Where customers find it.", done: Boolean(record.publicOrigin && record.hosts?.length), needed: true, owners: true, to: address },
       one(all.find((s) => s.to === "/admin/collections/keys/create")!, "key", "It brings the shop's products, prices and stock from Medusa.", { needed: true, owners: true }),
       one(field("selling__checkoutCountries"), "countries", "This can wait. Until then customers can look, and can't pay.", { owners: true }),
@@ -55,7 +62,7 @@ export function partsOf(record: Doc, shop: number, docs: { id: number; name?: st
   ]
 }
 /** What this person can still do in a part. The platform owner's tasks are nobody else's. */
-export const leftIn = (part: Part, owner: boolean) => part.tasks.filter((t) => !t.done && (owner || !t.owners))
+export const leftIn = (part: Part, owner: boolean) => part.tasks.filter((t) => !t.done && !t.waits && (owner || !t.owners))
 /** Where to go on: the first part with something for this person, or publishing. */
 export const nextOf = (parts: Part[], owner: boolean): PartId => parts.find((p) => leftIn(p, owner).length)?.id ?? "publish"
 export const setupLink = (shop: number | string, step?: PartId) => `/admin/setup?${new URLSearchParams({ shop: String(shop), ...(step ? { step } : {}) })}`

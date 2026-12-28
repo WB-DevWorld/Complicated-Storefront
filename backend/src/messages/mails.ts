@@ -5,7 +5,7 @@ export type MailState = "waiting" | "sending" | "sent" | "failed" | "unsure"
 
 /**
  * For other areas, each in its own transaction: the message is kept exactly when the change it tells of is. `key` names
- * one message for ever, and the area that uses it: `answer|…`. Which areas may: migrations/messages.
+ * one message for ever, and the area that uses it: `answer|…`. `shop|…` is for what a shop hands over (messages.controller.ts). Which areas may: migrations/messages.
  */
 export const mails = {
   /** Kept once, however often it comes. */
