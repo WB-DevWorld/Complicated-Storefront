@@ -38,7 +38,7 @@ The basket, the quick order and each product's page get a link to `/quote`; the 
 | "We have your request" | Only when the dashboard or the mail service has said yes. From the dashboard, the customer comes to their private page. With an email it has a number such as `Q-401ACFAF` that is also in the email. Otherwise the page says that nothing was sent and keeps what was typed |
 | What was typed, after a request that didn't go out | Goes back to that browser only, in an encrypted cookie, for 15 minutes |
 | The same form twice on one day | Is one email with one number |
-| Limits in a day | 5 requests from one email address, 20 from one visitor, 200 to one shop. The last two are counted in memory, by each copy of the shop |
+| Limits in a day | 5 requests from one email address, 20 from one visitor, 200 to one shop. The last two are counted [over all copies that share a store](../security/SECURITY-AND-PRIVACY.md#whom-a-limit-counts), otherwise by each copy. The first follows [the marks of sent emails](ORDER-EMAILS.md#where-the-marks-are) |
 
 **In the list** stands the same, except the stock: the customer reads it on their page too, and the shop's pages don't show how many there are. Its first line says when the email address is confirmed by a sign-in. Without that line, nobody has checked who it is.
 

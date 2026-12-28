@@ -48,7 +48,7 @@ export const answerOf = <T>(args: string[]) => new Promise<T>((done, failed) => 
 export const MEDUSA = 3400, FIRST = 3410
 export type Sent = { asked: number; served: number; /** Asked to come back later, by src/lib/pressure.ts. */ turned: number; /** Served in a second or less. */ within: number; wrong: Record<string, number>; /** How far the asking program fell behind its own plan, in ms. */ latest: number; kb: number; seconds: number; p50: number; p95: number; p99: number; kinds: Record<string, { p50: number; p95: number; p99: number }> }
 /** Some copies of the built shop, all with the same `shops` made-up shops that sell `each` products, and a pretend Medusa that takes `ms`. `heap`: what the image allows a copy for its own objects, in MB. SHOP_OPTIONS adds words for Node, such as --cpu-prof. */
-export async function manyShops({ shops, each, copies = 1, heap = 256, ms = 30 }: { shops: number; each: number; copies?: number; heap?: number; ms?: number }) {
+export async function manyShops({ shops, each, copies = 1, heap = 256, ms = 30, more = {} }: { shops: number; each: number; copies?: number; heap?: number; ms?: number; /** Further settings of the shop's server. */ more?: Record<string, string> }) {
   if (!existsSync(".next/standalone/server.js")) throw new Error("Build the shop first: pnpm build")
   const folder = mkdtempSync(join(tmpdir(), "load-shops-")), file = join(folder, "shops.json"), brand = { primary: "#1246AB", accent: "#C77700", header: "#1246AB" }
   writeFileSync(file, JSON.stringify(Array.from({ length: shops }, (_, i) => ({ id: `load-${i}`, name: `Shop ${i}`, publicOrigin: `http://load-${i}.example`, publicPath: "", hosts: [`load-${i}.example`], medusa: { urlEnv: "MEDUSA_URL", publishableKeyEnv: `LOAD_${i}_MEDUSA_KEY` }, defaultLanguage: "en", languages: ["en"], brand }))))
@@ -56,7 +56,7 @@ export async function manyShops({ shops, each, copies = 1, heap = 256, ms = 30 }
   const ports = Array.from({ length: copies }, (_, i) => FIRST + i), running: Program[] = []
   const stop = async () => { await Promise.all([medusa, ...running].map((p) => p.stop())); rmSync(folder, { recursive: true, force: true }) }
   // The settings of the image (Dockerfile), and nothing of the platform's: no dashboard and no back end.
-  try { for (const port of ports) running.push(await program([".next/standalone/server.js"], { ...keys, PORT: String(port), HOSTNAME: "0.0.0.0", STOREFRONTS_FILE: file, MEDUSA_URL: `http://127.0.0.1:${MEDUSA}`, SESSION_SECRET: "test-only", ADDRESS_FROM: "router", NODE_OPTIONS: `--max-old-space-size=${heap} ${process.env.SHOP_OPTIONS ?? ""}`, MALLOC_ARENA_MAX: "2" }, `http://127.0.0.1:${port}/healthz`)) } catch (error) { await stop(); throw error }
+  try { for (const port of ports) running.push(await program([".next/standalone/server.js"], { ...keys, PORT: String(port), HOSTNAME: "0.0.0.0", STOREFRONTS_FILE: file, MEDUSA_URL: `http://127.0.0.1:${MEDUSA}`, SESSION_SECRET: "test-only", ADDRESS_FROM: "router", NODE_OPTIONS: `--max-old-space-size=${heap} ${process.env.SHOP_OPTIONS ?? ""}`, MALLOC_ARENA_MAX: "2", ...more }, `http://127.0.0.1:${port}/healthz`)) } catch (error) { await stop(); throw error }
   /** How often Medusa was asked for each kind of thing since the last time. */
   const counts = async () => (await (await fetch(`http://127.0.0.1:${MEDUSA}/counts`)).json()) as Record<string, number>
   const send = (o: { rate: number; seconds: number; visited: number; fresh: number; only?: string }) => answerOf<Sent>(["tests/scale/send.mjs", JSON.stringify({ ports, each, ...o })])

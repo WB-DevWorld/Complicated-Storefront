@@ -16,7 +16,7 @@ export async function POST(request: Request, { params }: { params: Params }) {
   if (form.get("nickname")) return goTo(`${page}?sent=1`)
   const email = address.safeParse(form.get("email"))
   if (!email.success) return goTo(`${page}?error=email`)
-  const verdict = mayAsk(w.shop, n, email.data, visitorOf(w.shop, request.headers))
+  const verdict = await mayAsk(w.shop, n, email.data, visitorOf(w.shop, request.headers))
   if (verdict === "wait") return goTo(`${page}?error=wait`)
   if (verdict === "full") console.error(JSON.stringify({ event: "newsletter_full", storefront: w.shop.id, limit: n.dailyLimit }))
   const sent = verdict === "quiet" || (verdict === "send" && await worked(w.shop, "ask", () => askToConfirm(w, n, email.data, `${page}?pass=${passFor(w.shop, email.data)}`)))
