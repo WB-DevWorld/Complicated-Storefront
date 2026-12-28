@@ -191,6 +191,10 @@ it("lets nobody of the staff decide in favour of a seller that is their own or t
   await store("decide", { id, do: "close", reason: "x" }); await on.app.get(Rights).give(helper.account, { place: place.id }, { rights: ["seller.see"] }, "test")
   const again = await apply("twice"); refused(await store("decide", { id: again, do: "approve" }, helper)); expect(await stateOf(again)).toBe("waiting"); expect(await registry.place(place.id)).toMatchObject({ status: "closed" })
   expect((await store("decide", { id: again, do: "approve" })).status).toBe(200)
+  // The platform can make a place without an application. The registry says whose it is.
+  const { store: market } = place, made = await registry.makeBusiness({ name: "By hand", country: "GH", by: "test" }), byHand = await registry.makePlace({ store: market, business: made.id, name: "By hand", handle: "by-hand", by: "test" })
+  await on.app.get(Rights).give(helper.account, { place: byHand.id }, { rights: ["seller.see"] }, "test")
+  const judges = (person: typeof own) => sellers.at("market", (tx) => sellers.apart(tx, person, { place: byHand.id })); await expect(judges(helper)).rejects.toThrow("Refused"); await judges(own)
   // Refused, and sent back by themselves.
   const no = await apply("twice-more"), self = { ...own, account: pid("twice-more") }; await store("decide", { id: no, do: "refuse", reason: "x" }); refused(await store("decide", { id: no, do: "return", reason: "x" }, self))
 })

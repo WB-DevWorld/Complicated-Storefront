@@ -106,7 +106,9 @@ export class Sellers implements OnModuleInit {
   async apart(tx: Tx, { account }: Staff, of: { application: string } | { place: PlaceId }) {
     const [about, value] = "place" in of ? ["place", of.place] : ["id", of.application]
     const rows = await tx.query<{ person: string; seller: BusinessId | null }>(`select person, seller from sellers.applications where ${about} = $1`, [value])
-    if (rows.some((a) => a.person === account) || (await this.rights.mine(account, tx)).some((r) => rows.some((a) => a.seller === r.business))) refuse(OWN, 403)
+    // The platform can make a place without an application, so the registry says whose it is too.
+    const theirs = [...rows.map((a) => a.seller), "place" in of ? (await this.registry.place(of.place, tx))?.business : null]
+    if (rows.some((a) => a.person === account) || (await this.rights.mine(account, tx)).some((r) => theirs.includes(r.business))) refuse(OWN, 403)
   }
 
   /** For a customer, about one seller's part of an order that they bought here. Medusa is asked before the transaction begins. */
@@ -296,7 +298,7 @@ export class Sellers implements OnModuleInit {
   /** Each with the store it is in. A person has few, in as many stores. */
   async mine(person: Seller) {
     const held = await this.rights.mine(person.id), places = held.flatMap((r) => r.place ?? []), whole = held.flatMap((r) => (r.store || r.place ? [] : [r.business]))
-    return { sellers: await Promise.all((await this.whose.of(person.id, places, whole)).map((m) => this.in(m, async (tx) => { const a = (await one(tx, m.id))!, store = (await this.registry.store(m.store, tx))!; return { id: a.id, store: store.key, storeName: store.name, name: a.name, state: stateOf(a) } }))) }
+    return { sellers: await Promise.all((await this.whose.of(person.id, places, whole)).map((m) => this.in(m, async (tx) => { const a = (await one(tx, m.id))!, store = (await this.registry.store(m.store, tx))!; return { id: a.id, store: store.key, storeName: store.name, name: a.name, state: stateOf(a), place: a.place } }))) }
   }
 
   forSeller(person: Seller, id: string) {

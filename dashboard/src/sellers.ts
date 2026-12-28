@@ -98,7 +98,7 @@ const as = (person: { id: string; name: string | null }) => ({ id: person.id, na
 /** Who asks, from their own session. */
 export async function sellerNow(headers: Headers) { const session = await sessionOf(headers); return session.state === "active" ? { state: session.state, person: as(session.person) } : { state: session.state, person: null } }
 export type Selling = NonNullable<Awaited<ReturnType<typeof sellerNow>>["person"]>
-export const mineOf = async (person: Selling) => (await ask<{ sellers: { id: string; store: string; storeName: string; name: string | null; state: State }[] }>("mine/list", { person })).sellers
+export const mineOf = async (person: Selling) => (await ask<{ sellers: { id: string; store: string; storeName: string; name: string | null; state: State; place: string | null }[] }>("mine/list", { person })).sellers
 export const myPlace = (person: Selling, id: string) => ask<ForSeller>("mine/one", { person, id })
 
 export const myDisputes = async (person: Selling, id: string) => (await ask<{ disputes: Dispute[] }>("mine/disputes", { person, id })).disputes
