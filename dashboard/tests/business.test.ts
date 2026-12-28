@@ -1,18 +1,18 @@
 // Who works for a business, in a store or in a place as a seller: one page for all three, for people who are mostly no staff here.
 import { readFileSync } from "node:fs"
-import { type Browser, type BrowserContext, chromium, type Page } from "playwright-core"
+import { type Browser, chromium, type Page } from "playwright-core"
 import { afterAll, beforeAll, expect, it, vi } from "vitest"
 import { known } from "../src/components/right-words"
 import { ORIGIN, startDashboard } from "./start"
 
 type Caller = Awaited<ReturnType<Awaited<ReturnType<typeof startDashboard>>["signIn"]>>
-const settings: Record<string, string> = { BACKEND_PARTS: "registry", REGISTRY_SECONDS: "1" }, open: BrowserContext[] = []
+const settings: Record<string, string> = { BACKEND_PARTS: "registry", REGISTRY_SECONDS: "1" }
 let board: Awaited<ReturnType<typeof startDashboard>>, platform: Caller, browser: Browser, north: string, south: string, store: string, seat: string
 const act = (c: Caller, what: string, body: object = {}) => c.call("POST", `/business/${what}`, body)
 const read = async (c: Caller, path: string) => { const a = await c.go(path), html = await a.text(); return { status: a.status, html, words: html.replaceAll("<!-- -->", "").replace(/<script.*?<\/script>/gs, "").replace(/<[^>]*>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ") } }
 const said = (a: { body: any }) => a.body?.errors?.[0]?.message as string
 const tokenOf = (link: string) => link.split("#")[1]!
-const context = async (c?: Caller, more: object = {}) => { const x = await browser.newContext(more); open.push(x); if (c) await x.addCookies([...c.jar].map(([name, value]) => ({ name, value, url: ORIGIN }))); return x }
+const context = async (c?: Caller, more: object = {}) => { const x = await browser.newContext(more); if (c) await x.addCookies([...c.jar].map(([name, value]) => ({ name, value, url: ORIGIN }))); return x }
 const picture = async (p: Page, name: string) => { if (process.env.PICTURES) await p.screenshot({ path: `${process.env.PICTURES}/${name}.png`, fullPage: true }) }
 const joins = async (from: Caller, id: string, name: string, holds: object) => { const c = await board.signIn(board.lobby.person(name)), made = await act(from, "invite", { id, holds }); expect(made.status, JSON.stringify(made.body)).toBe(200); expect(await act(c, "accept", { token: tokenOf(made.body.link) })).toMatchObject({ status: 200, body: { id } }); return c }
 
@@ -26,7 +26,7 @@ beforeAll(async () => {
   board.back!.sql(`insert into registry.places (id, store, host, business, name, handle, status) values ('plc_${id(1)}', 'sto_${id(1)}', 'biz_${id(1)}', 'biz_${id(2)}', 'Clay Pots', 'clay-pots', 'active')`)
   north = `biz_${id(1)}`; south = `biz_${id(2)}`; store = `sto_${id(1)}`; seat = `plc_${id(1)}`
 })
-afterAll(async () => { for (const c of open) await c.close(); await browser?.close(); await board?.stop() })
+afterAll(async () => { await browser?.close(); await board?.stop() })
 
 it("has words for every right the back end knows", () => {
   const rights = readFileSync("../backend/src/registry/rights.ts", "utf8").match(/export const RIGHTS\b[\s\S]*?\n\}/)![0]
@@ -90,6 +90,8 @@ it("lets nobody give more than they have, and turns away whoever isn't signed in
 })
 
 it("says so when the back end is away, and is not there at all when the part is off", async () => {
+  // A server waits with stopping for connections that a browser keeps open.
+  await browser.close()
   await board.back!.away(); const page = await read(platform, "/business"); expect(page.words).toContain("can't be reached right now"); expect((await act(platform, "take", { id: north, person: "me" })).status).toBeGreaterThanOrEqual(500); await board.back!.starts()
   settings.BACKEND_PARTS = ""; await board.nextDay(); platform = await board.signIn(board.owner)
   expect((await read(platform, "/business")).status).toBe(404); expect((await act(platform, "invite", { id: north, holds: { owner: true } })).status).toBe(404); expect((await read(platform, "/admin")).html).not.toContain('href="/business"')
