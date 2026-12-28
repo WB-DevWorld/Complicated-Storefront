@@ -14,9 +14,9 @@ beforeAll(async () => { two = await twoShops() })
 afterAll(() => two.on.stop())
 
 const shop = "north", person = { id: 7, name: "Efua Helper" }, page = 1, days = 30, day = new Date().toISOString().slice(0, 10)
-type Theirs = { ref: string; entry: string; code: string; want: number; message: number; channel: string; business: string; store: string; place: string; helper: string; app: string; invitation: number; dispute: string; rating: string; letter: string; order: string; link: number; seller: string; payout: string; correction: string; part: string; parcel: string; back: string; loose: string; offer: string; option: string; trip: string; account: string; charge: string }
+type Theirs = { ref: string; entry: string; code: string; want: number; message: number; trade: string; order: string; channel: string; business: string; store: string; place: string; helper: string; app: string; invitation: number; dispute: string; rating: string; letter: string; bought: string; link: number; seller: string; payout: string; correction: string; part: string; parcel: string; back: string; loose: string; offer: string; option: string; trip: string; account: string; charge: string }
 /** Ids that nobody has. */
-const NOBODY: Theirs = { ref: "ZZZZZZZZ", entry: randomUUID(), code: "NOBODY99", want: 999_999, message: 999_999, channel: "sc_nobody", business: newBusinessId(), store: newStoreId(), place: newPlaceId(), helper: randomUUID(), app: `app_${randomUUID()}`, invitation: 999_999, dispute: newId("dsp"), rating: newId("rat"), letter: "dispute|nobody", order: "order-nobody", link: 999_999, seller: newPlaceId(), payout: randomUUID(), correction: randomUUID(), part: newId("prt"), parcel: newId("pcl"), back: newId("rtn"), loose: "nobody", offer: newId("off"), option: newId("dlo"), trip: newId("dlv"), account: newId("rcv"), charge: newId("chg") }
+const NOBODY: Theirs = { ref: "ZZZZZZZZ", entry: randomUUID(), code: "NOBODY99", want: 999_999, message: 999_999, trade: randomUUID(), order: "nobody", channel: "sc_nobody", business: newBusinessId(), store: newStoreId(), place: newPlaceId(), helper: randomUUID(), app: `app_${randomUUID()}`, invitation: 999_999, dispute: newId("dsp"), rating: newId("rat"), letter: "dispute|nobody", bought: "order-nobody", link: 999_999, seller: newPlaceId(), payout: randomUUID(), correction: randomUUID(), part: newId("prt"), parcel: newId("pcl"), back: newId("rtn"), loose: "nobody", offer: newId("off"), option: newId("dlo"), trip: newId("dlv"), account: newId("rcv"), charge: newId("chg") }
 const once = same(), staff = { ...person, account: "acc-efua", platform: true }, seller = { id: SELLER.north, name: "Hello" }, buyer = { shop, email: "somebody@example.com" }, number = randomUUID(), mine = () => ({ store: two.whom.north.store }), GHS = "GHS", why = "Because", pieces = [{ line: "line-north", pieces: 1 }], way = { name: "Next day", description: null, way: "next-day", country: "GH", regions: [], currency: "GHS", price: 1, freeFrom: null, live: true }
 const own = () => ({ business: two.whom.north.business }), by = "prs_1"
 /** The dashboard has asked the area `sellers` whether the person works at the place, so a place stands for who asks. */
@@ -68,6 +68,9 @@ const LINES: Record<string, { with: (x: Theirs) => object } | { plain: object } 
   "POST partners/decide": { with: ({ code }) => ({ shop, channel: "sc_north", unmarked: true, person, code, items: [{ order: "south", state: "ready", step: 1, base: 1000, rate: 500, amount: 50, do: "approve" }] }) },
   "POST partners/hand-on": { with: ({ code }) => ({ shop, channel: "sc_north", unmarked: true, person, code, currency: "GHS", amount: 50, upTo: "9", reference: "ACC-1" }) },
   "POST service/ask": { with: ({ ref }) => ({ do: "look", shop, ref }) }, "POST service/mails": { plain: { shops: [shop] } },
+  "POST service/trade/ask": { with: ({ trade }) => ({ do: "look", shop, request_id: trade }) }, "POST service/trade/list": { plain: { shop, find: SECRET } }, "POST service/trade/one": { with: ({ trade }) => ({ shop, id: trade }) }, "POST service/trade/act": { with: ({ trade }) => ({ shop, id: trade, person, do: "again" }) }, "POST service/trade/all": { plain: { shop } },
+  "POST orders/list": { with: ({ channel }) => ({ channel, shop, unmarked: false, list: "sheet" }) }, "POST orders/one": { with: ({ order }) => ({ channel: "sc_north", shop, unmarked: true, id: order }) },
+  "POST messages/add": { whole: "Writes one email for the shop it names, and answers only that it is kept (tests/messages.test.ts)" },
   "POST service/requests": { plain: { shop, person: 7, view: "waiting", page, find: SECRET } }, "POST service/requests/next": { with: ({ ref }) => ({ shop, person: 7, after: ref, view: "waiting" }) }, "POST service/requests/stands": { with: ({ ref }) => ({ shop, ref }) },
   "POST service/requests/pulse": { plain: { shop, hours: null } }, "POST service/requests/one": { with: ({ ref }) => ({ shop, ref }) }, "POST service/requests/act": { with: ({ ref }) => ({ shop, ref, person, body: { do: "remove" } }) }, "POST service/requests/all": { plain: { shop } },
   "POST service/wants": { plain: { shop, view: "open", page, find: SECRET, most: 50 } }, "POST service/wants/next": { with: ({ want }) => ({ shop, after: want, view: "open" }) }, "POST service/wants/stands": { with: ({ want }) => ({ shop, id: want }) },
@@ -87,7 +90,7 @@ const LINES: Record<string, { with: (x: Theirs) => object } | { plain: object } 
   "POST sellers/store/decide": { with: ({ app }) => ({ shop, person: staff, id: app, do: "approve" }) }, "POST sellers/store/limits": { with: ({ app }) => ({ shop, person: staff, id: app, limits: "lifted" }) },
   "POST sellers/store/disputes": { plain: { shop } }, "POST sellers/store/dispute": { with: ({ dispute }) => ({ shop, id: dispute }) }, "POST sellers/store/judge": { with: ({ dispute }) => ({ shop, person: staff, id: dispute, amount: 1, reason: why }) }, "POST sellers/store/say": { with: ({ dispute }) => ({ shop, person: staff, id: dispute, words: why }) },
   "POST sellers/store/letter": { with: ({ dispute, letter }) => ({ shop, person: staff, id: dispute, key: letter, do: "told" }) }, "POST sellers/store/ratings": { plain: { shop } }, "POST sellers/store/read": { with: ({ rating }) => ({ shop, person: staff, id: rating, what: "words", text: SECRET, reason: "insult" }) },
-  "POST sellers/customer/order": { with: ({ order }) => ({ ...buyer, order }) }, "POST sellers/customer/dispute/open": { with: ({ part }) => ({ ...buyer, part, about: "late", words: why, country: "gh", lang: "en" }) }, "POST sellers/customer/dispute/act": { with: ({ dispute }) => ({ ...buyer, dispute, do: "withdraw" }) },
+  "POST sellers/customer/order": { with: ({ bought: order }) => ({ ...buyer, order }) }, "POST sellers/customer/dispute/open": { with: ({ part }) => ({ ...buyer, part, about: "late", words: why, country: "gh", lang: "en" }) }, "POST sellers/customer/dispute/act": { with: ({ dispute }) => ({ ...buyer, dispute, do: "withdraw" }) },
   "POST sellers/customer/rate": { with: ({ part }) => ({ ...buyer, part, stars: 1 }) }, "POST sellers/customer/unrate": { with: ({ part }) => ({ ...buyer, part }) }, "POST sellers/customer/ratings": { with: ({ place }) => ({ shop, place }) },
   // For whoever sells: a person of north, and not of a shop.
   "POST sellers/mine/look": { whole: "Whoever has a link may read whose it is. It is as long as a key (tests/sellers.test.ts)" }, "POST sellers/mine/accept": { whole: "The same" }, "POST sellers/mine/list": { plain: { person: seller } },
@@ -98,6 +101,7 @@ const LINES: Record<string, { with: (x: Theirs) => object } | { plain: object } 
 }
 /** More that one address can do. */
 const MORE: [string, (x: Theirs) => object][] = [
+  ["orders/one", ({ channel, order }) => ({ channel, shop, unmarked: true, id: order })],
   ["receiving/choose", ({ place }) => ({ ...own(), by, place, account: two.made.north.account })], ["receiving/choose", ({ account }) => ({ ...own(), by, place: two.made.north.place, account })], ["plans/settle", ({ charge }) => ({ ...own(), by, charge, how: "paid", why })],
   // In its own store, but the invitation is the other shop's.
   ["registry/people/withdraw", ({ link }) => ({ at: { store: two.whom.north.store }, id: link })],
@@ -144,7 +148,7 @@ it("answers nothing about rights to a request that names nobody", async () => {
 })
 
 it("answers for one shop with nothing of the other, and to the other's ids as to ids that nobody has", async () => {
-  const before = await south(), { business, store } = two.whom.south, theirs: Theirs = { ...two.made.south, channel: "sc_south", business, store, place: (await two.on.app.get(Registry).store(store))!.own, helper: two.helpers.south, link: two.invitation, order: "order-south" }
+  const before = await south(), { business, store } = two.whom.south, theirs: Theirs = { ...two.made.south, order: "south", channel: "sc_south", business, store, place: (await two.on.app.get(Registry).store(store))!.own, helper: two.helpers.south, link: two.invitation, bought: "order-south" }
   // As the owner of north, wherever an address goes by the person.
   const post = (what: string, body: object) => two.post(what, body, undefined, two.owners.north)
   const quiet = (text: string, what: string) => { for (const s of secrets()) expect(text, what).not.toContain(s) }

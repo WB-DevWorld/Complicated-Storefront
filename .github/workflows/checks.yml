@@ -220,8 +220,8 @@ jobs:
       - name: Roles, brands kept apart, publishing, and the shop beside it
         run: pnpm test
         working-directory: dashboard
-      - name: The same questions, returns and wishes, kept by the back end
-        run: TEST_BACKEND=1 pnpm vitest run requests wants want-lines support asked-for staff-workflow
+      - name: The same questions, returns, wishes and orders, through the back end
+        run: TEST_BACKEND=1 pnpm vitest run requests wants want-lines support asked-for staff-workflow tests/orders.test.ts roles referrers
         working-directory: dashboard
       - name: The same answers, emailed by the back end
         run: TEST_BACKEND=1 TEST_MESSAGES=1 pnpm vitest run support

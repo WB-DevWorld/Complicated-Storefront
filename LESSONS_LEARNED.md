@@ -21,6 +21,8 @@ Some lessons stand in the file under another subject than here.
 **[Tests that tell the truth](#tests-that-tell-the-truth)**
 
 - ["Saved." that nobody had time to read](#saved-that-nobody-had-time-to-read)
+- [An answer that was there, and a time limit that ran out all the same](#an-answer-that-was-there-and-a-time-limit-that-ran-out-all-the-same)
+- [Nobody asked again, and the email was gone](#nobody-asked-again-and-the-email-was-gone)
 - [A form that was pressed before its script ran](#a-form-that-was-pressed-before-its-script-ran)
 - [Medusa left out the amounts, and called an order delivered that wasn't](#medusa-left-out-the-amounts-and-called-an-order-delivered-that-wasnt)
 - [What a store's key can read in Medusa](#what-a-stores-key-can-read-in-medusa)
@@ -183,6 +185,26 @@ Some lessons stand in the file under another subject than here.
 7. **Do.** Before you put another system's id in an address, an email or a log, find out what that system gives to somebody who holds it.
 
 ## Tests that tell the truth
+
+### An answer that was there, and a time limit that ran out all the same
+
+1. **Context.** While one shop is loaded at a time, the shop's server asks a shared cache and gives up after a short while.
+2. **Challenge.** Under load it gave up on answers that had already arrived.
+3. **Root cause.** The server itself was busy. When it came back to its work, the time limit's turn came before the reading of the answer.
+4. **Action.** When the time is up, it first reads what has arrived (`setImmediate` in `src/lib/shared-cache.ts`), and gives up only then.
+5. **Outcome.** The test with thousands of shops passes, and a cache that is really away is still left quickly.
+6. **What we learned.** A time limit measures the one who waits too, not only the other side.
+7. **Do.** Let a program read what has arrived before it calls the other side slow.
+
+### Nobody asked again, and the email was gone
+
+1. **Context.** Order emails were to go from the shop to the back end, which tries for hours. Medusa asks the shop only three times within seconds.
+2. **Challenge.** An order placed while the back end restarted would have stayed without its email. Every part had passed its tests.
+3. **Root cause.** The patient part came after the step that could fail. Nobody was patient about reaching it.
+4. **Action.** The shop writes down what it owes before its first try, and asks again by itself until it is done or 12 hours old (`src/order-email/owed.ts`).
+5. **Outcome.** A test stops the shop and the back end one after the other. Every email arrives, once. Tried on one computer only.
+6. **What we learned.** Trying again helps only from the place where the work is first written down.
+7. **Do.** For each thing that must not be lost, ask who still knows of it when the next program is away.
 
 ### A form that was pressed before its script ran
 

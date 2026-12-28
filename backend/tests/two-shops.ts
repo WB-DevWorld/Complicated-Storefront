@@ -24,7 +24,7 @@ export async function twoShops() {
   const post = async (what: string, body: object, key = BACKEND_KEY, as?: string) => { const a = await fetch(`${on.address}/${what}`, { method: "POST", headers: { ...(as ? { "x-person": as } : {}), authorization: `Bearer ${key}`, "content-type": "application/json" }, body: JSON.stringify(body) }); return { status: a.status, text: await a.text() } }
   const ask = async (what: string, body: object) => { const a = await post(what, body); if (a.status > 299) throw new Error(`${what} ${a.status} ${a.text}`); return a.text ? JSON.parse(a.text) : null }
   const work = async () => { const events = on.app.get(Events); while (await events.runOne()); }
-  const made = {} as Record<"north" | "south", { ref: string; entry: string; code: string; want: number; message: number; seller: string; payout: string; correction: string; part: string; parcel: string; back: string; loose: string; place: string; offer: string; app: string; invitation: number; dispute: string; rating: string; letter: string; option: string; trip: string; account: string; charge: string }>
+  const made = {} as Record<"north" | "south", { ref: string; entry: string; code: string; want: number; message: number; trade: string; seller: string; payout: string; correction: string; part: string; parcel: string; back: string; loose: string; place: string; offer: string; app: string; invitation: number; dispute: string; rating: string; letter: string; option: string; trip: string; account: string; charge: string }>
   for (const shop of ["north", "south"] as const) {
     const words = shop === "south" ? SECRET : "Hello", code = shop === "south" ? "SECRET22" : "AMA222", entry = randomUUID()
     await ask("measuring/add", { batch: randomUUID(), totals: [{ shop, day, country: "gh", steps: { visit: 3 }, sources: {}, emptyFor: { [words.toLowerCase()]: 5 }, sold: { [`${shop}_product`]: 4 }, reads: { [`articles/${words.toLowerCase().replace(" ", "-")}`]: 2 } }] })
@@ -49,8 +49,10 @@ export async function twoShops() {
     await db.as("service", async (tx) => {
       await tx.query("insert into service.want_lines (shop, ref, asked, quantity, customers) values ($1, $2, $3, 1, 1)", [shop, `ref-${shop}`, words])
       await tx.query("select messages.add_mail($1, $2, 'a@example.com', 's', $3)", [`k|${shop}`, shop, words])
+      const trade = randomUUID()
+      await tx.query("insert into service.trade_requests (shop, request_id, customer, details) values ($1, $2, 'cus_x', $3)", [shop, trade, JSON.stringify({ request_id: trade, business_name: words, email: "a@example.com", medusa_customer_id: "cus_x" })])
       const [row] = await tx.query<{ want: number; message: number }>("select (select id from service.wants where shop = $1) want, (select max(m.id) from service.request_messages m where m.shop = $1 and m.\"from\" = 'staff') message", [shop])
-      made[shop] = { seller: "", part: newId("prt"), parcel: newId("pcl"), back: newId("rtn"), option: newId("dlo"), trip: newId("dlv"), loose: `loose-${shop}`, payout: randomUUID(), correction: randomUUID(), ref, entry, code, want: Number(row!.want), message: Number(row!.message), place: "", offer: "", app: "", invitation: 0, dispute: newId("dsp"), rating: newId("rat"), letter: `dispute|${shop}`, account: newId("rcv"), charge: newId("chg") }
+      made[shop] = { trade, seller: "", part: newId("prt"), parcel: newId("pcl"), back: newId("rtn"), option: newId("dlo"), trip: newId("dlv"), loose: `loose-${shop}`, payout: randomUUID(), correction: randomUUID(), ref, entry, code, want: Number(row!.want), message: Number(row!.message), place: "", offer: "", app: "", invitation: 0, dispute: newId("dsp"), rating: newId("rat"), letter: `dispute|${shop}`, account: newId("rcv"), charge: newId("chg") }
     })
   }
   await work()

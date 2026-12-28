@@ -1,6 +1,6 @@
 # The back end
 
-The one home of our own business logic: a NestJS modular monolith with its own Postgres. **Built and tested, on no server. The dashboard can use it for day totals, for what customers ask, for referral partners and for the report on sales and profit. It can read orders from Medusa and email staff's answers itself. All of it is switched off.** What it is for, its areas and its rules: [the back end](../docs/architecture/BACK-END.md).
+The one home of our own business logic: a NestJS modular monolith with its own Postgres. **Built and tested, on no server. The dashboard can use it for day totals, for what customers ask, for referral partners and for the report on sales and profit. It can read orders from Medusa and email staff's answers, and the order emails that a shop hands over, itself. All of it is switched off.** What it is for, its areas and its rules: [the back end](../docs/architecture/BACK-END.md).
 
 ## Start it
 
@@ -41,7 +41,12 @@ await this.db.within({ business }, "partners", async (tx) => {
 
 // Another area's event, in onModuleInit. The name stays for ever: waiting jobs carry it.
 this.events.on(orderChanged, "partners", "check-claims", (tx, { order }) => this.check(tx, order))
+
+// A job that asks another system: nothing is locked meanwhile. It may be asked twice, so give it a key. The last word is the lane.
+this.events.onAsking(orderSeen, "sales", "read-order", { ask: ({ order }, signal) => this.medusa.order(order, signal), keep: (tx, _, found) => this.store.save(tx, found) }, "payment")
 ```
+
+The jobs of one business never hold up another's: [lanes and turns](../docs/architecture/BACK-END.md#jobs-and-whose-turn-it-is).
 
 What the dashboard asks for is a controller with `@UseGuards(FromDashboard)`, and each body goes through `new Shape(…)`, which answers 400 to anything that doesn't fit. `measuring` is the example. When staff change something, write a line with `historyOf(area)` in the same transaction: the dashboard keeps the history and fetches it (`dashboard/src/part.ts`). `partners` is the example.
 

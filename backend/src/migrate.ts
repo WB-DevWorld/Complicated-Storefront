@@ -26,7 +26,7 @@ export async function migrate(url = process.env.DATABASE_URL, say: (line: string
       await client.query(`grant ${role} to current_user with inherit false, set true`)
       await client.query(`create schema if not exists ${area}`)
       await client.query(`grant usage on schema ${area}, platform to ${role}`)
-      await client.query(`grant execute on function platform.add_job(text, jsonb) to ${role}`)
+      await client.query(`grant execute on function platform.add_job(text, jsonb), platform.add_job(text, jsonb, text, text) to ${role}`)
       // Rows, not tables: only a migration changes how a table is made.
       await client.query(`alter default privileges in schema ${area} grant select, insert, update, delete on tables to ${role}`)
       await client.query(`alter default privileges in schema ${area} grant usage on sequences to ${role}`)

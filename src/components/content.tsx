@@ -6,7 +6,7 @@ import { leads, today } from "@/lib/leads"
 import { type Contents, contentsOf } from "@/lib/reading"
 import { pageLanguages, pagesOf } from "@/lib/pages"
 import type { Language, Storefront } from "@/lib/config"
-import { neighbours } from "@/lib/neighbours"
+import { hasNeighbours } from "@/lib/neighbours"
 import type { place } from "@/lib/page"
 import { outside } from "@/media/address"
 import { text } from "@/lib/text"
@@ -49,7 +49,7 @@ function linksOf(w: Where, from: "menu" | "footer") {
     ...(from === "footer" && !has("/help") && shop.support ? [{ label: { en: text("en").help, fr: text("fr").help }, to: "/help" }] : []),
     ...(!has("/articles") && articlesOf(shop).length ? [{ label: { en: contentText("en").articles, fr: contentText("fr").articles }, to: "/articles" }] : []),
     // Below the shop's own links, and only in the footer.
-    ...(from === "footer" && !has("/shops") && neighbours(w).length ? [{ label: { en: text("en").otherShops, fr: text("fr").otherShops }, to: "/shops" }] : []),
+    ...(from === "footer" && !has("/shops") && hasNeighbours(w) ? [{ label: { en: text("en").otherShops, fr: text("fr").otherShops }, to: "/shops" }] : []),
   ]
 }
 export function ShopLinks({ w, from, mark }: { w: Where; from: "menu" | "footer"; /** A drawing before each, by where it leads. */ mark?: (to: string) => ReactNode }) {

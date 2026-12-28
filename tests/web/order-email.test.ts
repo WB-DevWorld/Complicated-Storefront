@@ -1,17 +1,18 @@
 // The email about an order, with a pretend Medusa and a pretend mail service.
-import { mkdtempSync } from "node:fs"
+import { mkdtempSync, readdirSync, readFileSync } from "node:fs"
 import { request } from "node:http"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest"
 import { sign } from "@/order-email/notice"
+import { board, KEY as DESK } from "./board.mjs"
 import { mailbox } from "./mail.mjs"
 import { APP, FRONT, site, startShop, visitor } from "./start"
 
 const KEY = "test-only-notice-key-32-characters", FROM = "orders@shop.test", PASSWORD = "test-only-mail-password"
 let shop: Awaited<ReturnType<typeof startShop>>, mail: ReturnType<typeof mailbox>
 const marks = mkdtempSync(join(tmpdir(), "order-emails-"))
-const start = () => startShop({ record: { signals: { place: { address: "1 Store Road, Accra", map: "https://maps.example.test/store", hours: [{ days: ["mon", "tue", "wed", "thu", "fri", "sat"], from: "07:00", to: "17:30" }] } }, orderEmails: { host: "localhost", port: 9465, from: FROM, passwordEnv: "MAIL_PASSWORD", noticeKeyEnv: "NOTICE_KEY" } }, env: { MAIL_PASSWORD: PASSWORD, NOTICE_KEY: KEY, NODE_EXTRA_CA_CERTS: mail.ca, ORDER_EMAIL_MARKS: marks } })
+const start = (env: Record<string, string> = {}) => startShop({ record: { signals: { place: { address: "1 Store Road, Accra", map: "https://maps.example.test/store", hours: [{ days: ["mon", "tue", "wed", "thu", "fri", "sat"], from: "07:00", to: "17:30" }] } }, orderEmails: { host: "localhost", port: 9465, from: FROM, passwordEnv: "MAIL_PASSWORD", noticeKeyEnv: "NOTICE_KEY" } }, env: { MAIL_PASSWORD: PASSWORD, NOTICE_KEY: KEY, NODE_EXTRA_CA_CERTS: mail.ca, ORDER_EMAIL_MARKS: marks, ...env } })
 beforeAll(async () => { mail = mailbox(9465, FROM, PASSWORD); shop = await start() })
 afterAll(async () => { await shop?.stop(); mail.server.close() })
 beforeEach(() => { Object.assign(mail.state, { how: "take", tries: 0, mails: [] }) })
@@ -178,3 +179,52 @@ it("sends no second one after a restart", async () => {
   await shop.stop(); shop = await start(); Object.assign(shop.back.state, { orders, carts })
   expect(await tell(notice(id))).toBe(200); expect(mail.state.mails).toHaveLength(1)
 }, 60_000)
+
+it("hands the emails to the back end when its own setting says so, the same as it sent them, and never sends one itself", async () => {
+  const desk = board(4970), again = async (env: Record<string, string>) => { const { orders, carts } = shop.back.state; await shop.stop(); shop = await start(env); Object.assign(shop.back.state, { orders, carts }) }
+  const there = { SETTINGS_URL: "http://127.0.0.1:4970", SETTINGS_KEY: DESK }, on = { ...there, ORDER_EMAILS_BY_BACKEND: "south, north" }, given = () => [...desk.state.mails.values()], lock = (x: string) => x.replace(/\/order\/[\w-]+/g, "/order/LINK")
+  try {
+    // Without the setting, or with another shop's name in it, nothing goes there.
+    await again({ ...there, ORDER_EMAILS_BY_BACKEND: "south" }); const id = placed(), parcel = collected([aside()]); expect(await tell(notice(id))).toBe(200); expect(await tell(ready(parcel))).toBe(200)
+    expect(mail.state.mails).toHaveLength(2); expect(given()).toEqual([])
+    // A line that begins with a point travels with two.
+    const sent = mail.state.mails.map((m) => lock(words(m.raw.replace(/^\.\./gm, "."))).replace(/\r\n/g, "\n"))
+
+    // The same two orders, for a shop that remembers nothing.
+    const clean = mkdtempSync(join(tmpdir(), "order-emails-")); await again({ ...on, ORDER_EMAIL_MARKS: clean }); mail.state.mails = []
+    expect(await tell(notice(id))).toBe(200); expect(await tell(notice(id))).toBe(200); expect(await tell(ready(parcel))).toBe(200)
+    expect(given().map(({ key, shop, address }) => ({ key, shop, address }))).toEqual([{ key: id, shop: "north", address: "ama@example.test" }, { key: `${parcel}|ready|ful_1`, shop: "north", address: "ama@example.test" }])
+    given().forEach((m, i) => { expect(Object.keys(m).sort()).toEqual(["address", "html", "key", "shop", "since", "subject", "text"]); expect(sent[i]).toContain(lock(m.text)); expect(sent[i]).toContain(lock(m.html)) })
+
+    // Refused, away, or without an answer: Medusa is told to ask again, and the shop's own mail service hears nothing.
+    const other = placed(); desk.state.noMails = 409; expect(await tell(notice(other))).toBe(503); expect(shop.log()).toContain("Not handed over: 409, No sender")
+    desk.state.noMails = 0; desk.state.down = true; expect(await tell(notice(other))).toBe(503)
+    desk.state.down = false; desk.state.deaf = true; expect(await tell(notice(other))).toBe(503); expect(desk.state.mails.size).toBe(3)
+    desk.state.deaf = false; expect(await tell(notice(other))).toBe(200); expect(desk.state.mails.size).toBe(3)
+    // Given over without an answer, and then the setting goes back: the back end may have it, so the shop doesn't send it. One that was refused it does.
+    const lost = placed(), refused = placed(); desk.state.deaf = true; expect(await tell(notice(lost))).toBe(503); desk.state.deaf = false; desk.state.noMails = 409; expect(await tell(notice(refused))).toBe(503); desk.state.noMails = 0
+    // Coming back from paying takes the same way.
+    await buy(); await expect.poll(() => desk.state.mails.size).toBe(5); expect(mail.state.tries).toBe(2)
+    expect(shop.log()).not.toMatch(/ama@|1 Test Street|gh\/en\/order\//)
+    await again({ ...there, ORDER_EMAIL_MARKS: clean }); for (const x of [id, other, lost]) expect(await tell(notice(x))).toBe(200); expect(mail.state.mails).toEqual([]); expect(await tell(notice(refused))).toBe(200); expect(mail.state.mails).toHaveLength(1)
+    // On, but nobody said where the dashboard is.
+    await again({ ORDER_EMAILS_BY_BACKEND: "north", ORDER_EMAIL_MARKS: clean }); expect(await tell(notice(placed()))).toBe(503); expect(mail.state.mails).toHaveLength(1)
+  } finally { desk.server.close() }
+}, 90_000)
+
+it("asks again by itself for an email that it couldn't hand over, also after a restart, and hands it over once", async () => {
+  const desk = board(4970), folder = mkdtempSync(join(tmpdir(), "order-emails-")), env = { SETTINGS_URL: "http://127.0.0.1:4970", SETTINGS_KEY: DESK, ORDER_EMAILS_BY_BACKEND: "north", ORDER_EMAIL_MARKS: folder, ORDER_EMAILS_AGAIN_SECONDS: "1" }
+  const again = async () => { const { orders, carts } = shop.back.state; await shop.stop(); shop = await start(env); Object.assign(shop.back.state, { orders, carts }) }, owed = () => readdirSync(folder).filter((x) => x.endsWith(".owed")), keys = () => [...desk.state.mails.values()].map((m) => m.key).sort()
+  try {
+    await again(); desk.state.down = true
+    const id = placed(), parcel = collected([aside()]), before = new Date().toISOString(); expect(await tell(notice(id))).toBe(503); expect(await tell(ready(parcel))).toBe(503); await buy(); await expect.poll(() => owed().length).toBe(3)
+    // Nothing of the customer stands there.
+    for (const x of owed()) expect(Object.keys(JSON.parse(readFileSync(join(folder, x), "utf8"))).filter((k) => !["shop", "id", "parcel", "from", "at"].includes(k))).toEqual([])
+    // Nobody tells the shop again from here on. It goes down, comes back, and the back end after it.
+    await again(); await expect.poll(() => shop.log().match(/Not handed over: 500/g)?.length ?? 0, { timeout: 10_000 }).toBeGreaterThan(1); expect(owed()).toHaveLength(3); expect(keys()).toEqual([])
+    desk.state.down = false; await expect.poll(owed, { timeout: 10_000 }).toEqual([]); expect(keys()).toHaveLength(3); expect(keys()).toEqual(expect.arrayContaining([id, `${parcel}|ready|ful_1`]))
+    // When it was due, not when it went: the back end's twelve hours begin there.
+    const one = [...desk.state.mails.values()].find((m) => m.key === id); expect(Math.abs(Date.parse(one.since) - Date.parse(before))).toBeLessThan(2000)
+    await settled(); await new Promise((r) => setTimeout(r, 2500)); expect(keys()).toHaveLength(3); expect(mail.state.tries).toBe(0); expect(shop.log()).not.toMatch(/ama@|1 Test Street/)
+  } finally { desk.server.close() }
+}, 90_000)

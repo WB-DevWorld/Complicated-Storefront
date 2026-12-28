@@ -39,6 +39,7 @@ const FOR_ALL = new Map([
   ["sellers/whose.ts", "Finds the store of a person's application or of a link, and nothing else"],
   ["registry/registry.service.ts", "Others ask it before anybody knows whose the id is"], ["registry/rights.ts", "The same. It finds out whose it is, and lets nobody else through"], ["registry/people.ts", "The same, and a link names nobody"], ["registry/listed.ts", "The dashboard names every brand and shop at once"],
   ["measuring/totals.service.ts", "One batch has the visits of every shop"], ["partners/partners.service.ts", "The dashboard takes the history of every shop"], ["service/requests.service.ts", "The same, and the emails that wait in every shop"], ["service/answers.ts", "Emails of every shop"],
+  ["service/trade.ts", "Requests that wait in every shop"], ["messages/messages.controller.ts", "Writes one email, whose shop decides whose it is"],
   ["marketing/spending.service.ts", "Goes by the sales channel, whose business may not be known yet"],
   ["stock/stock.service.ts", "Goes by the sales channel, whose business may not be known yet, and reads every channel in a round. Whoever asks for a shop has checked that the channel is its own"],
   ["sales/look.ts", "Reads the orders of every store"], ["sales/sales.service.ts", "The same"], ["messages/sending.ts", "Emails of every shop"],

@@ -17,6 +17,7 @@ import { typedHosts, withPlatformAddress } from "./hosts"
 import { orderEndpoints } from "./orders"
 import { spendingEndpoint } from "./profit"
 import { requestEndpoints } from "./requests"
+import { tradeEndpoints } from "./trade"
 import { setupEndpoints } from "./setup-steps"
 import { offerEndpoints } from "./offers"
 import { partnerEndpoints } from "./partners"
@@ -130,7 +131,7 @@ export const Shops: CollectionConfig = {
     preview: (doc, { locale, req }) => shopLink(req, doc, locale),
     livePreview: { url: ({ data, locale, req }) => shopLink(req, data, locale?.code), breakpoints: sizes },
   },
-  endpoints: [places, findProducts, linkProducts, closing, leaving, ...setupEndpoints, activitySheet, readiness, ...orderEndpoints, ...requestEndpoints, ...wantEndpoints, ...partnerEndpoints, ...offerEndpoints, ...sellerEndpoints, spendingEndpoint, openingWork, deliveryWork],
+  endpoints: [places, findProducts, linkProducts, closing, leaving, ...setupEndpoints, activitySheet, readiness, ...orderEndpoints, ...requestEndpoints, ...tradeEndpoints, ...wantEndpoints, ...partnerEndpoints, ...offerEndpoints, ...sellerEndpoints, spendingEndpoint, openingWork, deliveryWork],
   versions: { maxPerDoc: 0, drafts: true },
   // Never deleted: unpublish it. Its history and its pages stay.
   access: { create: ownerOnly, read: inShopsWith("id", READS), readVersions: inShopsWith("parent", READS), update: changeIn("id", "shop", "menus", "search"), delete: nobody },

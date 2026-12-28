@@ -3,7 +3,8 @@ import { hostname } from "node:os"
 import { isDeepStrictEqual } from "node:util"
 import { z } from "zod"
 import { keepOwn } from "@/media/own"
-import { addressesOf, fromFile, live, lostHosts, MOMO, type Storefront, storefrontSchema } from "./config"
+import { type Address, addressesOf, fromFile, live, lostHosts, MOMO, type Storefront, storefrontSchema } from "./config"
+import { ALONE, namesAlone, namesIn, ownName, type Role, rolesOf } from "./key-names"
 import { needsDoor } from "./door"
 import { previewId } from "./preview"
 import { open } from "./vault"
@@ -25,25 +26,18 @@ const reasonOf = (error: unknown) => (error instanceof z.ZodError ? error.issues
  * payment, send sign-ins elsewhere or give Medusa a key that isn't its own. Each kind of key has its
  * own ending. A shop in the file may also use the names the file gives it.
  */
-type Role = "urlEnv" | "publishableKeyEnv" | "customerKeyEnv" | "edgeKeyEnv" | "privateKeyEnv" | "listsUrlEnv" | "listsKeyEnv" | "mailEnv" | "noticeKeyEnv" | "visitsUrlEnv"
 const ENDS: Record<Role, RegExp> = { urlEnv: /^([A-Z0-9_]+_)?MEDUSA_URL$/, publishableKeyEnv: /^[A-Z0-9_]+_MEDUSA_KEY$/, customerKeyEnv: /^[A-Z0-9_]+_CUSTOMER_KEY$/, edgeKeyEnv: /^[A-Z0-9_]+_EDGE_KEY$/, privateKeyEnv: /^[A-Z0-9_]+_SIGNIN_KEY$/, listsUrlEnv: /^([A-Z0-9_]+_)?NEWSLETTER_URL$/, listsKeyEnv: /^([A-Z0-9_]+_)?NEWSLETTER_KEY$/, mailEnv: /^[A-Z0-9_]+_MAIL_PASSWORD$/, noticeKeyEnv: /^[A-Z0-9_]+_NOTICE_KEY$/, visitsUrlEnv: /^([A-Z0-9_]+_)?VISITS_URL$/ }
-const namesIn = (s: Storefront | undefined): Record<Role, string | undefined> => ({ urlEnv: s?.medusa.urlEnv, publishableKeyEnv: s?.medusa.publishableKeyEnv, customerKeyEnv: s?.medusa.customerKeyEnv, edgeKeyEnv: s?.edgeKeyEnv, privateKeyEnv: s?.signIn && !("door" in s.signIn) ? s.signIn.privateKeyEnv : undefined, listsUrlEnv: s?.newsletter?.urlEnv, listsKeyEnv: s?.newsletter?.keyEnv, mailEnv: s?.orderEmails?.passwordEnv, noticeKeyEnv: s?.orderEmails?.noticeKeyEnv, visitsUrlEnv: s?.visitors?.urlEnv })
-const rolesOf = (s: Storefront | undefined) => Object.entries(namesIn(s)) as [Role, string | undefined][]
-/** One brand's alone. With another shop's Medusa key, a record would show that brand's products. The rest are the platform's, and shops may share them. */
-const ALONE = { publishableKeyEnv: "_MEDUSA_KEY", customerKeyEnv: "_CUSTOMER_KEY", privateKeyEnv: "_SIGNIN_KEY", mailEnv: "_MAIL_PASSWORD" } as Partial<Record<Role, string>>
-/** What a shop's own names begin with: shop `blue-door` has `BLUE_DOOR_MEDUSA_KEY`. */
-const ownName = (id: string, end: string) => id.toUpperCase().replaceAll("-", "_") + end
 /** The names a record may bring its own locked key for. Never an address: those are the server's. */
 const hasOwn = (id: string, name: string) => ["_MEDUSA_KEY", "_CUSTOMER_KEY", "_SIGNIN_KEY", "_EDGE_KEY", "_NEWSLETTER_KEY", "_MAIL_PASSWORD", "_NOTICE_KEY"].some((end) => name === ownName(id, end))
 
 /** Who has each name that only one shop may use: the file's shops, then the shop the name is made for, then whoever uses it first. */
-function ownersOf(file: Storefront[], ids: string[], shops: Storefront[]) {
+function ownersOf(file: Storefront[], ids: string[], shops: Storefront[], known: [name: string, id: string][] = []) {
   const owners = new Map<string, Set<string>>(), ends = Object.values(ALONE)
-  const used = (s: Storefront) => rolesOf(s).flatMap(([role, name]) => (name && ALONE[role] ? [name] : []))
-  for (const s of file) for (const n of used(s)) owners.set(n, (owners.get(n) ?? new Set()).add(s.id))
+  for (const s of file) for (const n of namesAlone(s)) owners.set(n, (owners.get(n) ?? new Set()).add(s.id))
   const first = (n: string, id: string) => { if (!owners.has(n)) owners.set(n, new Set([id])) }
+  for (const [n, id] of known) first(n, id)
   for (const id of ids) for (const end of ends) first(ownName(id, end), id)
-  for (const s of shops) for (const n of used(s)) first(n, s.id)
+  for (const s of shops) for (const n of namesAlone(s)) first(n, s.id)
   return owners
 }
 function rightKeys(s: Storefront, id: string, ours: Storefront | undefined, owners: Map<string, Set<string>>) {
@@ -123,14 +117,21 @@ export function asPreview(s: Storefront, origin: string): Storefront {
 }
 
 /**
+ * What one shop's record has to be compared with, when the others aren't here: the file's shops as
+ * they are now, and from the dashboard the other shops that come before this one at an address of
+ * its own, and who has the names of keys it uses.
+ */
+export type Beside = { file: Storefront[]; others: Address[]; names: [name: string, id: string][] }
+/**
  * One bad record never holds back the others, and never takes a working shop away. The pages wait
  * while this runs, so each record is checked once, and an address is looked up instead of compared
  * with every other shop's.
  */
-export function merge(file: Storefront[], now: Storefront[], answer: Pick<z.infer<typeof answerSchema>, "storefronts" | "drafts">, previewOrigin?: string) {
-  const refused: Record<string, string> = {}, published = new Set<string>()
+export function merge(file: Storefront[], now: Storefront[], answer: Pick<z.infer<typeof answerSchema>, "storefronts" | "drafts">, previewOrigin?: string, beside?: Beside) {
+  const refused: Record<string, string> = {}, published = new Set<string>(), unused = new Set<string>()
   const ours = new Map(file.map((s) => [s.id, s])), had = new Map(now.filter((s) => !s.preview).map((s) => [s.id, s]))
-  const list = new Map(ours), taken = new Map(file.flatMap((s) => addressesOf(s).map((a) => [a, s.id] as const)))
+  const stands = beside?.file ?? file, others = beside?.others ?? []
+  const list = new Map(stands.map((s) => [s.id, s])), taken = new Map([...others, ...stands].flatMap((s) => addressesOf(s).map((a) => [a, s.id] as const)))
   const put = (s: Storefront) => {
     const mine = addressesOf(s), clash = mine.find((a, i) => (taken.get(a) ?? s.id) !== s.id || mine.indexOf(a) !== i)
     if (clash) throw new Error(`Two storefronts share the same ${clash}`)
@@ -147,7 +148,7 @@ export function merge(file: Storefront[], now: Storefront[], answer: Pick<z.infe
       return { id, held, shop: storefrontSchema.parse(shop) }
     } catch (error) { return { id, error } }
   })
-  const owners = ownersOf(file, [...file.map((s) => s.id), ...read.map((x) => x.id), ...answer.drafts.map(idOf)], read.flatMap((x) => x.shop ?? had.get(x.id) ?? []))
+  const owners = ownersOf(file, [...file.map((s) => s.id), ...read.map((x) => x.id), ...answer.drafts.map(idOf)], read.flatMap((x) => x.shop ?? had.get(x.id) ?? []), beside?.names)
   for (const { id, shop, held, error } of read) {
     try {
       if (!shop) throw error
@@ -156,7 +157,7 @@ export function merge(file: Storefront[], now: Storefront[], answer: Pick<z.infe
       put(shop); published.add(id)
       if (held) refused[id] = held
     } catch (error) {
-      refused[id] = reasonOf(error)
+      refused[id] = reasonOf(error); unused.add(id)
       const good = had.get(id)
       try { if (good) { put(good); if (!isDeepStrictEqual(good, ours.get(id))) published.add(id) } } catch { /* its address went to another shop: the file's record stays */ }
     }
@@ -166,17 +167,18 @@ export function merge(file: Storefront[], now: Storefront[], answer: Pick<z.infe
     try { const draft = storefrontSchema.parse(raw), s = asPreview({ ...draft, search: wordsFor(draft, raw, ours.get(id)) }, previewOrigin); rightKeys(s, id, ours.get(id), owners); needsKeys(s, id, ours.get(id)); put(s) } catch (error) { refused[previewId(id)] = reasonOf(error) }
   }
   // Whoever uses a domain now has it. The shop that had it before stays open and only loses the redirect, whichever of the two was published last.
-  for (const [id, hosts] of lostHosts([...list.values()])) {
-    const s = list.get(id)!
+  for (const [id, hosts] of lostHosts([...others, ...list.values()])) {
+    const s = list.get(id)
+    if (!s) continue
     list.set(id, { ...s, formerHosts: s.formerHosts.filter((h) => !hosts.includes(h)) })
     refused[id] = [refused[id], `Shown, but ${hosts.join(", ")} doesn't lead here any more: another shop has that address.`].filter(Boolean).join(" ")
   }
-  return { list: [...list.values()], refused, published }
+  return { list: [...list.values()], refused, published, /** Records that were not used at all. */ unused }
 }
 
 type State = { tag?: string; said?: string }
 const state: State = {}
-const say = (event: string, more: object) => { const line = JSON.stringify({ event, ...more }); if (line !== state.said) console.error(line); state.said = line }
+export const say = (event: string, more: object) => { const line = JSON.stringify({ event, ...more }); if (line !== state.said) console.error(line); state.said = line }
 
 function use(raw: unknown) {
   const file = fromFile(), answer = answerSchema.parse(raw), { list, refused, published } = merge(file, live.list ?? [], answer, process.env.PREVIEW_ORIGIN)
@@ -209,6 +211,7 @@ export async function ask(url: string, key: string, copy = process.env.SETTINGS_
 export async function follow() {
   const { SETTINGS_URL: url, SETTINGS_KEY: key, SETTINGS_COPY: copy } = process.env
   if (!url || !key) return
+  if (process.env.SETTINGS_ON_DEMAND) return (await import("./on-demand")).followEach(url, key)
   const round = async () => {
     try { await ask(url, key); return true } catch (error) { say("settings_unavailable", { reason: (error as Error).message }); return false }
   }

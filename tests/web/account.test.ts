@@ -541,6 +541,8 @@ it("passes a business's request for trade prices to the sales team, with the cus
   const done = await b.go(`${page}/send`, { ...asks, request_id, email: "typed@example.test", medusa_customer_id: "cus_of_somebody_else" })
   expect(leads).toEqual([{ path: "/api/method/cetech_commerce_bridge.trade_requests.receive", key: "token test-only:trade", body: { ...asks, request_id, email: lobby.state.person.email, medusa_customer_id: buyers.state.customers.get(lobby.state.person.id)!.id } }])
   expect((await b.go(done.to)).body).toContain("CRM-LEAD-0007")
+  // Without `tradeRequests.keep` the dashboard hears nothing of it.
+  expect(desk.state.tradeAsks).toEqual([])
   // The link shows nothing to anybody else, and a made-up one shows nothing at all.
   expect((await b.go(`${page}?sent=CRM-LEAD-0001`)).body).not.toContain("We have your request")
   expect(formId((await b.go(page)).body)).not.toBe(request_id)
