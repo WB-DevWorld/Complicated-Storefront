@@ -125,7 +125,7 @@ export function ClayProduct({ facts: x, settings: own }: { facts: ProductFacts; 
     <div className="further">
       {about && <div>{about}{few && place}</div>}
       <div>
-        {x.canBuy && stock && price && <Sending w={w} region={x.region} company={x.company} collect={x.collect} seller={stock.seller} />}
+        {x.canBuy && stock && price && <Sending w={w} region={x.region} company={x.company} place={x.place} collect={x.collect} seller={stock.seller} />}
         <PageLinks w={w} of={["delivery", "returns"]} />
       </div>
       {!(about && few) && <div>{place}</div>}

@@ -36,7 +36,7 @@ Several people build this app at the same time. Each area has one owner. To chan
 | A brand's own orders | `dashboard/src/orders.ts`, `dashboard/src/components/orders.tsx` ([how it works](BRAND-ORDERS.md)) | Orders, customers and products of one shop for its own staff, only to read |
 | The back end | `backend/`, `.github/workflows/backend.yml`, `dashboard/src/part.ts`, `service.ts`, `partners.ts`, `profit.ts` and `goods.ts` ([its areas and rules](BACK-END.md)) | `askBackend()` in `dashboard/src/backend.ts`, `partOf()` in `part.ts` for a part it keeps instead of the dashboard. Off: it is on no server |
 | Offers of outside businesses | `backend/src/catalogue/`, `backend/migrations/catalogue/` ([how it works](OFFERS.md)) | `Offers` and `offerChanged` from its `index.ts` |
-| Sellers in a store | `backend/src/sellers/` ([how it works](SELLERS.md)) | Nothing. How much a new seller may do, and what its people may, stands in the registry |
+| Sellers in a store | `backend/src/sellers/` ([how it works](SELLERS.md)) | `Ratings.of()` and the event `ratingChanged`: [what buyers say](DISPUTES-AND-RATINGS.md). How much a new seller may do, and what its people may, stands in the registry |
 | Operator dashboard | `dashboard/`, a separate app with its own packages, checks and sign-in; `src/lib/published.ts`, `src/instrumentation.ts`, `src/settings/content.ts` | Shop settings in the shape `src/settings/` defines. The shop never needs the dashboard to be up |
 
 ## Rules between areas

@@ -17,7 +17,9 @@ type Member = { platform?: boolean | null
   /** Shops where their own work ends on a day, and when. */
   ends?: Record<string, string>
   /** Shops of a brand that is suspended or closed: only to look at. */
-  stopped?: Id[] }
+  stopped?: Id[]
+  /** Works for an approved company, and opens its shops. */
+  opens?: boolean }
 type Asked = Permission | readonly Permission[]
 
 export const idOf = (x: unknown): Id | undefined => (x && typeof x === "object" ? (x as { id?: Id }).id : (x as Id | undefined)) ?? undefined
@@ -37,6 +39,9 @@ export const covers = (user: unknown, shop: unknown, list: readonly Permission[]
 export const endsIn = (user: unknown, shop: unknown): string | null => { const ends = isOwner(user) ? undefined : (user as Member | null)?.ends, id = idOf(shop); return id !== undefined && ends && Object.hasOwn(ends, id) ? ends[id]! : null }
 /** Owns this shop, or the whole platform. Asked only where a permission is not enough: owners and what belongs to the company. */
 export const owns = (user: unknown, shop: unknown) => isOwner(user) || ((user as Member | null)?.owns ?? []).includes(idOf(shop)!)
+export const ownsSome = (user: unknown) => isOwner(user) || Boolean((user as Member | null)?.owns?.length)
+/** Whether to show the way there. brandsToOpen() in opening.ts decides for which company. */
+export const opensShops = (user: unknown) => isOwner(user) || (user as Member | null)?.opens === true
 /** The numbers of the shops where this person has one of these, for a list or a first choice. Empty for the platform owner, who needs no list. */
 export const shopsWith = (user: unknown, asked: Asked, now = false): Id[] =>
   Object.entries((user as Member | null)?.can ?? {}).filter(([, has]) => any(has, asked)).map(([id]) => Number(id)).filter((id) => !now || !isStopped(user, id))

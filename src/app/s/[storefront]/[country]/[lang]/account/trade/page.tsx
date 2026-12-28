@@ -5,7 +5,7 @@ import { customerId, mayDo, NoCustomer } from "@/auth/customer"
 import { Area } from "@/auth/area"
 import { CantCheck, customerPart } from "@/auth/parts"
 import { signedIn } from "@/auth/session"
-import { draftOf, provenEmail, tradeForm } from "@/auth/trade-request"
+import { draftOf, provenEmail, tradeForm, tradeStands } from "@/auth/trade-request"
 import { Notice } from "@/components"
 import { one, type Params, type Search, where } from "@/lib/page"
 import { unseal } from "@/lib/session"
@@ -19,8 +19,15 @@ export default async function Trade({ params, searchParams }: { params: Params; 
   if (!tradeForm(w)) notFound()
   const s = await signedIn(w, here)
   if (s.state !== "active") return <CantCheck w={w} path={here} />
-  const { sent, error } = await searchParams, reference = unseal(`${shop.id}|trade|${s.person.id}`, one(sent))
-  if (reference) return <Area w={w} title={t.tradeSent} at="/trade"><div className="panel" role="status"><p>{t.tradeSentBody}</p><p>{t.tradeReference}: <strong>{reference}</strong></p></div></Area>
+  const { sent, kept, error } = await searchParams, reference = unseal(`${shop.id}|trade|${s.person.id}`, one(sent)), number = unseal(`${shop.id}|trade-kept|${s.person.id}`, one(kept))
+  const done = (reference: string) => <Area w={w} title={t.tradeSent} at="/trade"><div className="panel" role="status"><p>{t.tradeSentBody}</p><p>{t.tradeReference}: <strong>{reference}</strong></p></div></Area>
+  if (reference) return done(reference)
+  // Our back end has it. How far it is, is asked anew each time: the address only says which one it is.
+  if (number) {
+    const now = await tradeStands(shop, number).catch(() => undefined)
+    if (now?.state === "sent" && now.reference) return done(now.reference)
+    return <Area w={w} title={now === null ? t.tradeTitle : t.tradeSent} at="/trade"><div className="panel" role="status"><p>{now === null ? t.tradeGone : now ? { received: t.tradeReceived, waiting: t.tradeWaits, stopped: t.tradeStopped, sent: t.tradeSentBody }[now.state] : t.tradeUnseen}</p></div></Area>
+  }
   const typed = draftOf(shop, s.person)
   const box = (name: string, label: string, autoComplete = "off", type = "text", required = true) =>
     <label>{label}<input name={name} type={type} autoComplete={autoComplete} required={required} maxLength={140} defaultValue={typed[name]} /></label>

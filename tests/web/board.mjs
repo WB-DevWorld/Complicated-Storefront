@@ -2,7 +2,7 @@
 import http from "node:http"
 export const KEY = "test-only-settings"
 export function board(port) {
-  const state = { down: false, reviews: /** @type {any[]} */ ([]), asks: /** @type {any[]} */ ([]), /** Keeps a batch and says nothing. */ deaf: false, batches: /** @type {any[]} */ ([]), /** Pieces of each product, by shop. */ sold: {} }
+  const state = { down: false, reviews: /** @type {any[]} */ ([]), asks: /** @type {any[]} */ ([]), /** Keeps a batch or an email and says nothing. */ deaf: false, batches: /** @type {any[]} */ ([]), /** Order emails handed over, by shop and key. */ mails: new Map(), /** Refuses them with this status. */ noMails: 0, /** Pieces of each product, by shop. */ sold: {}, /** What it answers about the sellers in an order: a status, and the answer. Without it no other business sells here. */ sellers: /** @type {null | ((ask: any) => [number, object])} */ (null), /** Businesses' requests for trade prices, by number. Null: the dashboard has no door for them, as without its setting. */ trade: /** @type {Map<string, any> | null} */ (null), tradeAsks: /** @type {any[]} */ ([]), /** What the back end says of each order. */ parts: /** @type {Record<string, any[]>} */ ({}), /** What customers asked to send back. */ back: /** @type {any[]} */ ([]), /** The back end refuses. */ over: false, /** It answers with a fault, after writing it down. */ lost: false }
   const server = http.createServer(async (req, res) => {
     let raw = ""; for await (const x of req) raw += x
     const send = (o, code = 200) => { res.writeHead(code, { "content-type": "application/json" }); res.end(JSON.stringify(o)) }
@@ -15,6 +15,22 @@ export function board(port) {
       if (!state.batches.some((b) => b.batch === batch.batch)) state.batches.push(batch)
       return state.deaf ? req.socket.destroy() : send({})
     }
+    if (req.url === "/sellers") { const [code, answer] = state.sellers?.(JSON.parse(raw)) ?? [404, {}]; return send(answer, code) }
+    if (req.url === "/mails") {
+      const m = JSON.parse(raw), key = `${m.shop}|${m.key}`
+      if (state.noMails) return send({ error: "No sender" }, state.noMails)
+      if (!state.mails.has(key)) state.mails.set(key, m)
+      return state.deaf ? req.socket.destroy() : send({ kept: true })
+    }
+    if (req.url === "/trade") {
+      const ask = JSON.parse(raw), id = ask.request_id ?? ask.request.request_id; state.tradeAsks.push(ask)
+      if (!state.trade) return send({}, 404)
+      if (ask.do === "keep" && !state.trade.has(id)) state.trade.set(id, { request: ask.request, state: "received", reference: null })
+      const kept = state.trade.get(id)
+      return state.deaf ? req.socket.destroy() : send({ request: kept ? { state: kept.state, reference: kept.reference } : null })
+    }
+    if (req.url === "/order-parts/look") return send({ parts: state.parts[JSON.parse(raw).order] ?? [] })
+    if (req.url === "/order-parts/return") { const x = JSON.parse(raw); if (state.over) return send({ error: "The days are over" }, 409); if (!state.back.some((b) => b.key === x.key)) state.back.push(x); if (state.lost) return send({}, 502); return send({ return: "rtn_1" }) }
     if (req.url !== "/reviews") return send({}, 404)
     if (req.method === "GET") {
       const shops = {}

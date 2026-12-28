@@ -8,6 +8,7 @@ import { published } from "./publish"
 import { conversations } from "./requests"
 import { lastEnd, madeRoles, roleIn } from "./rights"
 import { allOf, orNothing } from "./totals"
+import { allTrades, keepsTrade } from "./trade"
 import { SEEING, wantsOf } from "./wants"
 
 /**
@@ -50,7 +51,7 @@ export const leaving: Endpoint = {
       pictures: pictures.docs.map((p) => ({ title: p.title, width: p.width, height: p.height, address: `${process.env.DASHBOARD_ORIGIN}/api/pictures/file/${p.filename}` })),
       reviews: reviews.docs.map((r) => ({ product: r.product, title: r.title, stars: r.stars, words: r.words, name: r.name, language: r.lang, sent: r.said, state: r.state, reason: r.reason ?? null, answer: r.answer ?? null })),
       // Only for somebody who may read them on the page too.
-      ...(sees(user, id, "support.answer") ? { requests: await conversations(payload, id), readyAnswers: (await payload.find({ ...mine, collection: "ready-answers", sort: "name" })).docs.map((a) => ({ name: a.name, words: a.words })) } : {}),
+      ...(sees(user, id, "support.answer") ? { requests: await conversations(payload, id), ...(keepsTrade() ? { tradeRequests: await allTrades(payload, id) } : {}), readyAnswers: (await payload.find({ ...mine, collection: "ready-answers", sort: "name" })).docs.map((a) => ({ name: a.name, words: a.words })) } : {}),
       referralPartners: referrers.toSorted((a, b) => (a.code < b.code ? -1 : 1)).map((r) => ({ code: r.code, name: r.name, email: r.email ?? null, until: r.until ?? null, note: r.note ?? null, made: r.createdAt })),
       ...(sees(user, id, SEEING) ? { askedFor: (await Promise.all((["open", "over"] as const).map((view) => wantsOf(payload, user, id, { view, most: 10_000 })))).flatMap((x) => x.list.map(({ id: _, ...w }) => w)) } : {}),
       totals, history: history.docs.map((h) => ({ at: h.createdAt, who: h.who, what: h.what, words: h.words })),

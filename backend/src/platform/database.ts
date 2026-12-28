@@ -1,6 +1,7 @@
 import { Injectable, type OnApplicationShutdown } from "@nestjs/common"
 import pg from "pg"
 import type { Whom } from "./ids.js"
+import { jobsAtOnce } from "./lanes.js"
 
 /**
  * The business areas. Each has a schema of its own in Postgres and a role that reaches only that schema.
@@ -16,7 +17,8 @@ export type Tx = { query<T extends pg.QueryResultRow>(sql: string, values?: unkn
 
 export function settingsOf(url = process.env.DATABASE_URL): pg.PoolConfig {
   if (!url) throw new Error("DATABASE_URL is missing")
-  return { connectionString: url, max: 10, connectionTimeoutMillis: 5000, statement_timeout: 15_000, idle_in_transaction_session_timeout: 60_000 }
+  // A place for every job, and beside them for requests and the regular rounds, which hold one while they ask for another.
+  return { connectionString: url, max: 14 + jobsAtOnce(), connectionTimeoutMillis: 5000, statement_timeout: 15_000, idle_in_transaction_session_timeout: 60_000 }
 }
 
 @Injectable()

@@ -11,3 +11,16 @@ export const orderEmailSettings = z.object({
   /** Names the variable with the secret Medusa signs its notices with. Left out, only a customer who comes back from paying gets the email. */
   noticeKeyEnv: z.string().min(1).optional(),
 }).optional()
+
+/**
+ * An email that the shop wrote and hands to the back end to send, at SETTINGS_URL/mails (docs/architecture/ORDER-EMAILS.md).
+ * The back end reads the same shape in backend/src/messages/messages.controller.ts. `key` names it for ever within its
+ * shop, so handing it over again is safe.
+ */
+export const handedMailSchema = z.strictObject({
+  key: z.string().regex(/^[\w|-]{1,300}$/), shop: z.string().regex(/^[a-z0-9-]+$/), address: z.string().max(320).regex(/^[^\s<>]+@[^\s<>]+$/),
+  subject: z.string().min(1).max(1000), text: z.string().min(1).max(1_000_000), html: z.string().min(1).max(3_000_000),
+  /** When it was due. Too long after that it never goes out. */
+  since: z.iso.datetime(),
+})
+export type HandedMail = z.infer<typeof handedMailSchema>
