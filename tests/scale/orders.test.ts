@@ -44,8 +44,8 @@ const notice = async (order: string, id: string = randomUUID()) => {
   if (a.status !== 204) throw new Error(`A notice was answered ${a.status}`)
 }
 const waiting = async () => (await db.query("select count(*)::int n, coalesce(extract(epoch from now() - min(made_at)), 0)::float oldest from platform.jobs where done_at is null and gave_up_at is null")).rows[0] as { n: number; oldest: number }
-/** Seconds from each order's notice to its entry in the ledger. A job's own time is when its transaction began, so the last few ms are missing. */
-const tookOf = async (like: string) => (await db.query(`select extract(epoch from max(j.done_at) - min(j.made_at))::float s from platform.jobs j where j.said->>'order' like $1 group by j.said->>'order'`, [like])).rows.map((r) => r.s as number)
+/** Seconds from each order's notice to its entry in the ledger. The regular look at orders that are done already, every PARTS_SECONDS, isn't part of it. A job's own time is when its transaction began, so the last few ms are missing. */
+const tookOf = async (like: string) => (await db.query(`select extract(epoch from max(j.done_at) - min(j.made_at))::float s from platform.jobs j where j.said->>'order' like $1 and j.handler <> 'parts.look-again' group by j.said->>'order'`, [like])).rows.map((r) => r.s as number)
 const startWorkers = async () => { workers = await Promise.all(Array.from({ length: WORKERS }, () => program(["backend/dist/worker.js"], settings))) }
 const stopWorkers = async () => { await Promise.all(workers.map((w) => w.stop())); workers = [] }
 
@@ -53,7 +53,7 @@ beforeAll(async () => {
   if (!existsSync(new URL("parts/index.js", dist))) throw new Error("Build the back end first: pnpm build in backend/")
   base = postgres(); await new Promise<void>((r) => medusa.listen(MEDUSA, "127.0.0.1", r))
   db = new pg.Client(base.url); await (db as any).connect(); await db.query("create role load login createrole"); await db.query("create database load owner load"); await db.end()
-  settings = { DATABASE_URL: base.owner, MEDUSA_URL: `http://127.0.0.1:${MEDUSA}`, MEDUSA_ADMIN_KEY: "test-only-admin", MEDUSA_NOTICE_KEY: KEY, BACKEND_KEY: KEY, PARTS_SECONDS: "300", PORT: String(PORT), HOSTNAME: "127.0.0.1" }
+  settings = { DATABASE_URL: base.owner, MEDUSA_URL: `http://127.0.0.1:${MEDUSA}`, MEDUSA_ADMIN_KEY: "test-only-admin", MEDUSA_NOTICE_KEY: KEY, BACKEND_KEY: KEY, PARTS_SECONDS: env.PARTS_SECONDS ?? "300", PORT: String(PORT), HOSTNAME: "127.0.0.1" }
   await program(["backend/dist/migrate.js"], settings).then(async (p) => { while (!p.ended()) await pause(50); if (p.ended() !== "0") throw new Error(p.log()) })
   // The superuser, so that the counts at the end see every row.
   const all = new URL(base.url); all.pathname = "/load"; db = new pg.Client(all.href); await (db as any).connect()

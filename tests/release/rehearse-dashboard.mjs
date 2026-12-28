@@ -90,7 +90,7 @@ try {
   // As in docs/runbooks/HOSTING.md. The copy to restore is the one made just before the second release.
   compose(["stop", "storefront-dashboard"])
   sql("create table made_since (id int)")
-  const good = `/backups/${dumps()[earlier]}`, fill = (copy) => compose(["exec", "-T", "-e", "PGOPTIONS=-c log_error_verbosity=terse", "backup", "pg_restore", "--exit-on-error", "-d", "restored", copy])
+  const good = `/backups/${dumps()[earlier]}`, fill = (copy) => compose(["exec", "-T", "-e", "PGOPTIONS=-c log_min_messages=fatal", "backup", "pg_restore", "--exit-on-error", "-d", "restored", copy])
   compose(["exec", "-T", "backup", "sh", "-c", `head -c $(($(wc -c < ${good}) / 2)) ${good} > /backups/cut.half`])
   compose(["exec", "-T", "backup", "createdb", "restored"])
   let stopped = false; try { fill("/backups/cut.half") } catch { stopped = true }
@@ -126,7 +126,7 @@ try {
   const now = drafts()
   must(now[shop] !== was[shop] && now[next] !== was[next], "one shop is spoiled, and another has changed since the copy")
   const restore = (shop) => execFileSync("docker", ["compose", "-p", project, "-f", file, "exec", "-T", "-u", "postgres", "database", "psql", "-U", "dashboard", "-d", "dashboard", "-v", "ON_ERROR_STOP=1", "-v", `shop=${shop}`], { input: readFileSync(new URL("../../deploy/restore-shop.sql", import.meta.url)), encoding: "utf8", env: { ...process.env, ...settings }, stdio: ["pipe", "pipe", "pipe"] })
-  compose(["exec", "-T", "backup", "createdb", "earlier"]); compose(["exec", "-T", "-e", "PGOPTIONS=-c log_error_verbosity=terse", "backup", "pg_restore", "--exit-on-error", "-d", "earlier", "/backups/good.dump"])
+  compose(["exec", "-T", "backup", "createdb", "earlier"]); compose(["exec", "-T", "-e", "PGOPTIONS=-c log_min_messages=fatal", "backup", "pg_restore", "--exit-on-error", "-d", "earlier", "/backups/good.dump"])
   let no = ""; try { restore("nobody") } catch (error) { no = String(error.stderr) }
   must(/the copy has no shop "nobody"/.test(no) && drafts()[shop] === now[shop], "a wrong name changes nothing")
   restore(shop)
