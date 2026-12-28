@@ -34,6 +34,8 @@ const LINES: Record<string, { with: (x: Theirs) => object } | { plain: object } 
   "POST measuring/add": { whole: "The visits of every shop. Whose each row is comes from its shop" }, "POST measuring/carry": { whole: "The same, moved once" },
   "POST service/carry": { whole: "Every shop's lists, moved once and never over what is there" }, "POST partners/carry": { whole: "The same" },
   "POST service/history": { whole: "The dashboard keeps the history of every shop" }, "POST service/history/taken": { whole: "The same" }, "POST partners/history": { whole: "The same" }, "POST partners/history/taken": { whole: "The same" },
+  "POST search/turn": { whole: "The shop's server names every store it may read" }, "POST search/goods": { whole: "What every visitor of a store may see, and only for the server whose turn it is" }, "POST search/done": { whole: "The same" },
+  "POST search/search": { whole: "Goes over all the stores that the asking page names, and holds only what every visitor may see. No other store is ever answered (tests/search.test.ts)" }, "POST search/compare": { whole: "The same" },
   "POST measuring/report": { plain: { shop, days } }, "POST measuring/reads": { plain: { shop, days } }, "POST measuring/sold": { plain: { shops: [{ shop, days, least: 1 }] } }, "POST measuring/all": { plain: { shop } },
   "POST insight/profit": { with: ({ channel }) => ({ channel, shop, from: "2026-12-01", before: "2026-12-31" }) },
   "POST marketing/spending/write": { taken: ({ entry }) => ({ id: entry, channel: "sc_north", source: "x", medium: null, name: null, firstDay: day, lastDay: day, currency: "GHS", amount: 1, by: "7" }) },

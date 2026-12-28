@@ -22,6 +22,7 @@ Some lessons stand in the file under another subject than here.
 
 - [Medusa left out the amounts, and called an order delivered that wasn't](#medusa-left-out-the-amounts-and-called-an-order-delivered-that-wasnt)
 - [What a store's key can read in Medusa](#what-a-stores-key-can-read-in-medusa)
+- [Made-up products that were nearly all the same](#made-up-products-that-were-nearly-all-the-same)
 - [A name on the order that the customer could write](#a-name-on-the-order-that-the-customer-could-write)
 - [An order's last change didn't move when it was paid](#an-orders-last-change-didnt-move-when-it-was-paid)
 - [No orders and one cost looked like a loss](#no-orders-and-one-cost-looked-like-a-loss)
@@ -196,6 +197,16 @@ Some lessons stand in the file under another subject than here.
 5. **Outcome.** No answer held the mark. Medusa leaves the field out without an error. Another team of ours found the other side: the metadata of a delivery option is always sent to shoppers.
 6. **What we learned.** An empty answer can mean "not there" or "you may not see it". Only a mark that surely is there tells them apart.
 7. **Do.** Ask again after each Medusa update, before you keep anything private in a record that shoppers' records link to.
+
+### Made-up products that were nearly all the same
+
+1. **Context.** On 28 December 2026 the [search over all stores](docs/architecture/SEARCH-ALL-STORES.md) was measured with 500,000 made-up offers, to decide whether it needs a search engine of its own.
+2. **Challenge.** The first times looked good. But the word "drill" was found only 77 times, in half a million offers.
+3. **Root cause.** The hand-written random numbers lost digits in a large multiplication and soon began again from the start. The 500,000 offers were 550 different products.
+4. **Action.** The numbers now come from a method made for 32-bit computers, and the different products were counted before anything was timed: 285,375.
+5. **Outcome.** The true times were a little longer for the commonest word (336 instead of 219 ms) and still good enough. The decision stayed, now for a reason.
+6. **What we learned.** A speed says nothing until you know what it was measured on. The odd count of results showed the fault, not the times.
+7. **Do.** Count how many different things your made-up data has, and look at one result, before you believe a time.
 
 ### A name on the order that the customer could write
 
