@@ -31,6 +31,50 @@ What a record still can't do, whatever `SETTINGS_MAY_SELL` says:
 - **Send a password to a stranger.** The mail service gets the password, and the record names the mail service. So a record must name its own shop's password, such as `BLUE_DOOR_MAIL_PASSWORD` for the shop `blue-door`. The file's password goes only to the service, port and sender in the file.
 - **Count visitors in silence.** New `visitors` count only once the shop has a page named `privacy` (or `privacy-policy`). Until then the record is used without them, and the dashboard is told why. The same holds for `referrals`.
 
+## Loading one shop at a time
+
+**Off by default. Built and tested with made-up shops, 28 December 2026; not deployed.** `SETTINGS_ON_DEMAND=1` turns it on, on a shop server that has `SETTINGS_URL` and `SETTINGS_KEY`. Without it everything above and below holds as written. Going back is taking the setting out and starting the server again. The dashboard needs no setting, but must be released first: an older one doesn't know the two questions.
+
+The usual way takes in the records of all shops after every change, and answers nobody meanwhile. This way takes a shop's record when somebody opens the shop.
+
+1. **Which shops there are.** Every 15 seconds the server sends `POST SETTINGS_URL/published/changes`. The first answer has a short line for each public shop: its name, addresses, earlier addresses and whether it is closed. Later answers have only the shops that changed. So the server knows by itself that an invented host name leads nowhere, and never asks the dashboard about one.
+2. **One shop's record.** `POST SETTINGS_URL/published/shops` answers with the records of up to 20 shops, made from their own rows. With each comes what other shops have that could clash with it: an address, an earlier domain or the name of a key. Then the same rules as ever decide (`merge` in `src/lib/published.ts`). Visitors who arrive together share one question.
+3. **After a change** the old record serves until the new one and its pictures are here. No visitor waits for another shop.
+
+| If | Then |
+|---|---|
+| A change is being written while the server asks | It is told at the next question. Triggers in the database write down each change of a shop, page, article, menu, picture, domain, key, topic, rule for other shops' customers, closing or brand (`shop_changes`), and the question goes on from the oldest one that was still open. |
+| A change is missed all the same | A record older than 10 minutes is asked for again the next time somebody opens the shop. |
+| The dashboard is away or slow | The server uses the record in memory, then the last good one from the cache or the files beside `SETTINGS_COPY`, then its own file. A slow dashboard is waited for 1.5 seconds when there is an older record. |
+| It is away and nobody here ever had this shop | Status 503 with `Retry-After`, not 404, so a search engine doesn't take the shop for gone. |
+| A new record can't be used | As above: the last good one serves, and the dashboard is told why. |
+| Thousands of shops are opened | 1,000 stay in memory. The one used longest ago makes room, never a shop of the file, and one used in the last minute only when there are 2,000. |
+
+**The shared cache is optional.** `SETTINGS_CACHE_URL=redis://…` names a Redis that several shop servers share, so a shop opened on one is quick on the next. Without it each server asks the dashboard itself. A cache that is away, slow (over 0.2 seconds) or holds nonsense counts as empty. Every value is signed with `SETTINGS_KEY`, so nobody who can write to the cache can change a shop. Values hold only names of keys and locked keys. They leave after a week; one older than 10 minutes serves only while the dashboard is away. The client is `@redis/client`.
+
+**Copies.** With `SETTINGS_COPY`, each shop used has a file in the folder `<SETTINGS_COPY>.shops`, and the list of shops is `_list.json` there.
+
+**What staff and checks see.** `/healthz` counts all public shops in `storefronts` and those in memory in `loaded`. `/healthz/shops` lists all; one that isn't in memory has `loaded: false` and nothing about payment. The dashboard keeps what each server says apart, and says "Open" only once every server that has the shop took the record. When staff look at a shop that no server has, one loads it. A preview without a pass answers 403 before anybody asks the dashboard, also for a shop that doesn't exist.
+
+**Measured** on a development computer with copies of a test shop of 14 KB (`tests/scale/one-shop.test.ts`, with a real Redis 7.0; `dashboard/tests/scale/many-shops.test.ts`, small records of 0.6 KB, without pages). By hand, not in the checks:
+
+| | 1,000 shops | 5,000 shops |
+|---|---|---|
+| Usual way, after any change: the server answers nobody for | 1.0 s | 5.8 s |
+| One at a time, longest such time at the start | 17 ms | 32 ms |
+| One at a time, longest such time after a publish | 4 ms | 3 ms |
+| From the question to the new record in use, after up to 15 s until the question | 11 ms | 10 ms |
+| First visitor of a shop, without the dashboard's own work | 25 ms | 6 ms |
+| Dashboard: one record / what changed | 75 ms / 6 ms | 84 ms / 7 ms |
+| Dashboard: the list of all shops, once after a start; others there wait up to | 0.2 s; 0.15 s | 1.1 s; 0.7 s |
+| Dashboard: pressing Publish, before and now | 1.0 s, 0.2 s | 4.2 s, 0.2 s |
+| Memory of the shop's server: the list / 1,000 shops with it | 3 MB / 65 MB | 4 MB / 62 MB |
+| Redis with 1,000 shops / with the list of 5,000 | 17 MB | 34 MB |
+
+**Pressing Publish compares only the shops that could clash**, with this setting or without it: those that have to do with one of the same host names (`check` in `dashboard/src/publish.ts`). Before, two other shops that clashed with each other also stopped everybody's publishing.
+
+**Still with all shops at once:** the dashboard's home page, its setup page, and the usual question for all records.
+
 ## Keys that staff type in the dashboard
 
 A record holds the **names** of secrets. The key itself is typed on the shop's server, or comes in the record's `keys`, locked. **Off until both servers have the same `VAULT_KEY`**, at least 32 characters.
@@ -71,7 +115,7 @@ The Worker in front of a shop shows its own "back in a moment" page for a 503, e
 
 A record holds the **names** of secrets, and never a secret that anybody could read. A key that the platform owner put into the dashboard comes along encrypted, in `keys`, by its name: `{ "BLUE_DOOR_MEDUSA_KEY": "v1.…" }`. It is locked with `VAULT_KEY`, which both servers have, and opens only for that shop and that name (`src/lib/vault.ts`). A name without an entry in `keys` is a setting on the shop's server, as before.
 
-**Which record the shop has.** With each question the shop names the last answer it used, in `if-none-match`. The dashboard remembers what stood in it, so it says "Open" only for a record that the shop's server has taken, and shows `x-refused` otherwise. It knows this again within seconds after a restart. With more than one shop server, it knows only what the last one said.
+**Which record the shop has.** With each question the shop names the last answer it used, in `if-none-match`. The dashboard remembers what stood in it, so it says "Open" only for a record that the shop's server has taken, and shows `x-refused` otherwise. It knows this again within seconds after a restart. With more than one shop server, it knows only what the last one said, except when they [load one shop at a time](#loading-one-shop-at-a-time).
 
 ## Previews
 
