@@ -1,0 +1,31 @@
+name: Servers in code
+# Reads recovery/servers/ with OpenTofu and plans it with made-up providers. It holds no key, rents nothing and
+# changes nothing. docs/operations/RECOVERY.md, "Servers in code".
+on:
+  pull_request:
+    paths: ["recovery/servers/**", ".github/workflows/servers.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: servers-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  servers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      TF_VAR_passphrase: only-for-this-test-1234
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - run: cmp recovery/servers/server/state.tofu recovery/servers/bucket/state.tofu
+      - name: Read, check and plan
+        run: |
+          tofu() { docker run --rm -e TF_VAR_passphrase -v "$PWD/recovery/servers:/servers" -w "/servers/$part" ghcr.io/opentofu/opentofu:1.13.13 "$@"; }
+          for part in server bucket; do
+            echo "== $part"
+            tofu fmt -check -diff
+            tofu init -input=false
+            tofu validate
+            tofu test
+          done

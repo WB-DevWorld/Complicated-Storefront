@@ -18,7 +18,7 @@ These are the goals for January 2028. The copies below reach the second row's 15
 A small container beside a database, from [`recovery/copies/`](../../recovery/copies/Dockerfile), looks every 15 minutes whether anything changed. If so, it sends one copy: a dump of each database, the list of roles, the settings typed on the server, and a note that says what belongs to it.
 
 - **Locked before it leaves.** With [age](https://age-encryption.org), for one or more public keys. The private key is never on a server. Whoever gets the bucket, or the server, can't read a copy.
-- **A key that can only add.** The server can't list, read or delete what it sent, so a break-in there can't destroy the copies. The bucket must also keep earlier versions, because a key that writes can write over a name.
+- **A key that can only add.** The server can't list, read or delete what it sent, so a break-in there can't destroy the copies. A key that writes can still write over a name, or hide it. So the bucket keeps what was hidden or written over for 14 days more: whoever finds a break-in later than that has lost the newer copies.
 - **Complete or not there.** The note is sent last. A copy without one is not counted.
 - **Proven once a day.** The first copy of a day is restored into an empty Postgres inside the container, and every table's rows are counted, before it is sent. The number of rows of every copy stands in its note.
 - **Never fills the disk.** A copy needs room for the dumps, at most as much as the databases themselves. The daily proof needs twice their size and 300 MB. Before it writes anything it adds that up, and stops with a line in the log when it is more than `COPIES_SPACE` or would leave less than 2 GB free.
@@ -48,7 +48,7 @@ What it says in the log, one JSON line each: `copy_sent`; `copy_failed` with the
 
 The service `elsewhere` stands in [`deploy/dashboard.yml`](../../deploy/dashboard.yml), behind the Compose profile of that name. Without the setting it isn't there. Nothing waits for it, and when the bucket is away the dashboard and its releases go on.
 
-1. The owner makes a bucket with a provider that is not the server's: private, with earlier versions kept, with rules that delete `recent/` after 3 days, `daily/` after 35 and `monthly/` after 180. And two keys: one that may only write, one that may read.
+1. The owner opens an account with a provider that is not the server's, and makes the bucket with its rules and its two keys [from code](#servers-in-code). By hand it must become the same: private, `recent/` hidden after 3 days, `daily/` after 35 and `monthly/` after 180, what is hidden deleted 14 days later, one key that may only write and one that may only list and read.
 2. The owner makes the private key on their own computer and keeps it in the password manager and once on paper: `docker run --rm <image> node -e "import('age-encryption').then(async a => { const k = await a.generateIdentity(); console.log(k, await a.identityToRecipient(k)) })"`. The first is private. The second, `age1…`, is `COPIES_TO`.
 3. In the Environment tab: the `COPIES_` settings with the writing key, and `COMPOSE_PROFILES` as `elsewhere`, or `backend,elsewhere` with the back end. Then Deploy.
 4. The log says `copy_sent` with `"proven":true` within a few minutes. Then bring that copy back once, as below.
@@ -57,13 +57,43 @@ The copy holds every setting that the compose file asks for, so a new server get
 
 ## The whole server is gone
 
-1. Rent a server and prepare it ([hosting](../runbooks/HOSTING.md)).
+1. Rent a server [from code](#servers-in-code) and let Dokploy set it up ([hosting](../runbooks/HOSTING.md)).
 2. In an empty folder there: `docker-compose.yml` from the branch `deploy-dashboard-staging`, [`recovery/rebuild.sh`](../../recovery/rebuild.sh), `bucket.env` with the reading key, and `key.txt` with the private key.
 3. `sh rebuild.sh staging/dashboard newest docker-compose.yml <project>`, with the project name of the service in Dokploy, so that Dokploy finds the same volumes at its next Deploy. It fetches the copy, opens it, starts an empty database, puts roles and databases back, counts every row, and starts the rest. It stops at the first fault, and refuses a database that holds something already.
 4. Paste `settings.env` into the Environment tab, type the `COPIES_` settings again, and point the address at the new server.
 5. Remove `key.txt`, `bucket.env`, `settings.env` and the folder `copy`.
 
 **Practised on 28 December 2026** between two throwaway machines with a Docker of their own, with made-up data (`recovery/practise.mjs`): 43 seconds from the loss until the new one answered with the same release, the same shops and the same numbers. That is without renting a server, downloading images and changing the address, and the databases were small. The workflow "Dashboard rehearsal" repeats it every month and for every change that could break it. **Not practised:** on a real server, from a real provider, or for the shop's own server and the newsletter.
+
+## Servers in code
+
+[`recovery/servers/`](../../recovery/servers/server/main.tf) describes what we rent, for [OpenTofu](https://opentofu.org). Nothing has been rented with it, and no server that runs today was made by it.
+
+| Folder | What it makes | Whose keys it needs |
+|---|---|---|
+| `server/` | One Ubuntu server at an OpenStack provider such as OVHcloud. Its firewall: web for everybody, ssh only for the addresses given. The first start: Dokploy and the owner sign in with their keys, nobody with a password. Its names at Cloudflare | The provider's openrc file (`OS_…`), and `CLOUDFLARE_API_TOKEN` that may edit this one zone |
+| `bucket/` | The bucket for the copies at Backblaze B2, how long it keeps them, and its two keys | `B2_APPLICATION_KEY_ID`, `B2_APPLICATION_KEY` |
+
+They are apart on purpose: whoever holds the servers' keys can't touch the copies.
+
+**What is typed is private.** Names, addresses and sizes go into a file `<server>.tfvars`, which Git leaves out like the state. The state is always locked with `TF_VAR_passphrase`. Keep the folder where the private key of the copies is kept, and not on a server. A lost state loses no server: `tofu import` takes each part in again.
+
+**Rent a server.** On the owner's computer, in `recovery/servers/server/`, with a workspace named like the server:
+
+```bash
+tofu init
+tofu workspace new shop-2
+tofu plan -var-file=shop-2.tfvars -out=shop-2.tfplan    # read it: this is what will cost money
+tofu apply shop-2.tfplan
+```
+
+Leave `addresses` empty at first. Give the address it prints to Dokploy, let Dokploy set the server up, and bring the service there. Only when it answers, add its names to `addresses` and apply again. That moves visitors. A name that exists at Cloudflare already is taken in with `tofu import` first, or the provider refuses.
+
+**It never takes a server away.** A plan that would do so stops, and so do the values of one server in the workspace of another. A newer Ubuntu in the settings changes nothing on a server that runs: at OpenStack a new image wipes the disk in place. To move to a newer one, rent a second server, bring the service there and give the first back by hand.
+
+**The bucket:** the same in `recovery/servers/bucket/`, then `tofu output -json write` for the servers' key and `tofu output -json read` for the reading key, which goes into the password manager.
+
+**Checked on 28 December 2026:** the first start ran on a throwaway Ubuntu 24.04 with the real cloud-init. Both keys came in as `root`, and without a key nobody did. The firewall's rules and the refusals were planned with a made-up provider. The workflow "Servers in code" repeats the plans for every change. **Not tried:** a real account at any of the three providers, and whether Backblaze takes copies with a key that may only write. If it refuses, its own page names `listAllBucketNames` as the right to add.
 
 ## Bring a copy back
 
