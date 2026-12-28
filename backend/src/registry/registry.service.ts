@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common"
-import { type BusinessId, Database, Events, newBusinessId, newPlaceId, newStoreId, type PlaceId, refuse, type StoreId, type Tx } from "../platform/index.js"
+import { type Area, type BusinessId, Database, Events, newBusinessId, newPlaceId, newStoreId, type PlaceId, refuse, type StoreId, type Tx } from "../platform/index.js"
 import { businessChanged, placeChanged, selling, storeChanged } from "./events.js"
 
 export type BusinessStatus = "active" | "suspended" | "closed"
@@ -14,6 +14,7 @@ export type Store = { id: StoreId; business: BusinessId; key: string; name: stri
 export type Place = { id: PlaceId; store: StoreId; business: BusinessId; host: BusinessId; own: boolean; name: string; handle: string; status: PlaceStatus; sells: boolean; joinedAt: Date }
 /** `commission` in hundredths of a percent. Amounts in whole minor units of `currency`. */
 export type Terms = { firstDay: string; commission: number; fixed: number; least: number | null; most: number | null; currency: string | null; /** Commission counts on delivery too. */ onDelivery: boolean; payoutDays: number }
+export type Limits = { offers: number | null; orders: number | null }
 /** What another system calls a business or a store: ("medusa", "sales_channel", "sc_…"), ("erpnext", "company", "…"), ("accesslobby", "organization", "…"). */
 export type Known = { system: string; kind: string; theirs: string }
 
@@ -23,6 +24,8 @@ const STORES = `select s.id, s.business, s.key, s.name, s.kind, s.status, s.foun
 const SELLS = "p.status = 'active' and s.status = 'open' and b.status = 'active' and h.status = 'active'"
 const PLACES = `select p.id, p.store, p.business, p.host, p.own, p.name, p.handle, p.status, p.joined_at as "joinedAt", ${SELLS} as sells
   from registry.places p join registry.stores s on s.id = p.store join registry.businesses b on b.id = p.business join registry.businesses h on h.id = p.host`
+/** The platform's own business, which has the stores that nobody else has. */
+const HOUSE: Known = { system: "platform", kind: "house", theirs: "house" }
 const FREE: Terms = { firstDay: "1970-01-01", commission: 0, fixed: 0, least: null, most: null, currency: null, onDelivery: false, payoutDays: 0 }
 /** From which status a place may come to another. */
 const FROM: Record<PlaceStatus, PlaceStatus[]> = { active: ["paused", "suspended", "closed"], paused: ["active"], suspended: ["active", "paused"], closed: ["active", "paused", "suspended"] }
@@ -45,6 +48,18 @@ export class Registry {
   storesOf(business: BusinessId, tx?: Tx) { return this.do(tx, (t) => t.query<Store>(`${STORES} where s.business = $1 order by s.made_at, s.id`, [business])) }
   placesIn(store: StoreId, tx?: Tx) { return this.do(tx, (t) => t.query<Place>(`${PLACES} where p.store = $1 order by p.joined_at, p.id`, [store])) }
   placesOf(business: BusinessId, tx?: Tx) { return this.do(tx, (t) => t.query<Place>(`${PLACES} where p.business = $1 order by p.joined_at, p.id`, [business])) }
+
+  /** Work for the shop with this short name, as the dashboard names it, reaching only its rows. A shop that nobody has told the registry of gets a store of the platform's own business. */
+  async inShop<T>(shop: string, area: Area, work: (tx: Tx) => Promise<T>): Promise<T> {
+    const whom = await this.one<{ business: BusinessId; store: StoreId }>(undefined, "select business, store from registry.store_of($1)", [shop])
+    return this.db.within(whom!, area, work)
+  }
+
+  /** For a question that names a shop and a sales channel together: refuses when the channel isn't this business's. While nobody has said which channel is the shop's, it is believed. */
+  async sameBusiness(shop: string, channel: string, tx?: Tx): Promise<void> {
+    const [theirs, mine] = [await this.known({ system: "medusa", kind: "sales_channel", theirs: channel }, tx), await this.storeByKey(shop, tx)]
+    if (theirs ? theirs.business !== mine?.business : mine && (await this.nameOf(mine.id, "medusa", "sales_channel", tx))) refuse("This shop has no such sales channel", 404)
+  }
 
   /** Whom another system means. `store` is null when it is the name of a business. */
   known({ system, kind, theirs }: Known, tx?: Tx) { return this.one<{ business: BusinessId; store: StoreId | null }>(tx, "select business, store from registry.names where system = $1 and kind = $2 and theirs = $3", [system, kind, theirs]) }
@@ -73,16 +88,16 @@ export class Registry {
   }
 
   /** `from`: only when its status is one of these now. */
-  changeBusiness(id: BusinessId, x: { name?: string; legalName?: string | null; status?: BusinessStatus; from?: BusinessStatus[]; by: string }, tx?: Tx): Promise<Business> {
+  changeBusiness(id: BusinessId, x: { name?: string; legalName?: string | null; country?: string; status?: BusinessStatus; from?: BusinessStatus[]; by: string }, tx?: Tx): Promise<Business> {
     return this.do(tx, async (t) => {
       await inTurn(t)
       const [was] = await t.query<Business>(`select ${BUSINESS} from registry.businesses where id = $1 for update`, [id])
       if (!was) return refuse("There is no such business", 404)
       if (x.from && !x.from.includes(was.status)) refuse(`This business is ${was.status}`, 409)
-      const now = { ...was, name: x.name?.trim() ?? was.name, legalName: x.legalName === undefined ? was.legalName : x.legalName?.trim() || null, status: x.status ?? was.status }
-      if (now.name === was.name && now.legalName === was.legalName && now.status === was.status) return was
-      await this.sellingAround(t, "p.business = $1 or p.host = $1", id, () => t.query("update registry.businesses set name = $2, legal_name = $3, status = $4, changed_at = now() where id = $1", [id, now.name, now.legalName, now.status]))
-      await this.note(t, { business: id }, x.by, now.status === was.status ? "Changed the names of the business" : `The business was ${was.status} and is now ${now.status}`)
+      const now = { ...was, name: x.name?.trim() ?? was.name, legalName: x.legalName === undefined ? was.legalName : x.legalName?.trim() || null, country: x.country ?? was.country, status: x.status ?? was.status }
+      if (now.name === was.name && now.legalName === was.legalName && now.country === was.country && now.status === was.status) return was
+      await this.sellingAround(t, "p.business = $1 or p.host = $1", id, () => t.query("update registry.businesses set name = $2, legal_name = $3, status = $4, country = $5, changed_at = now() where id = $1", [id, now.name, now.legalName, now.status, now.country]))
+      await this.note(t, { business: id }, x.by, now.status === was.status ? "Changed what is known of the business" : `The business was ${was.status} and is now ${now.status}`)
       await this.events.say(t, businessChanged, { business: id })
       return now
     })
@@ -101,6 +116,47 @@ export class Registry {
       await t.query("insert into registry.places (id, store, business, host, name, handle) values ($1, $2, $3, $3, $4, $5)", [place, id, x.business, x.name.trim(), handleOf(x.key)])
       await this.note(t, { business: x.business, store: id }, x.by, "Made the store")
       await this.events.say(t, storeChanged, { store: id, business: x.business }); await this.events.say(t, placeChanged, { place, business: x.business })
+      return (await this.store(id, t))!
+    })
+  }
+
+  /** The store with this short name, made for the platform's own business if there is none. */
+  houseStore(key: string, tx?: Tx): Promise<Store> {
+    return this.do(tx, async (t) => { await t.query("select from registry.store_of($1)", [key]); return (await this.storeByKey(key, t))! })
+  }
+
+  /** Another short name, only while the store was never open: from then on it stands on orders and in links. */
+  changeKey(id: StoreId, key: string, by: string, tx?: Tx): Promise<Store> {
+    return this.do(tx, async (t) => {
+      await inTurn(t)
+      const was = await this.store(id, t)
+      if (!was) return refuse("There is no such store", 404)
+      if (was.key === key) return was
+      if (was.status !== "preparing") refuse(`This store is ${was.status}, so its short name stays ${was.key}`, 409)
+      if (await this.storeByKey(key, t)) refuse("Another store has this short name", 409)
+      await t.query("update registry.stores set key = $2, changed_at = now() where id = $1", [id, key])
+      await this.note(t, { business: was.business, store: id }, by, `The short name was ${was.key} and is now ${key}`)
+      await this.events.say(t, storeChanged, { store: id, business: was.business })
+      return { ...was, key }
+    })
+  }
+
+  /** Gives a store that was the platform's own, because nobody had said whose it is, to its business. All its rows in every area go along. A store of anybody else never moves. */
+  giveStore(id: StoreId, to: BusinessId, by: string, tx?: Tx): Promise<Store> {
+    return this.do(tx, async (t) => {
+      await inTurn(t)
+      const [was] = await t.query<Store>(`${STORES} where s.id = $1 for update of s`, [id])
+      if (!was) return refuse("There is no such store", 404)
+      if (was.business === to) return was
+      if ((await this.known(HOUSE, t))?.business !== was.business) refuse("This store belongs to another business", 409)
+      await this.active(t, to)
+      await this.sellingAround(t, "p.store = $1", id, async () => {
+        // The database carries the new business into every table that points to the store.
+        await t.query("update registry.stores set business = $2, changed_at = now() where id = $1", [id, to])
+        await t.query("update registry.places set business = $2, changed_at = now() where store = $1 and business = $3", [id, to, was.business])
+      })
+      await this.note(t, { business: to, store: id }, by, "The store was the platform's and is now this business's")
+      await this.events.say(t, storeChanged, { store: id, business: to })
       return (await this.store(id, t))!
     })
   }
@@ -190,6 +246,22 @@ export class Registry {
     })
   }
 
+  /** How much a new seller may do in this store: null is no limit, and so is a time that is past. */
+  async limitsOf(place: PlaceId, tx?: Tx): Promise<Limits> {
+    return (await this.one<Limits>(tx, "select most_offers as offers, most_orders as orders from registry.places where id = $1 and (limits_until is null or limits_until > now())", [place])) ?? { offers: null, orders: null }
+  }
+  setLimits(id: PlaceId, x: Limits & { until: Date | null; by: string }, tx?: Tx): Promise<void> {
+    return this.do(tx, async (t) => {
+      const [p] = await t.query<{ business: BusinessId; host: BusinessId; store: StoreId; own: boolean }>("select business, host, store, own from registry.places where id = $1 for update", [id])
+      if (!p) return refuse("There is no such seller place", 404)
+      if (p.own) refuse("A store's own business has no limits in it", 409)
+      const [changed] = await t.query("update registry.places set most_offers = $2, most_orders = $3, limits_until = $4, changed_at = now() where id = $1 and (most_offers, most_orders, limits_until) is distinct from ($2::integer, $3::integer, $4::timestamptz) returning id", [id, x.offers, x.orders, x.until])
+      if (!changed) return
+      await this.note(t, { business: p.business, host: p.host, store: p.store, place: id }, x.by, `Limits: ${x.offers ?? "any number of"} offers, ${x.orders ?? "any number of"} orders${x.until ? `, until ${x.until.toISOString().slice(0, 10)}` : ""}`)
+      await this.events.say(t, placeChanged, { place: id, business: p.business })
+    })
+  }
+
   /** Makes the change, and says `selling` for each of these places that may sell now and couldn't before, or the reverse. */
   private async sellingAround(tx: Tx, which: string, id: string, change: () => Promise<unknown>) {
     const look = () => tx.query<{ id: PlaceId; business: BusinessId; sells: boolean }>(`${PLACES} where ${which} order by p.id`, [id])
@@ -206,7 +278,10 @@ export class Registry {
     const [is] = await tx.query<{ business: BusinessId; store: StoreId | null }>("select business::text, id::text as store from registry.stores where id = $1 union all select id::text, null from registry.businesses where id = $1", [id])
     if (!is) return refuse("There is no such business or store", 404)
     const [made] = await tx.query("insert into registry.names (system, kind, theirs, business, store) values ($1, $2, $3, $4, $5) on conflict do nothing returning system", [system, kind, theirs, is.business, is.store])
-    if (made) return void await this.note(tx, { business: is.business, store: is.store }, by, `${system} calls it ${theirs} (${kind})`)
+    if (made) {
+      await this.note(tx, { business: is.business, store: is.store }, by, `${system} calls it ${theirs} (${kind})`)
+      return void await (is.store ? this.events.say(tx, storeChanged, { store: is.store, business: is.business }) : this.events.say(tx, businessChanged, { business: is.business }))
+    }
     const had = await this.known({ system, kind, theirs }, tx)
     if (had?.business !== is.business || had.store !== is.store) refuse(had ? "This name belongs to somebody else" : "It has another name there already", 409)
   }
