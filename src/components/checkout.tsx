@@ -108,7 +108,7 @@ export function Code({ w, codes, at }: { w: Where; codes: string[]; at: "basket"
 }
 
 /** How to reach the shop's people, for a customer who has paid and sees no order. */
-export function AskUs({ shop }: Pick<Where, "shop">) {
+export function AskUs({ shop, say }: Pick<Where, "shop"> & { /** Already written when WhatsApp opens. */ say?: string }) {
   const { phone, whatsapp, email } = shop.brand
-  return (phone || whatsapp || email) && <p className="row">{whatsapp && <a href={`https://wa.me/${whatsapp}`}>WhatsApp</a>}{phone && <a href={`tel:${phone}`}>{phone}</a>}{email && <Email to={email} />}</p>
+  return (phone || whatsapp || email) && <p className="row">{whatsapp && <a href={`https://wa.me/${whatsapp}${say ? `?text=${encodeURIComponent(say)}` : ""}`}>WhatsApp</a>}{phone && <a href={`tel:${phone}`}>{phone}</a>}{email && <Email to={email} />}</p>
 }

@@ -1,5 +1,5 @@
 import { Body, Controller, Header, HttpCode, Inject, Post, UseGuards } from "@nestjs/common"
-import { FromDashboard, Shape } from "../platform/index.js"
+import { FromDashboard, Shape, Who } from "../platform/index.js"
 import { Offers } from "./offers.service.js"
 import { type Of, shapes } from "./shapes.js"
 
@@ -28,6 +28,12 @@ export class CatalogueController {
   look(@Body(new Shape(shapes.look)) { shop, offer }: Of<"look">) { return this.offers.look(shop, offer) }
   @Post("decide") @HttpCode(200) @Header("cache-control", "no-store")
   decide(@Body(new Shape(shapes.decide)) x: Of<"decide">) { return this.offers.decide(x) }
+
+  // A store that sells its own goods, in the name of a person. What they may do is decided here.
+  @Post("own") @HttpCode(200) @Header("cache-control", "no-store")
+  own(@Who() who: Who, @Body(new Shape(shapes.own)) { store }: Of<"own">) { return this.offers.ownOf(who.id, store) }
+  @Post("own/release") @HttpCode(200) @Header("cache-control", "no-store")
+  release(@Who() who: Who, @Body(new Shape(shapes.release)) x: Of<"release">) { return this.offers.release(who.id, x) }
 
   // The dashboard keeps the history.
   @Post("history") @HttpCode(200) @Header("cache-control", "no-store")

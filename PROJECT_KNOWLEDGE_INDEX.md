@@ -111,6 +111,7 @@ The project in one sentence: one installable web shop that serves many brands, w
 | [Development](docs/engineering/DEVELOPMENT.md) | Set-up, settings, code style, packages, automatic checks, troubleshooting |
 | [Testing](docs/engineering/TESTING.md) | What each test proves, how to run it, what nobody has tested |
 | [Shopping journeys](docs/quality/JOURNEYS.md) | Which whole journeys were tried, where, with what result, and which were not |
+| [Real phones and a screen reader](docs/quality/PHONES-AND-SCREEN-READERS.md) | What people have to try because no program can, step by step, and when each step has passed |
 | [The whole life of a product](docs/quality/WHOLE-CYCLE.md) | From the request to buy it to delivery and refund, through every system: what was walked, who owns each step, what is missing |
 | [Load tests](docs/quality/LOAD-TESTS.md) | How many pages, products, orders and searches one computer carried, measured and calculated, against the targets for January 2028, and what isn't reached |
 | [Standards](docs/quality/STANDARDS.md) | Standards that matter here: state, evidence, gaps |

@@ -24,7 +24,7 @@ const signIn = async (name: string): Promise<Caller> => { const person = board.l
 /** The back end, in the name of a person, for what has no page yet. */
 const ask = async (who: Caller, what: string, body: object, why: string) => {
   byHand.add(why)
-  const a = await fetch(`${board.back!.settings.BACKEND_URL}/${what}`, { method: "POST", headers: { "x-person": who.person.id, authorization: `Bearer ${board.back!.settings.BACKEND_KEY}`, "content-type": "application/json" }, body: JSON.stringify(body) }), text = await a.text()
+  const a = await fetch(`${board.back!.settings.BACKEND_URL}/${what}`, { method: "POST", headers: { "x-person": who.person.id, "x-person-proven-at": new Date().toISOString(), authorization: `Bearer ${board.back!.settings.BACKEND_KEY}`, "content-type": "application/json" }, body: JSON.stringify(body) }), text = await a.text()
   expect(a.ok, `${what}: ${a.status} ${text}`).toBe(true); return text ? JSON.parse(text) : null
 }
 /** One browser for each person, which stays open. */
@@ -126,12 +126,12 @@ it("takes two sellers from the invitation to a place in the market", async () =>
 
 const placeOf = (name: string) => sql(`select id from registry.places where name = '${name}' and not own`)[0]!
 it("gets each seller an account, a way to deliver and goods in the shop", async () => {
-  for (const [who, goods, price, fee, wallet, colour] of [[ama, "Clay cooking pot", "49.99", 3000, "0244000003", "#b5651d"], [kofi, "Woven table cloth", "12.50", 1700, "0244000004", "#1d65b5"]] as const) {
+  for (const [who, goods, price, fee, wallet, colour] of [[ama, "Clay cooking pot", "49.99", "30", "0244000003", "#b5651d"], [kofi, "Woven table cloth", "12.50", "17", "0244000004", "#1d65b5"]] as const) {
     const name = who.person.name, place = placeOf(name), account = { place, currency: "GHS", bank: "MTN", account: wallet }; bank.names.set(wallet, name.toUpperCase())
     const added = await ask(who, "receiving/add", { ...account, nameThere: name.toUpperCase() }, "A seller in a market says where their money goes: no page"); expect(added.status, JSON.stringify(added)).toBe("usable"); await ask(who, "receiving/choose", { place, account: added.id }, "A seller in a market says where their money goes: no page")
-    await ask(who, "delivery/options/save", { at: { place }, id: null, place, name: `Delivery by ${name}`, description: null, way: "standard", country: "GH", regions: [], currency: "GHS", price: fee, freeFrom: null, live: true }, "A seller in a market says how they deliver and what it costs: no page")
 
-    const s = await page(who, true); await s.goto(`${ORIGIN}/selling`); await s.getByRole("link", { name: "Offers" }).click(); await s.getByRole("link", { name: "Make a new offer" }).click()
+    const s = await page(who, true); await s.goto(`${ORIGIN}/selling`); await s.getByRole("link", { name: "Delivery" }).click(); await s.getByRole("heading", { name: "Add the first way" }).waitFor(); await s.waitForLoadState("networkidle"); await s.getByLabel("What customers read").fill(`Delivery by ${name}`); await s.getByLabel("Price in GHS").fill(fee); await s.getByRole("button", { name: "Add it" }).click(); await s.getByRole("heading", { name: "Add another way" }).waitFor(); await said(s, `Delivery by ${name}`); await picture(s, `${name.split(" ")[0]}-ways`)
+    await s.goto(`${ORIGIN}/selling`); await s.getByRole("link", { name: "Offers" }).click(); await s.getByRole("link", { name: "Make a new offer" }).click()
     await s.getByLabel("Name of the product").fill(goods); await s.getByRole("button", { name: "Save" }).click(); await s.getByRole("heading", { name: goods }).waitFor(); await s.getByLabel("Description").fill(`${goods}, made by hand in Ghana.`); await s.getByLabel("Add pictures").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: await sharp({ create: { width: 900, height: 900, channels: 3, background: colour } }).png().toBuffer() }]); await expect.poll(() => s.locator(".offer-pictures img").count()).toBe(1)
     await s.getByLabel("Price in").fill(price); await s.getByLabel("Pieces").fill("20"); await picture(s, `${name.split(" ")[0]}-offer`); await s.getByRole("button", { name: "Save and ask" }).click(); await s.getByRole("heading", { name: "The store is looking" }).waitFor()
     const e = await page(esi); await e.goto(`${ORIGIN}/admin/offers?shop=${MARKET}`); await e.getByRole("link", { name: goods }).first().click(); await said(e, "made by hand in Ghana"); await picture(e, "offer-asked"); await e.getByRole("button", { name: "Show it in the shop" }).click(); await expect.poll(() => sql(`select count(*) from catalogue.offers where state = 'live' and place = '${place}'`)[0]).toBe("1")
@@ -188,7 +188,7 @@ it("takes goods back that a customer doesn't want, and pays for them", async () 
   const v = await page("Adwoa Buyer"), s = await page(ama, true), before = bank.refunds.length; await v.goto(`${at(MARKET)}/gh/en/account/orders/${order}`); await v.goto(`${at(MARKET)}/gh/en/account/orders/${order}/return?part=${partOf("Ama Pots")}`)
   await v.locator("input[name^='r.']").first().fill("1"); await v.locator("select[name=reason]").selectOption("mind"); await v.locator("select[name=condition]").selectOption({ index: 1 }); await v.locator("textarea[name=note]").fill("One is enough"); await picture(v, "return"); await v.locator("form", { has: v.locator("select[name=reason]") }).locator("button").click(); await v.waitForURL(/sent=/)
   await s.reload(); await said(s, "One is enough"); await s.getByRole("button", { name: "Agree" }).click(); await said(s, "Something is coming back"); await s.getByRole("button", { name: "They are here, pay back" }).click(); await said(s, "For goods that came back"); await picture(s, "return-seller")
-  await expect.poll(() => bank.refunds.slice(before).map((r) => r.amount), soon).toEqual([4999]); await v.goto(`${at(MARKET)}/gh/en/account/orders/${order}`); await picture(v, "return-paid")
+  await expect.poll(() => bank.refunds.slice(before).map((r) => r.amount), soon).toEqual([4999]); await v.goto(`${at(MARKET)}/gh/en/account/orders/${order}`); for (const sum of ["184.48", "134.49"]) await said(v, sum); await picture(v, "return-paid")
 }, 90_000)
 
 it("settles a dispute between a customer and a seller, and shows a rating", async () => {
