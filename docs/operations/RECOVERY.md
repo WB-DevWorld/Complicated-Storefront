@@ -2,7 +2,7 @@
 
 How everything we can't fetch again is kept with a second provider, and how it comes back. What each part stores, and what happens when it is lost, is in [operations](OPERATIONS.md#copies-and-recovery).
 
-**State on 28 December 2026: built, and tried on throwaway containers only. On no server, and no copy goes anywhere.** Switching it on needs the owner: a bucket with a second provider costs money.
+**State on 28 December 2026: built, and tried on throwaway containers only. On no server, and no copy goes anywhere.** The owner chose Backblaze B2 on 28 December 2026, and opens the account and the bucket. Sending copies away is a later step.
 
 ## What we promise ourselves
 
@@ -49,7 +49,7 @@ What it says in the log, one JSON line each: `copy_sent`; `copy_failed` with the
 The service `elsewhere` stands in [`deploy/dashboard.yml`](../../deploy/dashboard.yml), behind the Compose profile of that name. Without the setting it isn't there. Nothing waits for it, and when the bucket is away the dashboard and its releases go on.
 
 1. The owner opens an account with a provider that is not the server's, and makes the bucket with its rules and its two keys [from code](#servers-in-code). By hand it must become the same: private, `recent/` hidden after 3 days, `daily/` after 35 and `monthly/` after 180, what is hidden deleted 14 days later, one key that may only write and one that may only list and read.
-2. The owner makes the private key on their own computer and keeps it in the password manager and once on paper: `docker run --rm <image> node -e "import('age-encryption').then(async a => { const k = await a.generateIdentity(); console.log(k, await a.identityToRecipient(k)) })"`. The first is private. The second, `age1…`, is `COPIES_TO`.
+2. The owner makes the private key on their own computer and keeps it in the password manager and once on paper: `age-keygen -o key.txt`, or without that tool `docker run --rm <image> node -e "import('age-encryption').then(async a => { const k = await a.generateIdentity(); console.log(k, await a.identityToRecipient(k)) })"`. The first is private. The second, `age1…`, is `COPIES_TO`.
 3. In the Environment tab: the `COPIES_` settings with the writing key, and `COMPOSE_PROFILES` as `elsewhere`, or `backend,elsewhere` with the back end. Then Deploy.
 4. The log says `copy_sent` with `"proven":true` within a few minutes. Then bring that copy back once, as below.
 
