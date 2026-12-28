@@ -2,6 +2,7 @@ import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 import { cache } from "react"
 import type { Storefront } from "@/lib/config"
+import { signInOf } from "@/lib/door"
 import type { place } from "@/lib/page"
 import type { Session } from "./kit/index.mjs"
 import { cameDirectly, knownBrowser, sessionCookie, sessionFrom } from "./service"
@@ -13,8 +14,10 @@ type Where = ReturnType<typeof place>
  * again", never "signed out" and never "no access". Reading it makes a page personal, so call it
  * only on pages that are never cached.
  */
-export const session = cache(async (shop: Storefront): Promise<Session> =>
-  shop.signIn ? sessionFrom(shop, shop.signIn, (await cookies()).get(sessionCookie(shop))?.value) : { state: "signed-out" })
+export const session = cache(async (shop: Storefront): Promise<Session> => {
+  const auth = signInOf(shop)
+  return auth ? sessionFrom(shop, auth, (await cookies()).get(sessionCookie(shop))?.value) : { state: "signed-out" }
+})
 
 /** Whether this person proved at this shop itself who they are. Otherwise they came along with a sign-in from elsewhere. */
 export async function signedInHere(shop: Storefront, personId: string) {
