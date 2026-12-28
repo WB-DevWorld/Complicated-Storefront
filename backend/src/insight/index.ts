@@ -1,3 +1,5 @@
+export type { SoldLine } from "./goods.js"
+export { type GoodsAnswer, GoodsReports, SOLD_LINES, type SoldLines } from "./goods.service.js"
 export { InsightModule } from "./insight.module.js"
 export type { Credit, Line, Report } from "./profit.js"
 export { type Overview, Reports } from "./reports.service.js"
