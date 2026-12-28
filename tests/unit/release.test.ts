@@ -117,6 +117,11 @@ test("the dashboard has a public address only when it is opened, and going back 
   expect(() => render("dashboard-other", two)).toThrow(/staging or production/); expect(() => render("dashboard-production", two)).toThrow(/no dashboard/)
 })
 
+test("the newsletter's app, on the shared network too, asks for its database by a name no other team has", () => {
+  const text = readFileSync("deploy/newsletter/compose.yml", "utf8")
+  expect(text).toContain("LISTMONK_db__host: newsletter-database\n"); expect(text).toContain("networks: {default: {aliases: [newsletter-database]}}")
+})
+
 test("after a crash of Docker the containers come back by themselves", () => {
   const texts = [render("staging", publish({}, c(1), image(1))), render("production", publish({}, c(1), image(1))), render("dashboard-staging", publish({}, c(1), image(1))), readFileSync("deploy/newsletter/compose.yml", "utf8")]
   for (const text of texts) { expect(text).toContain("restart: always"); expect(text).not.toMatch(/^\s*restart: (?!always$|"no"$)/m) }
