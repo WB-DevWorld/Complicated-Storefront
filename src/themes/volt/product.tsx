@@ -6,7 +6,7 @@ import { Suspense } from "react"
 import { extrasOf, kindOf } from "@/commerce/extras"
 import { pointsOf, repeats } from "@/commerce/points"
 import type { ProductFacts } from "@/commerce/product"
-import { Icon, Notice, Pending } from "@/components"
+import { Icon, Notice } from "@/components"
 import { AskPrice } from "@/components/catalogue/ask-price"
 import { Buy } from "@/components/catalogue/buy"
 import { Description } from "@/components/catalogue/description"
@@ -17,7 +17,7 @@ import { Products, WaitingRail } from "@/components/catalogue/product-card"
 import { Recent } from "@/components/catalogue/recent"
 import { Sending } from "@/components/catalogue/sending"
 import { Counts, Customers, Nearby } from "@/components/catalogue/signals"
-import { isColour, Swatch } from "@/components/catalogue/swatch"
+import { Values } from "@/components/catalogue/values"
 import { PageLinks } from "@/components/page-links"
 import { Reviews, Stars } from "@/components/reviews"
 import { SoldBy } from "@/components/sold-by"
@@ -100,9 +100,7 @@ export function VoltProduct({ facts: x, settings }: { facts: ProductFacts; setti
         <Counts w={w} product={x.id} />
         {x.choices.map((g, i) => <div className="option" key={i}>
           <h2>{g.title}{g.chosen && <span>: {g.chosen}</span>}</h2>
-          <ul className="choices">{g.values.map((c) => <li key={c.value + c.variant}>
-            <Link href={c.href} replace scroll={false} prefetch={false} aria-current={c.selected ? "true" : undefined} data-out={c.available ? undefined : ""}>{isColour(g.option) && <Swatch value={c.value} />}{c.value}{c.instead && <small> ({c.instead})</small>}{!c.available && <span className="unseen">, {t.outOfStock}</span>}<Pending /></Link>
-          </li>)}</ul>
+          <Values group={g} t={t} />
         </div>)}
         <Heed notices={x.notices} title={t.heed} />
         <Buy key={x.variant} steps={x.steps} form={x.buy ? { ...x.buy, words: { quantity: t.quantity, add: t.add, buyNow: t.buyNow, fewer: t.fewer, more: t.more } } : undefined}

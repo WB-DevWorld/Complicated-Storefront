@@ -5,7 +5,7 @@ import Link from "next/link"
 import { Suspense } from "react"
 import { extrasOf, kindOf } from "@/commerce/extras"
 import type { ProductFacts } from "@/commerce/product"
-import { Brand, Icon, Notice, Pending } from "@/components"
+import { Brand, Icon, Notice } from "@/components"
 import { Buy } from "@/components/catalogue/buy"
 import { Description } from "@/components/catalogue/description"
 import { Gallery } from "@/components/catalogue/gallery"
@@ -14,7 +14,7 @@ import { keepWords } from "@/components/catalogue/keep-words"
 import { Products } from "@/components/catalogue/product-card"
 import { Recent } from "@/components/catalogue/recent"
 import { Counts } from "@/components/catalogue/signals"
-import { isColour, Swatch } from "@/components/catalogue/swatch"
+import { Values } from "@/components/catalogue/values"
 import { Blocks, pageOf } from "@/components/content"
 import { byCode, listing, specificationsOf } from "@/lib/catalogue"
 import type { Product } from "@/lib/medusa"
@@ -30,7 +30,7 @@ import { Confidence, Pays, Seller, Sending, Wholesale } from "./sides"
 import { atlasText } from "./text"
 import { shortOf, toldBy } from "./told"
 
-const GLANCE = 4, /** More choices than this stand in a box that scrolls, so that the button stays near the price. */ MANY = 16, BRIEF = 18, NEED = 3, ROW = 12, /** So few more rows stand with the first ones, not behind "See all". */ SPARE = 2, SHORT = 190, /** Fewer of the shop's other products don't make a row. */ OTHERS = 4, /** Questions of the shop's own help page that open right here. */ ASKED = 6, /** With fewer facts, the product's number joins them. */ BARE = 4
+const GLANCE = 4, BRIEF = 18, NEED = 3, ROW = 12, /** So few more rows stand with the first ones, not behind "See all". */ SPARE = 2, SHORT = 190, /** Fewer of the shop's other products don't make a row. */ OTHERS = 4, /** Questions of the shop's own help page that open right here. */ ASKED = 6, /** With fewer facts, the product's number joins them. */ BARE = 4
 /** The shop's own pages that belong under "Delivery and returns", when it has them. */
 const POLICIES = /^(delivery|shipping|returns?|refunds?|warranty|payment)(-|$)/, QUESTIONS = /^(faq|questions|help)(-|$)/
 
@@ -92,9 +92,7 @@ export function AtlasProduct({ facts: x, settings }: { facts: ProductFacts; sett
         {short && <p className="brief">{short}</p>}
         {x.choices.map((g, i) => <div className="option" key={i}>
           <h2>{g.title}{g.chosen && <span>: {g.chosen}</span>}</h2>
-          <ul className="choices" data-many={g.values.length > MANY ? "" : undefined}>{g.values.map((c) => <li key={c.value + c.variant}>
-            <Link href={c.href} replace scroll={false} prefetch={false} aria-current={c.selected ? "true" : undefined} data-out={c.available ? undefined : ""}>{isColour(g.option) && <Swatch value={c.value} />}{c.value}{c.instead && <small> ({c.instead})</small>}{!c.available && <span className="unseen">, {t.outOfStock}</span>}<Pending /></Link>
-          </li>)}</ul>
+          <Values group={g} t={t} />
         </div>)}
         <Heed notices={x.notices} title={t.heed} />
         <Buy key={x.variant} words={{ bulk: words.bulkTable, ...(price?.pack ? x.stepWords : { pieces: t.quantity, priceEach: words.eachPrice }), saving: words.saving }} steps={x.steps.map((s) => (s.to === null ? { ...s, pieces: `${s.from}+` } : s))}

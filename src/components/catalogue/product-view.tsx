@@ -8,7 +8,7 @@ import type { Product } from "@/lib/medusa"
 import { Picture } from "@/media/picture"
 import { Breadcrumbs } from "@/seo/structured"
 import { designText } from "@/text/designs"
-import { Icon, Notice, Pending } from ".."
+import { Icon, Notice } from ".."
 import { ShopPromises } from "../content"
 import { pageOf, slides } from "../designs/shared"
 import { PageLinks } from "../page-links"
@@ -28,7 +28,7 @@ import { Products, WaitingRail } from "./product-card"
 import { Recent } from "./recent"
 import { Sending } from "./sending"
 import { Counts, Customers, Nearby } from "./signals"
-import { isColour, Swatch } from "./swatch"
+import { Values } from "./values"
 
 /** Up to so many specifications fit under the picture (`tucked` in designs/shared.ts). */
 const FEW = 8
@@ -88,9 +88,7 @@ export function ProductView({ facts: x }: { facts: ProductFacts }) {
         <Counts w={w} product={x.id} />
         {x.choices.map((g, i) => <div className="option" key={i}>
           <h2>{g.title}{g.chosen && <span>: {g.chosen}</span>}</h2>
-          <ul className="choices">{g.values.map((c) => <li key={c.value + c.variant}>
-            <Link href={c.href} replace scroll={false} prefetch={false} aria-current={c.selected ? "true" : undefined} data-out={c.available ? undefined : ""}>{isColour(g.option) && <Swatch value={c.value} />}{c.value}{c.instead && <small> ({c.instead})</small>}{!c.available && <span className="unseen">, {t.outOfStock}</span>}<Pending /></Link>
-          </li>)}</ul>
+          <Values group={g} t={t} />
         </div>)}
         {look.folded === "panels" && facts.length > 0 && <div className="openers">{facts}</div>}
         <Heed notices={x.notices} title={t.heed} />
