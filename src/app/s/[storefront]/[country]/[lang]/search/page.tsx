@@ -9,7 +9,9 @@ import { tree } from "@/components/catalogue/tree"
 import { partsOf } from "@/components/designs"
 import { nameOf, PageLinks } from "@/components/page-links"
 import { NotHere } from "@/components/wanted"
+import { searchesAll } from "@/lib/all-stores"
 import { categories } from "@/lib/catalogue"
+import { neighbours } from "@/lib/neighbours"
 import { type Params, type Search, where } from "@/lib/page"
 import { countSearch } from "@/measure/tally"
 import { searchMeta } from "@/seo/metadata"
@@ -33,6 +35,7 @@ export default async function SearchPage({ params, searchParams }: Props) {
       {meant.length > 0 && <p className="row meant"><span>{t.didYouMean}</span>{meant.map((q) => <Link key={q} className="button" rel="nofollow" href={`${path}/search?${new URLSearchParams({ q })}`} prefetch={false}>{q}</Link>)}</p>}
       <p>{t.tryThis}</p><Kinds /><NotHere w={w} what={query.q} /><Ask q={query.q!} />
     </div><NewRow w={w} /></>} />
+    {searchesAll(shop) && neighbours(w).length > 0 && <p><Link className="button quiet" rel="nofollow" prefetch={false} href={`${path}/shops/search?${new URLSearchParams({ q: query.q })}`}>{t.allAlso}</Link></p>}
     {query.page === 1 && <FoundTexts w={w} q={query.q} />}
   </ListPage>
 

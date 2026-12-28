@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto"
 import { afterAll, beforeAll, expect, it } from "vitest"
+import { z } from "zod"
 import { Database } from "../src/platform/index.js"
 import * as words from "../src/search/words.js"
 import { BACKEND_KEY, startBackend } from "./start.js"
@@ -110,4 +111,14 @@ it("writes a product again only when something of it changed", async () => {
   await read("quiet", [good("q1", "Fan"), good("q2", "Iron")]); const before = await xmin()
   await read("quiet", [good("q1", "Fan"), good("q2", "Iron", { price: 11 })]); const after = await xmin()
   expect(after[0]).toEqual(before[0]); expect(after[1]).not.toEqual(before[1])
+})
+
+it("reads the same shapes that the shop writes", async () => {
+  const own = (await import("../src/search/shapes.js")) as Record<string, unknown>, shop = (await import(new URL("../../src/settings/all-stores.ts", import.meta.url).href)) as typeof own
+  for (const name of ["turnShape", "goodsShape", "doneShape", "searchShape", "compareShape"]) expect(z.toJSONSchema(shop[name] as z.ZodType, { io: "input" }), name).toEqual(z.toJSONSchema(own[name] as z.ZodType, { io: "input" }))
+  // And the shop understands what comes back.
+  const { foundShape, offersShape } = shop as Record<string, z.ZodType>
+  await read("shapes", [good("s1", "Shape sander", { seller: { name: "a", title: "A" }, picture: "https://pictures.test/s.png" })])
+  expect(foundShape!.safeParse(await search(["shapes"], "sander")).error).toBeUndefined()
+  expect(offersShape!.safeParse(await (await call("compare", { stores: ["shapes"], country: "gh", currency: "ghs", store: "shapes", handle: "s1-page" })).json()).error).toBeUndefined()
 })

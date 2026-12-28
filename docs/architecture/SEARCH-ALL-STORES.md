@@ -2,17 +2,34 @@
 
 One search over the stores of the platform, the goods of one seller, and the same thing in several stores side by side. The search inside one shop is another subject: [the shop's own search](SHOP-SEARCH.md).
 
-**State, 28 December 2026.** The index and its answers are built in the back end (`backend/src/search/`) and tested. **No page uses it yet, and nothing fills it**, so it is empty and off everywhere. Next come the way from the shops into it, the pages, and the join with stores, sellers and offers of [the back end](BACK-END.md).
+**State, 28 December 2026.** Built and **VERIFIED** on one computer, off everywhere: `dashboard/tests/all-stores.test.ts` walks the whole way with the built shop, dashboard and back end and four pretend stores. **Not tested:** on a server, with a real Medusa, or with many real stores. Next: pages of sellers, and the join with stores, sellers and offers of [the back end](BACK-END.md).
+
+## The pages
+
+| Page | What it shows |
+|---|---|
+| `…/shops/search?q=` | Goods of this shop and of every shop it may name, by their shop, with the price there. A result leads to the shop that sells it. There is no basket over several shops |
+| `…/shops/offers?shop=…&product=…` | One product, and what each shop that sells it asks: what can be bought now first, then the lowest price in the visitor's currency |
+
+Both exist only in a shop with [`showsOthers`](CUSTOMERS-ACROSS-SHOPS.md), and only name shops with `found`. A shop without other shops never shows a word of this. Search engines are asked to leave both out: each product has its own page in the shop that sells it. The shop's own search has a button that leads here. When the back end is away, the page says so and offers the shop's own search.
+
+## Switch it on
+
+1. The [back end](../runbooks/HOSTING.md) runs beside the dashboard.
+2. `search` is among the words in the dashboard's `BACKEND_PARTS`.
+3. At least two shops take part (`found`, `showsOthers`).
+
+Within ten minutes the shop's server notices, reads the stores and shows the pages. **Off:** take the word out. The pages answer 404 after the shop's next question, a minute later.
 
 ## What it keeps
 
-A copy of what each store's own pages show to everybody: name, address, brand, picture, seller's name, price, whether it is in stock, and the words to find it by. No customer, no cost, no number of pieces. All of it can be thrown away and read again, so it needs no copy of its own.
+The shop's server (`src/lib/all-stores.ts`) reads what Medusa shows to every visitor, the dashboard hands it on (`dashboard/src/app/all-stores/`), and the back end keeps and searches it (`backend/src/search/`). A copy of what each store's own pages show to everybody: name, address, brand, picture, seller's name, price, whether it is in stock, and the words to find it by. No customer, no cost, no number of pieces. All of it can be thrown away and read again, so it needs no copy of its own.
 
-**A store, a country and a currency.** A store's goods are kept once for each currency. A list says in which country the store sells in which currency. Where a store has two price regions with one currency, the first one read counts, and the product's own page has the last word.
+**A store, a country and a currency.** A store's goods are kept once for each currency. A list says in which country the store sells in which currency. **Where a store has two price regions with one currency,** the one with most countries counts, and people in the countries of the other don't find that store here: better than a wrong price. A price can be about ten minutes old, and the product's own page has the last word.
 
 ## How it is filled
 
-1. A shop's server names the stores it carries and asks which of them need reading (`search/turn`). Each store is given to one server at a time, for 15 minutes at most.
+1. Every minute a shop's server names the stores that take part and asks which of them need reading (`search/turn`). Each store is given to one server at a time, for 15 minutes at most.
 2. It hands over the goods in pieces (`search/goods`), at most 200 at a time. A product that didn't change isn't written again.
 3. It says that it is done (`search/done`). Only then does what is no longer sold go, so a reading that stops half way loses nothing.
 
@@ -24,7 +41,7 @@ A store is read again after 10 minutes (`SEARCH_SECONDS`). One that nobody reads
 - **The same thing in several stores is one line,** with the number of stores that have it. It shows the one that can be bought now, then the cheapest in the page's own currency. The same thing means the same product number in Medusa, never a similar name. Offers of several sellers join here once the area `catalogue` says that their match is proven.
 - **Two currencies are never compared.** A filter on the price leaves other currencies out, and a list ordered by price puts them last.
 - **What can't be bought now comes last,** as in the shop's own search.
-- **Words** are split, and a slip is forgiven, by the same rules as in the shop's own search. The rules stand twice, in `src/lib/find.ts` and `backend/src/search/words.ts`, because the two are separate apps. `backend/tests/search.test.ts` compares them.
+- **Words** are split, and a slip is forgiven, by the same rules as in the shop's own search. The rules stand twice, in `src/lib/find.ts` and `backend/src/search/words.ts`, because the two are separate apps. `backend/tests/search.test.ts` compares them. A shop's own words that mean the same are sent along (`inOtherWords`).
 - Unlike the shop's own search, it doesn't find a part in the middle of a word: "berry" doesn't find "Blackberry".
 
 ## Why Postgres and no search engine

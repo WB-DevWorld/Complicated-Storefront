@@ -2,10 +2,10 @@ name: Back end
 # Its own quick checks. checks.yml runs too, because the dashboard uses it.
 on:
   pull_request:
-    paths: ["backend/**", "src/settings/measure.ts", "src/settings/support.ts", "src/lib/requests.ts", "src/lib/find.ts", "src/lib/typed.ts", "src/order-email/post.ts", "src/text/help.ts", "tests/web/mail.mjs", "dashboard/src/components/request-words.ts", ".github/workflows/backend.yml"]
+    paths: ["backend/**", "src/settings/measure.ts", "src/settings/all-stores.ts", "src/settings/support.ts", "src/lib/requests.ts", "src/lib/find.ts", "src/lib/typed.ts", "src/order-email/post.ts", "src/text/help.ts", "tests/web/mail.mjs", "dashboard/src/components/request-words.ts", ".github/workflows/backend.yml"]
   push:
     branches: [main]
-    paths: ["backend/**", "src/settings/measure.ts", "src/settings/support.ts", "src/lib/requests.ts", "src/lib/find.ts", "src/lib/typed.ts", "src/order-email/post.ts", "src/text/help.ts", "tests/web/mail.mjs", "dashboard/src/components/request-words.ts", ".github/workflows/backend.yml"]
+    paths: ["backend/**", "src/settings/measure.ts", "src/settings/all-stores.ts", "src/settings/support.ts", "src/lib/requests.ts", "src/lib/find.ts", "src/lib/typed.ts", "src/order-email/post.ts", "src/text/help.ts", "tests/web/mail.mjs", "dashboard/src/components/request-words.ts", ".github/workflows/backend.yml"]
 
 permissions:
   contents: read
