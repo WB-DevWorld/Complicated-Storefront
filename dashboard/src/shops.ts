@@ -22,7 +22,8 @@ import { notePublic } from "./history"
 import { activitySheet } from "./activity"
 import { leaving } from "./leaving"
 import { findProducts, linkProducts, places } from "./places"
-import { check, draftLink, remember, rememberAddress } from "./publish"
+import { keepsApart } from "./same-shop"
+import { check, remember, rememberAddress, shopLink } from "./publish"
 import { spokenIn } from "./record"
 import { readiness } from "./ready"
 import { fits, goes, named, target } from "./rules"
@@ -122,8 +123,8 @@ export const Shops: CollectionConfig = {
   admin: {
     useAsTitle: "called", listSearchableFields: ["called", "name", "key"], defaultColumns: ["called", "_status", "updatedAt", "key"], group: false, hideAPIURL: true,
     description: "Save a draft, look at it, then publish. Customers see what you publish within about 15 seconds. Prices, stock and products are not here: they come from ERPNext, the PIM and Medusa.",
-    preview: (doc, { locale }) => draftLink(doc, locale),
-    livePreview: { url: ({ data, locale }) => draftLink(data, locale?.code), breakpoints: sizes },
+    preview: (doc, { locale, req }) => shopLink(req, doc, locale),
+    livePreview: { url: ({ data, locale, req }) => shopLink(req, data, locale?.code), breakpoints: sizes },
   },
   endpoints: [places, findProducts, linkProducts, closing, leaving, ...setupEndpoints, activitySheet, readiness, ...orderEndpoints, ...requestEndpoints, ...wantEndpoints, ...partnerEndpoints, spendingEndpoint],
   versions: { maxPerDoc: 0, drafts: true },
@@ -136,6 +137,7 @@ export const Shops: CollectionConfig = {
       if (req.user && goesPublic(req, data._status) && data._status !== "published" && !may(req.user, originalDoc?.id, "shop.publish")) refuse("You may not take the whole shop back. Ask somebody who runs it.")
       // An old version brings back every part at once.
       if (req.user && req.context.isRestoringVersion && !covers(req.user, originalDoc?.id, ["shop.edit", "menus.edit", "search.edit"])) refuse("An old version changes the look, the menus and the search words at once, and you may not change them all.")
+      await keepsApart(req, "shops", originalDoc?.id, data, originalDoc)
       await remember(req, originalDoc?.id)
       // Somebody who isn't the owner brings back an old look, never an old address or an old way to pay.
       const kept = originalDoc && req.context.isRestoringVersion && !isOwner(req.user) ? { address: originalDoc.address, selling: originalDoc.selling, connection: originalDoc.connection } : {}

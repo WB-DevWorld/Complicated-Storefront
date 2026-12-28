@@ -40,14 +40,23 @@ export function convert(rates: Rates | null, amount: number, from: string, to: s
 export const dated = (r: Rates, from: string, to: string) =>
   r.books?.currencies[1] && [from, to].some((c) => c.toUpperCase() === r.books!.currencies[1]) && r.books.at < r.at ? r.books.at : r.at
 
+const LONGEST = 500_000
+/** A list of rates is short. A service that never stops sending must not fill the shop's memory. */
+async function wordsOf(answer: Response) {
+  const parts: Uint8Array[] = []
+  let size = 0
+  for await (const part of (answer.body ?? []) as unknown as AsyncIterable<Uint8Array>) { if ((size += part.length) > LONGEST) throw new Error("Too long"); parts.push(part) }
+  return Buffer.concat(parts).toString("utf8")
+}
+
 async function market(s: Storefront): Promise<Rates | null> {
   if (!s.ratesUrl) return null
   const had = kept.get(s.ratesUrl)
   if (had && had.until > Date.now()) return had.value
   let value: Rates | null = null
   try {
-    const answer = await fetch(s.ratesUrl, { cache: "no-store", signal: AbortSignal.timeout(4000) })
-    if (answer.ok) value = readRates(await answer.json())
+    const answer = await fetch(s.ratesUrl, { cache: "no-store", redirect: "error", signal: AbortSignal.timeout(4000) })
+    if (answer.ok) value = readRates(JSON.parse(await wordsOf(answer)))
   } catch { /* the page works without estimates */ }
   kept.set(s.ratesUrl, { until: Date.now() + (value ? HOUR : 60_000), value: value ?? had?.value ?? null })
   return value ?? had?.value ?? null

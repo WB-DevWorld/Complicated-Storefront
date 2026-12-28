@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto"
+import { createHash, randomBytes } from "node:crypto"
 import { notSent, post } from "@/order-email/post"
 import { type AskRequest, type Sought, type Mail, mailsSchema, type NewRequest, REF, type Talk, toldSchema } from "@/settings/support"
 import { fill } from "@/text/seo"
@@ -24,7 +24,13 @@ async function call(init: RequestInit = {}) {
 }
 const say = async (ask: AskRequest) => toldSchema.parse(await call({ method: "POST", body: JSON.stringify(ask) }))
 
-/** The same words from the same person about the same thing on one day are one message. */
+/**
+ * A page draws each form with a mark of its own, which goes into the print below. Without it, whoever
+ * guesses what somebody else wrote and sends the same would be given that person's conversation.
+ */
+export const newMark = () => randomBytes(16).toString("base64url")
+export const markOf = (form: FormData) => { const m = form.get("mark"); return typeof m === "string" && /^[\w-]{22}$/.test(m) ? m : "" }
+/** The same words from the same form on one day are one message. */
 export const samePrint = (...parts: unknown[]) => createHash("sha256").update(JSON.stringify([new Date().toISOString().slice(0, 10), ...parts])).digest("base64url")
 /** Puts it in the list and gives its number. Null when the shop keeps none, or when nobody can say that it arrived: then the email to staff has to carry everything. */
 export const begin = async (shop: Storefront, ask: Omit<NewRequest, "do" | "shop">): Promise<string | null> => (await beginNew(shop, ask))?.ref ?? null

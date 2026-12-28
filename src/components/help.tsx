@@ -4,6 +4,7 @@ import { hasCustomers } from "@/auth/customer"
 import type { place } from "@/lib/page"
 import { type Asked, type Draft, helpTo, sealHelpOrder } from "@/lib/help"
 import { placeOf } from "@/lib/signals"
+import { newMark } from "@/lib/requests"
 import { MESSAGE, SHORT, type Talk, TOPICS } from "@/settings/support"
 import { fill } from "@/text/seo"
 import { Once } from "./catalogue/once"
@@ -55,6 +56,7 @@ export function WriteToUs({ w, about, order, draft, error }: { w: Where; about?:
   return <section className="section" aria-labelledby="write"><h2 id="write">{t.helpWrite}</h2>
     <Notice t={t} code={error} />{error && draft && <p>{draft.lost ? t.helpLost : t.helpKept}</p>}
     <Once className="panel form returning" method="post" action={`${path}/help/send`}>
+      <input type="hidden" name="mark" value={typed.mark || newMark()} />
       {about && <><input type="hidden" name="product" value={about.handle} /><p>{t.helpThis} <Link href={`${path}/products/${encodeURIComponent(about.handle)}`} prefetch={false}>{about.title}</Link></p></>}
       {order && <><input type="hidden" name="o" value={order.sealed} /><p>{t.orderNo}: <strong>{order.number}</strong></p></>}
       <label>{t.helpAbout}<select name="topic" required defaultValue={typed.topic ?? (about ? "product" : order ? "order" : "")}><option value="">{t.helpChoose}</option>{TOPICS.map((x) => <option key={x} value={x}>{t[`topic_${x}`]}</option>)}</select></label>
