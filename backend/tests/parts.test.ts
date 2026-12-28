@@ -380,7 +380,7 @@ it("shows a customer each seller's part, and takes a return for it", async () =>
 it("divides by the sellers' real accounts and the store's plan, and only while each account counts", async () => {
   const real = on.app.get(Accounts, { strict: false }), stand = real.of; delete (real as Partial<Accounts>).of
   const pay = await pretendPaystack(); const boss = randomUUID(), before = process.env.OWNER_PERSON_ID; Object.assign(process.env, { OWNER_PERSON_ID: boss, RECEIVING_KEY: PAYSTACK_KEY, RECEIVING_URL: pay.url })
-  const post = async (what: string, body: object) => { const a = await fetch(`${on.address}/${what}`, { method: "POST", headers: { authorization: `Bearer ${BACKEND_KEY}`, "content-type": "application/json", "x-person": boss }, body: JSON.stringify(body) }); expect(a.status, what).toBe(200); return JSON.parse(await a.text()) as { id: string } }
+  const post = async (what: string, body: object) => { const a = await fetch(`${on.address}/${what}`, { method: "POST", headers: { authorization: `Bearer ${BACKEND_KEY}`, "content-type": "application/json", "x-person": boss, "x-person-proven-at": new Date().toISOString() }, body: JSON.stringify(body) }); expect(a.status, what).toBe(200); return JSON.parse(await a.text()) as { id: string } }
   const account = async (name: string, number: string, place: PlaceId) => {
     pay.state.names.set(number, name); const { id } = await post("receiving/add", { place, currency: "GHS", bank: "230100", account: number, nameThere: name })
     await post("receiving/choose", { place, account: id }); return { id, code: ((await db.pool.query("select code from receiving.accounts where id = $1", [id])).rows[0] as { code: string }).code }
