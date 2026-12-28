@@ -20,6 +20,7 @@ Some lessons stand in the file under another subject than here.
 
 **[Tests that tell the truth](#tests-that-tell-the-truth)**
 
+- [A form that was pressed before its script ran](#a-form-that-was-pressed-before-its-script-ran)
 - [Medusa left out the amounts, and called an order delivered that wasn't](#medusa-left-out-the-amounts-and-called-an-order-delivered-that-wasnt)
 - [What a store's key can read in Medusa](#what-a-stores-key-can-read-in-medusa)
 - [Made-up products that were nearly all the same](#made-up-products-that-were-nearly-all-the-same)
@@ -177,6 +178,16 @@ Some lessons stand in the file under another subject than here.
 7. **Do.** Before you put another system's id in an address, an email or a log, find out what that system gives to somebody who holds it.
 
 ## Tests that tell the truth
+
+### A form that was pressed before its script ran
+
+1. **Context.** On 28 December 2026 GitHub ran the browser test of the pages for sellers for the third time. It had passed twice there and many times on one computer.
+2. **Challenge.** "Make a link" gave no link. Nothing stood in the log.
+3. **Root cause.** The page shows before its script has taken over. A form pressed in that moment sends itself as browsers did before scripts: the page loads again with the typed words in its address, and nothing is made. The dashboard's own people pages had been repaired for this, and the helper `useDo` for all the others had not.
+4. **Action.** `useAwake` has a file of its own, and `useDo` and the seller's forms keep their buttons off until the script runs. A test holds the scripts back for 1.5 seconds and presses at once.
+5. **Outcome.** That test failed before the repair and passes after it.
+6. **What we learned.** A test that fails once in three runs had found what a person on a slow line would meet each time.
+7. **Do.** Build new buttons on `useDo`, or ask `useAwake`, and repair a fault in every copy of the same pattern.
 
 ### Medusa left out the amounts, and called an order delivered that wasn't
 
