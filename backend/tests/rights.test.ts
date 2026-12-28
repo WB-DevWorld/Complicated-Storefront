@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto"
 import { afterAll, beforeAll, expect, it } from "vitest"
 import { Database, newPlaceId, newStoreId, type Whom } from "../src/platform/index.js"
 import { ALL_RIGHTS, type At, type Holds, Registry, type Right, RIGHTS, Rights } from "../src/registry/index.js"
-import { startBackend } from "./start.js"
+import { BACKEND_KEY, startBackend } from "./start.js"
 
 const by = "test", owner = randomUUID(), refused = (status: number) => ({ status })
 let on: Awaited<ReturnType<typeof startBackend>>, db: Database, registry: Registry, rights: Rights
@@ -80,4 +80,18 @@ it("shows a business only its own people, and belongs to the caller's own change
   const someone = randomUUID()
   await db.within({ business: sellerBusiness! }, "sales", async (tx) => { await rights.give(someone, seat, { owner: true }, "sellers", tx); expect(await rights.may(someone, "seller.see", seat, tx)).toBe(true); throw new Error("undo") }).catch(() => {})
   expect(await has(someone, seat)).toEqual([])
+})
+
+it("does the same by its addresses, for the person whom the dashboard names", async () => {
+  const boss = await person(seat), friend = await person(), stranger = await person(rival)
+  const ask = async (who: string, what: string, body: object) => { const a = await fetch(`${on.address}/registry/${what}`, { method: "POST", headers: { authorization: `Bearer ${BACKEND_KEY}`, "x-person": who, "content-type": "application/json" }, body: JSON.stringify(body) }), text = await a.text(); return { status: a.status, body: text ? JSON.parse(text) : null } }
+  expect((await ask(boss, "people/give", { at: seat, person: friend, holds: { rights: ["offers.see"], lastDay: "2099-12-31" } })).body).toMatchObject({ person: friend, rights: ["offers.see"], lastDay: "2099-12-31", givenBy: boss })
+  expect((await ask(friend, "mine", {})).body).toMatchObject({ platform: false, held: [{ ...seat, rights: ["offers.see"], names: { business: "Seller", store: null, place: "seller" } }] })
+  expect((await ask(boss, "people", { at: seat })).body.map((x: { person: string }) => x.person)).toEqual(expect.arrayContaining([boss, friend]))
+  // Whoever may only look at offers doesn't see who else works there, and a stranger not even that there is such a place.
+  expect((await ask(friend, "people", { at: seat })).status).toBe(403); expect((await ask(stranger, "people", { at: seat })).status).toBe(404)
+  // Nobody can say in the body who they are, or give a right that there isn't.
+  for (const wrong of [{ by: boss }, { person: "Ama" }, { holds: { rights: ["everything"] } }, { holds: { owner: true, rights: ["offers.see"] } }, { at: { ...seat, ...market } }]) expect((await ask(boss, "people/give", { at: seat, person: friend, holds: { owner: true }, ...wrong })).status, JSON.stringify(wrong)).toBe(400)
+  expect((await ask(boss, "people/take", { at: seat, person: friend })).status).toBe(204); expect((await ask(friend, "mine", {})).body).toEqual({ platform: false, held: [] })
+  expect((await ask(boss, "staff", { person: boss, rights: ["seller.see"] })).status).toBe(404); expect((await ask(owner, "staff", { person: friend, rights: ["seller.see"] })).status).toBe(204); expect((await ask(friend, "mine", {})).body.platform).toBe(true)
 })
