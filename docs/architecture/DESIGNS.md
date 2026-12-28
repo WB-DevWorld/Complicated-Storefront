@@ -33,9 +33,9 @@ A tile or circle of a category, collection or brand takes its picture from `pict
 
 - Start with the tokens in `styles/base.css` (`--radius`, `--card`, `--line`, `--gap` and the rest), then the classes that need more. New classes then follow by themselves.
 - Take colours from the shop's record through `--primary`, `--on-primary`, `--link`, `--accent`, `--header` and `--on-header`. An operator may choose any colour, and these keep words readable.
-- The basket, checkout, account, forms, addresses and search-engine data are the same in every design. Only their look may change.
+- The basket, checkout, account, forms, addresses and search-engine data are the same in every design. Only their look may change. A [theme](THEMES.md#to-make-a-theme) may draw its own basket and checkout pages, with the same forms.
   During the checkout (`.phases` is on the page) the design's header, lower bar, newsletter and footer are hidden, and `.calm` shows the way back, the shop's name and help. On a narrow screen the order is one line, `.inshort`, that opens.
-  The step names are `.way`, the two columns `.till`, the basket's table `.bag`, the checkout's numbered parts `.part` (`data-at` says now, done or later), the order in short `.sum`, and the basket at the side `.tray` (`src/components/basket/`, `src/components/checkout.tsx`, `styles/checkout.css`).
+  The step names are `.way`, the two columns `.till`, the basket's table `.bag`, the checkout's numbered parts `.part` (`data-at` says now, done or later), the order in short `.sum`, and the basket at the side `.tray` (`src/components/basket/`, `src/components/checkout.tsx`, `src/components/checkout-view.tsx`, `styles/checkout.css`).
 - Every form still works without scripts, and the speed marks in `docs/plan/PASS-MARKS.md` hold.
 - Our own code and pictures only. A shop we look at for ideas is never copied.
 - Print an email address with `Email`, or `WithEmail` for words that hold one (`src/components/email.tsx`). Cloudflare rewrites a bare address, and the link then opens nothing.

@@ -64,6 +64,15 @@ it("draws every list of products in one place, so a theme's own page gets all of
   expect(files("src").filter((f) => /<ListView\b/.test(read(f)))).toEqual([`${route}/list.tsx`])
   expect(files("src").filter((f) => /<ListingData\b/.test(read(f))).sort()).toEqual([`${route}/list.tsx`, `${route}/prices/[...list]/page.tsx`])
 })
+/** What the customer has to be told, whatever a page looks like. A missing one here is a page that hides it. */
+const OWED = {
+  basket: ["error", "notices", "priceless", "delivery", "off", "total", "local", "sold", "told", "closed", "sending"],
+  checkout: ["error", "wrong", "sold", "taxes", "told", "form.hidden", "sellersEach", "sellerCollect", "collect", "none", "noPayment", "ownSignIn", "notes", "conditions", "station", "keep", "business"],
+}
+it.each([["basket", "BasketView", "basket/page.tsx", "src/components/basket/basket-view.tsx"], ["checkout", "CheckoutView", "checkout/step.tsx", "src/components/checkout-view.tsx"]] as const)("chooses the %s page in one place, and has every such page say what the customer must know", (page, view, route, usual) => {
+  expect(files("src").filter((f) => new RegExp(`<${view}\\b`).test(read(f)))).toEqual([`src/app/s/[storefront]/[country]/[lang]/${route}`])
+  for (const f of [usual, ...files("src/themes").filter((f) => f.endsWith(`/${page}.tsx`))]) for (const word of OWED[page]) expect(read(f), `${f} leaves out ${word}`).toMatch(new RegExp(`\\b${word.replace(".", "\\.")}\\b`))
+})
 describe("the filters of a list", () => {
   const facets = { brands: [{ value: "Bosch", count: 3 }, { value: "Makita", count: 2 }], price: { min: 10.4, max: 89.2 }, inStock: 4, sale: 0,
     specifications: [{ key: "Colour", name: "Colour", values: [{ value: "Red", count: 3 }, { value: "Blue", count: 2 }] }, { key: "ISBN", name: "ISBN", values: Array.from({ length: 6 }, (_, i) => ({ value: String(i), count: 1 })) }] }

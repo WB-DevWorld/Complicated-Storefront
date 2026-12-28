@@ -1,5 +1,7 @@
 import type { ReactNode } from "react"
 import type { z } from "zod"
+import type { BasketFacts } from "@/commerce/basket"
+import type { CheckoutFacts } from "@/commerce/checkout"
 import type { HomeFacts } from "@/commerce/home"
 import type { ListFacts } from "@/commerce/list"
 import type { ProductFacts } from "@/commerce/product"
@@ -28,6 +30,14 @@ export type Theme<S extends Settings = Settings> = {
    */
   List?: (p: { facts: ListFacts; settings: z.output<S> }) => ReactNode | Promise<ReactNode>
   Product?: (p: { facts: ProductFacts; settings: z.output<S> }) => ReactNode | Promise<ReactNode>
+  /** The basket, also while it is empty. Show `facts.error` in a `<Notice>`, every notice of a line, and what `facts.basket.told` says. */
+  Basket?: (p: { facts: BasketFacts; settings: z.output<S> }) => ReactNode | Promise<ReactNode>
+  /**
+   * The three steps before paying, one at a time: `facts.step` says which. A theme draws all three. It decides how they
+   * look, never what happens: the order of the steps, the addresses of the forms and the names of their fields are
+   * the foundation's, hidden fields are sent as they are, and every form works without scripts.
+   */
+  Checkout?: (p: { facts: CheckoutFacts; settings: z.output<S> }) => ReactNode | Promise<ReactNode>
   /** Delivery, returns, help and the like. What staff put under the text (`page.parts`) follows by itself. */
   Written?: (p: { facts: WrittenFacts; settings: z.output<S> }) => ReactNode | Promise<ReactNode>
 }
