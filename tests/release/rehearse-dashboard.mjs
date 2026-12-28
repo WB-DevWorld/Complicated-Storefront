@@ -1,7 +1,7 @@
 // Rehearses releases of the operator dashboard with its real image, database and compose file:
 //   node tests/release/rehearse-dashboard.mjs <image>
 // A first release, one whose copy of the database fails, a second one, going back, restoring a copy, restoring one shop only, and the back end beside it:
-// absent, broken, switched on, away, and off again.
+// absent, broken, switched on, away, and off again. Then the copies kept elsewhere, with a bucket that is away.
 // Needs Docker only.
 import { execFileSync } from "node:child_process"
 import { randomBytes, randomUUID } from "node:crypto"
@@ -10,7 +10,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { copied } from "../../deploy/check-copy.mjs"
 import { back, copyFirst, publish } from "../../deploy/release.mjs"
-import { render } from "../../deploy/render.mjs"
+import { elsewhere, render } from "../../deploy/render.mjs"
 
 const real = process.argv[2]
 if (!real) throw new Error("which image?")
@@ -181,6 +181,14 @@ try {
 
   await start({ BACKEND_URL: "", BACKEND_KEY: "" }, "switched off, the dashboard answers")
   must(send(4) === "204" && sql("select sum(count) from total_rows") === "6", "and counts by itself again")
+
+  // The copies kept elsewhere (docs/operations/RECOVERY.md). That they arrive and come back is tried in recovery/.
+  must(!running().includes("elsewhere"), "without its setting nothing is sent to another provider")
+  const COPIES_TO = run("docker", ["run", "--rm", elsewhere, "node", "-e", "import('age-encryption').then(async a=>console.log(await a.identityToRecipient(await a.generateIdentity())))"])
+  await start({ COMPOSE_PROFILES: "backend,elsewhere", COPIES_TO, COPIES_ENDPOINT: "https://bucket.invalid", COPIES_BUCKET: "b", COPIES_REGION: "r", COPIES_KEY_ID: "i", COPIES_KEY: "k" }, "with a bucket that can't be reached the dashboard answers")
+  await until(() => /"copy_failed"/.test(compose(["logs", "elsewhere"])), "the log says that the copy didn't leave")
+  const steady = serving()
+  must((await again()).wrong === "" && serving() === steady, "and a release copies the databases as before")
 
   say("The dashboard's rehearsal passed.")
 } catch (error) {

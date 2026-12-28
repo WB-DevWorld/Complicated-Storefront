@@ -41,6 +41,14 @@ const isImage = (image) => /^[a-z0-9./:_-]+(@sha256:[0-9a-f]{64})?$/.test(image)
 /** One public address on the server's router, with its certificate. */
 const route = (name, host, service, more = []) => [["rule", `Host(\`${host}\`)`], ["entrypoints", "websecure"], ["tls.certresolver", "letsencrypt"], ["service", service], ...more].map(([k, v]) => [`http.routers.${name}.${k}`, v])
 
+/** The image of recovery/copies, by the digest that the workflow "Copies elsewhere" gave it on main. */
+export const elsewhere = "ghcr.io/wb-devworld/complicated-storefront:copies-16"
+/**
+ * Every setting a compose file asks for, by name, to be kept in the copies. COPIES_… itself is left out: whoever starts
+ * a new server types those again, so that a practice can't write among the real copies.
+ */
+export const keptOf = (text) => [...new Set([...[...text.replace(/^\s*#.*$/gm, "").matchAll(/(?<!\$)\$\{([A-Z_]+)/g)].map(([, name]) => name), "COMPOSE_PROFILES"])].filter((name) => !name.startsWith("COPIES_")).sort()
+
 /** The dashboard runs one copy: the newest. The other stays in release.json, to go back to. */
 export function renderDashboard(environment, copies, site = dashboards[environment]) {
   shopsOf(environment)
@@ -48,7 +56,8 @@ export function renderDashboard(environment, copies, site = dashboards[environme
   const { image, commit, mark = commit } = Object.values(copies).sort((x, y) => y.order - x.order)[0]
   if (!isImage(image) || !/^[0-9a-f]{40}$/.test(commit) || !/^[0-9a-f]{40}(-\d+)?$/.test(mark)) throw new Error(`not a copy: ${image} ${commit}`)
   const name = "storefront-dashboard", labels = site.open ? [["enable", "true"], ["docker.network", "dokploy-network"], ...route(name, site.host, name), [`http.services.${name}.loadbalancer.server.port`, "3000"]] : []
-  return write("deploy/dashboard.yml", { "@IMAGE@": image, "@MARK@": mark, "@RECORDS@": environments[environment],
+  const kept = keptOf(pattern("deploy/dashboard.yml")).map((v) => `      KEEP_${v}: \${${v}:-}`).join("\n")
+  return write("deploy/dashboard.yml", { "@KEPT@": kept, "@ELSEWHERE@": elsewhere, "@ENVIRONMENT@": environment, "@IMAGE@": image, "@MARK@": mark, "@RECORDS@": environments[environment],
     "@ORIGIN@": `https://${site.host}`, "@PREVIEW@": `https://${site.preview}`, "@ISSUER@": site.signIn.issuer, "@API@": site.signIn.api, "@CLIENT@": site.signIn.clientId, "@SUBNET@": site.subnet,
     "@LABELS@": labels.length ? `\n    labels:\n${labels.map(([k, v]) => `      - ${JSON.stringify(`traefik.${k}=${v}`)}`).join("\n")}` : "" })
 }

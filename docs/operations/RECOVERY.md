@@ -44,6 +44,27 @@ The full list is at the top of `recovery/copies/keep.mjs`.
 
 What it says in the log, one JSON line each: `copy_sent`; `copy_failed` with the reason and never a row of data; `copy_slow` when a copy takes more than half the time between two. `copy_slow` that stays means that whole dumps no longer fit, and that it is time for the database's own log of changes. The container is unhealthy after an hour without a good copy.
 
+## Switch it on for the dashboard
+
+The service `elsewhere` stands in [`deploy/dashboard.yml`](../../deploy/dashboard.yml), behind the Compose profile of that name. Without the setting it isn't there. Nothing waits for it, and when the bucket is away the dashboard and its releases go on.
+
+1. The owner makes a bucket with a provider that is not the server's: private, with earlier versions kept, with rules that delete `recent/` after 3 days, `daily/` after 35 and `monthly/` after 180. And two keys: one that may only write, one that may read.
+2. The owner makes the private key on their own computer and keeps it in the password manager and once on paper: `docker run --rm <image> node -e "import('age-encryption').then(async a => { const k = await a.generateIdentity(); console.log(k, await a.identityToRecipient(k)) })"`. The first is private. The second, `age1…`, is `COPIES_TO`.
+3. In the Environment tab: the `COPIES_` settings with the writing key, and `COMPOSE_PROFILES` as `elsewhere`, or `backend,elsewhere` with the back end. Then Deploy.
+4. The log says `copy_sent` with `"proven":true` within a few minutes. Then bring that copy back once, as below.
+
+The copy holds every setting that the compose file asks for, so a new server gets them all. Only the `COPIES_` settings themselves are left out: a server that is only practising must not be able to write among the real copies.
+
+## The whole server is gone
+
+1. Rent a server and prepare it ([hosting](../runbooks/HOSTING.md)).
+2. In an empty folder there: `docker-compose.yml` from the branch `deploy-dashboard-staging`, [`recovery/rebuild.sh`](../../recovery/rebuild.sh), `bucket.env` with the reading key, and `key.txt` with the private key.
+3. `sh rebuild.sh staging/dashboard newest docker-compose.yml <project>`, with the project name of the service in Dokploy, so that Dokploy finds the same volumes at its next Deploy. It fetches the copy, opens it, starts an empty database, puts roles and databases back, counts every row, and starts the rest. It stops at the first fault, and refuses a database that holds something already.
+4. Paste `settings.env` into the Environment tab, type the `COPIES_` settings again, and point the address at the new server.
+5. Remove `key.txt`, `bucket.env`, `settings.env` and the folder `copy`.
+
+**Practised on 28 December 2026** between two throwaway machines with a Docker of their own, with made-up data (`recovery/practise.mjs`): 43 seconds from the loss until the new one answered with the same release, the same shops and the same numbers. That is without renting a server, downloading images and changing the address, and the databases were small. The workflow "Dashboard rehearsal" repeats it every month and for every change that could break it. **Not practised:** on a real server, from a real provider, or for the shop's own server and the newsletter.
+
 ## Bring a copy back
 
 You need Docker, a key that may **read** the bucket, and the private key in a file. Do it on the new server, or on the owner's computer.
@@ -55,7 +76,7 @@ docker run --rm --env-file bucket.env -v "$PWD/key.txt:/key.txt:ro" -v copy:/wor
 
 `bucket.env` holds the five `COPIES_` settings of the bucket, with the reading key. Instead of `newest`, a time such as `20280118T0915` (UTC) gives the newest copy made at or before it: the one from before the mistake.
 
-Then, into an empty Postgres of the same major version, in this order: the roles, the databases, the rest of the service.
+`rebuild.sh` does the rest for a whole server. By hand, into an empty Postgres of the same major version, in this order: the roles, the databases, the rest of the service.
 
 ```bash
 psql -U dashboard -f roles.sql          # without passwords; "role dashboard already exists" is no fault

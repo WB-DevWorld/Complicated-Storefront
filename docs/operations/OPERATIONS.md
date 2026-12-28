@@ -78,12 +78,12 @@ The shop stores nothing that lasts, so it can be put up anywhere the images and 
 | One copy of the shop | None: the other takes over | By itself | Seconds, rehearsed |
 | A bad release | Doesn't take over, or is put back | By itself on staging, one action for production | Goal: 10 minutes. Not tested on a server |
 | The shop's server | The Worker shows "Back in a moment" | New server, Dokploy, the same settings, the branch `deploy-production`, new DNS address | UNKNOWN |
-| The dashboard's server | Shops go on. Staff can't publish | New server, newest copy, **if a copy was kept elsewhere** | UNKNOWN |
+| The dashboard's server | Shops go on. Staff can't publish | [New server, one script](RECOVERY.md#the-whole-server-is-gone), **if copies were kept elsewhere** | Under a minute between throwaway machines. On a real server UNKNOWN |
 | `SESSION_SECRET` | Every basket is empty and private order links stop working; no order is lost | A new value | Minutes |
 | GitHub | No releases. What runs goes on | Wait | |
 | Medusa | No products, baskets or orders | Medusa's team | Theirs |
 
-**RECOMMENDED:** send the dashboard's copies to another place before staff put real work in it, and practise a move to a new server once. The copies are built and tried, and wait for a bucket: [copies elsewhere, and a lost server](RECOVERY.md).
+**RECOMMENDED:** send the dashboard's copies to another place before staff put real work in it, and practise a move to a new real server once. Both are built and tried on throwaway machines, and wait for a bucket: [copies elsewhere, and a lost server](RECOVERY.md).
 
 ## When there is an incident
 
