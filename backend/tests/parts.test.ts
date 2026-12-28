@@ -2,7 +2,7 @@
 import { randomUUID } from "node:crypto"
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest"
 import { orderPaid, partClosed, partDelivered, partHeld, partRefunded } from "../src/ledger/index.js"
-import { Accounts } from "../src/parts/accounts.js"
+import { Accounts, feesOf } from "../src/parts/accounts.js"
 import { Parts } from "../src/parts/index.js"
 import { amountsOf, chargeOf, shares, slice } from "../src/parts/split.js"
 import { type BusinessId, Database, Events, type PlaceId, Rounds, type StoreId } from "../src/platform/index.js"
@@ -12,14 +12,14 @@ import { BACKEND_KEY, startBackend } from "./start.js"
 
 const QUOTE_KEY = "test-only-quotes-test-only-quotes-test-only", by = "test", person = { id: 1, name: "Esi" }
 let on: Awaited<ReturnType<typeof startBackend>>, medusa: Awaited<ReturnType<typeof pretendOrders>>, db: Database, events: Events, parts: Parts, registry: Registry
-let market: Store, single: Store, ama: Place, kofi: Place, heard: [string, any][], accounts: Map<PlaceId, { account: string | null; fee: null }>
+let market: Store, single: Store, ama: Place, kofi: Place, heard: [string, any][], accounts: Map<PlaceId, string | null>
 
 beforeAll(async () => {
   on = await startBackend(); medusa = await pretendOrders()
   Object.assign(process.env, { MEDUSA_URL: medusa.url, PARTS_SECONDS: "300", QUOTE_KEY })
   db = on.app.get(Database); events = on.app.get(Events); parts = on.app.get(Parts, { strict: false }); registry = on.app.get(Registry, { strict: false })
   for (const [name, e] of Object.entries({ paid: orderPaid, refunded: partRefunded, delivered: partDelivered, closed: partClosed, held: partHeld })) events.on<object>(e, "sales", `test-${name}`, async (_, said) => { heard.push([name, said]) })
-  Object.assign(on.app.get(Accounts, { strict: false }), { of: async (_: StoreId, places: PlaceId[]) => ({ store: null, places: new Map(places.flatMap((p) => (accounts.has(p) ? [[p, accounts.get(p)!] as const] : []))) }) })
+  Object.assign(on.app.get(Accounts, { strict: false }), { of: async (_: StoreId, places: PlaceId[]) => ({ store: null, fee: null, places: new Map(places.flatMap((p) => (accounts.has(p) ? [[p, accounts.get(p)!] as const] : []))) }) })
   const business = (name: string) => registry.makeBusiness({ name, country: "GH", by }), [owner, a, k] = [await business("Market"), await business("Ama"), await business("Kofi")]
   market = await registry.makeStore({ business: owner.id, key: "market", name: "Market", kind: "marketplace", by }); single = await registry.makeStore({ business: a.id, key: "amas", name: "Ama's", by })
   for (const s of [market, single]) await registry.changeStore(s.id, { status: "open", by })
@@ -32,7 +32,7 @@ beforeAll(async () => {
   }
   ama = await place(a.id, "ama"); kofi = await place(k.id, "kofi")
 })
-beforeEach(() => { heard = []; accounts = new Map([[ama.id, { account: "ACCT_ama", fee: null }], [kofi.id, { account: "ACCT_kofi", fee: null }]]); Object.assign(medusa, { away: false, refuse: null, refunds: [] }); vi.spyOn(console, "error").mockImplementation(() => {}) })
+beforeEach(() => { heard = []; accounts = new Map([[ama.id, "ACCT_ama"], [kofi.id, "ACCT_kofi"]]); Object.assign(medusa, { away: false, refuse: null, refunds: [] }); vi.spyOn(console, "error").mockImplementation(() => {}) })
 afterAll(async () => { await medusa.stop(); await on.stop() })
 
 const work = async () => { for (let i = 0; i < 4; i++) { await db.pool.query("update platform.jobs set run_after = now() where done_at is null and gave_up_at is null"); while (await events.runOne()); } }
@@ -203,6 +203,12 @@ it("pays back what a dispute decided, with the decision or not at all", async ()
   expect(await parts.boughtBy(k.id, "Somebody@example.com")).toBe(true); expect(await parts.boughtBy(k.id, "other@example.com")).toBe(false); expect(await parts.boughtBy(k.id, "")).toBe(false)
 })
 
+it("takes the fixed amount of a store's plan once, however many sellers a basket has", () => {
+  const plan = { percent: 250, fixed: 50, currency: "GHS" }
+  expect(feesOf(plan, [100, 100, 100], "GHS").map((f) => f!.fixed)).toEqual([17, 16, 17]); expect(feesOf(plan, [18_448], "GHS")).toEqual([{ percent: 250, fixed: 50 }])
+  expect(() => feesOf(plan, [100], "USD")).toThrow(); expect(feesOf(null, [1, 2], "USD")).toEqual([null, null])
+})
+
 it("asks a person whose money it is when somebody pays back in Medusa itself", async () => {
   const { id, made } = await order(), { kofi: k } = await partsOf(id), byHand = { id: `ref_hand_${id}`, amount: 5, status: "succeeded", created_at: new Date().toISOString() }
   made.payment_collections[0].payments[0].refunds.push(byHand); await look(id)
@@ -255,7 +261,7 @@ it("begins no payment that it can't divide", async () => {
   expect(await words({ channel: "sc_nobody" })).toEqual([404, expect.stringContaining("no store")])
   expect(await words({ lines: [{ id: "z", variant: "variant_z", title: "Lamp", total: 137.48, tax: 0 }] })).toEqual([409, "Nobody knows who sells this: Lamp"])
   expect((await ask({ total: 20000 })).status).toBe(500)
-  accounts.delete(kofi.id); expect(await words({})).toEqual([409, "Goods of kofi can't be paid for yet"]); accounts.set(kofi.id, { account: "ACCT_kofi", fee: null })
+  accounts.delete(kofi.id); expect(await words({})).toEqual([409, "Goods of kofi can't be paid for yet"]); accounts.set(kofi.id, "ACCT_kofi")
   await registry.changePlace(kofi.id, { status: "paused", by }); expect(await words({})).toEqual([409, "kofi doesn't sell at the moment"]); await registry.changePlace(kofi.id, { status: "active", by })
   delete process.env.QUOTE_KEY; expect((await ask()).status).toBe(404); process.env.QUOTE_KEY = QUOTE_KEY
 })

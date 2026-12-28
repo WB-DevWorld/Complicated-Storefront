@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto"
 import { Inject, Injectable } from "@nestjs/common"
 import { Ledger } from "../ledger/index.js"
 import { Database, newId, refuse } from "../platform/index.js"
-import { Accounts } from "./accounts.js"
+import { Accounts, feesOf } from "./accounts.js"
 import { REFERENCE } from "./see.js"
 import { amountsOf, shares } from "./split.js"
 import { byPlace, type Carrying, type Goods, NeedsPerson, Whose } from "./whose.js"
@@ -26,8 +26,9 @@ export class Quotes {
         if (!f.sells) refuse(`${f.name} doesn't sell at the moment`, 409)
         if (!going.places.has(f.id)) refuse(`Goods of ${f.name} can't be paid for yet`, 409)
       }
+      const fees = feesOf(going.fee, places.map((p) => amountsOf(all.get(p)!).total), x.currency)
       const division = await this.ledger.divide({ store: store.id, business: store.business, currency: x.currency, test: x.test, account: going.store!,
-        parts: places.map((place) => { const { goods, delivery, tax } = amountsOf(all.get(place)!), { business, terms } = facts.get(place)!; return { part: newId("prt"), place, business, goods, delivery, tax, terms, ...going.places.get(place)! } }) })
+        parts: places.map((place, i) => { const { goods, delivery, tax } = amountsOf(all.get(place)!), { business, terms } = facts.get(place)!; return { part: newId("prt"), place, business, goods, delivery, tax, terms, fee: fees[i]!, account: going.places.get(place)! } }) })
       // One seller may have places' money in one account. Paystack wants each account once, and none that gets nothing.
       const sums = new Map<string, number>()
       for (const { account, share } of [division, ...division.parts]) if (account && share) sums.set(account, (sums.get(account) ?? 0) + share)

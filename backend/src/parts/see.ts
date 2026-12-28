@@ -4,7 +4,7 @@ import { type Division, Ledger, orderPaid, partClosed, partDelivered, partHeld, 
 import { Database, Events, newId, Refused, Rounds, type Tx } from "../platform/index.js"
 import type { Store } from "../registry/index.js"
 import { orderChanged, Whole, type WholeOrder } from "../sales/index.js"
-import { Accounts } from "./accounts.js"
+import { Accounts, feesOf } from "./accounts.js"
 import { lookAgain, partChanged } from "./events.js"
 import { backOf, count, type LineRow, linesOf, lockOrder, neverSent, parcelsOut, type OrderRow, type ParcelRow, type PartRow, type RefundRow } from "./rows.js"
 import { amountsOf, chargeOf, type Share, shares, slice } from "./split.js"
@@ -129,9 +129,9 @@ export class See implements OnModuleInit {
       division = quote.division
       for (const p of parts) p.id = division.parts.find((q) => q.place === p.place)!.part
     } else if (Number(order.total) > 0) {
-      const { places: accounts } = await this.accounts.of(store.id, places)
+      const fees = feesOf((await this.accounts.of(store.id, places)).fee, parts.map((p) => p.total), o.currency)
       // We divided nothing at Paystack, whatever would have been right.
-      division = await this.ledger.divide({ store: store.id, business: store.business, currency: o.currency, test: order.test, account: null, parts: parts.map(({ id, place, business, goods, delivery, tax }) => ({ part: id, place, business, goods, delivery, tax, terms: facts.get(place)!.terms, fee: accounts.get(place)?.fee ?? null, account: null })) })
+      division = await this.ledger.divide({ store: store.id, business: store.business, currency: o.currency, test: order.test, account: null, parts: parts.map(({ id, place, business, goods, delivery, tax }, i) => ({ part: id, place, business, goods, delivery, tax, terms: facts.get(place)!.terms, fee: fees[i]!, account: null })) })
     }
     await tx.query("update parts.orders set division = $2 where id = $1", [o.id, division && JSON.stringify(division)])
     const [rule] = await tx.query<{ return_days: number }>("select return_days from parts.rules where store = $1", [store.id])

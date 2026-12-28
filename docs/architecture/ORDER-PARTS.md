@@ -44,7 +44,8 @@ Who says that a parcel arrived also begins the time until a payout. A seller's o
 2. **In a marketplace Medusa asks once,** when a payment begins: `POST /medusa/quotes` with the basket as Medusa has it. It waits two seconds.
 3. We find each line's seller, ask the ledger for the shares, keep the answer, and give back `reference`, `shares` and `bearer`. The reference is `core-` and a new UUID, and Paystack's name for the payment.
 4. **Without a good answer no payment begins,** and the basket stays. Nobody guesses. The same when a seller has paused, or has no account or no terms.
-5. When the order comes, its payment's reference finds that division again. Terms that changed meanwhile don't touch it. If the basket isn't the same, a person looks at it.
+5. **The platform's fee is the store's plan.** Its percentage counts on every part, and its fixed amount once for each payment, shared over the parts by their size.
+6. When the order comes, its payment's reference finds that division again. Terms that changed meanwhile don't touch it. If the basket isn't the same, a person looks at it.
 
 The shares never go to the shopper's browser. A payment session's data does, so Medusa keeps them inside its own process.
 
