@@ -44,7 +44,7 @@ You pack each paid order in the time the store shows, and say when it has left. 
 You answer the store and the customer about returns, faults and disputes. If you and the customer don't agree, the store decides as it has told you, and the platform can decide otherwise.
 
 5. Money
-The store keeps the commission you were shown when you applied. You are paid the rest after the days you were shown, less what was paid back to customers.
+The store keeps the commission you were shown when you applied. The rest is yours, less what was paid back to customers. You were also shown when you get it.
 
 6. Stopping
 You can pause or leave at any time. The store can suspend or close your place and says why. Orders already paid are still delivered or paid back.

@@ -1,7 +1,7 @@
 /** Words about the sellers in an order: a dispute with one, and rating one. Only in shops where other businesses sell. */
 const en = {
   soldBySeller: "Sold by", sellerHelp: "Something is wrong", sellerRate: "Rate this seller", sellerRated: "Your rating", sellerSee: "See your dispute", backToOrder: "Back to the order",
-  disputeTitle: "A dispute with", disputeIntro: "Tell the seller what is wrong. The seller has a few days to answer. If you don’t agree, the shop decides. The seller’s money waits until then.",
+  disputeTitle: "A dispute with", disputeIntro: "Tell the seller what is wrong. The seller has a few days to answer. If you don’t agree, the shop decides.",
   disputeAbout: "What is wrong?", dispute_late: "It hasn’t arrived", dispute_different: "It isn’t what I ordered", dispute_damaged: "It is broken or faulty", dispute_other: "Something else",
   disputeWords: "What happened?", disputePrivate: "The seller and the shop’s staff read this. They don’t need your address or phone number here.", disputeAmount: "How much do you want back?", disputeMost: "At most", disputeSend: "Send to the seller",
   dispute_answering: "The seller has until this day to answer:", disputeTelling: "We are telling the seller by email. Its days to answer begin then.", disputeDeciding: "It was decided. We are telling you both by email, and your days to ask the platform begin then.", dispute_judging: "The shop is deciding.", dispute_decided: "It was decided. This is carried out on", dispute_appealed: "The platform looks at it again. What it decides is the end of it.", dispute_over: "This is over.",
@@ -18,7 +18,7 @@ const en = {
 // Written by a machine. A French speaker checks it before a French-speaking country can pay.
 const fr: Record<keyof typeof en, string> = {
   soldBySeller: "Vendu par", sellerHelp: "Il y a un problème", sellerRate: "Noter ce vendeur", sellerRated: "Votre note", sellerSee: "Voir votre litige", backToOrder: "Retour à la commande",
-  disputeTitle: "Litige avec", disputeIntro: "Expliquez le problème au vendeur. Il a quelques jours pour répondre. Si vous n’êtes pas d’accord, la boutique décide. L’argent du vendeur est bloqué jusque-là.",
+  disputeTitle: "Litige avec", disputeIntro: "Expliquez le problème au vendeur. Il a quelques jours pour répondre. Si vous n’êtes pas d’accord, la boutique décide.",
   disputeAbout: "Quel est le problème ?", dispute_late: "Je ne l’ai pas reçu", dispute_different: "Ce n’est pas ce que j’ai commandé", dispute_damaged: "C’est cassé ou défectueux", dispute_other: "Autre chose",
   disputeWords: "Que s’est-il passé ?", disputePrivate: "Le vendeur et l’équipe de la boutique lisent ce texte. Ils n’ont pas besoin ici de votre adresse ni de votre téléphone.", disputeAmount: "Combien souhaitez-vous récupérer ?", disputeMost: "Au maximum", disputeSend: "Envoyer au vendeur",
   dispute_answering: "Le vendeur peut répondre jusqu’au", disputeTelling: "Nous prévenons le vendeur par e-mail. Son délai de réponse commence alors.", disputeDeciding: "La décision est prise. Nous vous prévenons tous deux par e-mail, et votre délai pour saisir la plateforme commence alors.", dispute_judging: "La boutique prend sa décision.", dispute_decided: "La décision est prise. Elle s’applique le", dispute_appealed: "La plateforme réexamine le litige. Sa décision sera définitive.", dispute_over: "Ce litige est terminé.",
