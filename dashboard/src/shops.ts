@@ -1,3 +1,5 @@
+import { deliveryWork } from "./delivery"
+import { openingWork } from "./opening"
 import { calledNow } from "./called"
 import { countries as world } from "countries-list"
 import type { Block, CollectionConfig, Field, FieldAccess, GroupField } from "payload"
@@ -128,7 +130,7 @@ export const Shops: CollectionConfig = {
     preview: (doc, { locale, req }) => shopLink(req, doc, locale),
     livePreview: { url: ({ data, locale, req }) => shopLink(req, data, locale?.code), breakpoints: sizes },
   },
-  endpoints: [places, findProducts, linkProducts, closing, leaving, ...setupEndpoints, activitySheet, readiness, ...orderEndpoints, ...requestEndpoints, ...wantEndpoints, ...partnerEndpoints, ...offerEndpoints, ...sellerEndpoints, spendingEndpoint],
+  endpoints: [places, findProducts, linkProducts, closing, leaving, ...setupEndpoints, activitySheet, readiness, ...orderEndpoints, ...requestEndpoints, ...wantEndpoints, ...partnerEndpoints, ...offerEndpoints, ...sellerEndpoints, spendingEndpoint, openingWork, deliveryWork],
   versions: { maxPerDoc: 0, drafts: true },
   // Never deleted: unpublish it. Its history and its pages stay.
   access: { create: ownerOnly, read: inShopsWith("id", READS), readVersions: inShopsWith("parent", READS), update: changeIn("id", "shop", "menus", "search"), delete: nobody },

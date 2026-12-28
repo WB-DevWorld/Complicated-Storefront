@@ -3,18 +3,17 @@ import { refuse } from "./access"
 import { Away, askBackend, told } from "./backend"
 import { atOf, type Now, personNow } from "./businesses"
 import { PRIVATE } from "./orders"
-import { NotReached, partOf } from "./part"
+import { NotReached } from "./part"
 import { type Pieces, soldOn } from "./sold"
 import { sent } from "./together"
 
 /**
  * The trips that the Delivery Engine makes with a seller's goods (docs/architecture/DELIVERIES.md), beside the orders they
  * belong to. The back end books and follows them, and decides who may do what. This server only says who asks. Off until
- * BACKEND_PARTS names `delivery` too, beside `registry` and `parts`.
+ * BACKEND_PARTS names `delivery` too, beside `registry` and `parts`. `delivery.ts` brings the history here.
  */
 export const tripsOn = () => soldOn() && (process.env.BACKEND_PARTS ?? "").split(/\s+/).includes("delivery")
 const AWAY = "The deliveries can't be reached right now. Try again in a few minutes, and look first whether your last change is there."
-export const { follow: followTrips } = partOf("delivery", { own: [], away: AWAY })
 
 export type Status = "packed" | "ready_for_collection" | "handed_to_courier" | "out_for_delivery" | "failed_attempt" | "delivered" | "collected" | "returned_to_origin" | "cancelled"
 /** Amounts are whole minor units. `at` of a load: when it was so, as the carrier says. */

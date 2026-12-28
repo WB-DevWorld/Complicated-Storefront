@@ -12,6 +12,7 @@ import { placeOf, plainWords } from "./names"
 import { cantPayIn, KeyRefused, regionsIn, storeOf } from "./medusa"
 import { type Area, AREAS, READS } from "./permissions"
 import { accessRecord, areasOf, butAddress, complete, draftMenus, ownersPart, pictureBook, showable, spokenIn, toRecord, withDomains } from "./record"
+import { opensWith } from "./opening"
 import { ownKeys } from "./sealed"
 import { MARK, unfinished } from "./starts"
 
@@ -108,8 +109,9 @@ export async function check(req: PayloadRequest, shop: unknown, moves = false) {
   const all = await records({ payload: req.payload, req, draft: false })
   const found = all.find((x) => x.shop === shop), mine = found?.record, before = req.context.wasPublic as typeof mine
   if (!found || !mine) return
-  if (req.user && !isOwner(req.user)) {
-    if (!before) refuse("The platform owner publishes a shop the first time.")
+  const opens = req.user && !before ? await opensWith(req, shop as number, found.typed) : null
+  if (req.user && !before && !opens && !isOwner(req.user)) refuse("The platform owner publishes a shop the first time.")
+  if (req.user && before && !isOwner(req.user)) {
     const part = (r: Record<string, any>) => ownersPart(moves ? butAddress(r) : r), was = areasOf(before), now = areasOf(mine)
     if (part(before) !== part(mine)) refuse("This draft also changes addresses, countries, payments, reviews, counting or connections. Only the platform owner can publish it.")
     // A draft holds what everybody saved. Nobody puts out a part that is not theirs to publish.
@@ -130,6 +132,7 @@ export async function check(req: PayloadRequest, shop: unknown, moves = false) {
   // Only a country that is new here. One that customers can pay in already is never taken away by a fault in Medusa.
   const added = ((mine.checkoutCountries ?? []) as string[]).filter((c) => !before?.checkoutCountries?.includes(c)), closed = await cantPayIn(mine, added)
   if (closed.length) refuse(`Not published. Medusa offers no way to pay in ${closed.map((c) => countryName(c, "en")).join(", ")}. Add a region with a payment provider there first, or take it out of the countries that may pay.`, 400)
+  await opens?.()
 }
 
 /** Before a publish: the shop may go back to an address that customers have seen it at. Asked before, because the new version is written before `check`. */

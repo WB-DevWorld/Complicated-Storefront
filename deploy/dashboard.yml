@@ -65,6 +65,7 @@ services:
       BACKEND_KEY: ${BACKEND_KEY:-}
       # With a space between: "service" (what customers ask), "partners" (referral partners), "profit" (the page Sales and profit), "registry" (it learns which brands and shops there are). Not before BACK-END.md says so.
       BACKEND_PARTS: ${BACKEND_PARTS:-}
+      OPENING_LIKE: ${OPENING_LIKE:-}
       # Keys of shops can't be kept here until this is set, the same as on the shop's server: 32 characters or more.
       VAULT_KEY: ${VAULT_KEY:-}
 

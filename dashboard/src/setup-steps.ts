@@ -53,6 +53,7 @@ const publishAll: Endpoint = {
     if (chosen.length > 500 || !chosen.every((t) => t && KINDS.includes(t.kind) && Number.isSafeInteger(t.id) && isDate(t.at)) || !(at === null || isDate(at))) refuse("Choose what to publish from the list", 400)
     if (!chosen.length && at === null) refuse("Choose at least one thing to publish", 400)
     const stale = "was changed while you were looking at this page. Load it again, and look once more."
+    req.context.trial = trial
     const go = async () => {
       const ask = { depth: 0, draft: true, overrideAccess: false, user: req.user, req, disableErrors: true, locale: "all" } as const, publish = { data: { _status: "published" } as never, depth: 0, overrideAccess: false, user: req.user, req } as const
       await inOne(req, id, async () => {
