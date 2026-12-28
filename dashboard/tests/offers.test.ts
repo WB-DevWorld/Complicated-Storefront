@@ -18,7 +18,7 @@ const decide = (c: Caller, body: object, shop = north) => c.call("POST", `/shops
 /** What a seller does, whose own pages are elsewhere. */
 const back = async <T>(what: string, body: object): Promise<T> => { const a = await fetch(`${board.back!.settings.BACKEND_URL}/catalogue/${what}`, { method: "POST", headers: { authorization: `Bearer ${board.back!.settings.BACKEND_KEY}`, "content-type": "application/json" }, body: JSON.stringify(body) }); expect(a.status, what).toBe(200); return a.json() as Promise<T> }
 type Offer = { id: string; revision: number; state: string; answer: string | null; versions: { id: string }[] }
-const person = { id: 1, name: "Kofi Seller" }, one = (offer: string) => back<Offer>("one", { place, offer })
+const person = { id: "prs_1", name: "Kofi Seller" }, one = (offer: string) => back<Offer>("one", { place, offer })
 const make = async (name: string) => {
   const { offer } = await back<{ offer: string }>("make", { place, person, currency: "GHS", language: "en", what: { name, description: "Fired twice.\nHolds two litres.", brand: "Asanka", pictures: [hash], versions: [{ choice: "Small", code: "P-1" + name, price: "12.50", stock: "3" }, { choice: "Large", price: "20", stock: "1" }] } })
   await back("move", { place, person, offer, revision: 1, to: "ask" }); return offer

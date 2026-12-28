@@ -34,6 +34,8 @@ A taken-off version stays, because orders name it. Its code is free again. Two p
 
 **Where the store looks:** the dashboard's page **Sellers' offers** (`dashboard/src/offers.ts`), for whoever has the permission `offers.decide` in that shop: owners, administrators, store managers and product managers. It shows what waits, the longest first, and beside each change what shoppers see now. A seller's picture opens only as a part of an offer that waits in that shop. The page is there when `BACKEND_PARTS` on the dashboard names `catalogue`, and it shows a shop whose short name the registry knows as a store.
 
+**A new seller has a limit** of offers at once, which the store sets ([registry](BACK-END.md)). What is on sale, paused or waiting for the store counts. It is looked at when the seller asks and again when the store lets a new offer through, never for a change of one that is on sale.
+
 ## Rules, and what enforces them
 
 | Rule | Enforced by |
@@ -42,7 +44,7 @@ A taken-off version stays, because orders name it. Its code is free again. Two p
 | The store's owner sees an offer only once its seller has asked | The same rules |
 | What was said is never changed or deleted | The area's role has no right to |
 | Whose a place is comes from the registry, never from the question | `Offers.at` and `Offers.in`. A wrong number is answered like a missing one: 404 |
-| The history names no price and no word of the seller | The test |
+| The history names no price and no word of the seller. A draft that the store never saw isn't in it, not even by name | `Offers.note`, and the test |
 
 **Known limit.** Once an offer was let through, the database would also give the store's owner the seller's newer words that wait. Our code doesn't show them before the seller asks.
 

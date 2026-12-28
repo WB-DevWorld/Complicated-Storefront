@@ -242,6 +242,7 @@ Only the owner types `VAULT_KEY`, `PLATFORM_EDGE_KEY` and the dashboard's `CLOUD
 | `SETTINGS_KEY` | The key that the shops and the dashboard both know. It switches the link between them on |
 | `SETTINGS_URL`, `PREVIEW_ORIGIN` | The dashboard's address and the address for drafts. Filled in from `deploy/render.mjs`; type them only to use others |
 | `SETTINGS_MAY_SELL` | The shops whose payment and sign-in follow the dashboard. `*` for all |
+| `SIGN_IN_DOOR`, `SIGN_IN_DOOR_KEY` | [The platform's sign-in door](../architecture/SIGN-IN.md#the-door-for-shops-on-any-domain). Leave them out until AccessLobby has registered it |
 | `SETTINGS_COPY` | Filled in, `/home/node/settings.json`: the last settings, kept in the volume `settings` for a restart while the dashboard is away |
 | `VAULT_KEY` | Opens brands' keys that come locked from the dashboard. The same there, 32 characters or more |
 | `PLATFORM_EDGE_KEY` | Opens a road for brands' own domains, see below |
@@ -277,7 +278,7 @@ An error anywhere changes nothing. A shop's domains, keys, brand and staff are n
 | `BACKEND_DATABASE_PASSWORD` | New and random (`openssl rand -hex 32`). It can be changed later |
 | `BACKEND_KEY` | New and random, 32 characters or more |
 | `BACKEND_URL` | `http://storefront-backend:3300`. Leave it out at first to run the back end without anybody using it |
-| `BACKEND_PARTS` | Leave it out: then it keeps the day totals only. `service` gives it what customers ask too, with their names and contacts. **Not yet:** only after the day totals have worked there. `move` beside it copies what the dashboard already holds, once ([what happens](../architecture/BACK-END.md#how-what-customers-ask-is-switched)). `partners`: referral partners, in the same way and once orders are read. `profit`: the page Sales and profit, once orders are read. `catalogue`: the page [Sellers' offers](../architecture/OFFERS.md), once a shop is a marketplace. Several with a space between |
+| `BACKEND_PARTS` | Leave it out: then it keeps the day totals only. `service` gives it what customers ask too, with their names and contacts. **Not yet:** only after the day totals have worked there. `move` beside it copies what the dashboard already holds, once ([what happens](../architecture/BACK-END.md#how-what-customers-ask-is-switched)). `partners`: referral partners, in the same way and once orders are read. `profit`: the page Sales and profit, once orders are read. `catalogue`: the page [Sellers' offers](../architecture/OFFERS.md), once a shop is a marketplace. `registry`: the back end learns which brands and shops there are, and gives each its lasting id. No page changes. Several with a space between |
 | `MEDUSA_SECONDS` | `300`: the back end reads new and changed orders from Medusa every five minutes, with the dashboard's `MEDUSA_URL` and `MEDUSA_ADMIN_KEY`. Leave it out at first. The first look reads every order, 100 at a time |
 | `MAIL_SENDERS`, `MAIL_PASSWORDS`, `HELP_LINK_KEY` | Leave them out: the shop's server emails staff's answers. [When and how](../architecture/CUSTOMER-SUPPORT.md) |
 

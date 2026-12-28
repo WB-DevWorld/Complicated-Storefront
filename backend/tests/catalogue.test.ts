@@ -21,7 +21,7 @@ afterAll(() => on.stop())
 
 const post = (what: string, body: object, key = BACKEND_KEY) => fetch(`${on.address}/catalogue/${what}`, { method: "POST", headers: { authorization: `Bearer ${key}`, "content-type": "application/json" }, body: JSON.stringify(body) })
 const ask = async (what: string, body: object) => { const a = await post(what, body), text = await a.text(); return { status: a.status, body: text ? JSON.parse(text) : null } }
-const person = { id: 7, name: "Efua Seller" }, clerk = { id: 9, name: "Yaw Store" }, picture = "a".repeat(64), other = "b".repeat(64)
+const person = { id: "prs_7", name: "Efua Seller" }, clerk = { id: 9, name: "Yaw Store" }, picture = "a".repeat(64), other = "b".repeat(64)
 const whole = { name: "Clay  Pot", description: "Fired twice.", pictures: [picture], versions: [{ code: "POT-1", price: "12.50", stock: "3" }] }
 const make = async (p: Place, what: object = whole) => (await ask("make", { place: p.id, person, currency: "GHS", language: "en", what })).body.offer as string
 const one = async (p: Place, offer: string) => (await ask("one", { place: p.id, offer })).body
@@ -127,7 +127,7 @@ it("knows where each value came from, and what stood there before", async () => 
   const offer = await make(ama, { name: "First", brand: "Asanka", versions: [{ price: "5" }] }), { product, versions: [v] } = await one(ama, offer)
   await save(ama, offer, { name: "Second", brand: "", versions: [{ id: v.id, price: "6" }] })
   const rows = await db.pool.query("select s.code, s.state, s.value, f.way, f.person, f.who from catalogue.said s join catalogue.sources f on f.id = s.source where s.product = $1 order by s.id", [product])
-  expect(rows.rows.map((r) => [r.code, r.state, r.value])).toEqual([["name", "value", "First"], ["brand", "value", "Asanka"], ["name", "value", "Second"], ["brand", "taken_back", null]]); expect(rows.rows[0]).toMatchObject({ way: "typed", person: "staff:7", who: "Efua Seller" })
+  expect(rows.rows.map((r) => [r.code, r.state, r.value])).toEqual([["name", "value", "First"], ["brand", "value", "Asanka"], ["name", "value", "Second"], ["brand", "taken_back", null]]); expect(rows.rows[0]).toMatchObject({ way: "typed", person: "accesslobby:prs_7", who: "Efua Seller" })
   expect((await db.pool.query("select amount from catalogue.figures where offer = $1 order by id", [offer])).rows.map((r) => Number(r.amount))).toEqual([500, 600]); expect((await one(ama, offer)).brand).toBeUndefined()
 })
 
@@ -142,8 +142,22 @@ it("says that shoppers may see something else exactly when they may", async () =
   for (const [work, times] of [[() => decide(ama, offer), 1], [() => save(ama, offer, { versions: [{ id, price: "7" }] }), 1], [() => save(ama, offer, { name: "Other words" }), 0], [() => move(ama, offer, "pause"), 1], [() => save(ama, offer, { versions: [{ id, stock: "9" }] }), 0], [() => move(ama, offer, "resume"), 1], [() => registry.changePlace(ama.id, { status: "paused", by: "test" }), 1], [() => registry.changePlace(ama.id, { status: "active", by: "test" }), 1], [() => move(ama, offer, "end"), 1]] as const) expect(await told(work), String(work)).toBe(times)
 })
 
+it("keeps a new seller to the store's limit, when they ask and when the store lets it through", async () => {
+  const esi = await registry.makePlace({ store, business: (await registry.makeBusiness({ name: "Esi", country: "GH", by: "test" })).id, name: "Esi", handle: "esi", by: "test" }), limit = (offers: number | null) => registry.setLimits(esi.id, { offers, orders: null, until: null, by: "test" }), named = (name: string) => make(esi, { ...whole, name, versions: [{ price: "1", stock: "1" }] })
+  await limit(1); const first = await named("First"), second = await named("Second")
+  // Both at the same moment: one gets the last place.
+  const both = await Promise.all([move(esi, first, "ask"), move(esi, second, "ask")]); expect(both.map((a) => a.status).sort()).toEqual([200, 409]); expect(JSON.stringify(both)).toContain("can have 1 offer at once")
+  const [asked, left] = both[0]!.status === 200 ? [first, second] : [second, first]
+  await limit(2); expect((await move(esi, left, "ask")).status).toBe(200); await limit(1); expect((await decide(esi, asked)).status).toBe(409)
+  await limit(null); expect((await decide(esi, asked)).status).toBe(200); expect((await decide(esi, left)).status).toBe(200)
+  // Changing what is on sale already is never stopped by it.
+  await limit(1); await save(esi, left, { name: "Better" }); expect((await move(esi, left, "ask")).status).toBe(200); expect((await decide(esi, left)).status).toBe(200)
+})
+
 it("tells the history without a price or a word of the seller", async () => {
   const { lines } = (await ask("history", {})).body, words = lines.map((l: { words: string }) => l.words)
-  expect(lines[0]).toMatchObject({ shop: "north", staff: 7, who: "Efua Seller", what: "offers" }); expect(words.some((w: string) => w.startsWith("Let the offer clay-pot-"))).toBe(true); expect(JSON.stringify(lines)).not.toMatch(/Fired|1250|Whose photo/)
+  expect(lines[0]).toMatchObject({ shop: "north", staff: null, who: "Efua Seller", what: "offers" }); expect(words.some((w: string) => w.startsWith("Let the offer clay-pot-"))).toBe(true); expect(JSON.stringify(lines)).not.toMatch(/Fired|1250|Whose photo/)
+  // A draft that nobody of the store has seen says nothing there.
+  await save(ama, await make(ama, { name: "Secret plan" }), { brand: "Asanka" }); expect(JSON.stringify((await ask("history", {})).body)).not.toContain("secret-plan")
   expect((await ask("history/taken", { ids: lines.map((l: { id: string }) => l.id) })).status).toBe(204)
 })

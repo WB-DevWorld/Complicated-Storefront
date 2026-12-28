@@ -1,9 +1,9 @@
 import { Inject, Injectable, type OnModuleInit } from "@nestjs/common"
-import { Database, decimalsOf, Events, historyOf, newId, type Person, type PlaceId, refuse, type StoreId, type Tx } from "../platform/index.js"
+import { Database, decimalsOf, Events, historyOf, newId, type PlaceId, refuse, type StoreId, type Tx } from "../platform/index.js"
 import { type Place, Registry, selling } from "../registry/index.js"
 import { type Code, CODES } from "./codes.js"
 import { offerChanged } from "./events.js"
-import type { Of, What } from "./shapes.js"
+import type { Of, Seller, What } from "./shapes.js"
 
 type State = "draft" | "live" | "paused" | "ended"
 type Offer = { id: string; product: string; place: PlaceId; business: string; store: string; host: string; handle: string; language: string; currency: string; state: State; asked: Date | null; released: string | null; answer: string | null; item: string | null; refused: string | null; condition: "new"; revision: number; updated: Date }
@@ -81,7 +81,6 @@ export class Offers implements OnModuleInit {
       await tx.query("insert into catalogue.products (id, business) values ($1, $2)", [product, place.business])
       const [offer] = await tx.query<Offer>(`insert into catalogue.offers (id, product, place, business, store, host, handle, language, currency) values ($1, $2, $3, $4, $5, $6, $7, $8, $9) returning ${OFFER}`, [id, product, place.id, place.business, place.store, place.host, handle, language, currency])
       await this.write(tx, offer!, person, { ...what, versions: what.versions ?? [{}] })
-      await history.note(tx, place.shop, person, "offers", `Made the offer ${handle}`)
       return { done: true, offer: id }
     })
   }
@@ -100,19 +99,20 @@ export class Offers implements OnModuleInit {
         // Words wait for the store. Until then nothing changed for shoppers.
         if (did.some((d) => d !== "words")) await this.events.say(tx, offerChanged, { offer: offer.id })
       }
-      await history.note(tx, place.shop, person, "offers", `Changed the ${did.map((d) => (d === "words" ? "words or pictures" : d)).join(", ")} of the offer ${offer.handle}`)
+      await this.note(tx, place, offer, person, `Changed the ${did.map((d) => (d === "words" ? "words or pictures" : d)).join(", ")} of the offer ${offer.handle}`)
       return { done: true, revision: revision + 1 }
     })
   }
 
   move({ place: at, person, offer: id, revision, to }: Of<"move">) {
     return this.at(at, async (tx, place) => {
-      const offer = await this.own(tx, place, id, revision), note = (words: string) => history.note(tx, place.shop, person, "offers", `${words} the offer ${offer.handle}`)
+      const offer = await this.own(tx, place, id, revision), note = (words: string) => this.note(tx, place, to === "ask" ? { ...offer, asked: new Date() } : offer, person, `${words} the offer ${offer.handle}`)
       if (offer.state === "ended") refuse(ENDED, 409)
       if (to === "ask") {
         const [now] = await this.told(tx, [offer]), missing = missingIn(now!)
         if (missing.length) refuse(`Before the store can look at it, this is missing: ${missing.join(", ")}`)
         if (offer.state !== "draft" && !now!.changed) refuse("Nothing waits for the store: shoppers see everything already.")
+        if (offer.state === "draft") await this.roomFor(tx, offer)
         await this.moved(tx, offer, { asked_at: new Date(), answer: null }); await note("Asked the store to look at")
         return { done: true }
       }
@@ -160,6 +160,7 @@ export class Offers implements OnModuleInit {
       // It was whole when the seller asked, and may have been changed since.
       const missing = missingIn((await this.told(tx, [offer]))[0]!)
       if (missing.length) refuse(`This can't be shown yet. Missing: ${missing.join(", ")}`)
+      if (offer.state === "draft") await this.roomFor(tx, offer)
       const [last] = await tx.query<{ id: string }>("select max(id)::text id from catalogue.said where product = $1", [offer.product])
       await tx.query("update catalogue.offer_versions set released = true where offer = $1 and not off", [offer.id])
       const state = offer.state === "draft" ? "live" : offer.state
@@ -188,6 +189,11 @@ export class Offers implements OnModuleInit {
 
   // ---- Inside ----
 
+  /** The history is the store's. A draft that its staff never saw is nobody's business there, not even its name. */
+  private async note(tx: Tx, place: { shop: string }, offer: Offer, person: Seller, words: string) {
+    if (offer.asked || offer.answer !== null || offer.released !== null) await history.note(tx, place.shop, { id: null, name: person.name }, "offers", words)
+  }
+
   /** With a revision, it is locked, and must still be the one that the person looked at. */
   private async own(tx: Tx, place: Place, id: string, revision?: number): Promise<Offer> {
     const [offer] = await tx.query<Offer>(`select ${OFFER} from catalogue.offers where id = $1 and place = $2${revision === undefined ? "" : " for update"}`, [id, place.id])
@@ -196,18 +202,28 @@ export class Offers implements OnModuleInit {
     return offer
   }
 
+  /** A new seller has only so many offers at once: those on sale or paused, and those that wait for the store. */
+  private async roomFor(tx: Tx, { id, place }: Offer) {
+    const { offers: most } = await this.registry.limitsOf(place, tx)
+    if (most === null) return
+    // One after the other, or two asked at the same moment would each find the last free one.
+    await tx.query("select pg_advisory_xact_lock(hashtextextended($1, 0))", [`catalogue offers ${place}`])
+    const [had] = await tx.query<{ n: number }>("select count(*)::int n from catalogue.offers where place = $1 and id <> $2 and (state in ('live', 'paused') or (state = 'draft' and asked_at is not null))", [place, id])
+    if (had!.n >= most) refuse(`A new seller can have ${most} ${most === 1 ? "offer" : "offers"} at once in this store. End one first, or ask the store for more.`, 409)
+  }
+
   private moved(tx: Tx, offer: Offer, to: { state?: State; asked_at?: Date | null; answer?: string | null; released?: string }) {
     const set = Object.entries(to)
     return tx.query(`update catalogue.offers set revision = revision + 1, updated_at = now()${set.map(([k], i) => `, ${k} = $${i + 2}`).join("")} where id = $1`, [offer.id, ...set.map(([, v]) => v)])
   }
 
   /** Writes only what is different, each with where it came from. Says what changed. */
-  private async write(tx: Tx, offer: Offer, person: Person, what: What) {
+  private async write(tx: Tx, offer: Offer, person: Seller, what: What) {
     // One product can be offered in several stores of a business, and what is said has to stay in order.
     await tx.query("select id from catalogue.products where id = $1 for update", [offer.product])
     const now = (await this.told(tx, [offer]))[0]!, did = new Set<"words" | "versions" | "codes" | "prices" | "stock">()
     let source: string | undefined
-    const from = async () => (source ??= (await tx.query<{ id: string }>("insert into catalogue.sources (business, way, person, who) values ($1, 'typed', $2, $3) returning id::text", [offer.business, `staff:${person.id}`, person.name]))[0]!.id)
+    const from = async () => (source ??= (await tx.query<{ id: string }>("insert into catalogue.sources (business, way, person, who) values ($1, 'typed', $2, $3) returning id::text", [offer.business, `accesslobby:${person.id}`, person.name]))[0]!.id)
     const say = async (code: Code, version: string | null, given: unknown, was: unknown) => {
       const value = typeof given === "string" || given === null ? empty(given) : Array.isArray(given) && !given.length ? null : given
       if (value === undefined) return
