@@ -1,7 +1,7 @@
 // The pages about people: a link that invites, who may write one, and what each page shows.
 import { randomUUID } from "node:crypto"
 import { afterAll, beforeAll, expect, it } from "vitest"
-import { type BusinessId, Database, newBusinessId, newStoreId, type StoreId } from "../src/platform/index.js"
+import { type BusinessId, Database, newBusinessId, type StoreId } from "../src/platform/index.js"
 import { ALL_RIGHTS, type At, type Holds, People, Registry, RIGHTS, Rights } from "../src/registry/index.js"
 import { startBackend } from "./start.js"
 
@@ -84,7 +84,7 @@ it("still shows the people of a business that was stopped, and lets nobody there
 })
 
 it("lets only the platform's owner say which companies are their own", async () => {
-  const id = business.business as BusinessId, shop = store.store as StoreId, clerk = someone("Platform clerk"), among = () => registry.oursAmong([shop, newStoreId()])
+  const id = business.business as BusinessId, { key: shop } = (await registry.store(store.store as StoreId))!, clerk = someone("Platform clerk"), among = () => registry.oursAmong([shop, "nobodys"])
   await rights.staff(clerk.id, ["sellers.see"], platform.id)
   expect(await among()).toEqual([]); for (const who of [boss, seller, clerk]) await expect(people.setOurs(who, id, true)).rejects.toMatchObject(refused(404))
   expect((await people.team(boss, business)).ours).toBeNull(); expect((await people.team(platform, business)).ours).toBe(false); expect((await people.team(platform, store)).ours).toBeNull()
