@@ -60,7 +60,7 @@ What to do for each kind, step by step. For whoever answers customers, whoever p
 
 1. Open the shop yourself. It is the only watch you have now, so look every hour until this is repaired.
 2. Open ntfy on the phone: is the topic still there, is the phone online, has the phone switched the app off to save battery?
-3. Did the other phone get it? Then it is your phone. If neither did, start the workflow "Alarm" with `on`. "The alarm is on" must come within about two minutes.
+3. Did the other phone get it? Then it is your phone. If neither did, start the workflow "Alarm" with `off`, and when it has finished with `on`. "The alarm is on" must then come within about two minutes. With `on` alone nothing comes, because the alarm remembers that it said so.
 4. It doesn't come: the run's log on GitHub says why. Most likely the key of the ntfy account has ended.
 
 ### Customers can't pay
