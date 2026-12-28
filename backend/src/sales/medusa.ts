@@ -47,19 +47,22 @@ const changed = z.object({ id: z.string(), updated_at: z.string().refine((x) => 
 const payment = changed.extend({ payment_collection: z.object({ order: z.object({ id: z.string() }).nullish() }).nullish() })
 const BATCH = 100
 
+/** Medusa answered, and not with what was asked for. */
+export class MedusaSaid extends Error { constructor(readonly status: number) { super(`Medusa answered ${status}`) } }
+
 /** The only calls to Medusa, and they only read. */
 @Injectable()
 export class Medusa {
   /** So many numbers fit well into one address. */
   static readonly AT_ONCE = 50
 
-  private async ask(path: string, query: Record<string, string> | string[][]): Promise<Record<string, unknown> | null> {
+  async ask(path: string, query: Record<string, string> | string[][]): Promise<Record<string, unknown> | null> {
     const { MEDUSA_URL: url, MEDUSA_ADMIN_KEY: key } = process.env
     if (!url || !key) throw new Error("MEDUSA_URL or MEDUSA_ADMIN_KEY is missing")
     const answer = await fetch(`${url.replace(/\/+$/, "")}/admin/${path}?${new URLSearchParams(query)}`,
       { headers: { authorization: `Basic ${Buffer.from(`${key}:`).toString("base64")}` }, redirect: "error", signal: AbortSignal.timeout(8000) })
     if (answer.status === 404) return null
-    if (!answer.ok) throw new Error(`Medusa answered ${answer.status}`)
+    if (!answer.ok) throw new MedusaSaid(answer.status)
     return (await answer.json()) as Record<string, unknown>
   }
 

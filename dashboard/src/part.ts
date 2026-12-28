@@ -111,5 +111,5 @@ export function partOf(name: string, { own, away, seconds = () => 60 }: { own: O
     }, seconds() * 1000).unref()
     next()
   }
-  return { elsewhere, ask, change, follow }
+  return { /** Switched on. Enough for a part without lists of its own. */ asked, elsewhere, ask, change, follow }
 }

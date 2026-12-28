@@ -39,7 +39,7 @@ export async function frame(props: AdminViewServerProps, page: string, title: st
   let content: React.ReactNode
   try { content = mine ? await inside({ shop: await shopOf(payload, user, mine.id, need), asked, link, props }) : <p>You don't see this for any shop. Ask the person who runs yours.</p> } catch (error) {
     if (!(error instanceof Say)) throw error
-    content = connected() ? <p role="alert" className="desk-bad">{error.message}</p>
+    content = connected(need) ? <p role="alert" className="desk-bad">{error.message}</p>
       : isOwner(user) ? <Card title="Connect Medusa, and this page fills by itself"><p>Orders, customers and products come from Medusa. You connect it once, for all shops.</p><ol className="steps"><li>In Medusa, make a user only for this dashboard, and with it a secret API key under Settings. Don’t use one that another system has.</li><li>Where this dashboard’s own settings are kept on its server, fill in <code>MEDUSA_URL</code> with Medusa’s address and <code>MEDUSA_ADMIN_KEY</code> with the key. Never send the key in a message.</li><li>Start the dashboard again, and load this page.</li></ol><p className="soft">Until then you find orders in Medusa itself. The shops sell without this connection.</p></Card>
       : <p role="note">This page isn’t connected to Medusa yet. The platform owner does that. You have nothing to do here.</p>
   }
