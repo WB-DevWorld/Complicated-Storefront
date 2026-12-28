@@ -48,8 +48,8 @@ it("goes from the first setting to a seller who sells, in the browser", async ()
   const s = await staff.newPage(); await s.goto(`${ORIGIN}/admin/sellers?shop=north`); await s.getByText("Before anybody can be invited").waitFor(); await s.getByRole("link", { name: "Terms and settings" }).first().click()
   s.on("dialog", (d) => void d.accept())
   await s.getByLabel("Commission of the store, in percent").fill("12.5"); await s.getByRole("button", { name: "Save" }).click()
-  // The answer stays once the page has read the new figures, and doesn't only blink before that.
-  await s.locator('input[name="commission"][value="12.5"]').waitFor(); await s.getByText("Saved.").waitFor()
+  // The page then loads the new figures. Its word stays, or nobody has time to read it.
+  await expect.poll(() => s.locator("input[name=commission]").getAttribute("value")).toBe("12.5"); await s.waitForTimeout(500); expect(await s.getByText("Saved.").count()).toBe(1)
   await s.getByRole("button", { name: "Publish" }).click(); await s.getByText("No: this is a draft").waitFor(); await picture(s, "settings")
   await s.goto(`${ORIGIN}/admin/sellers?shop=north`); await s.getByLabel("For whom").fill("Ama from the market"); await s.getByRole("button", { name: "Make a link" }).click()
   const link = await s.getByLabel("Send this link to the seller").inputValue(); expect(link).toMatch(new RegExp(`^${ORIGIN}/selling/invitation#[A-Za-z0-9_-]{43}$`))

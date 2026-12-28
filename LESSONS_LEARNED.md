@@ -20,7 +20,7 @@ Some lessons stand in the file under another subject than here.
 
 **[Tests that tell the truth](#tests-that-tell-the-truth)**
 
-- [A message that a fast answer wiped away](#a-message-that-a-fast-answer-wiped-away)
+- ["Saved." that nobody had time to read](#saved-that-nobody-had-time-to-read)
 - [A form that was pressed before its script ran](#a-form-that-was-pressed-before-its-script-ran)
 - [Medusa left out the amounts, and called an order delivered that wasn't](#medusa-left-out-the-amounts-and-called-an-order-delivered-that-wasnt)
 - [What a store's key can read in Medusa](#what-a-stores-key-can-read-in-medusa)
@@ -183,16 +183,6 @@ Some lessons stand in the file under another subject than here.
 7. **Do.** Before you put another system's id in an address, an email or a log, find out what that system gives to somebody who holds it.
 
 ## Tests that tell the truth
-
-### A message that a fast answer wiped away
-
-1. **Context.** On 28 December 2026 seven pull requests were joined and tested together. A test of the sellers' screens waited 30 seconds for "Saved." and never saw it. Alone, the same test passed.
-2. **Challenge.** It looked like a slow computer, and running it again would have made it green.
-3. **Root cause.** React builds a form anew when its `key` changes, and this form's key was made of the very figures that it saves. "Saved." stood there only until the page had read the new figures, a moment later. Staff saw a blink too.
-4. **Action.** The form has no such key any more. Its test first waits for the new figures and then looks for "Saved.": it failed before the repair, and passes now.
-5. **Outcome.** Repaired in `dashboard/src/components/sellers.tsx`. The form for a person's rights in `business/[id]/page.tsx` is made the same way by its code, and is not repaired yet.
-6. **What we learned.** A test that fails only now and then can show a fault that people see every time.
-7. **Do.** Don't make a form's `key` of what the form saves. Before running a test again, ask what would have to be true for it to fail.
 
 ### A form that was pressed before its script ran
 
@@ -961,3 +951,13 @@ Some lessons stand in the file under another subject than here.
 5. **Outcome.** The try passes on a new server, and it also checks that a role still sees only its own rows.
 6. **What we learned.** A restore on the same server proves the file, not the recovery.
 7. **Do.** Practise with the old machine gone. Whatever you miss then was not in the copy.
+
+### "Saved." that nobody had time to read
+
+1. **Context.** On 28 December 2026 a browser test of the sellers' settings failed on GitHub, after passing five times.
+2. **Challenge.** It waited 30 seconds for "Saved.", although the settings were saved.
+3. **Root cause.** The form's `key` was made of the figures it shows. After saving, the page loaded the new figures, React made a new form, and that one knew of no saving. The word showed only for the moment in between, for staff as well as for the test. The form for a person's rights had the same fault.
+4. **Action.** The `key` now stands on the boxes inside the form, so they follow the figures and the word stays. Both tests wait for the new figures and then look for the word.
+5. **Outcome.** The two tests fail with the old forms and pass with the new ones.
+6. **What we learned.** The failing test showed what a person would have seen too. Starting it again would have hidden that.
+7. **Do.** Give a `key` that changes only to what has to start afresh, never to the part that tells the outcome.

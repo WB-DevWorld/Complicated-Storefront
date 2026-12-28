@@ -2,14 +2,14 @@ import { Body, Controller, Header, HttpCode, Inject, Post, UseGuards } from "@ne
 import { z } from "zod"
 import { type BusinessId, FromDashboard, idShape, placeId, Shape, type StoreId, storeId, Who, type Whom } from "../platform/index.js"
 import { type At, type Right, Rights } from "../registry/index.js"
-import { Options, WAYS } from "./options.service.js"
+import { Options, WAYS, WEEKDAYS } from "./options.service.js"
 import { Trips, VIEWS } from "./trips.service.js"
 
 /** A store's own people look at the store, a seller's at their place in it. */
 const at = z.union([z.strictObject({ store: storeId }), z.strictObject({ place: placeId })]), store = z.strictObject({ store: storeId })
 const trip = idShape("dlv"), part = idShape("prt"), minor = z.int().min(0).max(1e12), line = (most: number) => z.string().trim().min(1).max(most)
 // Intl knows a code by its form alone, so the form is enough here. Medusa says no to one that it doesn't know.
-const said = { name: line(200), description: line(1000).nullable(), way: z.enum(WAYS), country: z.string().regex(/^[A-Z]{2}$/), regions: z.array(line(100)).max(100), currency: z.string().regex(/^[A-Z]{3}$/), price: minor, freeFrom: minor.min(1).nullable(), live: z.boolean() }
+const said = { name: line(200), description: line(1000).nullable(), way: z.enum(WAYS), country: z.string().regex(/^[A-Z]{2}$/), regions: z.array(line(100)).max(100), currency: z.string().regex(/^[A-Z]{3}$/), price: minor, freeFrom: minor.min(1).nullable(), before: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).nullable().default(null), off: z.array(z.enum(WEEKDAYS)).max(6).default([]), live: z.boolean() }
 const shapes = {
   options: z.strictObject({ at, place: placeId.optional() }), save: z.strictObject({ at, id: idShape("dlo").nullable(), place: placeId, ...said }),
   carriers: z.strictObject({ at }), carrier: z.strictObject({ at: store, place: placeId, channel: z.string().regex(/^[\w.-]{1,100}$/).nullable() }),
