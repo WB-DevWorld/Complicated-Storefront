@@ -1037,3 +1037,13 @@ Some lessons stand in the file under another subject than here.
 5. **Outcome.** 70 runs under load without a failure. On a server the old way only meant five seconds more, until the next round.
 6. **What we learned.** Printing the row and the clock at the moment of the failure showed in one run what guessing had not.
 7. **Do.** When a test must find something due, remember that a shorter column rounds. Repeat a rare failure under load before you call it chance.
+
+### A test that waited for words that were there already
+
+1. **Context.** On 28 December 2026 the browser test of disputes ran out of time in 2 of 19 runs, always beside other tests.
+2. **Challenge.** It never failed alone, so nobody could say where it hung. A limit of nine seconds for each step and a busy computer showed it in the first of ten runs.
+3. **Root cause.** After pressing "Decide", the test waited for "Carried out". The hint beside the button says "it is carried out by itself", and the search ignores capitals. So it waited for nothing, and the seller's page was sometimes loaded before the decision was saved.
+4. **Action.** It waits for a sentence that only stands there afterwards.
+5. **Outcome.** Ten of ten runs pass on the same busy computer.
+6. **What we learned.** Waiting for words proves something only if they weren't on the page before.
+7. **Do.** After a press, wait for what is new. When a test hangs by chance, give each step a short limit, and it names the step.
