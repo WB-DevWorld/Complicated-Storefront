@@ -35,6 +35,21 @@ Own machine, 25 December 2026, `tests/real/trouble.test.ts`, on the Medusa code 
 
 **Not tried:** Redis or the database dying under Medusa; the real three servers; the Bridge or ERPNext being away while orders arrive; AccessLobby's real service being away (Pretend: tried).
 
+## A market of several sellers, and a store that a business opened
+
+Own machine, 28 December 2026, `dashboard/tests/everything/walk.test.ts` ([how to run it](../engineering/TESTING.md#everything-switched-on-together)), with every new part switched on together. Medusa divided payments as we ask for in M15. The walk passed on `main` of that evening joined with pull requests 371 and 378 to 380, which were still open. **On no server, and never with the real Paystack.**
+
+| Step | Tried | Not tried |
+|---|---|---|
+| A business opens a store | Invitation, name, plan, account, delivery, first publish, and a customer sees it | A page to open a market, and to say in the dashboard that a store is one: there is none |
+| A seller joins | Invitation, details, terms, approval | A page where a seller of a market gives their account for the money and their ways to deliver: there is none, so the walk asks the back end |
+| Offers | Written with a picture on a phone's screen, approved, found by search | Many products. A page for the products of a store of one business: there is none |
+| Buying | Goods of two sellers in one basket, a delivery from each, one payment, divided | |
+| Sending | Each seller sees and sends only their own part, and the customer follows both | A real delivery service |
+| Return, dispute, rating | One piece sent back and paid back; a dispute that ends with the seller's offer; a rating that staff show | Pictures as evidence. An open dispute that staff decide (`backend/tests` does) |
+| The sellers' money | Paid out after the days to return, prepared by one person and approved by another. All balances, and the comparison with Paystack | A real transfer |
+| A store of one business | The same way from the basket to a refund of a part | |
+
 ## Shops kept apart
 
 | Tried | Not tried |
