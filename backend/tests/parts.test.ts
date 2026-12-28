@@ -291,7 +291,7 @@ it("does nothing while it is switched off, and catches up afterwards", async () 
 
 it("answers the dashboard only, for a person who may, and only what has the right shape", async () => {
   const rights = on.app.get(Rights, { strict: false }), [boss, seller, helper] = [randomUUID(), randomUUID(), randomUUID()] as [string, string, string]
-  await rights.give(boss, { business: market.business }, { owner: true }, "test"); await rights.give(seller, { place: ama.id }, { owner: true }, "test"); await rights.give(helper, { place: ama.id }, { rights: ["orders.see"] }, "test")
+  await rights.give(boss, { business: market.business }, { owner: true }, "test"); await rights.give(seller, { place: ama.id }, { owner: true }, "test", undefined, "Esi Seller"); await rights.give(helper, { place: ama.id }, { rights: ["orders.see"] }, "test")
   const post = (path: string, body: object, who = boss, key = BACKEND_KEY) => fetch(`${on.address}/parts/${path}`, { method: "POST", headers: { authorization: `Bearer ${key}`, "content-type": "application/json", "x-person": who }, body: JSON.stringify(body) })
   const store = { store: market.id }, mine = { place: ama.id }, status = async (...x: Parameters<typeof post>) => (await post(...x)).status
   expect(await status("list", { at: store, view: "all" }, boss, QUOTE_KEY)).toBe(401); expect(await status("list", { at: store, view: "all" }, "nobody")).toBe(401); expect(await status("list", { view: "all" })).toBe(400)
@@ -299,7 +299,7 @@ it("answers the dashboard only, for a person who may, and only what has the righ
   // A seller sees neither the store nor another seller, and the store's owner nothing as if they were the seller.
   expect(await status("list", { at: store, view: "all" }, seller)).toBe(404); expect(await status("one", { at: mine, part: k.id }, seller)).toBe(404); expect(await status("one", { at: mine, part: a.id }, seller)).toBe(200); expect(await status("one", { at: mine, part: a.id }, boss)).toBe(404)
   expect(await status("refund", { at: mine, part: a.id, goods: 1.5, delivery: 0 }, seller)).toBe(400); expect(await status("refund", { at: mine, part: a.id, goods: 100, delivery: 0 }, helper)).toBe(403); expect(await status("refund", { at: mine, part: a.id, goods: 100, delivery: 0 }, seller)).toBe(200)
-  const { lines } = await (await post("history", {})).json() as { lines: { id: string; who: string | null; staff: number | null; words: string }[] }; expect(lines.find((l) => l.who === seller)).toMatchObject({ staff: null, words: expect.stringMatching(/order \d+$/) })
+  const { lines } = await (await post("history", {})).json() as { lines: { id: string; who: string | null; staff: number | null; words: string }[] }; expect(lines.find((l) => l.who === "Esi Seller")).toMatchObject({ staff: null, words: expect.stringMatching(/order \d+$/) })
   expect(await status("history/taken", { ids: lines.map((l) => l.id) })).toBe(204)
 })
 

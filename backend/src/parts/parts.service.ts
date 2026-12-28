@@ -2,7 +2,7 @@ import { Inject, Injectable } from "@nestjs/common"
 import { createHash } from "node:crypto"
 import { Engine } from "../engine/index.js"
 import { type BusinessId, Database, Events, historyOf, newId, type Person, type PlaceId, refuse, type StoreId, type Tx, type Whom } from "../platform/index.js"
-import { Registry } from "../registry/index.js"
+import { Registry, Rights } from "../registry/index.js"
 import { type Receiver, Whole } from "../sales/index.js"
 import { lookAgain, partChanged } from "./events.js"
 import { backOf, canComeBack, count, type LineRow, linesOf, lockOrder, neverSent, parcelsOut, type OrderRow, type ParcelRow, type PartRow, type Pieces, type RefundRow, type ReturnRow, type State } from "./rows.js"
@@ -41,7 +41,7 @@ export type SoldLine = { order: string; placedAt: string; currency: string; prod
  */
 @Injectable()
 export class Parts {
-  constructor(@Inject(Database) private readonly db: Database, @Inject(Events) private readonly events: Events, @Inject(Engine) private readonly engine: Engine, @Inject(Registry) private readonly registry: Registry, @Inject(Whole) private readonly whole: Whole, @Inject(See) private readonly look: See) {}
+  constructor(@Inject(Database) private readonly db: Database, @Inject(Events) private readonly events: Events, @Inject(Engine) private readonly engine: Engine, @Inject(Registry) private readonly registry: Registry, @Inject(Rights) private readonly rights: Rights, @Inject(Whole) private readonly whole: Whole, @Inject(See) private readonly look: See) {}
 
   // ---- Looking ----
 
@@ -239,7 +239,7 @@ export class Parts {
   setReturnDays(whom: { business: BusinessId; store: StoreId }, person: By, days: number) {
     return this.db.within(whom, "parts", async (tx) => {
       await tx.query("insert into parts.rules (store, business, return_days) values ($1, $2, $3) on conflict (store) do update set return_days = excluded.return_days", [whom.store, whom.business, days])
-      await history.note(tx, (await this.registry.store(whom.store, tx))!.key, named(person), "parts", `Goods may come back for ${days} days`)
+      await history.note(tx, (await this.registry.store(whom.store, tx))!.key, await this.named(tx, person), "parts", `Goods may come back for ${days} days`)
       return { done: true }
     })
   }
@@ -296,7 +296,9 @@ export class Parts {
   private partOf(whom: Whom, table: "parcels" | "returns", id: string) {
     return this.db.within(whom, "parts", async (tx) => (await tx.query<{ part: string }>(`select part from parts.${table} where id = $1`, [id]))[0]?.part ?? refuse(NONE, 404))
   }
-  private async note(tx: Tx, p: PartRow, person: By, words: string) { await history.note(tx, (await this.registry.store(p.store, tx))!.key, named(person), "parts", `${words} order ${p.number ?? p.order_id}`) }
+  /** What readers of the history call them. */
+  private async named(tx: Tx, by: By) { return typeof by === "string" ? { id: null, name: await this.rights.called(by, tx) } : by }
+  private async note(tx: Tx, p: PartRow, person: By, words: string) { await history.note(tx, (await this.registry.store(p.store, tx))!.key, await this.named(tx, person), "parts", `${words} order ${p.number ?? p.order_id}`) }
 
   /** Pieces of each line that nobody has sent or paid back yet. */
   private async left(tx: Tx, id: string, lines: LineRow[]) {
@@ -347,4 +349,3 @@ function fits(asked: Pieces[], there: Map<string, number>, words: string) {
     if (pieces > n!) refuse(`Only ${n} pieces ${words}`, 409)
   }
 }
-const named = (by: By) => (typeof by === "string" ? { id: null, name: by } : by)

@@ -30,7 +30,7 @@ const LINES: Record<string, { with: (x: Theirs) => object } | { plain: object } 
   "GET healthz": { whole: "Says only whether it runs" },
   "POST medusa/notices": { whole: "Medusa proves itself with its signature. The order is asked from Medusa again (tests/sales.test.ts)" },
   "POST registry/listed": { whole: "The dashboard names every brand and shop at once. A store never moves between businesses (tests/listed.test.ts)" },
-  "POST registry/mine": { plain: { name: "Efua" } }, "POST registry/businesses": { with: () => ({ find: "", page: 1 }) }, "POST registry/people": { with: ({ store }) => ({ at: { store } }) }, "POST registry/people/give": { with: ({ store, helper }) => ({ at: { store }, person: helper, holds: { owner: true } }) },
+  "POST registry/mine": { plain: { name: "Efua" } }, "POST registry/businesses": { with: () => ({ find: "", page: 1 }) }, "POST registry/here": { with: ({ store }) => ({ at: { store } }) }, "POST registry/people": { with: ({ store }) => ({ at: { store } }) }, "POST registry/people/give": { with: ({ store, helper }) => ({ at: { store }, person: helper, holds: { owner: true } }) },
   "POST registry/people/take": { with: ({ store, helper }) => ({ at: { store }, person: helper }) }, "POST registry/people/invite": { with: ({ store }) => ({ name: "Efua", at: { store }, holds: { owner: true }, note: "" }) }, "POST registry/people/withdraw": { with: ({ store, link }) => ({ at: { store }, id: link }) },
   "POST registry/invitation/look": { with: () => ({ token: "x".repeat(43) }) }, "POST registry/invitation/accept": { with: () => ({ name: "Efua", token: "x".repeat(43) }) }, "POST registry/staff": { with: ({ helper }) => ({ person: helper, rights: ["sellers.see"] }) },
   "POST measuring/add": { whole: "The visits of every shop. Whose each row is comes from its shop" }, "POST measuring/carry": { whole: "The same, moved once" },
@@ -95,7 +95,7 @@ const MORE: [string, (x: Theirs) => object][] = [
   ["receiving/choose", ({ place }) => ({ ...own(), by, place, account: two.made.north.account })], ["receiving/choose", ({ account }) => ({ ...own(), by, place: two.made.north.place, account })], ["plans/settle", ({ charge }) => ({ ...own(), by, charge, how: "paid", why })],
   // In its own store, but the invitation is the other shop's.
   ["registry/people/withdraw", ({ link }) => ({ at: { store: two.whom.north.store }, id: link })],
-  ...["business", "place"].flatMap((kind): [string, (x: Theirs) => object][] => { const at = (x: Theirs) => ({ [kind]: x[kind as "business" | "place"] }); return [["registry/people", (x) => ({ at: at(x) })], ["registry/people/give", (x) => ({ at: at(x), person: x.helper, holds: { rights: ["offers.see"] } })], ["registry/people/take", (x) => ({ at: at(x), person: x.helper })], ["registry/people/invite", (x) => ({ name: "Efua", at: at(x), holds: { rights: ["offers.see"] }, note: "" })]] }),
+  ...["business", "place"].flatMap((kind): [string, (x: Theirs) => object][] => { const at = (x: Theirs) => ({ [kind]: x[kind as "business" | "place"] }); return [["registry/here", (x) => ({ at: at(x) })], ["registry/people", (x) => ({ at: at(x) })], ["registry/people/give", (x) => ({ at: at(x), person: x.helper, holds: { rights: ["offers.see"] } })], ["registry/people/take", (x) => ({ at: at(x), person: x.helper })], ["registry/people/invite", (x) => ({ name: "Efua", at: at(x), holds: { rights: ["offers.see"] }, note: "" })]] }),
   ["partners/earnings", ({ code }) => ({ shop, channel: "sc_north", unmarked: true, code })],
   ...["write", "rate", "leave"].map((what): [string, (x: Theirs) => object] => ["service/ask", ({ ref }) => ({ do: what, shop, ref, ...(what === "write" ? { same: once, words: "Hello" } : what === "rate" ? { helped: false } : {}) })]),
   ["service/ask", ({ message }) => ({ do: "take", shop, message })], ["service/ask", ({ message }) => ({ do: "mailed", shop, message, sent: true })], ["service/ask", ({ want }) => ({ do: "back", shop, want, country: "gh", words: { en: "Here", fr: "Ici" } })],
@@ -131,7 +131,7 @@ it("lets nobody in without the key", async () => {
 })
 
 it("answers nothing about rights to a request that names nobody", async () => {
-  for (const what of ["mine", "businesses", "people", "people/give", "people/take", "people/invite", "people/withdraw", "invitation/accept", "staff"]) expect((await two.post(`registry/${what}`, {})).status, what).toBe(401)
+  for (const what of ["mine", "here", "businesses", "people", "people/give", "people/take", "people/invite", "people/withdraw", "invitation/accept", "staff"]) expect((await two.post(`registry/${what}`, {})).status, what).toBe(401)
 })
 
 it("answers for one shop with nothing of the other, and to the other's ids as to ids that nobody has", async () => {

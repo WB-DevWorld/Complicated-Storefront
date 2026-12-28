@@ -177,6 +177,7 @@ The dashboard's server asks for the person who is signed in (`askBackend` with `
 |---|---|
 | `registry/mine` | Where this person has anything, with the names for a menu, and whether they are the platform's |
 | `registry/businesses` | Every business with its stores and how many owners it has. Only for the platform's people |
+| `registry/here` | What a page about one store or place begins with: its names, what this person may do there now, and for the store's people what each seller is called. For anybody who works there. Every other address decides again by itself |
 | `registry/people` | Everybody with something exactly there: a business, a store or a seller place. Beside them who reaches it from above, the open invitations, what whoever asks may give, and what a business has inside. Only for whoever decides about its people |
 | `registry/people/invite`, `registry/people/withdraw` | Makes a link that gives one person something there, or ends it |
 | `registry/invitation/look`, `registry/invitation/accept` | What a link offers, for whoever has it and without a person; and taking it |
@@ -190,6 +191,7 @@ The dashboard's server asks for the person who is signed in (`askBackend` with `
 | `/business` | Where I work, what I may do there, and stopping. For the platform's people also every business, to find the ones without an owner. The platform's owner finds it in the dashboard's menu |
 | `/business/` and an id | Who works there, what each may do and until when, changing and removing them, inviting somebody, links nobody has used |
 | `/business/invitation` | What a link offers, and accepting it after signing in |
+| `/business/`, an id and `/orders` or `/money` | [Orders](ORDER-PARTS.md#the-pages) and [money](SELLER-LEDGER.md#the-pages), for whoever may see them |
 
 - **An invitation link** works once and for seven days, and shows only when it is made. We send no email. The database keeps its fingerprint. Its secret stands behind the `#`, so it reaches no log, and the page takes it out of the address. It is worth nothing once whoever made it may no longer give what is in it. An invitation never replaces what somebody has.
 - **A new right** needs its words for people in `dashboard/src/components/right-words.ts`. The test fails without them.

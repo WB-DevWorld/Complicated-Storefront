@@ -145,7 +145,7 @@ it("calls a trip off, and leaves what the carrier has", async () => {
 it("calls it off by itself when the part is cancelled, and warns when only some of it is", async () => {
   const o = await order(); await parts.cancel(whole(), o.part, person); await work(); await follow()
   expect(await o.now()).toMatchObject({ state: "cancelled" }); expect(await o.trip()).toMatchObject({ state: "ended", groups: [{ status: "cancelled" }] })
-  const some = await order(); await parts.cancel(whole(), some.part, person, [{ line: some.line("a"), pieces: 1 }]); await work()
+  const some = await order(); await parts.cancel(whole(), some.part, person, { lines: [{ line: some.line("a"), pieces: 1 }] }); await work()
   expect((await some.trip()).trouble).toContain("cancelled or sent by hand")
   await trips.cancel(whole(), (await some.trip()).id, person); await work(); await follow(); await trips.book(whole(), some.part, person); await work()
   expect(await some.trip()).toMatchObject({ state: "booked", groups: [{ lines: [{ pieces: 2 }] }] })

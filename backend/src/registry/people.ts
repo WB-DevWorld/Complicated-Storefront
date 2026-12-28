@@ -44,6 +44,14 @@ export class People {
     })
   }
 
+  /** What a page about one store or place begins with. The sellers' names are for the store's own people: every shopper reads them too. */
+  here(who: Named, at: At): Promise<{ names: Names; stopped: boolean; may: Right[]; places: { id: PlaceId; name: string }[] }> {
+    return this.db.as("registry", async (tx) => {
+      const { where, ...x } = await this.rights.here(who.id, at, tx)
+      return { names: await this.names(tx, where), ...x, places: "store" in at ? (await this.registry.placesIn(at.store, tx)).map(({ id, name }) => ({ id, name })) : [] }
+    })
+  }
+
   team(who: Named, at: At): Promise<Team> {
     return this.db.as("registry", async (tx) => {
       const { where, stopped, give } = await this.rights.decides(who.id, at, tx), here = [where.business, "place" in at ? null : where.store ?? null, where.place ?? null]
