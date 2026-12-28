@@ -61,13 +61,13 @@ Each change that shoppers can notice asks the [engine](BACK-END.md#how-something
 
 - **Not on sale is a draft there:** paused, ended, or a place that may not sell. It is published last, when prices and counts are set.
 - **Who sells it** is in the product's `metadata.core`: `place` is the id of the seller's place, `seller` its name, for "Sold by" in the shop. A place that gets another name has its offers sent again.
+- **Pictures** are Medusa's own `images` and `thumbnail`, as `own:///<fingerprint>/<handle>.webp`. Only the shop can open that: it fetches the bytes from the dashboard once and serves its own copies (`src/media/own.ts`), and search engines get the shop's address too. Medusa copies the first one to basket and order, so the dashboard never deletes a picture, also not after the offer has ended. The search over all stores leaves these pictures out for now.
 - **A version that is taken off stays there without a price**, so nobody can buy it. Without it Medusa couldn't send an order that names it. A change that forgets a version which Medusa has is refused, because Medusa would delete it.
 - **A count is set once.** A seller says how many pieces lie on the shelf, those sold and not yet sent included. Medusa takes off what is sent. A new price must not put sold pieces back, so Medusa's version remembers which count it has. Typing the same number again is a new count. **A gap that is left:** when Medusa goes away between setting a count and remembering which it was, the next try sets it again, and pieces sold in between come back on the shelf.
 - **What is left** comes back to the seller's page from the last look of [the area `stock`](STORE-REVIEWS.md#how-stock-is-read), so it needs `STOCK_SECONDS`, and shows from the second visit on. The page says how old it is. A number older than the seller's own last count isn't shown.
 - **When Medusa refuses it**, the offer is `stuck`, and the reason is in `catalogue.offers.refused` for the platform's staff.
 - **A checkout that has begun can still be finished** after a pause: Medusa looks only at the stock then. The seller sends it, or it is paid back.
 - **One product in two stores** isn't possible yet. The version's id is the `sku`, and Medusa has each `sku` once.
-- **Pictures** are named by their content in the product's metadata. The shop doesn't show them from there yet.
 
 Odd things of Medusa 2.24.3 that cost time are in [lessons learned](../../LESSONS_LEARNED.md#a-new-version-of-a-product-that-medusa-never-counted).
 
@@ -85,6 +85,5 @@ Odd things of Medusa 2.24.3 that cost time are in [lessons learned](../../LESSON
 
 | | Waits for |
 |---|---|
-| The shop showing an offer's pictures from the dashboard | The shop's part |
 | More details, by kind of product; what each store can sell | The trial with twenty products |
 | Many products from a file; joining the same product of two sellers | After those |

@@ -1,9 +1,10 @@
-import type { Payload } from "payload"
+import { APIError, type Payload } from "payload"
 import { sees } from "./access"
-import { backendOf } from "./backend"
+import { Away, askBackend, backendOf, told } from "./backend"
+import type { Now } from "./businesses"
 import type { Shop } from "./orders"
 import { ask } from "./profit"
-import { NotReached } from "./service"
+import { NotReached } from "./part"
 import { SEEING, wantsOf } from "./wants"
 
 /**
@@ -40,4 +41,16 @@ export async function goodsOf(payload: Payload, user: unknown, shop: Shop, days:
   // What an order brought is only for whoever may see amounts, and how many pieces are left for whoever may see the products. That something is sold out, any customer sees.
   const mine: GoodsReport = { ...r, ...(shop.money ? {} : { best: r.best.map(silent), categories: r.categories.map(silent) }), ...(stock ? {} : { slow: r.slow.map((s) => ({ ...s, available: null, lasts: null })) }) }
   return { ...mine, from, last: day(1), wishes, products: stock }
+}
+
+/** For the people of a store or of a seller's place, who are mostly no staff here. `notYet`: nothing can be said so far. The back end decides who may see it. */
+export type GoodsHere = { name: string; /** Null: the whole store. */ seller: string | null } & ({ notYet: true } | (GoodsReport & { notYet?: undefined }))
+export async function goodsHere({ who }: Now, at: object, days: number) {
+  const from = day(days), before = day(0)
+  try { return { ...await askBackend<GoodsHere>("insight/goods/here", { at, from, before }, undefined, who), from, last: day(1) } } catch (error) {
+    if (!(error instanceof Away)) throw error
+    if (error.words) throw new APIError(error.words, error.status, undefined, true)
+    console.error(JSON.stringify({ event: "profit_away", reason: told(error) }))
+    throw new NotReached("The numbers can't be reached right now. Try again in a few minutes.")
+  }
 }

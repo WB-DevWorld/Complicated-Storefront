@@ -75,7 +75,7 @@ Who owns which folder: [areas and owners](AREAS-AND-OWNERS.md). The folders `src
 1. The Worker passes `/intl/...` on, with the edge key and the visitor's address.
 2. `src/proxy.ts` finds the shop by host name and path. A request without the edge key goes to the public address. It adds a security policy with a new nonce.
 3. The page asks `where()` for the shop, country and language. An unknown country or language is a 404.
-4. Products come through `src/lib/keep.ts`. An answer is new for a while, is then renewed in the background, and is never used past a limit: 30 and 60 seconds for prices, 5 and 60 minutes for lists.
+4. Products come through `src/lib/keep.ts`. An answer is new for a while, is then renewed in the background, and is never used past a limit: 30 and 60 seconds for prices, 5 and 60 minutes for lists. What nobody asked for longest makes room when half of the process's memory is used ([measured](../quality/LOAD-TESTS.md)).
 5. The page is drawn with the shop's design. Scripts and styles come from the app's own address.
 
 Pages work without scripts. Scripts add search while typing, quick view and the like.
