@@ -1,6 +1,8 @@
 import { Body, Controller, Header, HttpCode, Inject, Post, UseGuards } from "@nestjs/common"
 import type { z } from "zod"
 import { FromDashboard, Shape } from "../platform/index.js"
+import { Disputes } from "./disputes.service.js"
+import { Ratings } from "./ratings.service.js"
 import { Sellers } from "./sellers.service.js"
 import { forSeller as shapes } from "./shapes.js"
 
@@ -13,7 +15,7 @@ type Of<K extends keyof typeof shapes> = z.infer<(typeof shapes)[K]>
 @Controller("sellers/mine")
 @UseGuards(FromDashboard)
 export class SellerController {
-  constructor(@Inject(Sellers) private readonly sellers: Sellers) {}
+  constructor(@Inject(Sellers) private readonly sellers: Sellers, @Inject(Disputes) private readonly disputes: Disputes, @Inject(Ratings) private readonly ratings: Ratings) {}
 
   @Post("list") @HttpCode(200) @Header("cache-control", "no-store")
   list(@Body(new Shape(shapes.person)) { person }: Of<"person">) { return this.sellers.mine(person) }
@@ -31,4 +33,14 @@ export class SellerController {
   send(@Body(new Shape(shapes.send)) { person, id, offer }: Of<"send">) { return this.sellers.send(person, id, offer) }
   @Post("act") @HttpCode(200) @Header("cache-control", "no-store")
   act(@Body(new Shape(shapes.act)) { person, id, do: act }: Of<"act">) { return this.sellers.act(person, id, act) }
+  @Post("disputes") @HttpCode(200) @Header("cache-control", "no-store")
+  quarrels(@Body(new Shape(shapes.one)) { person, id }: Of<"one">) { return this.disputes.listOf(person, id) }
+  @Post("dispute") @HttpCode(200) @Header("cache-control", "no-store")
+  dispute(@Body(new Shape(shapes.dispute)) { person, id, dispute }: Of<"dispute">) { return this.disputes.oneOf(person, id, dispute) }
+  @Post("answer") @HttpCode(200) @Header("cache-control", "no-store")
+  answer(@Body(new Shape(shapes.answer)) { person, id, dispute, ...x }: Of<"answer">) { return this.disputes.bySeller(person, id, dispute, x) }
+  @Post("ratings") @HttpCode(200) @Header("cache-control", "no-store")
+  rated(@Body(new Shape(shapes.one)) { person, id }: Of<"one">) { return this.ratings.listOf(person, id) }
+  @Post("reply") @HttpCode(200) @Header("cache-control", "no-store")
+  reply(@Body(new Shape(shapes.reply)) { person, id, rating, words }: Of<"reply">) { return this.ratings.reply(person, id, rating, words) }
 }

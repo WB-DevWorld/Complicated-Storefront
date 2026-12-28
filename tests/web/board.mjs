@@ -2,7 +2,7 @@
 import http from "node:http"
 export const KEY = "test-only-settings"
 export function board(port) {
-  const state = { down: false, reviews: /** @type {any[]} */ ([]), asks: /** @type {any[]} */ ([]), /** Keeps a batch and says nothing. */ deaf: false, batches: /** @type {any[]} */ ([]), /** Pieces of each product, by shop. */ sold: {} }
+  const state = { down: false, reviews: /** @type {any[]} */ ([]), asks: /** @type {any[]} */ ([]), /** Keeps a batch and says nothing. */ deaf: false, batches: /** @type {any[]} */ ([]), /** Pieces of each product, by shop. */ sold: {}, /** What it answers about the sellers in an order: a status, and the answer. Without it no other business sells here. */ sellers: /** @type {null | ((ask: any) => [number, object])} */ (null) }
   const server = http.createServer(async (req, res) => {
     let raw = ""; for await (const x of req) raw += x
     const send = (o, code = 200) => { res.writeHead(code, { "content-type": "application/json" }); res.end(JSON.stringify(o)) }
@@ -15,6 +15,7 @@ export function board(port) {
       if (!state.batches.some((b) => b.batch === batch.batch)) state.batches.push(batch)
       return state.deaf ? req.socket.destroy() : send({})
     }
+    if (req.url === "/sellers") { const [code, answer] = state.sellers?.(JSON.parse(raw)) ?? [404, {}]; return send(answer, code) }
     if (req.url !== "/reviews") return send({}, 404)
     if (req.method === "GET") {
       const shops = {}

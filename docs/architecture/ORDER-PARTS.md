@@ -59,7 +59,7 @@ For the dashboard's server, with `BACKEND_KEY`: `POST /parts/list`, `one`, `trou
 
 For the shop's server, which has checked who the customer is: `POST /parts/customer/look` shows one order's parts as its customer sees them, and `customer/return` asks for a return, with how the goods are and the customer's own words. The words are emptied 180 days after the return ended. The shop doesn't ask them yet.
 
-For other areas: `Parts` has the same functions, `part`, `boughtBy`, `hold` and `settle` for disputes, and `sold` and `completeUntil` for reports. The event `partChanged` names a part in which something is new.
+For other areas: `Parts` has the same functions, `part`, `ofOrder`, `boughtBy`, `emailOf`, `hold` and `settle` for disputes, and `sold` and `completeUntil` for reports. The event `partChanged` names a part in which something is new.
 
 **Switched on** by `PARTS_SECONDS`, the seconds between two rounds, such as 300. Then it also takes the orders from before. `QUOTE_KEY` opens the door for Medusa's payment module and nothing else.
 

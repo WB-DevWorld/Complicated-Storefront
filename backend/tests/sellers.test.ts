@@ -183,7 +183,8 @@ it("knows no sellers in a store of one business, and says which stores are marke
 
 it("keeps every table behind the store's wall, also when the code forgets to ask", async () => {
   const at = async (key: string) => { const s = (await registry.storeByKey(key))!; return { business: s.business, store: s.id } }, market = await at("market"), other = await at("other")
-  const tables = (await db.pool.query<{ t: string }>("select 'sellers.' || relname t from pg_class where relnamespace = 'sellers'::regnamespace and relkind = 'r'")).rows.map((x) => x.t); expect(tables.length).toBeGreaterThan(6)
+  // Disputes and ratings have the same in disputes.test.ts.
+  const tables = (await db.pool.query<{ t: string }>("select 'sellers.' || relname t from pg_class where relnamespace = 'sellers'::regnamespace and relkind = 'r' and relname not in ('disputes', 'dispute_steps', 'dispute_letters', 'ratings')")).rows.map((x) => x.t); expect(tables.length).toBeGreaterThan(6)
   for (const t of tables) {
     const seen = await db.within(market, "sellers", (tx) => tx.query<{ store: string }>(`select store from ${t}`)); expect(seen.length, t).toBeGreaterThan(0); expect(seen.every((x) => x.store === market.store), t).toBe(true)
   }

@@ -363,6 +363,36 @@ it("lets the owner of an order buy it again and ask to return it, and nobody els
   expect(asked()).toHaveLength(1); expect(asked()[0]!.raw).toContain("Sent by the signed-in customer"); expect(asked()[0]!.raw).toMatch(/Reply-To: typed@example\.test/i)
 })
 
+it("lets a customer open a dispute with a seller and rate it, only for their own order, and shows none of it where nobody else sells", async () => {
+  const ama = browser(); await signIn(ama); await order(ama)
+  const placed = [...back.state.orders.values()].at(-1), order1 = `/shop/gh/en/account/orders/${placed.id}`, part = "prt_00000000-0000-4000-8000-000000000001", dispute = "dsp_00000000-0000-4000-8000-000000000001", page = `${order1}/seller/${part}`
+  expect((await ama.go(order1)).body).not.toContain("Sold by"); expect((await ama.go(page)).status).toBe(404)
+  const at = "2026-12-28T10:00:00.000Z", asks: any[] = [], first = { part, seller: { name: "Kofi <Pots>", own: false }, currency: "GHS", mayOpen: true, most: 12050, disputes: [] as object[], mayRate: true, rating: null as object | null }
+  desk.state.sellers = (ask) => { asks.push(ask); return ask.do === "order" ? [200, { parts: [first, { ...first, part: part.replace(/1$/, "2"), seller: { name: "East itself", own: true } }] }] : [200, { done: true }] }
+  try {
+    const seen = (await ama.go(order1)).body; expect(seen).toContain("Sold by Kofi &lt;Pots&gt;"); expect(seen).toContain(`href="${page}"`); expect(seen).not.toContain("East itself")
+    // The email is the one on the order, which Medusa gave to this very customer.
+    expect(asks.at(-1)).toEqual({ do: "order", shop: "east", email: "typed@example.test", order: placed.id })
+    const form = (await ama.go(page)).body; expect(form).toContain('value="120.50"'); expect(form).toContain("noindex")
+    for (const wrong of [{ amount: "121" }, { amount: "much" }, { words: " " }, { about: "x" }]) expect((await ama.go(`${page}/send`, { do: "open", about: "damaged", words: "Broken", amount: "20", ...wrong })).to, JSON.stringify(wrong)).toContain("error=to_seller_details")
+    expect((await ama.go(`${page}/send`, { do: "open", about: "damaged", words: "One is broken", amount: "20,5", email: "else@example.test", part: "x" })).to).toBe(site + page)
+    expect(asks.at(-1)).toEqual({ do: "open", shop: "east", email: "typed@example.test", part, about: "damaged", words: "One is broken", amount: 2050, country: "gh", lang: "en" })
+    Object.assign(first, { mayOpen: false, disputes: [{ id: dispute, number: 1, about: "damaged", state: "judging", outcome: null, asked: 2050, offered: 1000, amount: null, paid_back: null, decided_by: null, answer_by: at, due_at: null, customer_content: false, steps: [{ side: "customer", what: "opened", words: "One is <b>broken</b>", amount: 2050, at }, { side: "seller", what: "offered", words: null, amount: 1000, at }] }], rating: { stars: 2, words: "Slow", state: "refused", reason: "private", reply: null } })
+    const open = (await ama.go(page)).body; expect(open).toContain("One is &lt;b&gt;broken"); expect(open).toContain('name="minor" value="1000"'); expect(open).toContain("because they hold somebody’s private details."); expect(open).not.toContain('value="open"'); expect((await ama.go(order1)).body).toContain("See your dispute")
+    if (process.env.PICTURES) { const { writeFileSync } = await import("node:fs"); writeFileSync(`${process.env.PICTURES}/dispute.html`, open); writeFileSync(`${process.env.PICTURES}/dispute-order.html`, (await ama.go(order1)).body) }
+    await ama.go(`${page}/send`, { do: "accept", dispute, minor: "1000" }); expect(asks.at(-1)).toMatchObject({ do: "act", act: "accept", dispute, amount: 1000 })
+    await ama.go(`${page}/send`, { do: "rate", stars: "4", words: "" }); expect(asks.at(-1)).toMatchObject({ do: "rate", part, stars: 4, words: null })
+    expect((await ama.go(`${page}/send`, { do: "withdraw", dispute: dispute.replace(/1$/, "9") })).status).toBe(404)
+    const answer = desk.state.sellers; desk.state.sellers = (ask) => (ask.do === "order" ? answer(ask) : [409, { error: "Moved" }]); const { to } = await ama.go(`${page}/send`, { do: "withdraw", dispute }); expect(to).toContain("error=to_seller_changed"); expect((await ama.go(to)).body).toContain("Something changed meanwhile")
+    // Somebody else, and nobody at all.
+    lobby.state.person = lobby.person("Adwoa Test"); const adwoa = browser(), before = asks.length; await signIn(adwoa); expect((await adwoa.go(page)).status).toBe(404); expect((await adwoa.go(`${page}/send`, { do: "unrate" })).status).toBe(404); expect(asks).toHaveLength(before)
+    expect((await browser().go(`${page}/send`, { do: "unrate" })).to).toContain("/account/sign-in"); expect((await ama.go(`${page}/send`, { do: "unrate" }, "https://evil.test")).status).toBe(403)
+    // The order stays readable while the dashboard is away.
+    desk.state.sellers = () => [503, {}]; expect((await ama.go(order1)).status).toBe(200); expect((await ama.go(page)).body).toContain("show this right now")
+    desk.state.sellers = () => [409, {}]; expect((await ama.go(order1)).body).not.toContain("Sold by")
+  } finally { desk.state.sellers = null }
+})
+
 it("keeps a guest's basket when they sign in, and empties it for the next person", async () => {
   const b = browser()
   await b.go("/shop/gh/en/basket/add", { variant: "variant_1", handle: "paint", quantity: "3" })

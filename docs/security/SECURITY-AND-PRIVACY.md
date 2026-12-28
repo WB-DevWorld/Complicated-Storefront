@@ -34,6 +34,7 @@ This page is public, so it describes protections and not the state of any runnin
 | A draft that points at another brand's picture or page | Refused when it is saved | `dashboard/src/same-shop.ts` |
 | Harmful uploads | Pictures are drawn again. SVG is refused | `dashboard/src/pictures.ts` |
 | Made-up reviews, or a review changed by staff | Medusa must say that the person bought it. Staff approve, and can't write one or change its words | `src/auth/bought.ts`, `dashboard/src/reviews.ts` |
+| Somebody opens a dispute about, or rates a seller for, an order that isn't theirs | The shop reads the order with the customer's own rights, and the back end compares its email with Medusa at each question | `src/lib/sellers.ts`, `backend/src/sellers/sellers.service.ts` |
 | Trade prices seen by others | Read for each person, never kept, and not in data for search engines | `src/auth/trade.ts` |
 | Keys in this public repository | A check on every change. Records name a key and never hold it | `scripts/check_public_safe.py` |
 | A harmful package | Exact versions. High-risk faults fail the checks | `pnpm-lock.yaml` |
@@ -85,6 +86,7 @@ Staff sign in the same way. Signing in gives no access by itself.
 | In which way and when a customer started or stopped using their account in a shop | To respect their choice and the shop's rules | Their customer record in Medusa, one entry for each shop | Passes through; up to a minute in memory |
 | Business name, contact, phone, town, tax number, from a request for trade prices (off) | So that the sales team can decide | ERPNext | Passes through; 15 minutes in memory if it could not be sent |
 | Stars, words and the name a customer chose for a review (off) | To show it to other customers | The dashboard's database, and the shop's memory and copy file once approved. No email, phone, address or order number | Until the customer or the owner deletes it |
+| What a customer, a seller and staff write in a dispute, the amounts, and the stars and words about a seller (off) | To decide it, and to show ratings to other customers | The back end's database, with the order's number and no name, email or phone of the customer. Emails about it pass through the queue of `messages`, which empties address and words after 7 days | A rating until its customer deletes it. For disputes no limit is set yet: decide one before a real seller joins |
 | Email address for the newsletter (off) | To send it, after the person confirmed | Our list software, with the country, language and day | Passes through; encrypted in the link for 3 days |
 | Visitor's internet address, or the network of an IPv6 one | To limit floods of forms and searches | Memory | A minute or somewhat more |
 | That somebody was asked to wait a moment, when too many came at once. Only the figure 1, the same for everybody | To let them in next time | Cookie in their own browser | 30 minutes |
