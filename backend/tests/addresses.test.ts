@@ -7,17 +7,19 @@ import { afterAll, beforeAll, expect, it } from "vitest"
 import { AREAS } from "../src/platform/database.js"
 import { newBusinessId, newPlaceId, newStoreId } from "../src/platform/index.js"
 import { Registry } from "../src/registry/index.js"
-import { same, SECRET, twoShops } from "./two-shops.js"
+import { BY_SELLER, same, SECRET, twoShops } from "./two-shops.js"
 
 let two: Awaited<ReturnType<typeof twoShops>>
 beforeAll(async () => { two = await twoShops() })
 afterAll(() => two.on.stop())
 
 const shop = "north", person = { id: 7, name: "Efua Helper" }, page = 1, days = 30, day = new Date().toISOString().slice(0, 10)
-type Theirs = { ref: string; entry: string; code: string; want: number; message: number; channel: string; business: string; store: string; place: string; helper: string }
+type Theirs = { ref: string; entry: string; code: string; want: number; message: number; channel: string; business: string; store: string; place: string; helper: string; offer: string }
 /** Ids that nobody has. */
-const NOBODY: Theirs = { ref: "ZZZZZZZZ", entry: randomUUID(), code: "NOBODY99", want: 999_999, message: 999_999, channel: "sc_nobody", business: newBusinessId(), store: newStoreId(), place: newPlaceId(), helper: randomUUID() }
+const NOBODY: Theirs = { ref: "ZZZZZZZZ", entry: randomUUID(), code: "NOBODY99", want: 999_999, message: 999_999, channel: "sc_nobody", business: newBusinessId(), store: newStoreId(), place: newPlaceId(), helper: randomUUID(), offer: `off_${randomUUID()}` }
 const once = same()
+/** The dashboard has asked the area `sellers` whether the person works at the place, so a place stands for who asks. */
+const here = () => ({ place: two.made.north.place }), seller = { id: "prs_1", name: "Esi Seller" }
 
 /**
  * `with`: names something by its id. North asks with south's, and with one that nobody has: both must hear the same.
@@ -38,6 +40,10 @@ const LINES: Record<string, { with: (x: Theirs) => object } | { plain: object } 
   "POST insight/profit": { with: ({ channel }) => ({ channel, shop, from: "2026-12-01", before: "2026-12-31" }) },
   "POST marketing/spending/write": { taken: ({ entry }) => ({ id: entry, channel: "sc_north", source: "x", medium: null, name: null, firstDay: day, lastDay: day, currency: "GHS", amount: 1, by: "7" }) },
   "POST marketing/spending/take-back": { with: ({ entry }) => ({ channel: "sc_north", id: entry, by: "7" }) }, "POST marketing/spending/list": { plain: { channel: "sc_north" } },
+  "POST catalogue/list": { get plain() { return here() } }, "POST catalogue/one": { with: ({ offer }) => ({ ...here(), offer }) }, "POST catalogue/make": { get plain() { return { ...here(), person: seller, currency: "GHS", language: "en", what: { name: "Pot" } } } },
+  "POST catalogue/save": { with: ({ offer }) => ({ ...here(), person: seller, offer, revision: 2, what: { name: "Taken over" } }) }, "POST catalogue/move": { with: ({ offer }) => ({ ...here(), person: seller, offer, revision: 2, to: "end" }) },
+  "POST catalogue/waiting": { plain: { shop } }, "POST catalogue/look": { with: ({ offer }) => ({ shop, offer }) }, "POST catalogue/decide": { with: ({ offer }) => ({ shop, person, offer, revision: 2, release: true }) },
+  "POST catalogue/history": { whole: "The dashboard keeps the history of every shop" }, "POST catalogue/history/taken": { whole: "The same" },
   "POST partners/list": { plain: { shop } }, "POST partners/make": { plain: { shop, person, name: "Esi", code: "ESI2345" } },
   "POST partners/change": { with: ({ code }) => ({ shop, person, code, name: "Taken over" }) }, "POST partners/remove": { with: ({ code }) => ({ shop, person, code }) },
   "POST partners/report": { with: ({ channel }) => ({ shop, channel, unmarked: true, from: "2026-12-01T00:00:00Z" }) },
@@ -59,7 +65,7 @@ const MORE: [string, (x: Theirs) => object][] = [
 async function south() {
   const { rows } = await two.db.pool.query<{ name: string }>("select c.oid::regclass::text name from pg_class c join pg_namespace n on n.oid = c.relnamespace where c.relkind = 'r' and c.relrowsecurity and n.nspname = any($1) and n.nspname <> 'registry' order by 1", [AREAS])
   const people = (await two.db.pool.query("select t::text as row from registry.people t where business = $1 order by 1", [two.whom.south.business])).rows; expect(people).toHaveLength(2)
-  return [["registry.people", people], ...await Promise.all(rows.map(async ({ name }) => [name, (await two.db.pool.query(`select t::text as row from ${name} t where store = $1 order by 1`, [two.whom.south.store])).rows]))]
+  return [["registry.people", people], ...await Promise.all(rows.map(async ({ name }) => { const by = BY_SELLER.has(name.split(".")[0]!) ? "business" : "store"; return [name, (await two.db.pool.query(`select t::text as row from ${name} t where ${by} = $1 order by 1`, [two.whom.south[by]])).rows] }))]
 }
 const secrets = () => [SECRET, SECRET.toLowerCase(), "southern-secret", "southern_secret", "south_product", ...Object.values(two.made.south).filter((x) => typeof x === "string"), two.whom.south.business, two.whom.south.store, two.owners.south, two.helpers.south]
 
