@@ -10,7 +10,7 @@ x-safe: &safe
 services:
   storefront-dashboard:
     <<: *safe
-    image: ghcr.io/wb-devworld/complicated-storefront@sha256:3d1515d7563d9be68e3af5659a874be9459bfcdf4a2b3a64d0adf78a83ea0876
+    image: ghcr.io/wb-devworld/complicated-storefront@sha256:3dee8abcb660cd5db2793467c6a65d7d58fd242a12c8d2856c4f9b43827cafff
     init: true
     read_only: true
     tmpfs: ["/tmp", "/app/dashboard/.next/cache:uid=1000,gid=1000"]
@@ -25,6 +25,8 @@ services:
       - "traefik.http.routers.storefront-dashboard.tls.certresolver=letsencrypt"
       - "traefik.http.routers.storefront-dashboard.service=storefront-dashboard"
       - "traefik.http.services.storefront-dashboard.loadbalancer.server.port=3000"
+    # /healthz says from it which copies are made. It never sees the copies themselves.
+    volumes: ["copied:/copied:ro"]
     depends_on:
       database: {condition: service_healthy}
       backup: {condition: service_healthy}
@@ -60,7 +62,7 @@ services:
       # Off until both are set: then the back end keeps the day totals. docs/architecture/BACK-END.md. The key is secret.
       BACKEND_URL: ${BACKEND_URL:-}
       BACKEND_KEY: ${BACKEND_KEY:-}
-      # With a space between: "service" (what customers ask), "partners" (referral partners), "profit" (the page Sales and profit). Not before BACK-END.md says so.
+      # With a space between: "service" (what customers ask), "partners" (referral partners), "profit" (the page Sales and profit), "registry" (it learns which brands and shops there are). Not before BACK-END.md says so.
       BACKEND_PARTS: ${BACKEND_PARTS:-}
       # Keys of shops can't be kept here until this is set, the same as on the shop's server: 32 characters or more.
       VAULT_KEY: ${VAULT_KEY:-}
@@ -98,17 +100,17 @@ services:
       PGUSER: dashboard
       PGDATABASE: dashboard
       PGPASSWORD: ${DATABASE_PASSWORD}
-    volumes: ["backups:/backups"]
+    volumes: ["backups:/backups", "copied:/copied"]
     command:
       - sh
       - -ec
       - |
         while true; do
           name=/backups/dashboard-$$(date -u +%Y%m%dT%H%M%SZ)
-          if pg_dump -Fc -f $$name.part; then mv $$name.part $$name.dump; touch /tmp/copied; echo "wrote $$name.dump"; pause=86400
+          if pg_dump -Fc -f $$name.part; then mv $$name.part $$name.dump; touch /tmp/copied; echo "$$RELEASE" > /copied/dashboard || true; echo "wrote $$name.dump"; pause=86400
             # Only after a good copy, and never the newest 7, however old they are.
             ls -r /backups/dashboard-*.dump | tail -n +8 | while read -r old; do find "$$old" -mtime +14 -delete; done
-          else rm -f $$name.part; rm -f /tmp/copied; echo "FAILED, trying again in a minute" >&2; pause=60; fi
+          else rm -f $$name.part; rm -f /tmp/copied; echo "failed $$RELEASE" > /copied/dashboard || true; echo "FAILED, trying again in a minute" >&2; pause=60; fi
           sleep $$pause
         done
     healthcheck:
@@ -122,7 +124,7 @@ services:
   storefront-backend:
     <<: *safe
     profiles: [backend]
-    image: ghcr.io/wb-devworld/complicated-storefront@sha256:3d1515d7563d9be68e3af5659a874be9459bfcdf4a2b3a64d0adf78a83ea0876
+    image: ghcr.io/wb-devworld/complicated-storefront@sha256:3dee8abcb660cd5db2793467c6a65d7d58fd242a12c8d2856c4f9b43827cafff
     init: true
     read_only: true
     tmpfs: ["/tmp"]
@@ -137,10 +139,14 @@ services:
       PORT: "3300"
       WORKER: inside
       BACKEND_KEY: ${BACKEND_KEY:-}
+      # The same person as the dashboard's first owner. They may do everything there. Not a secret.
+      OWNER_PERSON_ID: ${OWNER_PERSON_ID:-}
       # The same reading key as the dashboard's. With MEDUSA_SECONDS, such as 300, orders are read from Medusa regularly. Off when empty.
       MEDUSA_URL: ${MEDUSA_URL:-}
       MEDUSA_ADMIN_KEY: ${MEDUSA_ADMIN_KEY:-}
       MEDUSA_SECONDS: ${MEDUSA_SECONDS:-}
+      # With seconds, such as 3600, it reads what each shop has in stock. Off when empty.
+      STOCK_SECONDS: ${STOCK_SECONDS:-}
       # Used only for wishes that are kept here (BACKEND_PARTS).
       ERPNEXT_URL: ${ERPNEXT_URL:-}
       ERPNEXT_LOGINS: ${ERPNEXT_LOGINS:-}
@@ -188,7 +194,8 @@ services:
         SQL
         echo "The back end's database is there."
 
-  # Copies of the back end's database, in the same place and kept as long. A release of the dashboard doesn't wait for it.
+  # Copies of the back end's database, in the same place and kept as long. A release waits for it before it
+  # changes anything else; the containers here don't wait for it.
   backend-backup:
     <<: *safe
     profiles: [backend]
@@ -201,7 +208,7 @@ services:
       PGHOST: database
       PGUSER: dashboard
       PGPASSWORD: ${DATABASE_PASSWORD}
-    volumes: ["backups:/backups"]
+    volumes: ["backups:/backups", "copied:/copied"]
     command:
       - sh
       - -ec
@@ -209,9 +216,11 @@ services:
         while true; do
           name=/backups/backend-$$(date -u +%Y%m%dT%H%M%SZ)
           # A copy that failed is written over by the next try.
-          if pg_dump -Fc -f /backups/backend.part -d backend; then mv /backups/backend.part $$name.dump; touch /tmp/copied; echo "wrote $$name.dump"; pause=86400
+          if pg_dump -Fc -f /backups/backend.part -d backend; then mv /backups/backend.part $$name.dump; touch /tmp/copied; echo "$$RELEASE" > /copied/backend || true; echo "wrote $$name.dump"; pause=86400
             ls -r /backups/backend-*.dump | tail -n +8 | while read -r old; do find "$$old" -mtime +14 -delete; done
-          else echo "FAILED to copy the back end's database, trying again in a minute" >&2; pause=60; fi
+          # Before the first start there is nothing to lose, so a release may go on.
+          elif [ "$$(psql -d dashboard -Atc "select count(*) from pg_database where datname = 'backend'")" = 0 ]; then echo "$$RELEASE" > /copied/backend || true; echo "no database yet"; pause=60
+          else echo "failed $$RELEASE" > /copied/backend || true; echo "FAILED to copy the back end's database, trying again in a minute" >&2; pause=60; fi
           sleep $$pause
         done
     healthcheck:
@@ -222,6 +231,7 @@ services:
 volumes:
   database:
   backups:
+  copied:
 
 networks:
   # A range of its own. Without one Docker looks for a free one itself, and on the shared staging server
