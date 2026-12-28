@@ -1,6 +1,6 @@
 # What sells in a shop
 
-The page "What sells" in the dashboard shows each shop its own sales, stock and searches side by side: what sells best, what is sold out and wanted, what lies there, and where the stock says two things. **Built, tested on one computer with made-up shops, and off everywhere.** Later it is to show a seller the same for its own goods.
+The page "What sells" in the dashboard shows each shop its own sales, stock and searches side by side: what sells best, what is sold out and wanted, what lies there, and where the stock says two things. **Built, tested on one computer with made-up shops, and off everywhere.** The people of a store and each seller in it have [a page of their own](#for-the-people-of-a-business).
 
 It isn't the company's analysis over all systems, which is a project of its own. This one belongs to the shop and shows nothing of any other.
 
@@ -45,14 +45,20 @@ A shop that shares its sales channel with another is refused, as on [the page of
 
 ## Switch it on and off
 
-It needs [the back end](BACK-END.md) with `MEDUSA_URL`, `MEDUSA_ADMIN_KEY` and `STOCK_SECONDS`, such as `3600`, and `goods` in `BACKEND_PARTS` on the dashboard. The shop must count (Countries and payment), or nothing sold shows. With `PARTS_SECONDS` there as well, sales come from the lines of orders. **Go back:** take `goods` out, and empty `STOCK_SECONDS`.
+It needs [the back end](BACK-END.md) with `MEDUSA_URL`, `MEDUSA_ADMIN_KEY` and `STOCK_SECONDS`, such as `3600`, and `goods` in `BACKEND_PARTS` on the dashboard. The pages for the people of a business need `registry` there as well. The shop must count (Countries and payment), or nothing sold shows. With `PARTS_SECONDS` there as well, sales come from the lines of orders. **Go back:** take `goods` out, and empty `STOCK_SECONDS`.
 
 **Look at first:** 10,000 products are 200 questions to Medusa for each look. That was not tried. When a look fails, the log says `stock_not_read` with the channel, and `product_not_understood` with the product's number.
 
-## For one seller
+## For the people of a business
 
-Not built yet. The calculation (`backend/src/insight/goods.ts`) doesn't ask whose the goods are, and `Parts.sold` already takes a seller's place. What is missing is an address that takes a place, which products of the stock belong to it, and the page.
+Most people who sell are no staff of the dashboard. For them there is `/business/<id>/sells`, one of [the pages for the people of a business](BACK-END.md#who-may-do-what). With a store's id it shows the whole store, with a seller place's id only what that seller sells there. It has the same lists as the staff's page, without categories, searches and what customers ask for.
+
+- **Rights:** `reports.see` at that store or place, and `money.see` for amounts. The back end decides both (`POST /insight/goods/here`). Somebody else's page looks like one that doesn't exist.
+- **Whose goods they are:** sales come from the seller's own parts of orders. Of the stock, a seller sees the variants that [the engine](BACK-END.md#how-something-is-made-in-medusa) links to their business. In a store with one seller, everything is that one's.
+- **"Not known yet"** stands there while orders were not read, or while Medusa has no sales channel for the store. What the shop counted doesn't say who sold it, so a seller in a marketplace never gets those numbers.
+
+**Stock of sellers** shows once the engine has made [their offers](OFFERS.md) in Medusa. An offer that isn't there yet doesn't count as on sale here.
 
 ## Where it is
 
-`backend/src/stock/`, `backend/src/insight/goods.ts` and `goods.service.ts`, `dashboard/src/goods.ts`, `dashboard/src/components/goods.tsx`. Tests: `backend/tests/stock.test.ts`, `backend/tests/goods.test.ts`, `dashboard/tests/goods.test.ts`.
+`backend/src/stock/`, `backend/src/insight/goods.ts` and `goods.service.ts`, `dashboard/src/goods.ts`, `dashboard/src/components/goods.tsx`, `dashboard/src/app/(business)/business/[id]/sells/`. Tests: `backend/tests/stock.test.ts`, `goods.test.ts` and `goods-here.test.ts`, `dashboard/tests/goods.test.ts` and `sells.test.ts`.

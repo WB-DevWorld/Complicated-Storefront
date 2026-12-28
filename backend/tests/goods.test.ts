@@ -4,9 +4,10 @@ import { afterAll, beforeAll, expect, it } from "vitest"
 import { goodsReport, soldCounted, soldFrom } from "../src/insight/goods.js"
 import { Totals } from "../src/measuring/index.js"
 import type { SoldLine } from "../src/parts/index.js"
-import { Database, newId, newPlaceId, Rounds } from "../src/platform/index.js"
+import { Database, newPlaceId, Rounds } from "../src/platform/index.js"
 import { Registry } from "../src/registry/index.js"
 import type { Held } from "../src/stock/index.js"
+import { ordersUntil, type Sold, soldAt } from "./sold.js"
 import { BACKEND_KEY, productOf, startBackend } from "./start.js"
 
 const PLACE = newPlaceId(), TODAY = new Date("2026-12-28T12:00:00Z")
@@ -78,16 +79,7 @@ it("answers only the dashboard, and refuses what doesn't fit", async () => {
   expect((await on.app.get(Database).pool.query("select channel from stock.channels")).rows).toEqual([{ channel: "sc_one" }])
 })
 
-/** An order of a store as the area `parts` keeps it: one line, paid unless said otherwise, placed so many days ago. */
-async function sold(id: string, key: string, ago: number, more: { product?: string | null; pieces?: number; goods?: number; paid?: boolean; test?: boolean; back?: object } = {}) {
-  const store = (await on.app.get(Registry).storeByKey(key))!, at = `${day(ago)}T10:00:00Z`, part = newId("prt"), goods = more.goods ?? 1000, five = [store.business, store.business, store.id, store.own]
-  await on.app.get(Database).as("parts", async (tx) => {
-    await tx.query("insert into parts.orders (id, number, business, store, currency, total, test, placed_at) values ($1, 1, $2, $3, 'GHS', $4, $5, $6)", [id, store.business, store.id, goods, more.test ?? false, at])
-    await tx.query("insert into parts.parts (id, business, host, store, place, order_id, currency, placed_at, paid_at, test, goods, goods_tax, delivery, delivery_tax, state, return_days) values ($1, $2, $3, $4, $5, $6, 'GHS', $7, $8, $9, $10, 0, 0, 0, 'ready', 14)", [part, ...five, id, at, more.paid === false ? null : at, more.test ?? false, goods])
-    await tx.query("insert into parts.lines (id, part, business, host, store, place, product, variant, title, pieces, total, tax) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 0)", [`line-${id}`, part, ...five, more.product === undefined ? "prod_a" : more.product, more.product === null ? null : "prod_a_one", more.product === null ? "Paint, mixed by hand" : "Goods prod_a", more.pieces ?? 1, goods])
-  })
-}
-const readUntil = (at: Date) => on.app.get(Database).as("parts", (tx) => tx.query("insert into parts.reach (complete_at) values ($1) on conflict (the_one) do update set complete_at = excluded.complete_at", [at]))
+const sold = async (id: string, key: string, ago: number, more: Sold = {}) => soldAt(on, (await on.app.get(Registry).storeByKey(key))!.own, id, ago, more), readUntil = (at: Date) => ordersUntil(on, at)
 
 it("uses the lines of orders once they are read, and says up to when they are complete", async () => {
   const registry = on.app.get(Registry), north = (await registry.storeByKey("north"))!; await registry.houseStore("south")
