@@ -316,6 +316,7 @@ One JSON line each, with an `event`. What to do about them: [operations](../oper
 | `reviews_unavailable`, `review_not_saved` | The approved reviews could not be read, or a customer's review could not be saved |
 | `totals_not_sent`, `totals_refused` | The dashboard did not take the day totals: they are sent again, or were dropped |
 | `picture_failed`, `icon_failed`, `pictures_not_kept`, `picture_not_fetched`, `picture_not_kept` | A picture could not be fetched, resized or kept |
+| `draft_not_understood` | From the dashboard: a shop's draft could not be read, so its preview was left out. The other shops and what is public go on |
 | `domain_changed` | From the dashboard: a brand's domain has a new status |
 | `domain_waits`, `domain_service_failed`, `domain_step_failed`, `domain_round_failed` | From the dashboard: why Cloudflare isn't ready with a domain; Cloudflare refused or didn't answer; one domain or a whole round failed and is tried again |
 | `totals_failed` | From the dashboard: a batch of day totals could not be saved |

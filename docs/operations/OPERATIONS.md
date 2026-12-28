@@ -50,6 +50,7 @@ Watching the platform, reading its log, copies of data, and what to do when some
 | `visit_not_sent` | No, unless it lasts | Page views are lost, customers notice nothing. Look at Umami on the monitoring server |
 | `vital` | No | Numbers, not a fault |
 | `domain_service_failed`, `domain_step_failed`, `domain_round_failed` | No, unless it lasts | Domains in use go on. New ones wait. Check the dashboard's Cloudflare token and its way to DNS |
+| `draft_not_understood` (dashboard) | No | One shop's preview is missing. Open its draft in the dashboard and save it again, or go back to an earlier version |
 | `medusa_failed` (dashboard) | No, unless it lasts | Staff can't see their orders for now; the shop doesn't notice. Status 401 or 403: the key in `MEDUSA_ADMIN_KEY` is wrong or revoked |
 | `wants_not_sent` (dashboard) | No, unless it lasts | [What customers ask for](../architecture/ASKED-FOR.md#sent-to-erpnext-by-itself) doesn't reach ERPNext; it is sent later and nothing is lost. Status 401 or 403: that shop's login in `ERPNEXT_LOGINS` is wrong, or the tick on its Store Connection is off. Status 0: ERPNext didn't answer |
 | `totals_not_sent`, `totals_refused`, `totals_failed` | No, unless it lasts | Customers notice nothing. The dashboard is away, or older or newer than the shop. Refused numbers are lost |
