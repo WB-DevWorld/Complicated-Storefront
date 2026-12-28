@@ -218,7 +218,7 @@ Robots that keep the shop's cookie count as people. With 60 to 150 of their page
 docker compose stop storefront-dashboard
 docker compose exec backup ls /backups
 docker compose exec backup createdb restored
-docker compose exec -e PGOPTIONS="-c log_error_verbosity=terse" backup pg_restore --exit-on-error -d restored /backups/<file> 2>/dev/null \
+docker compose exec -e PGOPTIONS="-c log_min_messages=fatal" backup pg_restore --exit-on-error -d restored /backups/<file> 2>/dev/null \
   && docker compose exec backup psql -d postgres -v ON_ERROR_STOP=1 -c "alter database dashboard rename to before_restore" -c "alter database restored rename to dashboard" \
   && docker compose up -d storefront-dashboard \
   || echo "STOP: not restored. Read below before you do anything else"
@@ -256,7 +256,7 @@ Only the owner types `VAULT_KEY`, `PLATFORM_EDGE_KEY` and the dashboard's `CLOUD
 
 ```
 docker compose exec backup createdb earlier
-docker compose exec -e PGOPTIONS="-c log_error_verbosity=terse" backup pg_restore --exit-on-error -d earlier /backups/<file> 2>/dev/null \
+docker compose exec -e PGOPTIONS="-c log_min_messages=fatal" backup pg_restore --exit-on-error -d earlier /backups/<file> 2>/dev/null \
   && docker compose exec -T -u postgres database psql -U dashboard -d dashboard -v ON_ERROR_STOP=1 -v shop=<its short name> < restore-shop.sql \
   || echo "STOP: the shop was not restored"
 docker compose exec backup dropdb earlier
