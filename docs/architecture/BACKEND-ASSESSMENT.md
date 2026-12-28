@@ -31,7 +31,7 @@ Assessed on 26 December 2026 at `625ba8d`, because the owner asked whether to mo
 | Tests | Unit tests, whole orders against Medusa's real code, speed, access, a real Postgres, a rehearsal of each release | Strong |
 | Releases | One image, rehearsed, with a way back | Strong. No production server yet |
 | Easy to change | GitHub counts 286 pull requests merged since 23 December, so change is quick. Rules for a shop's record are written twice, and a test compares them | Good |
-| Speed | The whole product list is read into memory: quick to 10,000 products ([numbers](PHONES-SPEED-PICTURES.md#with-many-products)) | Good for now |
+| Speed | The whole product list is read into memory: quick to about 50,000 products ([numbers](PHONES-SPEED-PICTURES.md#with-many-products)) | Good for now |
 | Growing | Several copies can run. Limits per visitor and kept answers count for each copy; marks of sent emails are on one server's disk | Good for two copies, not for ten |
 | Security | [Its own page](../security/SECURITY-AND-PRIVACY.md) | Not judged again here |
 | Debt and limits | [Known issues](../plan/KNOWN-ISSUES.md) | Nothing there would be solved by another framework |

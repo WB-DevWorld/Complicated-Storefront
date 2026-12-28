@@ -18,6 +18,8 @@ it("hands over what everybody may see, at the lowest price that can be bought no
   expect(goodOf(s, "ghs", product([kind("small", 10, 0), kind("big", 30, 0)]))).toMatchObject({ price: 10, inStock: false })
   // No price, or one of nothing: people ask.
   for (const p of [undefined, 0]) { const g = goodOf(s, "ghs", product([kind("a", p, 5)]))!; expect([g.price, g.inStock]).toEqual([undefined, false]) }
+  // A seller's picture, which only the shop can open.
+  const own = `own:///${"a".repeat(64)}/pot.webp`; expect(good.parse(goodOf(s, "ghs", product([kind("a", 5, 1)], { thumbnail: own }))).picture).toBe(own)
   // Nothing odd in a product stops the others that go with it.
   expect(good.parse(goodOf(s, "ghs", product([kind("a", 5, 1, { title: "x".repeat(900) })], { thumbnail: "own:///x", title: "y".repeat(900), metadata: { company_name: "公司", cetech_local_texts: [null, { text: null }] } })))).toMatchObject({ seller: "公司" })
 })
