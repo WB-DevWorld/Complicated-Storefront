@@ -181,7 +181,7 @@ it("does its rounds by itself, and an answer doesn't wait for another round", as
 
 // ---- What a shop hands over: it wrote the email, and it goes out from here ----
 const LINK = "https://company.test/shop/gh/en/order/private-link"
-const order = (more: object = {}) => ({ key: `order_${++n}`, shop: "north", address: "ama@example.com", subject: "North & Söhne: Order number 41", text: `Thank you “Ama”\n.\nFollow your order: ${LINK}\n${"long ".repeat(40)}`, html: `<!doctype html><html lang="en"><body><p>Thank you “Ama” ${"wide ".repeat(300)}</p><a href="${LINK}">Follow</a></body></html>`, ...more })
+const order = (more: object = {}) => ({ key: `order_${++n}`, shop: "north", address: "ama@example.com", subject: "North & Söhne: Order number 41", text: `Thank you “Ama”\n.\nFollow your order: ${LINK}\n${"long ".repeat(40)}`, html: `<!doctype html><html lang="en"><body><p>Thank you “Ama” ${"wide ".repeat(300)}</p><a href="${LINK}">Follow</a></body></html>`, since: new Date().toISOString(), ...more })
 const hand = async (body: object, key = BACKEND_KEY) => { const a = await fetch(`${on.address}/messages/add`, { method: "POST", headers: { authorization: `Bearer ${key}`, "content-type": "application/json" }, body: JSON.stringify(body) }); return { status: a.status, body: await a.json() } }
 const lies = async (m: { key: string; shop: string }) => (await db.pool.query("select * from messages.mails where key = $1", [`shop|${m.shop}|${m.key}`])).rows[0]
 const GONE = { address: null, subject: null, words: null, html: null }
@@ -235,6 +235,14 @@ it("lets no old one go out, and forgets it, also while the shop has no sender an
   const x = await answered(); await answers.handOver(); await db.pool.query("update messages.mails set made_at = now() - interval '3 days' where key = $1", [`answer|north|${x.message}`]); await sending.empty(); await send(); expect(box.north.state.mails).toHaveLength(2)
   // One from a worker that stopped in the middle.
   const y = order(); await hand(y); await db.pool.query("update messages.mails set state = 'sending', began_at = now() - interval '11 minutes' where key = $1", [`shop|north|${y.key}`]); await sending.empty(); expect(await lies(y)).toMatchObject({ state: "sending", ...GONE })
+})
+
+it("lets the shops take turns, and counts the hours from when an email was due", async () => {
+  for (let i = 0; i < 4; i++) await hand(order()); const y = order({ shop: "south" }); await hand(y)
+  await sending.next(); await sending.next(); expect(box.north.state.mails).toHaveLength(1); expect((await lies(y)).state).toBe("sent"); await send(); expect(box.north.state.mails).toHaveLength(4)
+  const late = order({ since: new Date(Date.now() - (LATE_HOURS + 0.1) * 3_600_000).toISOString() }); expect((await hand(late)).body).toEqual({ kept: true }); await send(); expect(box.north.state.mails).toHaveLength(4); await sending.empty(); expect(await lies(late)).toMatchObject({ state: "late", ...GONE })
+  // A shop whose clock is ahead gains nothing.
+  const ahead = order({ since: new Date(Date.now() + 9e7).toISOString() }); await hand(ahead); expect((await lies(ahead)).made_at.getTime()).toBeLessThanOrEqual(Date.now() + 1000); await send()
 })
 
 it("keeps nothing for a shop without a sender and says so, and believes only the dashboard", async () => {

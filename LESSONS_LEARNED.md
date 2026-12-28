@@ -20,6 +20,10 @@ Some lessons stand in the file under another subject than here.
 
 **[Tests that tell the truth](#tests-that-tell-the-truth)**
 
+- [Medusa left out the amounts, and called an order delivered that wasn't](#medusa-left-out-the-amounts-and-called-an-order-delivered-that-wasnt)
+- [What a store's key can read in Medusa](#what-a-stores-key-can-read-in-medusa)
+- [Made-up products that were nearly all the same](#made-up-products-that-were-nearly-all-the-same)
+- [A name on the order that the customer could write](#a-name-on-the-order-that-the-customer-could-write)
 - [An order's last change didn't move when it was paid](#an-orders-last-change-didnt-move-when-it-was-paid)
 - [No orders and one cost looked like a loss](#no-orders-and-one-cost-looked-like-a-loss)
 - [Two programs that could both send the same email](#two-programs-that-could-both-send-the-same-email)
@@ -41,6 +45,7 @@ Some lessons stand in the file under another subject than here.
 
 **[Building the app](#building-the-app)**
 
+- [A limit that was tested, and was not the one we need](#a-limit-that-was-tested-and-was-not-the-one-we-need)
 - [A copy that may be kept for ever can't be taken back](#a-copy-that-may-be-kept-for-ever-cant-be-taken-back)
 - [A new word that changed the price table](#a-new-word-that-changed-the-price-table)
 - [A short class name that seven designs already used](#a-short-class-name-that-seven-designs-already-used)
@@ -173,6 +178,46 @@ Some lessons stand in the file under another subject than here.
 
 ## Tests that tell the truth
 
+### Medusa left out the amounts, and called an order delivered that wasn't
+
+1. **Context.** On 28 December 2026 we built [each seller's part of an order](docs/architecture/ORDER-PARTS.md). Twenty tests with a pretend Medusa passed.
+2. **Challenge.** On the real Medusa 2.24.3 the first order could not be read at all.
+3. **Root cause.** Medusa works out the amounts of lines and deliveries only when the order's own `total` is among the fields asked for. We asked for the lines' `total` alone, and it left them out without an error. Our pretend one always sent them.
+4. **Action.** We ask for the order's `total` too, and the pretend Medusa now leaves the amounts out like the real one. The code refused the order instead of counting the missing amounts as nothing.
+5. **Outcome.** The whole way passed: one payment for two sellers, parcels, refunds and cancelling. The same trial showed two more surprises. The order's status is "delivered" when one seller's parcel arrived and the other's was never sent. And `total` falls after a refund, while the lines keep their amounts.
+6. **What we learned.** A missing amount must stop the work. And the status of a whole order says nothing about one seller's part of it.
+7. **Do.** Run each new reading of Medusa once against a real one before it is merged, and teach the pretend one what you saw.
+
+### What a store's key can read in Medusa
+
+1. **Context.** On 28 December 2026 the [back end](docs/architecture/BACK-END.md#how-something-is-made-in-medusa) began to make sales channels, and wanted to keep there who receives a store's money.
+2. **Challenge.** Medusa's store API lets a caller name linked records in `fields`. A store's key is public, so anybody could have asked for it.
+3. **Root cause.** The documentation doesn't say which linked records are kept back.
+4. **Action.** On a real Medusa 2.24.3 we wrote a mark into a channel's metadata. With the store's key we then asked 13 addresses in 13 ways each for it, as a guest and as a signed-in customer, with a product, a basket, a payment and a finished order that belong to that channel.
+5. **Outcome.** No answer held the mark. Medusa leaves the field out without an error. Another team of ours found the other side: the metadata of a delivery option is always sent to shoppers.
+6. **What we learned.** An empty answer can mean "not there" or "you may not see it". Only a mark that surely is there tells them apart.
+7. **Do.** Ask again after each Medusa update, before you keep anything private in a record that shoppers' records link to.
+
+### Made-up products that were nearly all the same
+
+1. **Context.** On 28 December 2026 the [search over all stores](docs/architecture/SEARCH-ALL-STORES.md) was measured with 500,000 made-up offers, to decide whether it needs a search engine of its own.
+2. **Challenge.** The first times looked good. But the word "drill" was found only 77 times, in half a million offers.
+3. **Root cause.** The hand-written random numbers lost digits in a large multiplication and soon began again from the start. The 500,000 offers were 550 different products.
+4. **Action.** The numbers now come from a method made for 32-bit computers, and the different products were counted before anything was timed: 285,375.
+5. **Outcome.** The true times were a little longer for the commonest word (336 instead of 219 ms) and still good enough. The decision stayed, now for a reason.
+6. **What we learned.** A speed says nothing until you know what it was measured on. The odd count of results showed the fault, not the times.
+7. **Do.** Count how many different things your made-up data has, and look at one result, before you believe a time.
+
+### A name on the order that the customer could write
+
+1. **Context.** On 28 December 2026 every row in the back end got the id of the business it belongs to. An order carries its sales channel and, in its metadata, the short name of the shop.
+2. **Challenge.** The first plan took the short name first and the channel second, because the name is more exact where two shops share a channel.
+3. **Root cause.** Medusa's store address lets a customer's browser write a basket's metadata, and it goes along to the order. With a changed name an order, and its figures, would have moved to another company.
+4. **Action.** The channel decides whose an order is. The name only chooses between shops of the same company. A test places an order in one company's channel with the other's name.
+5. **Outcome.** It was changed before anything used it. Another thread that had been told the first rule was told the new one.
+6. **What we learned.** A field that we write ourselves isn't ours when others can write it too.
+7. **Do.** Before a fact decides whose something is, ask who can write it. If a customer can, it may choose only among what is theirs anyway.
+
 ### An order's last change didn't move when it was paid
 
 1. **Context.** On 27 December 2026 the [back end](docs/architecture/BACK-END.md) got a regular look at Medusa, to copy the facts of orders that changed.
@@ -304,6 +349,16 @@ Some lessons stand in the file under another subject than here.
 7. **Do.** Look for a single backslash in every query written between backticks, and test each pattern with a value that it must change.
 
 ## Building the app
+
+### A limit that was tested, and was not the one we need
+
+1. **Context.** The dashboard sends the records of all shops to each server of the shop. A test holds that 400 shops are taken in within 1.5 seconds.
+2. **Challenge.** The platform is meant for many more brands than that. On 27 December 2026 we asked for the first time what happens there.
+3. **Root cause.** The number in the test was one that the code could pass. Nobody had compared it with the plan, and the test's green mark looked like an answer.
+4. **Action.** `tests/scale/shops.test.ts` measures up to 5,000 shops, and the result stands in [published settings](docs/architecture/PUBLISHED-SETTINGS.md#how-many-shops-this-can-carry). The design itself is not changed yet.
+5. **Outcome.** 1,000 shops stop a server for about 1.5 seconds after each change, and 5,000 for about 7.
+6. **What we learned.** Work that grows with the number of all shops, done each time one shop changes, is quick for years and then stops everybody.
+7. **Do.** Write the number from the business plan into a test of size, also when the code fails it, and say what will be built before that number is reached.
 
 ### A copy that may be kept for ever can't be taken back
 

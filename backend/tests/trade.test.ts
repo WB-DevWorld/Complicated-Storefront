@@ -5,6 +5,7 @@ import type { AddressInfo } from "node:net"
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest"
 import { z } from "zod"
 import { Database, Rounds } from "../src/platform/index.js"
+import { Registry } from "../src/registry/index.js"
 import { tradeAskSchema, TradeRequests } from "../src/service/trade.js"
 import { BACKEND_KEY, startBackend } from "./start.js"
 
@@ -81,7 +82,7 @@ it("goes on after a restart in the middle, and makes no second Lead", async () =
   const one = asks(); await keep(one); bridge.deaf = true; await trade.sendDue()
   expect(bridge.leads.size).toBe(1); expect((await look(one.request_id)).state).toBe("waiting")
   // Nothing of it stands in memory: another worker reads it from the database.
-  bridge.deaf = false; await due(); await new TradeRequests(db, on.app.get(Rounds)).sendDue()
+  bridge.deaf = false; await due(); await new TradeRequests(db, on.app.get(Rounds), on.app.get(Registry)).sendDue()
   expect(bridge.leads.size).toBe(1); expect(await look(one.request_id)).toEqual({ state: "sent", reference: "CRM-LEAD-1" })
 })
 

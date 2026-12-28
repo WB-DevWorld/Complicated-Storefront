@@ -22,3 +22,6 @@ create table service.trade_requests (
   check ((state = 'sent') = (reference is not null))
 );
 create index trade_requests_due on service.trade_requests (try_after) where state = 'waiting';
+
+-- Whose each row is, from the shop's short name (migrations/registry/0002_shops.sql).
+select registry.mark('service.trade_requests', 'shop');

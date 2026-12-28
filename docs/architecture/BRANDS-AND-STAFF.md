@@ -22,7 +22,7 @@ There are many permissions, such as `content.publish` or `orders.see`. The list,
 |---|---|
 | Store owner | Everything in the shop. Only an owner makes, changes or removes an owner. The role can't be changed |
 | Store administrator | Everything, except over the owners |
-| Store manager | Look, content, menus, search, reviews, referral partners, closing, orders with download, numbers, history. Not people, roles, domains, the rules for customers of other shops or the shop's data |
+| Store manager | Look, content, menus, search, reviews, referral partners, closing, orders with download, numbers, history. Not approving what partners earned, people, roles, domains, the rules for customers of other shops or the shop's data |
 | Product manager | Products, [what customers ask for](ASKED-FOR.md) without their names, drafts of content, reviews, numbers |
 | Order manager, Customer support | Answer [customers' questions](CUSTOMER-SUPPORT.md#the-list-in-the-dashboard); see orders with amounts, customers, products. The order manager also says how far buying [what customers ask for](ASKED-FOR.md) is |
 | Content editor | Drafts of pages and articles |

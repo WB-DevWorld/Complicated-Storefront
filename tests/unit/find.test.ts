@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs"
 import { describe, expect, it } from "vitest"
-import { find, meant, near, wordsOf } from "@/lib/find"
+import { find, inOtherWords, meant, near, wordsOf } from "@/lib/find"
 import { searchSettings } from "@/settings/search"
 
 const goods = [
@@ -13,6 +13,11 @@ const goods = [
 const ids = (typed: string) => find(goods, typed).list.map((g) => g.id)
 
 describe("search", () => {
+  it("says a search in the shop's other words, for an index that doesn't know them", () => {
+    const groups = [["spanner", "wrench"], ["mobile phone", "handset", "cell phone"]]
+    expect(inOtherWords("ring spanners", groups)).toEqual(["wrench ring"]); expect(inOtherWords("Mobile phone case", groups)).toEqual(["handset case", "cell phone case"])
+    expect([inOtherWords("phone", groups), inOtherWords("", groups), inOtherWords("spanner", [])]).toEqual([[], [], []])
+  })
   it("finds a brand, whatever its capitals", () => expect(ids("leyland")).toEqual(["paint"]))
   it("finds one and many alike", () => { expect(ids("compressors")).toEqual(["pump"]); expect(ids("brushes")).toEqual(["brush"]); expect(ids("pump")).toEqual(["pump"]) })
   it("takes words in any order, and leaves small ones out", () => expect(ids("paint for the 20 l")).toEqual(["paint"]))

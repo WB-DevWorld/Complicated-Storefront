@@ -9,7 +9,7 @@ import { Icon } from "@/components/icons"
 import { checkoutBasket } from "@/lib/basket"
 import { buyerOf } from "@/lib/buyer"
 import { stationOf } from "@/lib/delivery"
-import { hasPostcodes } from "@/lib/regions"
+import { hasPostcodes, needsPostcode, provinceWord } from "@/lib/regions"
 import { countryName } from "@/lib/countries"
 import { one, type Params, type Search, where } from "@/lib/page"
 import { type Box, BOXES, typedBefore } from "@/lib/typed"
@@ -30,9 +30,9 @@ export default async function Details({ params, searchParams }: { params: Params
   const typed = one(asked.error) === "details" ? await typedBefore(w.shop, country) : undefined, wrong = typed?.wrong ?? {}, first = BOXES.find((b) => wrong[b])
   const a = picked ?? (c.shipping_address?.address_1 ? c.shipping_address : saved.at(-1)) ?? c.shipping_address ?? {}
   // Without postcodes one box takes the address, a landmark or both. A second line is there only for an address that has one.
-  const postal = hasPostcodes(country), more = stationOf(a.address_2).rest, second = postal || Boolean(typed?.values.address_2 || more), street = second ? t.street : t.streetOnly
+  const postal = hasPostcodes(country), more = stationOf(a.address_2).rest, second = postal || Boolean(typed?.values.address_2 || more), street = second ? t.street : t.streetOnly, code = needsPostcode(country), line2 = code ? t.street2Abroad : t.street2
   const buyer = buyerOf(c)
-  const labels: Record<Box, string> = { name: t.fullName, phone: t.phone, email: t.email, address_1: street, address_2: t.street2, city: t.city, province: t.province, postal_code: t.postal, business: t.buyerName, tin: t.buyerTin }
+  const labels: Record<Box, string> = { name: t.fullName, phone: t.phone, email: t.email, address_1: street, address_2: line2, city: t.city, province: provinceWord(country, t), postal_code: code ? t.postcode : t.postal, business: t.buyerName, tin: t.buyerTin }
   const faulty = (name: Box) => (wrong[name] ? { "aria-invalid": true, "aria-describedby": `wrong-${name}`, autoFocus: name === first } : {})
   // Not read as part of the box's name, but as what is said about it.
   const Wrong = ({ name }: { name: Box }) => wrong[name] && <span className="wrong" id={`wrong-${name}`} aria-hidden>{t[`w_${wrong[name]}`]}</span>
@@ -52,10 +52,10 @@ export default async function Details({ params, searchParams }: { params: Params
       {box("phone", t.phone, a.phone, "tel", true, "tel")}
       {box("email", t.email, c.email ?? email, "email", true, "email")}
       {box("address_1", street, a.address_1, "address-line1", true, "text", true)}
-      {second && box("address_2", t.street2, more, "address-line2", false, "text", true)}
+      {second && box("address_2", line2, more, "address-line2", false, "text", true)}
       {box("city", t.city, a.city, "address-level2")}
       <RegionField country={country} t={t} value={typed?.values.province ?? a.province} more={faulty("province")}><Wrong name="province" /></RegionField>
-      {postal && box("postal_code", t.postal, a.postal_code, "postal-code", false)}
+      {postal && box("postal_code", labels.postal_code, a.postal_code, "postal-code", code)}
       <p className="whole">{t.country}: {countryName(country, lang)}</p>
       {w.shop.buyerDetails && <details className="whole for-business" open={Boolean(buyer || typed?.values.business || typed?.values.tin || wrong.business || wrong.tin)}><summary>{t.buyerAsk}<Icon name="next" /></summary>
         <p className="soft">{t.buyerWhy}</p>

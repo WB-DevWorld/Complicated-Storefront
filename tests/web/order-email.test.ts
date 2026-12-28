@@ -1,5 +1,5 @@
 // The email about an order, with a pretend Medusa and a pretend mail service.
-import { mkdtempSync } from "node:fs"
+import { mkdtempSync, readdirSync, readFileSync } from "node:fs"
 import { request } from "node:http"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -194,7 +194,7 @@ it("hands the emails to the back end when its own setting says so, the same as i
     const clean = mkdtempSync(join(tmpdir(), "order-emails-")); await again({ ...on, ORDER_EMAIL_MARKS: clean }); mail.state.mails = []
     expect(await tell(notice(id))).toBe(200); expect(await tell(notice(id))).toBe(200); expect(await tell(ready(parcel))).toBe(200)
     expect(given().map(({ key, shop, address }) => ({ key, shop, address }))).toEqual([{ key: id, shop: "north", address: "ama@example.test" }, { key: `${parcel}|ready|ful_1`, shop: "north", address: "ama@example.test" }])
-    given().forEach((m, i) => { expect(Object.keys(m).sort()).toEqual(["address", "html", "key", "shop", "subject", "text"]); expect(sent[i]).toContain(lock(m.text)); expect(sent[i]).toContain(lock(m.html)) })
+    given().forEach((m, i) => { expect(Object.keys(m).sort()).toEqual(["address", "html", "key", "shop", "since", "subject", "text"]); expect(sent[i]).toContain(lock(m.text)); expect(sent[i]).toContain(lock(m.html)) })
 
     // Refused, away, or without an answer: Medusa is told to ask again, and the shop's own mail service hears nothing.
     const other = placed(); desk.state.noMails = 409; expect(await tell(notice(other))).toBe(503); expect(shop.log()).toContain("Not handed over: 409, No sender")
@@ -209,5 +209,22 @@ it("hands the emails to the back end when its own setting says so, the same as i
     await again({ ...there, ORDER_EMAIL_MARKS: clean }); for (const x of [id, other, lost]) expect(await tell(notice(x))).toBe(200); expect(mail.state.mails).toEqual([]); expect(await tell(notice(refused))).toBe(200); expect(mail.state.mails).toHaveLength(1)
     // On, but nobody said where the dashboard is.
     await again({ ORDER_EMAILS_BY_BACKEND: "north", ORDER_EMAIL_MARKS: clean }); expect(await tell(notice(placed()))).toBe(503); expect(mail.state.mails).toHaveLength(1)
+  } finally { desk.server.close() }
+}, 90_000)
+
+it("asks again by itself for an email that it couldn't hand over, also after a restart, and hands it over once", async () => {
+  const desk = board(4970), folder = mkdtempSync(join(tmpdir(), "order-emails-")), env = { SETTINGS_URL: "http://127.0.0.1:4970", SETTINGS_KEY: DESK, ORDER_EMAILS_BY_BACKEND: "north", ORDER_EMAIL_MARKS: folder, ORDER_EMAILS_AGAIN_SECONDS: "1" }
+  const again = async () => { const { orders, carts } = shop.back.state; await shop.stop(); shop = await start(env); Object.assign(shop.back.state, { orders, carts }) }, owed = () => readdirSync(folder).filter((x) => x.endsWith(".owed")), keys = () => [...desk.state.mails.values()].map((m) => m.key).sort()
+  try {
+    await again(); desk.state.down = true
+    const id = placed(), parcel = collected([aside()]), before = new Date().toISOString(); expect(await tell(notice(id))).toBe(503); expect(await tell(ready(parcel))).toBe(503); await buy(); await expect.poll(() => owed().length).toBe(3)
+    // Nothing of the customer stands there.
+    for (const x of owed()) expect(Object.keys(JSON.parse(readFileSync(join(folder, x), "utf8"))).filter((k) => !["shop", "id", "parcel", "from", "at"].includes(k))).toEqual([])
+    // Nobody tells the shop again from here on. It goes down, comes back, and the back end after it.
+    await again(); await expect.poll(() => shop.log().match(/Not handed over: 500/g)?.length ?? 0, { timeout: 10_000 }).toBeGreaterThan(1); expect(owed()).toHaveLength(3); expect(keys()).toEqual([])
+    desk.state.down = false; await expect.poll(owed, { timeout: 10_000 }).toEqual([]); expect(keys()).toHaveLength(3); expect(keys()).toEqual(expect.arrayContaining([id, `${parcel}|ready|ful_1`]))
+    // When it was due, not when it went: the back end's twelve hours begin there.
+    const one = [...desk.state.mails.values()].find((m) => m.key === id); expect(Math.abs(Date.parse(one.since) - Date.parse(before))).toBeLessThan(2000)
+    await settled(); await new Promise((r) => setTimeout(r, 2500)); expect(keys()).toHaveLength(3); expect(mail.state.tries).toBe(0); expect(shop.log()).not.toMatch(/ama@|1 Test Street/)
   } finally { desk.server.close() }
 }, 90_000)

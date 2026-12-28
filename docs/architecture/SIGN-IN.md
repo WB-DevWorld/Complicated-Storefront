@@ -40,6 +40,45 @@ One AccessLobby account works in every shop, and each shop decides what that mea
 
 We don't register an address for AccessLobby's session-ending call. Our own check ends the session about as fast, and the call would need a list that all our servers share.
 
+## The door, for shops on any domain
+
+**Built, switched off everywhere (28 December 2026).** AccessLobby must agree first. [Why, and what else we looked at](../decisions/sign-in-door.md).
+
+A shop can have a registration of its own at AccessLobby, or share the platform's: `"signIn": { "door": true }`. Then its customers go this way, whatever the shop's web domain:
+
+```mermaid
+sequenceDiagram
+  participant B as Browser
+  participant S as Shop
+  participant D as Door
+  participant A as AccessLobby
+  B->>S: Sign in
+  S-->>B: A signed question. The browser keeps one half of a secret
+  B->>D: The question, with the other half's mark
+  D-->>B: On to AccessLobby
+  B->>A: Password, or already known
+  A-->>B: Back to the door's one address
+  B->>D: The finished sign-in
+  D-->>B: A pass for this shop and this browser
+  B->>S: The pass. The shop puts it in its own cookie
+```
+
+- **The question** is signed, works for 5 minutes and names the shop. The door sends people only to the address in that shop's record, never to one from a link.
+- **The pass** works for 2 minutes, in one shop, and only with the half that the browser kept. A copied link, another shop or a second use gets "please sign in again". It is encrypted: the address shows no name, email or number.
+- **The door remembers nobody.** Its cookie is for a sign-in that is under way, one for each tab, at most four. Each shop holds a sign-in of its own, marked with the shop's id, so a cookie carried to another shop opens nothing.
+- **The shop's own rules stay the shop's** ([customers of other shops](CUSTOMERS-ACROSS-SHOPS.md)). Who must type the password again, who may join and what they may do is decided at the shop, as before.
+- **Signing out** of one shop leaves the others signed in. "Sign out everywhere" goes to AccessLobby, which returns to the door, and the door to the shop. As with a registration of its own, signing out of one shop removes the cookie there; a copy of that cookie would work until AccessLobby ends the sign-in, about 15 minutes at most.
+- **Without the door's settings** a server that has such a shop in its file doesn't start, and refuses such a record from the dashboard, with the reason. The shop then keeps what it had.
+
+**Switching it on**, once AccessLobby has agreed:
+
+1. Register the door as one app at AccessLobby: `<address>/callback` as the return address, `<address>/signed-out` for signing out.
+2. Point its host name at the shop's server. The address may have a path, on a host name that a shop uses too; the door then answers for its three addresses only.
+3. Type `SIGN_IN_DOOR` in the shop's Environment tab, on one line: `{"address":"https://…","issuer":"…","api":"…","website":"…","clientId":"…"}`. If a key was registered, its private half goes in `SIGN_IN_DOOR_KEY`.
+4. Tick "Customers sign in at the platform's own door" in the dashboard, under Connections of the shop, or put `"signIn": { "door": true }` in the server's file.
+
+Only for shops that run on our server. The code is `src/auth/door.ts` and `src/lib/door.ts`.
+
 ## Switching it on for a shop
 
 Add this to the shop's record, with the values from its registration:
@@ -115,7 +154,7 @@ An account shows an order's address and phone number, and the private link hides
 
 ## Testing a real sign-in
 
-`tests/live/shared.mjs` takes one account through three shops, on this computer or on staging ([what it proves](CUSTOMERS-ACROSS-SHOPS.md)). `tests/live/sign-in.mjs` tries one shop: it runs the built app and a browser on one computer and signs in on a real AccessLobby. It needs the shop's registration and a test account. It doesn't need a server or an address record, because AccessLobby proves who owns the address with a DNS TXT record. It runs by hand, never in the checks. Orders on the real staging Medusa can't be tested from a cloud container that has a saved network key for Medusa's address, because the customer's token doesn't arrive ([the lesson](../../LESSONS_LEARNED.md#a-saved-key-in-the-test-environment-took-away-another-key)). Use `"hosted": true` instead.
+`tests/live/shared.mjs` takes one account through three shops, on this computer or on staging, or with `door` through the platform's door on three domains ([what it proves](CUSTOMERS-ACROSS-SHOPS.md)). `tests/live/sign-in.mjs` tries one shop: it runs the built app and a browser on one computer and signs in on a real AccessLobby. It needs the shop's registration and a test account. It doesn't need a server or an address record, because AccessLobby proves who owns the address with a DNS TXT record. It runs by hand, never in the checks. Orders on the real staging Medusa can't be tested from a cloud container that has a saved network key for Medusa's address, because the customer's token doesn't arrive ([the lesson](../../LESSONS_LEARNED.md#a-saved-key-in-the-test-environment-took-away-another-key)). Use `"hosted": true` instead.
 
 After sign-in is switched on in a hosted shop, run it again with `"hosted": true` in its settings. Then it only opens a browser and visits that shop, so the real server, Cloudflare and the shop's own Medusa are tested too.
 

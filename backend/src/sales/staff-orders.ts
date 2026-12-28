@@ -1,5 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common"
 import { z } from "zod"
+import { Registry } from "../registry/index.js"
 import { Medusa, MedusaSaid } from "./medusa.js"
 
 type Doc = Record<string, any>
@@ -51,10 +52,10 @@ type Failed = { failed: "unset" | "refused" | "away" }
 /** The orders that staff see in the dashboard, asked from Medusa each time. Customers' names and addresses pass through: nothing here is kept or logged. */
 @Injectable()
 export class StaffOrders {
-  constructor(@Inject(Medusa) private readonly medusa: Medusa) {}
+  constructor(@Inject(Medusa) private readonly medusa: Medusa, @Inject(Registry) private readonly registry: Registry) {}
 
-  list(shop: Shop, wanted: Wanted) { return this.told(() => this.walk(shop, wanted)) }
-  one(shop: Shop, id: string) { return this.told(async () => ({ order: await this.read(shop, id) })) }
+  async list(shop: Shop, wanted: Wanted) { await this.registry.sameBusiness(shop.shop, shop.channel); return this.told(() => this.walk(shop, wanted)) }
+  async one(shop: Shop, id: string) { await this.registry.sameBusiness(shop.shop, shop.channel); return this.told(async () => ({ order: await this.read(shop, id) })) }
 
   private async told<T>(work: () => Promise<T>): Promise<T | Failed> {
     if (!process.env.MEDUSA_URL || !process.env.MEDUSA_ADMIN_KEY) return { failed: "unset" }

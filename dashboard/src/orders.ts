@@ -38,7 +38,7 @@ export const orderName = (o: { id: string; number: number | null }) => (o.number
 // ---- Medusa ----
 const { asked: elsewhere, ask: askSales } = partOf("orders", { own: [], away: "The orders can't be reached right now. Try again in a few minutes." })
 /** For products it has to be this server itself. */
-export const connected = (asked?: Permission) => Boolean(process.env.MEDUSA_URL && process.env.MEDUSA_ADMIN_KEY) || (asked !== "products.see" && elsewhere())
+export const connected = (asked?: Permission | readonly Permission[]) => Boolean(process.env.MEDUSA_URL && process.env.MEDUSA_ADMIN_KEY) || ([asked].flat().some((x) => x !== "products.see") && elsewhere())
 const FAILED = {
   unset: () => new Say(503, "Orders are not connected yet. The platform owner connects them on this dashboard's server."),
   refused: () => new Say(502, "Medusa refused this dashboard's key. Tell the platform owner."),
@@ -71,17 +71,17 @@ const listOf = (answer: Doc | null, name: string): Doc[] => { const all = answer
 // ---- Which shop, and which orders are its own ----
 export type Shop = { id: number; key: string; name: string; channel: string; /** Another shop has the same channel. */ shared: boolean; /** The platform owner also sees orders that say no shop. */ unmarked: boolean; /** Whether this person may see amounts. Without it none leaves this file. */ money: boolean; pays: Record<string, string> }
 /** The shops where this person may see orders, or something else that comes from Medusa. Order staff can't read a shop's settings, so this asks for the names only. */
-export async function shopsWithOrders(payload: Payload, user: unknown, asked: Permission = "orders.see") {
+export async function shopsWithOrders(payload: Payload, user: unknown, asked: Permission | readonly Permission[] = "orders.see") {
   const ids = shopsWith(user, asked)
   if (!isOwner(user) && !ids.length) return []
   return forStaff((await payload.find({ collection: "shops", where: isOwner(user) ? {} : { id: { in: ids } }, draft: true, depth: 0, pagination: false, overrideAccess: true, select: { key: true, name: true, called: true } })).docs)
 }
 const channelOf = (s: { connection?: { salesChannelId?: string | null } | null }) => s.connection?.salesChannelId?.trim() || null
 /** Throws unless this person may see this of the shop. The channel is the public one, which only the platform owner can set. */
-export async function shopOf(payload: Payload, user: unknown, id: number, asked: Permission = "orders.see"): Promise<Shop> {
+export async function shopOf(payload: Payload, user: unknown, id: number, asked: Permission | readonly Permission[] = "orders.see"): Promise<Shop> {
   if (!user) throw new Say(401, "Sign in first.")
   // The same words for a shop that doesn't exist: nobody learns which numbers are taken.
-  if (!sees(user, id, asked)) throw new Say(403, `You may not see the ${asked === "customers.see" ? "customers" : asked === "products.see" ? "products" : asked === "referrals.manage" ? "referral partners" : asked === "reports.see" ? "numbers" : "orders"} of this shop.`)
+  if (!sees(user, id, asked)) throw new Say(403, `You may not see the ${asked === "customers.see" ? "customers" : asked === "products.see" ? "products" : asked === "referrals.manage" || typeof asked !== "string" ? "referral partners" : asked === "reports.see" ? "numbers" : "orders"} of this shop.`)
   const all = { collection: "shops", depth: 0, pagination: false, overrideAccess: true } as const
   const open = (await payload.find({ ...all, draft: false })).docs, shop = open.find((s) => s.id === id)
   if (!shop) throw new Say(404, "There is no such shop.")

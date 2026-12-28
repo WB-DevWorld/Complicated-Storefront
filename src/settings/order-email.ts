@@ -20,5 +20,7 @@ export const orderEmailSettings = z.object({
 export const handedMailSchema = z.strictObject({
   key: z.string().regex(/^[\w|-]{1,300}$/), shop: z.string().regex(/^[a-z0-9-]+$/), address: z.string().max(320).regex(/^[^\s<>]+@[^\s<>]+$/),
   subject: z.string().min(1).max(1000), text: z.string().min(1).max(1_000_000), html: z.string().min(1).max(3_000_000),
+  /** When it was due. Too long after that it never goes out. */
+  since: z.iso.datetime(),
 })
 export type HandedMail = z.infer<typeof handedMailSchema>

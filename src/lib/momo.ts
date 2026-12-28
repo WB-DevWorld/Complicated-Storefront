@@ -7,8 +7,6 @@ import { type Momo, momo, type Order } from "./medusa"
  * for it and confirm. So an order proves nothing here. It is paid when Medusa says so, never before.
  */
 export const offersMomo = (shop: Pick<Storefront, "payments">) => shop.payments.some((p) => p.provider === MOMO)
-/** The ways to pay a basket in this currency. A Mobile Money account in Ghana takes cedis only. */
-export const waysToPay = (shop: Pick<Storefront, "payments">, currency: string) => shop.payments.filter((p) => p.provider !== MOMO || currency.toLowerCase() === "ghs")
 
 type Owing = Pick<Order, "id" | "email" | "payment_status">
 /** The Mobile Money of an order that isn't paid or was cancelled. Null for a paid one, and for every other way to pay. */

@@ -1,6 +1,7 @@
 import { Inject, Injectable, type OnModuleInit } from "@nestjs/common"
 import { z } from "zod"
-import { Database, Rounds, type Tx } from "../platform/index.js"
+import { Rounds, type Tx } from "../platform/index.js"
+import { Registry } from "../registry/index.js"
 import { type Buyer, type Missing, OPEN_STEPS, SHORT, type Step } from "./shapes.js"
 import { add, change, find, inLine, type LineStatus, note, wishes, type WantLine } from "./store.js"
 
@@ -103,9 +104,9 @@ async function needs(tx: Tx, shop: string) {
 /** Sends what customers wait for, shop after shop. No transaction is open while ERPNext thinks. */
 @Injectable()
 export class ToErpnext implements OnModuleInit {
-  constructor(@Inject(Database) private readonly db: Database, @Inject(Rounds) private readonly rounds: Rounds) {}
+  constructor(@Inject(Registry) private readonly registry: Registry, @Inject(Rounds) private readonly rounds: Rounds) {}
   onModuleInit() { this.rounds.every("service.erpnext", () => (process.env.ERPNEXT_URL && process.env.ERPNEXT_LOGINS ? Number(process.env.ERPNEXT_SECONDS || 300) : 0), () => this.all()) }
-  private as<T>(work: (tx: Tx) => Promise<T>) { return this.db.as("service", work) }
+  private in<T>(shop: string, work: (tx: Tx) => Promise<T>) { return this.registry.inShop(shop, "service", work) }
 
   async all() {
     const shops = [...new Set((process.env.ERPNEXT_LOGINS ?? "").split(/\s+/).map((x) => x.split("=")[0]!).filter(Boolean))]
@@ -116,8 +117,8 @@ export class ToErpnext implements OnModuleInit {
   }
   /** One shop: first where its lines stand, then what has changed on our side. */
   private async follow(shop: string, to: Login) {
-    const keep = async (line: Line, data: Partial<Line>) => { Object.assign(line, data); await this.as((tx) => change(tx, "want_lines", line.id, data)) }
-    const had = await this.as((tx) => find(tx, "want_lines", "shop = $1 order by id", [shop])), asked = had.filter((line) => !over(line) && line.status !== "new")
+    const keep = async (line: Line, data: Partial<Line>) => { Object.assign(line, data); await this.in(shop, (tx) => change(tx, "want_lines", line.id, data)) }
+    const had = await this.in(shop, (tx) => find(tx, "want_lines", "shop = $1 order by id", [shop])), asked = had.filter((line) => !over(line) && line.status !== "new")
     for (let i = 0; i < asked.length; i += 100) {
       const part = asked.slice(i, i + 100), said = await call(to, "customer_requests.statuses", standsSchema, { query: { request_ids: JSON.stringify(part.map((line) => line.ref)) } })
       for (const line of part) {
@@ -130,7 +131,7 @@ export class ToErpnext implements OnModuleInit {
     }
     const lines = Map.groupBy(had, (x) => x.wantId)
     let calls = 0
-    for (const w of await this.as((tx) => needs(tx, shop))) {
+    for (const w of await this.in(shop, (tx) => needs(tx, shop))) {
       const own = lines.get(w.id) ?? []
       // Staff made its Material Request by hand before, and go on by hand.
       if (w.material && own.every((l) => l.status === "new")) continue
@@ -138,7 +139,7 @@ export class ToErpnext implements OnModuleInit {
         if (x.line?.problem && Date.now() - (x.line.tried?.getTime() ?? 0) < HOUR) continue
         if (++calls > MOST_CALLS) return
         // Written down before it is sent: when no answer comes, the next round sends the same reference.
-        const line = x.line ?? await this.as((tx) => add(tx, "want_lines", { shop, wantId: w.id, ref: `want-${w.id}-${crypto.randomUUID().slice(0, 13)}`, sku: w.sku, asked: w.title, town: w.town, ...(x as Extract<Todo, { do: "send" }>).numbers }))
+        const line = x.line ?? await this.in(shop, (tx) => add(tx, "want_lines", { shop, wantId: w.id, ref: `want-${w.id}-${crypto.randomUUID().slice(0, 13)}`, sku: w.sku, asked: w.title, town: w.town, ...(x as Extract<Todo, { do: "send" }>).numbers }))
         try {
           if (x.do === "tell") { await call(to, "customer_requests.told", z.object({ status: z.literal("told") }), { body: { request_id: line.ref } }); await keep(line, { status: "told", problem: null }); continue }
           const n = x.do === "send" ? x.numbers : null
@@ -162,7 +163,7 @@ export class ToErpnext implements OnModuleInit {
   }
   /** The Material Request's number on the wish, where staff look for it. What a person typed there stays. */
   private tellStaff(shop: string, id: number, before: string | null, now: { status: LineStatus; material: string | null }) {
-    return this.as(async (tx) => {
+    return this.in(shop, async (tx) => {
       await inLine(tx, wishes(shop))
       const [w] = await find(tx, "wants", "id = $1", [id])
       if (!w) return

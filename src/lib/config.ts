@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs"
 import { z } from "zod"
+import { abroadSettings } from "@/settings/abroad"
 import { accessSettings } from "@/settings/access"
 import { authSettings } from "@/settings/auth"
 import { brandSettings } from "@/settings/brand"
@@ -14,6 +15,7 @@ import { seoSettings } from "@/settings/seo"
 import { days, signalSettings } from "@/settings/signals"
 import { supportSettings } from "@/settings/support"
 import { visitorSettings } from "@/settings/visitors"
+import { door, needsDoor } from "./door"
 import { open } from "./vault"
 
 /**
@@ -23,6 +25,7 @@ import { open } from "./vault"
  */
 const path = z.string().regex(/^(\/[a-z0-9-]+)*$/, "a path such as /shop, or empty")
 const country = z.string().regex(/^[a-z]{2}$/)
+const currency = z.string().regex(/^[a-z]{3}$/)
 const language = z.enum(["en", "fr"])
 
 export const storefrontSchema = z.object({
@@ -61,7 +64,14 @@ export const storefrontSchema = z.object({
   checkoutCountries: z.array(country).default([]),
   countryLanguages: z.record(country, z.array(language).min(1)).default({}),
   /** Medusa payment providers this shop may use, with the names customers see. */
-  payments: z.array(z.object({ provider: z.string(), label: z.partialRecord(language, z.string()), hosts: z.array(z.string()).default([]) })).default([]),
+  payments: z.array(z.object({ provider: z.string(), label: z.partialRecord(language, z.string()), hosts: z.array(z.string()).default([]),
+    /** The only currencies of a basket that may be paid this way, such as "usd". Left out, any at home and none abroad. Only the server's file sets it. */
+    currencies: z.array(currency).min(1).optional(),
+    /** What the payment company really charges, when it can't take the basket's currency: the customer then sees Medusa's exact amount before paying. Only the server's file sets it. */
+    chargedIn: currency.optional(),
+  })).default([]),
+  /** What was decided for each country that goods are sent to from another. */
+  abroad: abroadSettings,
   /** For a test shop with no way to pay: the basket and the checkout open all the same, and the last step says that nobody can pay. Only the server's file sets it. */
   tryCheckout: z.boolean().default(false),
   /** How customers may pay for delivery. Medusa sets the prices and where each choice is offered; this can only leave choices out. */
@@ -212,7 +222,10 @@ export const live = ((globalThis as { __storefronts?: Live }).__storefronts ??= 
 export function fromFile(): Storefront[] {
   const file = process.env.STOREFRONTS_FILE
   if (!file) throw new Error("STOREFRONTS_FILE is not set")
-  return parseStorefronts(JSON.parse(readFileSync(file, "utf8")))
+  const list = parseStorefronts(JSON.parse(readFileSync(file, "utf8")))
+  door() // A server whose door is set wrongly must not start: every page asks for it.
+  list.forEach(needsDoor)
+  return list
 }
 /** All shops, or while they are loaded one at a time, only those in memory: then ask `live.each` for one that has to be there. */
 export const storefronts = (): Storefront[] => live.each?.held() ?? (live.list ??= fromFile())

@@ -16,6 +16,8 @@ type Mine = { id: string; key: string; shop: string; address: string; subject: s
 @Injectable()
 export class Sending implements OnModuleInit {
   constructor(@Inject(Database) private readonly db: Database, @Inject(Rounds) private readonly rounds: Rounds) {}
+  /** Whose turn it was last, so that one shop with many messages doesn't hold up the others. */
+  private last = ""
   onModuleInit() {
     this.rounds.every("messages.send", () => (sendersNow().size ? 1 : 0), async () => { for (let i = 0; i < AT_ONCE && await this.next(); i++); })
     this.rounds.every("messages.empty", () => 3600, () => this.empty())
@@ -23,14 +25,15 @@ export class Sending implements OnModuleInit {
   private as<T>(work: (tx: Tx) => Promise<T>) { return this.db.as("messages", work) }
 
   /**
-   * Sends the message that has waited longest. False when there is none. Any number of workers may do this side by
+   * Sends one message: the shops take turns, and within a shop the one that has waited longest goes first. False when there is none. Any number of workers may do this side by
    * side: it is marked as on its way first, and nobody picks up a marked one. So a worker that stops here leaves
    * "nobody knows", never two emails.
    */
   async next(): Promise<boolean> {
-    const senders = sendersNow(), [m] = await this.as((tx) => tx.query<Mine>(`update messages.mails set state = 'sending', began_at = now(), tries = tries + 1 where id = (select id from messages.mails where state = 'waiting' and shop = any($1) and (try_at is null or try_at <= now()) and (not automatic or made_at > now() - make_interval(hours => $2)) order by id limit 1 for update skip locked)
-      returning id, key, shop, address, subject, words, html, automatic`, [[...senders.keys()], LATE_HOURS]))
+    const senders = sendersNow(), [m] = await this.as((tx) => tx.query<Mine>(`update messages.mails set state = 'sending', began_at = now(), tries = tries + 1 where id = (select id from messages.mails where state = 'waiting' and shop = any($1) and (try_at is null or try_at <= now()) and (not automatic or made_at > now() - make_interval(hours => $2)) order by shop <= $3, shop, id limit 1 for update skip locked)
+      returning id, key, shop, address, subject, words, html, automatic`, [[...senders.keys()], LATE_HOURS, this.last]))
     if (!m) return false
+    this.last = m.shop
     let state = "sent", problem: string | null = null
     try { await post(senders.get(m.shop)!, shopsOwn(m), m.address, { subject: m.subject, text: m.words, ...(m.html ? { html: m.html } : {}) }, m.automatic) } catch (error) {
       problem = faultOf(error)

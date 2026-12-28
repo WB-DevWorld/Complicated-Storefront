@@ -71,7 +71,10 @@ const DOES: Record<Permission, (c: Caller, shop: number) => Promise<boolean>> = 
   "reviews.decide": async (c, s) => ok(await c.call("PATCH", `/reviews/${review[s]}`, { state: "shown" })),
   "support.answer": async (c, s) => ok(await post(c, `/shops/${s}/requests/${ask[s]}`, { do: "note", words: `Note ${++n}` })),
   "referrals.manage": async (c, s) => { const made = await c.call("POST", "/referrers?depth=0", { shop: s, name: "Kofi" }); if (ok(made)) await platform.call("DELETE", `/referrers/${made.body.doc.id}`); return ok(made) },
+  // Past the check: here the dashboard keeps the partners itself, and nothing is earned.
+  "referrals.approve": async (c, s) => (await post(c, `/shops/${s}/partners`, { do: "decide", code: "KOFI2345", items: [] })).status === 409,
   "wants.manage": async (c, s) => { const material = `MAT-MR-${++n}`; await post(c, `/shops/${s}/wants/${want[s]}`, { do: "set", step: "buying", material }); return (await platform.call("GET", `/shops/${s}/wants/${want[s]}`)).body.material === material },
+  "offers.decide": async (c, s) => (await post(c, `/shops/${s}/offers`, { do: "release", offer: "off_1", revision: 1 })).status === 409, // past the check, and nothing is switched on here
   "products.see": async (c, s) => ok(await c.call("GET", `/shops/${s}/products`)),
   "orders.see": async (c, s) => ok(await c.call("GET", `/shops/${s}/orders`)),
   "orders.download": async (c, s) => (await c.go(`/api/shops/${s}/orders.csv?days=7`)).status === 200,

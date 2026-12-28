@@ -56,6 +56,7 @@ export class Medusa {
   /** So many numbers fit well into one address. */
   static readonly AT_ONCE = 50
 
+  /** Only files of this area may ask, and only to read. */
   async ask(path: string, query: Record<string, string> | string[][]): Promise<Record<string, unknown> | null> {
     const { MEDUSA_URL: url, MEDUSA_ADMIN_KEY: key } = process.env
     if (!url || !key) throw new Error("MEDUSA_URL or MEDUSA_ADMIN_KEY is missing")

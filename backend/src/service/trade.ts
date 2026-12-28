@@ -1,6 +1,7 @@
 import { Inject, Injectable, type OnModuleInit } from "@nestjs/common"
 import { z } from "zod"
 import { Database, Rounds, type Tx } from "../platform/index.js"
+import { Registry } from "../registry/index.js"
 import { note, type Person, read, refuse } from "./store.js"
 import { Away, call, erpnextOf, NotThisOne } from "./to-erpnext.js"
 
@@ -50,14 +51,15 @@ const called = (id: string) => `trade request ${id.slice(0, 8)}`
 
 @Injectable()
 export class TradeRequests implements OnModuleInit {
-  constructor(@Inject(Database) private readonly db: Database, @Inject(Rounds) private readonly rounds: Rounds) {}
+  constructor(@Inject(Database) private readonly db: Database, @Inject(Rounds) private readonly rounds: Rounds, @Inject(Registry) private readonly registry: Registry) {}
   // Also without any login: what was kept before must not wait for ever unseen.
   onModuleInit() { this.rounds.every("service.trade", () => EVERY, () => this.sendDue()) }
+  private in<T>(shop: string, work: (tx: Tx) => Promise<T>) { return this.registry.inShop(shop, "service", work) }
   private as<T>(work: (tx: Tx) => Promise<T>) { return this.db.as("service", work) }
 
   /** From the shop's server. The same request again changes nothing. */
   ask(ask: TradeAsk): Promise<{ request: TradeTold }> {
-    return this.as(async (tx) => {
+    return this.in(ask.shop, async (tx) => {
       const id = ask.do === "keep" ? ask.request.request_id : ask.request_id
       let r = await byNumber(tx, ask.shop, id)
       if (ask.do === "keep" && !r) {
@@ -107,18 +109,18 @@ export class TradeRequests implements OnModuleInit {
   /** What needs a person first. No names here: those are on the request's own page. */
   list(shop: string, sought?: string) {
     const wanted = sought?.trim().toLowerCase()
-    return this.as(async (tx) => {
+    return this.in(shop, async (tx) => {
       const rows = await tx.query(`select request_id, state, reference, tries, created_at from service.trade_requests where shop = $1 and ($2::text is null or lower(details->>'email') = $2 or details->>'phone' = $2 or lower(reference) = $2 or starts_with(request_id::text, $2))
         order by array_position(array['stopped', 'waiting', 'sent'], state), id desc limit $3`, [shop, wanted || null, PAGE + 1])
       return { list: rows.slice(0, PAGE).map((x) => read<Row>(x)).map((r) => ({ id: r.requestId, state: stateOf(r), reference: r.reference, tries: r.tries, at: r.createdAt })), more: rows.length > PAGE }
     })
   }
   one(shop: string, id: string) {
-    return this.as(async (tx) => { const r = await byNumber(tx, shop, id); return { request: r ? { id: r.requestId, state: stateOf(r), reference: r.reference, tries: r.tries, next: r.state === "waiting" ? r.tryAfter : null, problem: r.problem, at: r.createdAt, details: r.details } : null } })
+    return this.in(shop, async (tx) => { const r = await byNumber(tx, shop, id); return { request: r ? { id: r.requestId, state: stateOf(r), reference: r.reference, tries: r.tries, next: r.state === "waiting" ? r.tryAfter : null, problem: r.problem, at: r.createdAt, details: r.details } : null } })
   }
   /** `remove`: the dashboard lets only the shop's owner do it. What ERPNext has already stays there. */
   act(shop: string, id: string, person: Person, what: "again" | "remove") {
-    return this.as(async (tx) => {
+    return this.in(shop, async (tx) => {
       const done = await tx.query(what === "remove" ? "delete from service.trade_requests where shop = $1 and request_id = $2 returning id"
         : "update service.trade_requests set state = 'waiting', tries = 0, problem = null, try_after = now(), updated_at = now() where shop = $1 and request_id = $2 and state <> 'sent' returning id", [shop, id])
       if (!done.length) {
@@ -131,7 +133,7 @@ export class TradeRequests implements OnModuleInit {
   }
   /** For the shop's own copy of its data, oldest first. */
   all(shop: string) {
-    return this.as(async (tx) => (await tx.query("select * from service.trade_requests where shop = $1 order by id", [shop])).map((x) => read<Row>(x)).map((r) => {
+    return this.in(shop, async (tx) => (await tx.query("select * from service.trade_requests where shop = $1 order by id", [shop])).map((x) => read<Row>(x)).map((r) => {
       const { request_id, medusa_customer_id: _, ...details } = r.details
       return { number: request_id, state: stateOf(r), reference: r.reference, sent: r.createdAt, ...details }
     }))

@@ -7,7 +7,7 @@ import { KEY, ORIGIN, startDashboard } from "./start"
 const FROM = "orders@north.test", PASSWORD = "test-only-north", box = mailbox(0, FROM, PASSWORD)
 const settings: Record<string, string> = { BACKEND_PARTS: "service", NODE_EXTRA_CA_CERTS: box.ca, MAIL_PASSWORDS: `north=${PASSWORD}` }
 let board: Awaited<ReturnType<typeof startDashboard>>
-const mail = (key: string, more: object = {}) => ({ key, shop: "north", address: "ama@example.com", subject: "North: Order number 41", text: "Thank you", html: "<p>Thank you</p>", ...more })
+const mail = (key: string, more: object = {}) => ({ key, shop: "north", address: "ama@example.com", subject: "North: Order number 41", text: "Thank you", html: "<p>Thank you</p>", since: new Date().toISOString(), ...more })
 const hand = async (body: object, key = KEY) => { const a = await fetch(`${ORIGIN}/mails`, { method: "POST", headers: { authorization: `Bearer ${key}` }, body: JSON.stringify(body) }), text = await a.text(); return { status: a.status, body: text ? JSON.parse(text) : null } }
 const kept = () => board.back!.sql("select count(*) from messages.mails")
 

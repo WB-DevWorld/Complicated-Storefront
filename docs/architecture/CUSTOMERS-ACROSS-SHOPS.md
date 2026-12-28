@@ -26,7 +26,7 @@ A customer has one AccessLobby account for every shop. That says who they are, a
 
 **A record without `access` works as before these rules existed:** everybody who signs in is a customer, and nothing is asked. The live shop is such a record. Browsing needs no account in any shop.
 
-The page of shops names only those that chose to be found, are open and serve the visitor's country. Each stands there in its own colours, with its logo and up to three of its newest products at its own prices, so `found` also means that other shops may show these. A shop whose products can't be read is still named. The link "go there with my account" needs `sharedSignIn` in both shops.
+The page of shops names only those that chose to be found, are open and serve the visitor's country. Each stands there in its own colours, with its logo and up to three of its newest products at its own prices, so `found` also means that other shops may show these. With the [search over all stores](SEARCH-ALL-STORES.md) switched on it covers all its products. A shop whose products can't be read is still named. The link "go there with my account" needs `sharedSignIn` in both shops.
 
 ## What happens at sign-in
 
@@ -62,6 +62,6 @@ Every page and form asks `mayDo` or `hold` in `src/auth/customer.ts`. Hiding a b
 
 ## For a new shop
 
-One registration at AccessLobby for each address of a shop, filed by a person ([why](https://github.com/WB-DevWorld/AccessLobby/issues/397)). Its client id goes in `signIn` ([steps](SIGN-IN.md#switching-it-on-for-a-shop)). Shops run by other companies can't register there yet.
+One registration at AccessLobby for each address of a shop, filed by a person ([why](https://github.com/WB-DevWorld/AccessLobby/issues/397)). Its client id goes in `signIn` ([steps](SIGN-IN.md#switching-it-on-for-a-shop)). Shops run by other companies can't register there yet. A shop that uses [the platform's door](SIGN-IN.md#the-door-for-shops-on-any-domain) needs no registration; it is built and switched off, until AccessLobby has agreed.
 
 `tests/web/shared-sign-in.test.ts` holds each rule above, with six shops on one pretend AccessLobby and one pretend Medusa.
