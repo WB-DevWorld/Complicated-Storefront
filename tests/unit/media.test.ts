@@ -1,10 +1,13 @@
-import { readFileSync } from "node:fs"
+import { createHash } from "node:crypto"
+import { mkdtempSync, readFileSync, rmSync } from "node:fs"
 import { createServer } from "node:http"
 import type { AddressInfo } from "node:net"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 import sharp from "sharp"
 import { beforeAll, describe, expect, it, vi } from "vitest"
-import { parseStorefronts } from "@/lib/config"
-import { fileName, readAddress, resizedPath } from "@/media/address"
+import { parseStorefronts, publicBase } from "@/lib/config"
+import { fileName, outside, readAddress, resizedPath } from "@/media/address"
 import { picturesOf } from "@/media/pictures"
 import { madeHow } from "@/media/made-how"
 import { ASK_AGAIN, resized } from "@/media/resize"
@@ -12,6 +15,7 @@ import { Gone } from "@/media/gone"
 import { manifest } from "@/pwa/manifest"
 import { workerSource } from "@/pwa/worker"
 import { place } from "@/lib/page"
+import { OWN } from "@/settings/picture"
 
 const [north, south] = parseStorefronts(JSON.parse(readFileSync("config/test.json", "utf8"))) as [ReturnType<typeof parseStorefronts>[0], ReturnType<typeof parseStorefronts>[0]]
 const site = "http://127.0.0.1:4950"
@@ -35,6 +39,25 @@ describe("resized pictures", () => {
   })
   it("refuses a site the shop's record does not name, even when signed", () =>
     expect(readAddress(north, parts(resizedPath(north, 400, "http://192.0.2.10/x.jpg")))).toBeNull())
+  it("shows a seller's picture from the shop's own address, and tells others that address too", () => {
+    const own = (x: string) => `own:///${x.repeat(64)}/clay-pot-0123456789.webp`, [a, b] = [own("a"), own("b")] as [string, string], shown = picturesOf({ thumbnail: b, images: [{ url: a }, { url: b }] }, null, north)
+    expect(shown).toHaveLength(2); expect(shown[0]!.src).toMatch(/^\/shop\/media\/960\/[\w-]{22}\/[\w-]+\/clay-pot-0123456789\.webp$/); expect(readAddress(north, parts(shown[0]!.src))).toEqual({ width: 960, source: b })
+    // A basket and an order keep only the first one.
+    expect(picturesOf({ thumbnail: a }, null, south)[0]!.src).toContain("/media/960/")
+    expect(outside(north, a)).toBe(publicBase(north) + resizedPath(north, 960, a).slice(north.publicPath.length)); expect(outside(north, "https://a.test/x.jpg")).toBe("https://a.test/x.jpg")
+    for (const wrong of ["own:///x", a.replace("///", "//evil.test/"), a.replace("clay", "../clay"), `${a}?x`, a.replace("clay", "0x0/clay")]) expect(picturesOf({ thumbnail: wrong }, null, north), wrong).toEqual([])
+    // Staff's own pictures still need their size.
+    expect(OWN.test(a)).toBe(false)
+  })
+  it("fetches a seller's picture from the dashboard once, and only the right one", async () => {
+    const bytes = await sharp({ create: { width: 60, height: 40, channels: 3, background: "#c33" } }).webp().toBuffer(), hash = createHash("sha256").update(bytes).digest("hex"), asked: string[] = [], folder = mkdtempSync(join(tmpdir(), "own-"))
+    const server = createServer((q, r) => { asked.push(`${q.url} ${q.headers.authorization}`); r.end(bytes) }).listen(0, "127.0.0.1"); await new Promise((go) => server.once("listening", go))
+    vi.stubEnv("SETTINGS_URL", `http://127.0.0.1:${(server.address() as AddressInfo).port}`); vi.stubEnv("SETTINGS_KEY", "test-only"); vi.stubEnv("SETTINGS_COPY", join(folder, "copy.json"))
+    try {
+      expect((await sharp((await resized(`own:///${hash}/clay-pot.webp`, 30)).body).metadata()).width).toBe(30); await resized(`own:///${hash}/clay-pot.webp`, 40); expect(asked).toEqual([`/pictures/${hash} Bearer test-only`])
+      await expect(resized(`own:///${"0".repeat(64)}/clay-pot.webp`, 30)).rejects.toThrow("another picture")
+    } finally { server.close(); vi.unstubAllEnvs(); rmSync(folder, { recursive: true }) }
+  })
   it("always has a file name", () => { expect(fileName("https://a.test/%E0%A4%A")).toBe("e0-a4-a.webp"); expect(fileName("https://a.test/")).toBe("picture.webp") })
 })
 

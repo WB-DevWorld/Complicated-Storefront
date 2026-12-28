@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
-import { type Life, remember, rememberEach } from "@/lib/keep"
+import { type Life, MOST, remember, rememberEach } from "@/lib/keep"
 
 const life: Life = { fresh: 1000, most: 2000 }
 beforeEach(() => { vi.useFakeTimers() })
@@ -50,4 +50,19 @@ it("reads only the products it doesn't have, in the order asked, and drops one t
   await ids("1", "2"); await settle()
   expect(await ids("1", "2", "3")).toEqual(["3"])
   expect(await rememberEach("other|", life, ["1"], read)).toEqual([])
+})
+
+it("lets the list go that nobody asked for longest, before the memory is full", async () => {
+  const list = (part: number) => vi.fn(async () => new Array<number>(Math.floor(MOST * part)))
+  const [a, b, c, huge] = [list(0.4), list(0.4), list(0.4), list(1.5)], ask = (key: string, read: () => Promise<number[]>) => remember(`list ${key}`, life, read)
+  await ask("a", a); await ask("b", b); await ask("a", a); await ask("c", c)
+  // Somebody asked for the first again meanwhile, so the second made room.
+  await ask("a", a); expect(a).toHaveBeenCalledTimes(1)
+  await ask("b", b); expect(b).toHaveBeenCalledTimes(2)
+  // One larger than all the room stays too, alone, so that not every page reads it again.
+  await ask("huge", huge); await ask("huge", huge); expect(huge).toHaveBeenCalledTimes(1)
+  await ask("a", a); expect(a).toHaveBeenCalledTimes(2)
+  // A renewed list counts once.
+  for (let i = 0; i < 5; i++) { vi.advanceTimersByTime(1500); await ask("a", a); await settle() }
+  const calls = a.mock.calls.length; await ask("b", b); await ask("a", a); expect(a).toHaveBeenCalledTimes(calls)
 })
