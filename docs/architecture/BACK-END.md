@@ -157,6 +157,15 @@ const where = await this.rights.must(who.id, "offers.edit", { place })
 - **People of a suspended or closed business can look,** which is every right that ends in `.see`, and change nothing.
 - **The platform's owner** is `OWNER_PERSON_ID`, the same setting as the dashboard's. They alone decide about the platform's staff, who reach every business with the rights they were given.
 
+The dashboard's server asks for the person who is signed in (`askBackend` with `who`). All of them are `POST`, and refuse a request that names nobody with 401:
+
+| Address | What it does |
+|---|---|
+| `registry/mine` | Where this person has anything, with the names for a menu, and whether they are the platform's |
+| `registry/people` | Everybody with something exactly there: a business, a store or a seller place. Only for whoever decides about its people |
+| `registry/people/give`, `registry/people/take` | Gives a person exactly this in place of what they had there, or takes it away. Anybody may take away their own |
+| `registry/staff` | The platform's staff. Only for its owner |
+
 ### The order of database steps
 
 `platform` runs first, then `registry`, then the other areas. As those never point to each other's tables, their order means nothing, and whoever is green merges. An area that grants something to another area's role comes after it in `AREAS`. Two people never add steps to the same area at the same time: ask its owner for a number.

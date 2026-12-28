@@ -106,7 +106,7 @@ it("says what is wrong with a proof, and keeps the order waiting", async () => {
     [proof("ABC1234567", Buffer.concat([PNG, Buffer.alloc(3 * 1024 * 1024)])), "large", "larger than 3 MB"], [proof("ABC1234567", Buffer.concat([PNG, Buffer.alloc(5 * 1024 * 1024)])), "large", ""], [proof("used 123456"), "used", "already used for another order"],
   ] as const) {
     const to = await sent(form)
-    expect(to).toBe(`${here}?error=momo_${code}`)
+    expect(new URL(to!, site).href).toBe(`${here}?error=momo_${code}`)
     if (words) expect((await go(to!)).body).toContain(words)
   }
   expect(state.status).toBe("awaiting_payment")

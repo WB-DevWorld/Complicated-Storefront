@@ -6,7 +6,7 @@ import { cart, setAddress } from "@/lib/medusa"
 import { errorCode, goTo, type Params, where } from "@/lib/page"
 import { nameIn, nameParts } from "@/lib/person"
 import { marksOf } from "@/lib/campaign"
-import { regionIn } from "@/lib/regions"
+import { postcodeFits, regionIn } from "@/lib/regions"
 import { ownCart, setAside } from "@/lib/settle"
 import { type Box, BOXES, type Fault, forgetTyped, keepTyped } from "@/lib/typed"
 
@@ -19,13 +19,14 @@ const details = z.object({
 }).refine((d) => d.business || !d.tin, { path: ["business"] })
 const valueOf = (form: FormData, box: Box) => box === "name" ? nameIn(form) : String(form.get(box) ?? "").trim()
 /** Which boxes are wrong, and how. */
-function faults(form: FormData, issues: z.core.$ZodIssue[], region: boolean) {
+function faults(form: FormData, issues: z.core.$ZodIssue[], region: boolean, postcode: boolean) {
   const wrong: Partial<Record<Box, Fault>> = {}
   for (const { path: [name], code } of issues) {
     const box = BOXES.find((b) => b === name)
     if (box) wrong[box] ??= !valueOf(form, box) ? "empty" : code === "too_big" ? "long" : box === "phone" || box === "email" ? box : "empty"
   }
   if (!region) wrong.province = "region"
+  if (!postcode) wrong.postal_code = "postcode"
   return wrong
 }
 export async function POST(request: Request, { params }: { params: Params }) {
@@ -34,9 +35,10 @@ export async function POST(request: Request, { params }: { params: Params }) {
   if (!w.shop.buyerDetails) { form.delete("business"); form.delete("tin") }
   const found = details.safeParse({ ...Object.fromEntries(form), name: nameIn(form) })
   const province = regionIn(w.country, String(form.get("province") ?? ""))
-  if (!found.success || !province) {
+  const postcode = postcodeFits(w.country, String(form.get("postal_code") ?? ""))
+  if (!found.success || !province || !postcode) {
     const values = Object.fromEntries(BOXES.map((b) => [b, valueOf(form, b)]))
-    await keepTyped(w.shop, w.country, { values, wrong: faults(form, found.error?.issues ?? [], Boolean(province)), keep: form.get("keep") === "1" })
+    await keepTyped(w.shop, w.country, { values, wrong: faults(form, found.error?.issues ?? [], Boolean(province), postcode), keep: form.get("keep") === "1" })
     return goTo(`${w.url}/checkout?error=details`)
   }
   const { email, name, business, tin, ...typed } = found.data, address = { ...typed, ...nameParts(name), province }

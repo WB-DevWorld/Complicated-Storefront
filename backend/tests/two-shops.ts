@@ -1,7 +1,7 @@
 import { randomBytes, randomUUID } from "node:crypto"
 import { expect } from "vitest"
 import { Database, Events, type Whom } from "../src/platform/index.js"
-import { Registry } from "../src/registry/index.js"
+import { Registry, Rights } from "../src/registry/index.js"
 import { BACKEND_KEY, orderOf, startBackend } from "./start.js"
 
 /** Stands in what the shop "south" has written, so that an answer to anybody else that has it is a leak. */
@@ -17,7 +17,7 @@ export const BY_SELLER = new Map([["catalogue", "tests/catalogue.test.ts"]])
  */
 export async function twoShops() {
   const on = await startBackend(), db = on.app.get(Database), registry = on.app.get(Registry), by = "test", day = new Date().toISOString().slice(0, 10), person = { id: 7, name: "Efua Helper" }
-  const post = async (what: string, body: object, key = BACKEND_KEY) => { const a = await fetch(`${on.address}/${what}`, { method: "POST", headers: { authorization: `Bearer ${key}`, "content-type": "application/json" }, body: JSON.stringify(body) }); return { status: a.status, text: await a.text() } }
+  const post = async (what: string, body: object, key = BACKEND_KEY, as?: string) => { const a = await fetch(`${on.address}/${what}`, { method: "POST", headers: { ...(as ? { "x-person": as } : {}), authorization: `Bearer ${key}`, "content-type": "application/json" }, body: JSON.stringify(body) }); return { status: a.status, text: await a.text() } }
   const ask = async (what: string, body: object) => { const a = await post(what, body); if (a.status > 299) throw new Error(`${what} ${a.status} ${a.text}`); return a.text ? JSON.parse(a.text) : null }
   const work = async () => { const events = on.app.get(Events); while (await events.runOne()); }
   const made = {} as Record<"north" | "south", { ref: string; entry: string; code: string; want: number; message: number; place: string; offer: string }>
@@ -53,6 +53,9 @@ export async function twoShops() {
     const { offer } = await ask("catalogue/make", { place, person: seller, currency: "GHS", language: "en", what: { name: shop === "south" ? SECRET : "Hello", description: "A thing", pictures: ["a".repeat(64)], versions: [{ price: "1", stock: "1" }] } })
     await ask("catalogue/move", { place, person: seller, offer, revision: 1, to: "ask" }); Object.assign(made[shop], { place, offer })
   }
+  // One owner of each business, and a helper of each.
+  const owners = { north: randomUUID(), south: randomUUID() }, helpers = { north: randomUUID(), south: randomUUID() }, rights = on.app.get(Rights)
+  for (const shop of ["north", "south"] as const) { await rights.give(owners[shop], { business: whom[shop].business }, { owner: true }, by); await rights.give(helpers[shop], { store: whom[shop].store }, { rights: ["sellers.see"] }, owners[shop]) }
   await work(); expect(made.south.want).toBeGreaterThan(0)
-  return { on, db, registry, whom, made, post, ask, work, day, person, by }
+  return { on, db, registry, whom, owners, helpers, made, post, ask, work, day, person, by }
 }
