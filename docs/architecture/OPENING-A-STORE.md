@@ -2,7 +2,7 @@
 
 An approved business chooses a name and a plan and adds an account. The back end makes everything the store needs in Medusa, and the business publishes it. Nobody of the platform has to do anything after the approval. The area `opening` in `backend/` leads it, and the dashboard has the pages. Code: `backend/src/opening/`, `backend/migrations/opening/`, `dashboard/src/opening.ts`, `dashboard/src/components/opening.tsx`.
 
-**State, 28 December 2026: built, switched off, and on no server.** VERIFIED by `backend/tests/opening.test.ts`, with a pretend Medusa and with a real 2.24.3 on one computer, and by `dashboard/tests/opening.test.ts`, which walks from the invitation to a public shop in a browser. Paystack was a pretend one every time.
+**State, 28 December 2026: built, switched off, and on no server.** VERIFIED by `backend/tests/opening.test.ts`, with a pretend Medusa, and with a real 2.24.3 on one computer before `label` and `returnTo` were added to the channel, and by `dashboard/tests/opening.test.ts`, which walks from the invitation to a public shop in a browser. Paystack was a pretend one every time.
 
 ## The way
 
