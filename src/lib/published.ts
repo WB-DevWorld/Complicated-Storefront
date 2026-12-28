@@ -4,7 +4,7 @@ import { isDeepStrictEqual } from "node:util"
 import { z } from "zod"
 import { keepOwn } from "@/media/own"
 import { addressesOf, fromFile, live, lostHosts, MOMO, type Storefront, storefrontSchema } from "./config"
-import { needsDoor } from "./door"
+import { needsDoor, withoutStopped } from "./door"
 import { previewId } from "./preview"
 import { open } from "./vault"
 
@@ -95,8 +95,10 @@ function hold(published: Storefront, raw: object, ours: Storefront | undefined):
     if (may) notes.push("Shown, but without Mobile Money sent by hand: only the server's own file switches that on.")
   }
   // Closing needs no agreement, because it can only close. Opening what the file closed does.
-  const kept = may ? {} : { ...guarded(ours), closed: s.closed || (ours?.closed ?? false) }
-  const held = [...Object.entries(kept).filter(([k, v]) => !isDeepStrictEqual(s[k as keyof Storefront], v)).map(([k]) => k), ...(may ? [] : given.filter((k) => !isDeepStrictEqual(published[k], s[k])))]
+  // The same for a sign-in that the platform stopped.
+  const stopped = withoutStopped(s).signIn !== s.signIn ? { signIn: undefined } : {}
+  const kept = { ...(may ? {} : { ...guarded(ours), closed: s.closed || (ours?.closed ?? false) }), ...stopped }
+  const held = [...Object.entries(kept).filter(([k, v]) => !(k in stopped) && !isDeepStrictEqual(s[k as keyof Storefront], v)).map(([k]) => k), ...(may ? [] : given.filter((k) => !isDeepStrictEqual(published[k], s[k])))]
   if (held.length) notes.push(`Shown. ${[...new Set(held.map((k) => HELD[k] ?? k))].join(", ")}: the server still uses its own file for this. The platform owner lets it follow the dashboard by naming this shop in SETTINGS_MAY_SELL there.`)
   return { shop: { ...s, ...kept }, ...(notes.length ? { held: notes.join(" ") } : {}) }
 }

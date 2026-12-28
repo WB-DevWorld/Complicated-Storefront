@@ -33,7 +33,7 @@ export async function shopsHere({ shops, door, real, keyFile, running, dir }) {
 
   cpSync(".next/static", ".next/standalone/.next/static", { recursive: true })
   const app = spawn("node", [".next/standalone/server.js"], { stdio: ["ignore", "ignore", "inherit"], env: { ...process.env, NODE_ENV: "production", ...(process.env.HTTPS_PROXY ? { NODE_USE_ENV_PROXY: "1" } : {}), PORT: String(APP), HOSTNAME: "0.0.0.0", STOREFRONTS_FILE: file("shops.json"),
-    MEDUSA_URL: real?.url ?? `http://127.0.0.1:${CUSTOMERS}`, EAST_KEY: real?.publishableKey ?? "pk_east", EAST_EDGE_KEY: "test-only-edge-key", SESSION_SECRET: "test-only", ...(door ? { SIGN_IN_DOOR: JSON.stringify(door) } : {}), EAST_CUSTOMER_KEY: real ? readFileSync(keyFile, "utf8") : key.privateKey.export({ type: "pkcs8", format: "pem" }).toString() } })
+    MEDUSA_URL: real?.url ?? `http://127.0.0.1:${CUSTOMERS}`, EAST_KEY: real?.publishableKey ?? "pk_east", EAST_EDGE_KEY: "test-only-edge-key", SESSION_SECRET: "test-only", ...(door ? { SIGN_IN_DOOR: JSON.stringify(door), SIGN_IN_DOOR_SECRET: "test-only-door-secret-test-only-door-secret" } : {}), EAST_CUSTOMER_KEY: real ? readFileSync(keyFile, "utf8") : key.privateKey.export({ type: "pkcs8", format: "pem" }).toString() } })
   running.push(() => app.kill())
   for (let i = 0; ; i++) { try { if ((await fetch(`http://127.0.0.1:${APP}/healthz`)).ok) break } catch { /* not up yet */ } if (i > 100) throw new Error("The app did not start"); await new Promise((r) => setTimeout(r, 200)) }
 

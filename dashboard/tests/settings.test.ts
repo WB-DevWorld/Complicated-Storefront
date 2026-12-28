@@ -30,6 +30,8 @@ const ONLY_IN_THE_SHOP: Record<string, string> = {
   abroad: "Opens payment in a country abroad, once the owner has decided about import duty. Only the server's file may",
   "payments[].currencies": "What a payment company takes was agreed with it. Only the server's file may",
   "payments[].chargedIn": "Goes with an amount that Medusa has to send first. Only the server's file may",
+  "signIn.business": "The door names the company to each person, so the platform owner writes it in a list of its own, which comes next",
+  "signIn.stopped": "Set by itself while the proof of the shop's own domain is gone (src/publish.ts)",
   closed: "The shop follows it. A switch of its own (src/brands.ts), so that it takes effect without a publish",
   access: "A list of its own, under Customers of other shops, that counts without a publish (src/visiting.ts)",
   "content.menus": "Documents of their own, under Menus (src/menus.ts), tried in menus.test.ts",

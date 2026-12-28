@@ -242,7 +242,7 @@ Only the owner types `VAULT_KEY`, `PLATFORM_EDGE_KEY` and the dashboard's `CLOUD
 | `SETTINGS_KEY` | The key that the shops and the dashboard both know. It switches the link between them on |
 | `SETTINGS_URL`, `PREVIEW_ORIGIN` | The dashboard's address and the address for drafts. Filled in from `deploy/render.mjs`; type them only to use others |
 | `SETTINGS_MAY_SELL` | The shops whose payment and sign-in follow the dashboard. `*` for all |
-| `SIGN_IN_DOOR`, `SIGN_IN_DOOR_KEY` | [The platform's sign-in door](../architecture/SIGN-IN.md#the-door-for-shops-on-any-domain). Leave them out until AccessLobby has registered it |
+| `SIGN_IN_DOOR`, `SIGN_IN_DOOR_SECRET`, `SIGN_IN_DOOR_KEY` | [The platform's sign-in door](../architecture/SIGN-IN.md#the-door-for-shops-on-any-domain). Leave them out until AccessLobby has registered it |
 | `SETTINGS_COPY` | Filled in, `/home/node/settings.json`: the last settings, kept in the volume `settings` for a restart while the dashboard is away |
 | `VAULT_KEY` | Opens brands' keys that come locked from the dashboard. The same there, 32 characters or more |
 | `PLATFORM_EDGE_KEY` | Opens a road for brands' own domains, see below |

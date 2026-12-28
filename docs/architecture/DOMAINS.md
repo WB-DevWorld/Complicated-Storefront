@@ -25,7 +25,7 @@ Whoever has the permission `domains.manage` in the shop, and the platform owner,
 
 - `_shop-verify.<domain>` holds `shop-verify=<token>`. The token is random and new for each domain in each shop, so one shop's proof never counts for another.
 - Adding a name reserves nothing. Two brands may add the same one, and the first to prove it gets it. The database itself allows one proven owner for a name. It is free again when that shop removes it or loses it.
-- Only a certain answer, "there is no such record", counts as gone. A timeout or a broken DNS server never does. The brand is warned in the dashboard for 7 days before the domain goes out of use.
+- Only a certain answer, "there is no such record", counts as gone. A timeout or a broken DNS server never does. The brand is warned in the dashboard for 7 days before the domain goes out of use. Customers of a shop that uses [the platform's sign-in door](SIGN-IN.md#the-door-for-shops-on-any-domain) can't sign in there from the moment the record is gone, because somebody else may hold the domain now.
 - The lookup asks public DNS servers. `DNS_SERVERS` names others, for a server that may not reach them.
 - Numbers, inner names, and the platform's own addresses with everything below them are refused: `PLATFORM_DOMAIN`, `PLATFORM_TARGET`, the addresses of the dashboard, the preview and AccessLobby, and those in the file named by `IMPORT_FILE`.
 

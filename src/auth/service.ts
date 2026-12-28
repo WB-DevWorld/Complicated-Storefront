@@ -137,7 +137,7 @@ export async function signIn(shop: Storefront, auth: SignIn, request: Request) {
 
 /** The door sent somebody back, with a pass that only this browser can use. */
 async function fromDoor(shop: Storefront, request: Request) {
-  const [kept = "", path = ""] = (cookiesOf(request).get(flowCookie(shop)) ?? "").split("."), session = openPass(shop, new URL(request.url).searchParams.get("pass"), kept)
+  const [kept = "", path = ""] = (cookiesOf(request).get(flowCookie(shop)) ?? "").split("."), session = await openPass(shop, new URL(request.url).searchParams.get("pass"), kept)
   const found = session ? await doorKit().sessionFrom(session) : undefined
   // Used up, whether it fitted or not.
   const used = setCookie(shop, flowCookie(shop), "", 0)

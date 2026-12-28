@@ -15,7 +15,7 @@ import { seoSettings } from "@/settings/seo"
 import { days, signalSettings } from "@/settings/signals"
 import { supportSettings } from "@/settings/support"
 import { visitorSettings } from "@/settings/visitors"
-import { door, needsDoor } from "./door"
+import { door, needsDoor, withoutStopped } from "./door"
 import { open } from "./vault"
 
 /**
@@ -209,7 +209,7 @@ export function fromFile(): Storefront[] {
   const list = parseStorefronts(JSON.parse(readFileSync(file, "utf8")))
   door() // A server whose door is set wrongly must not start: every page asks for it.
   list.forEach(needsDoor)
-  return list
+  return list.map(withoutStopped)
 }
 export const storefronts = (): Storefront[] => (live.list ??= fromFile())
 

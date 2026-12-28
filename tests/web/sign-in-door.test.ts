@@ -11,7 +11,7 @@ import { customers } from "./customers.mjs"
 import { medusa } from "./medusa.mjs"
 
 const APP = 3140, BACK = 4941, CUSTOMERS = 4942, LOBBY = 4940
-const DOOR = "https://sign-in.example.test/platform", RED = "https://red.example.test", BLUE = "https://blue.example.org", KEEPS = "https://keeps.example.net", OWN = "https://own.example.com"
+const DOOR = "https://sign-in.example.test/platform", RED = "https://red.example.test", BLUE = "https://blue.example.org", KEEPS = "https://keeps.example.net", OWN = "https://own.example.com", THEIRS = "https://www.kente.example"
 const lobbyAt = `http://127.0.0.1:${LOBBY}`, registration = { issuer: `${lobbyAt}/realms/one`, api: lobbyAt, website: lobbyAt }
 const [east] = JSON.parse(readFileSync("config/test-accounts.json", "utf8"))
 const shop = (id: string, origin: string, more: object = {}) => {
@@ -21,7 +21,7 @@ const shop = (id: string, origin: string, more: object = {}) => {
 const shared = { found: true, showsOthers: true, sharedSignIn: true }
 const shops = [
   shop("red", RED), shop("blue", BLUE, { access: shared, publicPath: "/store" }), shop("keeps", KEEPS, { access: { found: false, showsOthers: false, sharedSignIn: false } }),
-  shop("own", OWN, { signIn: { ...registration, clientId: "own-app" } }),
+  shop("theirs", THEIRS, { signIn: { door: true, business: "Kente <Works> Ltd" } }), shop("own", OWN, { signIn: { ...registration, clientId: "own-app" } }),
 ]
 const dir = mkdtempSync(join(tmpdir(), "door-"))
 let app: ChildProcess, back: ReturnType<typeof medusa>, buyers: ReturnType<typeof customers>, lobby: Awaited<ReturnType<typeof accessLobby>>, log = ""
@@ -64,7 +64,7 @@ beforeAll(async () => {
   const key = generateKeyPairSync("ec", { namedCurve: "P-256" }), file = join(dir, "shops.json")
   writeFileSync(file, JSON.stringify(shops))
   back = medusa(BACK, "http://pay.localhost:9932"); buyers = customers(CUSTOMERS, BACK, key.publicKey); lobby = await accessLobby(LOBBY, "none")
-  app = spawn("node", [".next/standalone/server.js"], { stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, NODE_ENV: "production", PORT: String(APP), HOSTNAME: "0.0.0.0", STOREFRONTS_FILE: file, SIGN_IN_DOOR: JSON.stringify({ ...registration, address: DOOR, clientId: "the-door" }),
+  app = spawn("node", [".next/standalone/server.js"], { stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, NODE_ENV: "production", PORT: String(APP), HOSTNAME: "0.0.0.0", STOREFRONTS_FILE: file, SIGN_IN_DOOR: JSON.stringify({ ...registration, address: DOOR, clientId: "the-door", own: ["red.example.test", "example.org", "example.net"] }), SIGN_IN_DOOR_SECRET: "test-only-door-secret-test-only-door-secret", SIGN_IN_DOOR_MARKS: join(dir, "marks"),
     MEDUSA_URL: `http://127.0.0.1:${CUSTOMERS}`, EAST_KEY: "pk_east", SESSION_SECRET: "test-only", EAST_ERP_URL: "http://127.0.0.1:9", EAST_TRADE_KEY: "test-only:trade", EAST_CUSTOMER_KEY: key.privateKey.export({ type: "pkcs8", format: "pem" }).toString() } })
   for (const out of [app.stdout!, app.stderr!]) out.on("data", (x) => (log += x))
   for (let i = 0; i < 100; i++) { try { if ((await fetch(`http://127.0.0.1:${APP}/healthz`)).ok) return } catch { /* not up yet */ } await new Promise((r) => setTimeout(r, 200)) }
@@ -127,7 +127,7 @@ it("only takes questions that a shop wrote, and sends people nowhere else", asyn
   }
   expect((await b.go(`${DOOR}/callback?code=x&state=y`)).status).toBe(400); expect((await b.go(`${DOOR}/signed-out`)).status).toBe(400)
   for (const path of ["", "/other", "/sign-in/more"]) expect((await b.go(DOOR + path)).status, path).toBe(404)
-  expect((await b.go(`${DOOR}/sign-in`, {})).status).toBe(405)
+  expect((await b.go(`${DOOR}/sign-in`, {})).status).toBe(405); expect((await b.go(`${DOOR}/agree`)).status).toBe(405)
   // The door's inner address is nobody's page.
   for (const at of [`${RED}/door/sign-in`, "https://sign-in.example.test/door/sign-in"]) expect((await b.go(at)).status, at).toBe(404)
   const shown = await b.go(`${DOOR}/signed-out`)
@@ -190,4 +190,34 @@ it("empties the basket of the person before, and lets forms lead to the door", a
   expect([...b.jar.keys()].some((k) => /sf_red_cart/.test(k))).toBe(false)
   const policy = String((await account(b, RED)).headers["content-security-policy"])
   expect(/form-action ([^;]+)/.exec(policy)![1]).toBe(`'self' http://pay.localhost:9932 ${lobbyAt} https://sign-in.example.test`.replace("http://pay.localhost:9932", /form-action 'self' (\S+)/.exec(policy)![1]!))
+})
+
+const answer = (b: Browser, body: string, say: string, origin?: string) => b.go(`${DOOR}/agree`, { of: /name="of" value="([^"]+)"/.exec(body)![1]!, say }, origin)
+it("asks the person on its own page before a shop of another company learns who they are", async () => {
+  const b = browser(), { to } = await away(b, THEIRS), asked = await b.go(lobby.approve(to))
+  expect([asked.status, asked.to]).toEqual([200, ""])
+  for (const text of ["Sign in to theirs shop?", "www.kente.example", "Kente &#60;Works&#62; Ltd", lobby.state.person.email, "Yes, sign in"]) expect(asked.body).toContain(text)
+  expect(asked.body).not.toContain("pass="); expect(String(asked.headers["content-security-policy"])).toContain("frame-ancestors 'none'")
+  // Nobody else presses the button: not the shop's own domain, and nobody without the cookie.
+  expect((await answer(b, asked.body, "yes", THEIRS)).status).toBe(403); expect((await answer(browser(), asked.body, "yes")).status).toBe(400)
+  const given = (await answer(b, asked.body, "yes")).to
+  expect(given.startsWith(`${THEIRS}/account/callback?pass=`)).toBe(true); expect((await b.go(given)).to).toBe(`${THEIRS}/gh/en/account`)
+  expect((await account(b, THEIRS)).body).toContain(lobby.state.person.email)
+  // The yes is used up, and remembered for this person only.
+  expect((await answer(b, asked.body, "yes")).status).toBe(400)
+  expect(await pass(b, (await away(b, THEIRS)).to)).toContain("pass=")
+  lobby.state.person = lobby.person("Kojo Next"); expect(await pass(b, (await away(b, THEIRS)).to)).toBe("")
+})
+
+it("tells the shop nothing after a no", async () => {
+  const b = browser(), door = (await b.go(`${THEIRS}/account/sign-in?returnTo=/tg/fr/account`)).to, asked = await b.go(lobby.approve((await b.go(door)).to))
+  expect(asked.body).toContain("Se connecter à theirs shop ?")
+  expect((await answer(b, asked.body, "no")).to).toBe(`${THEIRS}/tg/fr/account/sign-in?problem=cancelled`)
+  expect((await account(b, THEIRS)).status).toBe(307); expect([...b.jar.keys()].filter((k) => k.includes("door"))).toEqual([])
+})
+
+it("opens a pass once, also for a copy of the whole browser", async () => {
+  const b = browser(), given = await pass(b, (await away(b, RED)).to), copy = browser()
+  for (const [k, v] of b.jar) copy.jar.set(k, v)
+  expect((await b.go(given)).to).toBe(`${RED}/gh/en/account`); expect((await copy.go(given)).to).toContain("problem=expired")
 })

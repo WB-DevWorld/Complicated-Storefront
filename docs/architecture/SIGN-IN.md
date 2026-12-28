@@ -64,18 +64,23 @@ sequenceDiagram
 ```
 
 - **The question** is signed, works for 5 minutes and names the shop. The door sends people only to the address in that shop's record, never to one from a link.
-- **The pass** works for 2 minutes, in one shop, and only with the half that the browser kept. A copied link, another shop or a second use gets "please sign in again". It is encrypted: the address shows no name, email or number.
+- **The door asks first** when an outside company runs the shop, or when its address isn't the platform's. The page names the shop, its address and the company, and what the company learns. Only a "yes" on that page makes a pass. **Why there, and not in the shop:** whoever holds a domain decides where its name points. They can put a server of their own in front of ours, see everything the browser sends to that shop, and press a button there. They can't on the door's own address. A yes holds in this browser for 180 days, for this person, company and address.
+- **The pass** works once, for 2 minutes, in one shop, and only with the half that the browser kept. A copied link, another shop or a second use gets "please sign in again". Used passes are remembered in `SIGN_IN_DOOR_MARKS`, a folder that all copies of the app share. If it can't be written, nobody gets in. It is encrypted: the address shows no name, email or number.
 - **The door remembers nobody.** Its cookie is for a sign-in that is under way, one for each tab, at most four. Each shop holds a sign-in of its own, marked with the shop's id, so a cookie carried to another shop opens nothing.
 - **The shop's own rules stay the shop's** ([customers of other shops](CUSTOMERS-ACROSS-SHOPS.md)). Who must type the password again, who may join and what they may do is decided at the shop, as before.
 - **Signing out** of one shop leaves the others signed in. "Sign out everywhere" goes to AccessLobby, which returns to the door, and the door to the shop. As with a registration of its own, signing out of one shop removes the cookie there; a copy of that cookie would work until AccessLobby ends the sign-in, about 15 minutes at most.
+- **One shop can be stopped alone.** `"stopped": true` beside `"door": true` ends every sign-in in that shop with the next settings the shop's server takes, about 15 seconds, also in a shop whose sign-in the dashboard may otherwise not change. The dashboard sends it by itself while the proof of the shop's own domain is certainly gone, although the domain itself stays for seven days ([domains](DOMAINS.md)). It looks once an hour, so allow an hour.
+- **What a shop's own domain can see, assume that its owner can see.** They run the shop, so its orders and addresses are theirs to see. Nothing about other shops may ever stand on such a page.
 - **Without the door's settings** a server that has such a shop in its file doesn't start, and refuses such a record from the dashboard, with the reason. The shop then keeps what it had.
 
 **Switching it on**, once AccessLobby has agreed:
 
 1. Register the door as one app at AccessLobby: `<address>/callback` as the return address, `<address>/signed-out` for signing out.
 2. Point its host name at the shop's server. The address may have a path, on a host name that a shop uses too; the door then answers for its three addresses only.
-3. Type `SIGN_IN_DOOR` in the shop's Environment tab, on one line: `{"address":"https://…","issuer":"…","api":"…","website":"…","clientId":"…"}`. If a key was registered, its private half goes in `SIGN_IN_DOOR_KEY`.
-4. Tick "Customers sign in at the platform's own door" in the dashboard, under Connections of the shop, or put `"signIn": { "door": true }` in the server's file.
+3. Type `SIGN_IN_DOOR` in the shop's Environment tab, on one line: `{"address":"https://…","issuer":"…","api":"…","website":"…","clientId":"…","own":["example.com"]}`. `own` lists the host names that the platform's owner holds, each with everything below it. `SIGN_IN_DOOR_SECRET` gets a random value (`openssl rand -hex 32`), never the one in `SESSION_SECRET`: changing it signs everybody out of the shops at the door. If a key was registered with AccessLobby, its private half goes in `SIGN_IN_DOOR_KEY`.
+4. Tick "Customers sign in at the platform's own door" in the dashboard, under Connections of the shop, or put `"signIn": { "door": true }` in the server's file. A shop of an outside company, or at another address, must name it: `"business": "Blue Door Ltd"`. The dashboard has no place for that yet, so the server refuses such a shop from there.
+
+**Not before the owner and a lawyer have agreed:** a shop of an outside company. They must say who answers for the customers' data, the platform or the company ([AccessLobby's answer](https://github.com/WB-DevWorld/AccessLobby/issues/431)). Still to build for these shops: a customer number of their own instead of AccessLobby's, and an easy way to take a yes back.
 
 Only for shops that run on our server. The code is `src/auth/door.ts` and `src/lib/door.ts`.
 

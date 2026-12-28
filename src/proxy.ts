@@ -81,12 +81,11 @@ export async function proxy(request: NextRequest) {
 
   const step = doorStep(request.headers.get("host") ?? "", pathname)
   if (step) {
-    if (request.method !== "GET") return new NextResponse("Method not allowed", { status: 405, headers: { allow: "GET" } })
+    const method = step === "agree" ? "POST" : "GET"
+    if (request.method !== method) return new NextResponse("Method not allowed", { status: 405, headers: { allow: method } })
     const to = request.nextUrl.clone()
     to.pathname = `/door/${step}`
-    const answer = NextResponse.rewrite(to)
-    answer.headers.set("content-security-policy", "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'")
-    return answer
+    return NextResponse.rewrite(to)
   }
   const look = () => resolve(storefronts(), request.headers.get("host") ?? "", pathname)
   let found = look()

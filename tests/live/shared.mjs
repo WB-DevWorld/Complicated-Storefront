@@ -6,6 +6,7 @@
 //   node tests/live/shared.mjs config/cetech-staging.json door      here too, each shop on a web domain of its own, through the platform's door
 //
 // "door" borrows the first shop's registration: the door stands where that shop's sign-in is, and AccessLobby sees only that.
+// There the shop that keeps to itself belongs to another company, so the door asks each person first.
 //
 // It takes the shops of that file that have sign-in: the first, one more that takes a shared sign-in, and
 // one that keeps to itself. The accounts come from TEST_EMAIL, TEST_PASSWORD, TEST_EMAIL_2 and TEST_PASSWORD_2, as in
@@ -23,7 +24,8 @@ const other = shops.find((s) => s !== home && s.access?.sharedSignIn), alone = s
 if (!other || !alone || !TEST_EMAIL || !TEST_EMAIL_2) throw new Error("It needs three shops with sign-in, one of them keeping to itself, and two test accounts")
 if (hosted && !/staging/.test(home.publicOrigin)) throw new Error("Only on a staging address")
 const lobby = new URL(home.signIn.issuer).origin, door = split ? { ...home.signIn, address: `${home.publicOrigin}${home.publicPath}/account` } : undefined
-if (split) [home, other, alone].forEach((s, i) => Object.assign(s, { publicOrigin: `https://shop-${i + 1}.example${i + 1}.test`, signIn: { door: true } }))
+if (split) [home, other, alone].forEach((s, i) => Object.assign(s, { publicOrigin: `https://shop-${i + 1}.example${i + 1}.test`, signIn: { door: true, ...(s === alone ? { business: "Example Works Ltd" } : {}) } }))
+if (split) door.own = ["example1.test", "example2.test"]
 const dir = mkdtempSync(join(tmpdir(), "live-shared-")), running = []
 const at = (shop, tail = "") => `${shop.publicOrigin}${shop.publicPath}/gh/en/account${tail}`
 let bad = 0
@@ -48,7 +50,12 @@ async function run() {
   }
   const password = async (shop, value) => {
     await page.fill("input[name=password]", value); await page.locator("[type=submit]").first().click()
-    await page.waitForURL((u) => u.href.startsWith(at(shop))); await page.waitForLoadState()
+    const atDoor = (u) => split && u.href.startsWith(door.address)
+    await page.waitForURL((u) => u.href.startsWith(at(shop)) || (shop === alone && atDoor(u))); await page.waitForLoadState()
+    if (!split || shop !== alone) return
+    check("the door asks first, and names the company and the person", atDoor(new URL(page.url())) && await shows("Example Works Ltd") && await shows("Yes, sign in"))
+    if (process.env.PICTURE) await page.screenshot({ path: process.env.PICTURE })
+    await button("Yes, sign in").click(); await page.waitForURL((u) => u.href.startsWith(at(shop))); await page.waitForLoadState()
   }
   const enter = async (shop, email, value) => {
     await page.fill("input[name=username]", email)

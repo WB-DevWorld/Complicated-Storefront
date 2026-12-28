@@ -45,6 +45,7 @@ Some lessons stand in the file under another subject than here.
 
 **[Building the app](#building-the-app)**
 
+- [Our code ran everywhere, and the domain still wasn't ours](#our-code-ran-everywhere-and-the-domain-still-wasnt-ours)
 - [A limit that was tested, and was not the one we need](#a-limit-that-was-tested-and-was-not-the-one-we-need)
 - [A copy that may be kept for ever can't be taken back](#a-copy-that-may-be-kept-for-ever-cant-be-taken-back)
 - [A new word that changed the price table](#a-new-word-that-changed-the-price-table)
@@ -349,6 +350,16 @@ Some lessons stand in the file under another subject than here.
 7. **Do.** Look for a single backslash in every query written between backticks, and test each pattern with a value that it must change.
 
 ## Building the app
+
+### Our code ran everywhere, and the domain still wasn't ours
+
+1. **Context.** Shops on web domains of their own share one sign-in, the door. The sign-in is handed to a shop as a pass that only the right browser can use.
+2. **Challenge.** We asked AccessLobby to agree, because "all these shops run our code on our server". They read the code and found a way around it.
+3. **Root cause.** Whoever holds a domain decides where its name points. They can put a server of their own in front of ours, which sees and passes on everything: the pass, the browser's half and the session. Our tests changed the pass, the browser and the shop, never what stands between.
+4. **Action.** The door asks each person on its own address before a shop of another company learns who they are. A pass works once, the door has its own key, and one shop can be stopped alone.
+5. **Outcome.** Found and repaired before any shop used it. In a test, the button can't be pressed from the shop's domain.
+6. **What we learned.** On somebody else's domain, treat the shop's page as somebody else's page, whatever code made it.
+7. **Do.** Ask "who can change where this name points?" for every address that gets a secret. Let the team whose rule you want to change read the code, not only the design.
 
 ### A limit that was tested, and was not the one we need
 
