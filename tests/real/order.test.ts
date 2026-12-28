@@ -88,10 +88,14 @@ it("says on the product page and in the basket what delivery costs at the checko
   const checkout = plain((await go(`${page}/checkout/delivery`)).body)
   const asked = [...checkout.matchAll(/<label class="radio">.*?<strong>(.*?)<\/strong>.*?<span class="price">(.*?)<\/span>/gs)].map((m) => [m[1], m[2]])
   expect(asked.length).toBeGreaterThan(1)
-  // Past its hour or on a day without delivery, same-day is only told of: it has its price, says that it is too late, and the checkout leaves it out.
+  // Since its January release Medusa leaves same-day out by itself while it can't arrive today. Nothing is told that Medusa doesn't have.
+  const ask = async (path: string, body?: object) => (await fetch(url + path, { method: body ? "POST" : "GET", headers: { "content-type": "application/json", "x-publishable-api-key": process.env.MEDUSA_KEY! }, body: body && JSON.stringify(body) })).json()
+  const { regions } = await ask("/store/regions"), { cart } = await ask("/store/carts", { region_id: regions.find((x: { currency_code: string }) => x.currency_code === "ghs").id })
+  const has = ((await ask(`/store/shipping-options?cart_id=${cart.id}`)).shipping_options as { name: string }[]).some((o) => o.name.startsWith("Same-day"))
+  // When Medusa has it and it is past its hour by our clock, it is only told of: with its price and that it is too late, and the checkout leaves it out.
   for (const shown of [ahead, basket]) {
     const gone = /Too late for today|No delivery today/.test(shown), sameDay = ([name]: (string | undefined)[]) => name!.startsWith("Same-day")
-    expect(choices(shown).some(sameDay)).toBe(true); expect(asked.some(sameDay)).toBe(!gone)
+    expect(choices(shown).some(sameDay)).toBe(has); expect(asked.some(sameDay)).toBe(has && !gone)
     expect(choices(shown).filter((c) => !gone || !sameDay(c))).toEqual(asked)
   }
 })
@@ -195,6 +199,24 @@ it("gives an order for a payment made after the basket was changed, even if the 
   expect((await go(`${page}/order`)).body).toContain("write down your order number")
   expect((await ordersOf(email)).map((o) => o.metadata)).toEqual([{ storefront: "north", locale: "en" }, { storefront: "north", locale: "en" }])
   await expect.poll(() => mailsTo(email).length, { timeout: 20_000, interval: 500 }).toBe(2)
+}, 60_000)
+
+it("keeps VAT, NHIL and GETFund apart when more of the same goods are added, up to the order", async () => {
+  type Taxed = { items: { quantity: number; tax_lines: { code: string }[] }[] }
+  const codes = (t: Taxed) => t.items.map((i) => i.tax_lines.map((x) => x.code).sort())
+  const right = ["GETFUND", "NHIL", "VAT"], email = someone(), go = visitor()
+  // Which tax Medusa writes over another is chance, so once is not enough.
+  for (let n = 0; n < 6; n++) {
+    const each = n ? visitor() : go
+    await add(each, "emulsion-paint", 2); await add(each, "emulsion-paint", 1); await add(each, "emulsion-paint", 1)
+    const id = decodeURIComponent(each.jar.get("sf_north_cart_gh")!).split("~")[0]!
+    const { cart } = await (await fetch(`${url}/store/carts/${id}`, { headers: { "x-publishable-api-key": process.env.MEDUSA_KEY! } })).json() as { cart: Taxed }
+    expect(codes(cart)).toEqual([right]); expect(cart.items[0]!.quantity).toBe(4)
+  }
+  await toPay(go, email); bank.pay((await pay(go)).reference)
+  const { reference } = await pay(go); await go(`/shop/payment/return?reference=${reference}`)
+  const [order] = await ordersOf(email), taxed = (await call(`/admin/orders/${order!.id}?fields=id,*items,*items.tax_lines`)).order as Taxed
+  expect(codes(taxed)).toEqual([right])
 }, 60_000)
 
 it("does not sell more than there is", async () => {
@@ -453,3 +475,25 @@ it("leads the customer to the step that helps when a price or the delivery is go
   const third = await press(); expect(third.total).toBe("55")
   const to = await third.press(); expect(to).toContain("localhost:9922")
 }, 120_000)
+
+it("sells no more pieces than there are when a basket holds boxes and single pieces of one thing", async () => {
+  const { products: [plug] } = await call("/admin/products?handle=wall-plug&fields=id"), { variants } = await call(`/admin/products/${plug.id}/variants?fields=id,title,*inventory_items`)
+  const of = (title: string) => variants.find((v: { title: string }) => v.title === title) as { id: string; inventory_items: { inventory_item_id: string }[] }
+  const box = of("6 mm, Box of 50"), one = of("6 mm, Single"), item = one.inventory_items[0]!.inventory_item_id
+  const { inventory_item: { location_levels: [level] } } = await call(`/admin/inventory-items/${item}?fields=*location_levels`)
+  const have = (pieces: number) => call(`/admin/inventory-items/${item}/location-levels/${level.location_id}`, "POST", { stocked_quantity: pieces })
+  onTestFinished(async () => { await have(level.stocked_quantity) })
+  await have(level.reserved_quantity + 120)
+  const go = visitor(), put = (variant: string, quantity: number) => go(`${page}/basket/add`, { variant, handle: "wall-plug", quantity: String(quantity) })
+  expect((await put(box.id, 2)).to).not.toContain("error=")
+  // 30 more than the 100 in the boxes is too many, also from a long list. 20 is all there is.
+  expect((await put(one.id, 30)).to).toContain("error=stock")
+  await go(`${page}/basket/add`, { [`q.${one.id}`]: "30" }); expect((await go(`${page}/basket`)).body).not.toContain("6 mm, Single")
+  expect((await put(one.id, 20)).to).not.toContain("error=")
+  await toPay(go, someone())
+  // Somebody else took ten meanwhile: the customer hears it before paying.
+  await have(level.reserved_quantity + 110)
+  expect((await pay(go)).to).toBe(`${site}${page}/basket?error=stock`)
+  await have(level.reserved_quantity + 120)
+  expect((await pay(go)).to).toContain("localhost:9922")
+}, 60_000)

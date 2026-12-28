@@ -53,6 +53,7 @@ The shop has no database.
 | `quoteRequests` | Whether the basket, the quick order and product pages lead to a form that asks staff, by email, for a price ([how](BUYING-AS-A-BUSINESS.md#asking-for-a-price)). Off when left out, and without `orderEmails` or `brand.email` | same |
 | `buyerDetails` | Whether the checkout takes the name and tax number of the business an order is for, as `metadata.cetech_buyer` on the order ([how](BUYING-AS-A-BUSINESS.md#the-business-on-an-order)). Off when left out | same |
 | `keepOrders` | Whether a guest's order page offers an account with the order in it ([how](SIGN-IN.md#a-guests-order-in-a-later-account)). Off by default; only the server's file sets it | same |
+| `findOrders` | Whether a guest can find an order again by its number and phone ([how](SIGN-IN.md#finding-a-guests-order-again)). Off by default; only the server's file sets it | same |
 | `referrals` | `days`: how long after opening a referral link an order still says so ([how](REFERRALS.md)). Off when left out | `src/settings/referrals.ts` |
 | `campaigns` | `days`: how long after opening a campaign link an order still says which one ([how](CAMPAIGNS.md)). Off when left out; only the server's file sets it | `src/settings/campaigns.ts` |
 | `visitors` | `urlEnv`: name of the variable with Umami's address. The number Umami gave this shop. Off when left out | `src/settings/visitors.ts` |
@@ -144,6 +145,7 @@ erDiagram
 | `…/checkout`, `…/checkout/save-address`, `…/checkout/delivery`, `…/checkout/save-delivery`, `…/checkout/pay`, `…/checkout/start`, `…/checkout/amount` | Checkout. `start` goes to the payment page, or first to `amount` when the card is charged in another currency than the basket's |
 | `/payment/return`, `/payment/checking`, `…/waiting`, `…/order` | After payment |
 | `…/order/<link>` | One order, for whoever has its private link ([how](ORDER-EMAILS.md#the-private-link)) |
+| `…/order/find`, with `/open` | The form that finds a guest's order, and where it goes. 404 while `findOrders` is off |
 | `…/order/keep` | Puts a guest's order in the signed-in person's account. 404 while `keepOrders` is off |
 | `…/order/<link>/pay`, with `/sent` and `/longer` | Mobile Money sent by hand: how to pay and where it stands, the proof, more time ([how](MOBILE-MONEY-BY-HAND.md)) |
 | `…/order/<link>/return`, `…/account/orders/<id>/return`, each with `/send` | The form for a return, and where it goes. 404 while `returnRequests` is off |

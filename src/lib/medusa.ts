@@ -31,7 +31,7 @@ export type Product = {
 export type Category = { id: string; name: string; handle: string; description?: string | null; parent_category_id?: string | null; rank?: number; metadata?: Record<string, unknown> | null }
 export type Collection = { id: string; title: string; handle: string }
 export type Address = { first_name: string; last_name: string; phone: string; address_1: string; address_2: string; city: string; province: string; postal_code: string; country_code: string }
-export type Line = { id: string; variant_id: string; product_id: string; metadata?: Record<string, unknown> | null; product_title: string; variant_title: string; product_handle: string; thumbnail: string | null; quantity: number; unit_price: number; total: number; /** Before any discount. */ original_total?: number; /** On a placed order: how many are packed, and handed over. */ detail?: { fulfilled_quantity?: number; delivered_quantity?: number } | null }
+export type Line = { id: string; variant_id: string; product_id: string; metadata?: Record<string, unknown> | null; product_title: string; variant_title: string; product_handle: string; thumbnail: string | null; quantity: number; unit_price: number; total: number; /** Only in Medusa's answer about a basket. */ tax_lines?: { code: string | null }[]; /** Before any discount. */ original_total?: number; /** On a placed order: how many are packed, and handed over. */ detail?: { fulfilled_quantity?: number; delivered_quantity?: number } | null }
 /** Which size or kind a line is. A product sold in one kind only often gives it the product's own name, and nobody needs that twice. */
 export const kindOf = (i: Pick<Line, "product_title" | "variant_title">) => i.variant_title?.trim().toLowerCase() === i.product_title.trim().toLowerCase() ? "" : i.variant_title
 export type Cart = {
@@ -51,6 +51,8 @@ export const isAvailable = (v: Variant) => !v.manage_inventory || v.allow_backor
 
 /** The longest a customer waits when Medusa asks for patience, in seconds. */
 const PATIENCE = 4
+/** Medusa's type for too many wrong tries at an order's phone number. Waiting a few seconds changes nothing there. */
+const TOO_MANY = '"too_many_tries"'
 /** How long Medusa asks us to wait (its 429 with Retry-After), in seconds. A date is allowed there too. */
 function waitFor(answer: Response) {
   const said = answer.headers.get("retry-after") ?? "", seconds = /^\d+$/.test(said) ? Number(said) : (Date.parse(said) - Date.now()) / 1000
@@ -72,13 +74,14 @@ export async function call<T>(s: Storefront, path: string, init: { method?: stri
       throw new NoAnswer(`Medusa did not answer ${path.split("?")[0]}`, { cause: error })
     }
     // Too many questions at once: nothing was done, so the same one may be asked again. Never a refusal, which would read as "sold out" or "not found".
-    if (answer.status !== 429) break
+    // Its count of wrong tries is another thing: that one is an answer.
+    if (answer.status !== 429 || text.includes(TOO_MANY)) break
     const wait = waitFor(answer)
     if ((waited += wait) > PATIENCE) throw new NoAnswer(`Medusa is too busy for ${path.split("?")[0]}`)
     await new Promise((go) => setTimeout(go, wait * 1000))
   }
   // 429 is "not now", never "sold out" or "not found".
-  if (answer.status >= 500 || answer.status === 429) throw new NoAnswer(`Medusa answered ${answer.status} to ${path.split("?")[0]}`)
+  if (answer.status >= 500 || (answer.status === 429 && !text.includes(TOO_MANY))) throw new NoAnswer(`Medusa answered ${answer.status} to ${path.split("?")[0]}`)
   const body = text ? readAnswer(text) : {}
   if (!answer.ok) throw new Refused(answer.status, body.type ?? "", body.message ?? "", body.code ?? "")
   // For /healthz/shops: a shop whose Medusa stopped answering shows there.
@@ -206,7 +209,18 @@ export async function productsOf(s: Storefront, ids: string[]): Promise<Map<stri
   return new Map(variants.map((v) => [v.id, v.product_id]))
 }
 /** Never with `metadata` on the line: Medusa would then keep it apart from another line of the same variant. */
-export const addLine = (s: Storefront, id: string, variant_id: string, quantity: number) => post(s, `/store/carts/${id}/line-items`, { variant_id, quantity })
+export async function addLine(s: Storefront, id: string, variant_id: string, quantity: number) {
+  const { cart: c } = await post<{ cart: Pick<Cart, "id" | "region_id" | "items"> }>(s, `/store/carts/${id}/line-items`, { variant_id, quantity })
+  // The goods are in. If this gets no answer, the payment's own `reprice` still comes before any order.
+  if (taxesMixed(c)) await reprice(s, c).catch(() => null)
+}
+/**
+ * Medusa (2.24.3 to 2.25.6) writes the taxes of a line over one another when more of it is added: VAT gone, say, and
+ * GETFund there twice, so the tax shown is wrong while the total is right. Looking the basket up again writes them anew.
+ * Their own repair is on its way (CETECH_Medusa issue 95). Once production runs it, this can go.
+ */
+const taxesMixed = (c: Pick<Cart, "items">) =>
+  c.items.some(({ tax_lines = [] }) => new Set(tax_lines.map((t) => t.code)).size < tax_lines.length)
 export const setLine = (s: Storefront, id: string, line: string, quantity: number) =>
   quantity > 0 ? post(s, `/store/carts/${id}/line-items/${encodeURIComponent(line)}`, { quantity }) : call(s, `/store/carts/${id}/line-items/${encodeURIComponent(line)}`, { method: "DELETE" })
 /** The language comes along, for the messages about the order (`metadata.locale`), and so does who sent the customer (`marks`, src/lib/campaign.ts). */
@@ -317,6 +331,8 @@ export async function placedOrder(s: Storefront, id: string, { parcels = false }
 export const customerSignIn = async (s: Storefront, note: string) => (await post<{ token: string }>(s, "/auth/customer/shop", { note })).token
 /** Puts one guest order on the customer whom the shop's signed note names (CETECH_Medusa issue 89). 404 for every order it doesn't give. */
 export const claimOrder = (s: Storefront, note: string) => post<{ order_id: string }>(s, "/store/order-claims", { note })
+/** A guest's order by its number and phone, for a signed note of the shop's server (CETECH_Medusa issue 76). 404 for every pair that doesn't fit, 429 after too many. */
+export const findOrder = (s: Storefront, note: string, display_id: number, phone: string) => post<{ order_id: string }>(s, "/store/orders/lookup", { note, display_id, phone })
 export const makeCustomer = (s: Storefront, customer: string, body: { email: string; first_name?: string; last_name?: string }) => call(s, "/store/customers", { method: "POST", body, customer })
 /**
  * What each shop noted about this customer. The browser never gets the customer's token, so only

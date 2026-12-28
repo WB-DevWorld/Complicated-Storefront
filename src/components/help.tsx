@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { Notice } from "@/components"
 import { hasCustomers } from "@/auth/customer"
+import { findsOrders } from "@/auth/find-order"
 import type { place } from "@/lib/page"
 import { type Asked, type Draft, helpTo, sealHelpOrder } from "@/lib/help"
 import { placeOf } from "@/lib/signals"
@@ -37,6 +38,7 @@ export function OrderHelp({ w }: { w: Where }) {
   const { shop, t, path } = w
   return <section className="panel"><h2>{t.helpOrder}</h2><p>{t.helpOrderBody}</p>
     {hasCustomers(shop) && <p><Link className="button quiet" href={`${path}/account/orders`} prefetch={false}>{t.helpOrders}</Link></p>}
+    {findsOrders(shop) && <p><Link href={`${path}/order/find`} prefetch={false}>{t.findOrderLost}</Link></p>}
     <PageLinks w={w} of={["delivery", "returns"]} /></section>
 }
 /** The questions the shop's own pages answer. Closed until somebody opens one, and found by the browser's own search all the same. */
