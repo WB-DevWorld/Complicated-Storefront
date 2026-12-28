@@ -16,6 +16,7 @@ import { placeOn, collected, sellerFor, sendTo, soldAs } from "@/lib/seller"
 import { picturesOf } from "@/media/pictures"
 import { productWords } from "@/seo/words"
 import { noticesOf } from "./notices"
+import { guideFor, withoutGuide } from "./size-guide"
 import { unitPrice } from "./unit-price"
 import { wholesaleFrom, wholesaleLink, withWholesale } from "./wholesale"
 
@@ -84,6 +85,7 @@ export async function productFacts(params: Params, search: Search) {
   const steps = quantitySteps(v?.prices, currency, off ? amount : undefined), single = steps.find((x) => x.from === 1)?.amount
   const bulk = withWholesale(steps, wholesaleFrom(v)), apart = bulk.at(-1)?.wholesale ? wholesaleLink(w, v!.id, bulk.at(-1)!.from) : null
   const kinds = canBuy ? sellable(shop, currency, p).slice(0, KINDS) : []
+  const groups = choices(p, v), sized = guideFor(p, groups)
   return {
     w, selling: { w, currency, rates }, region: m.region,
     /** Medusa's own record, for the shared parts that take one. A page prints from the fields below. */
@@ -122,7 +124,8 @@ export async function productFacts(params: Params, search: Search) {
     /** Nobody brings it: the customer comes for it. */
     collect: collected(shop, p),
     stock: v && { yes: inStock, left: inStock && left !== undefined && left <= FEW ? left : undefined, seller: soldBy, /** The page about that seller, in a shop with several. */ sellerPage: who ? `${path}/sellers/${who.handle}` : undefined },
-    choices: choices(p, v).map((g) => ({ title: isPackChoice(g.title) ? t.packSize : g.title ?? t.choices, option: g.title, chosen: g.chosen, values: g.values.map((c) => ({ ...c, href: `${here}?v=${c.variant}` })) })),
+    /** `guide`: the measures of each size, beside the choice they belong to (components/catalogue/values.tsx). */
+    choices: groups.map((g, i) => ({ guide: sized?.group === i ? sized.guide : undefined, title: isPackChoice(g.title) ? t.packSize : g.title ?? t.choices, option: g.title, chosen: g.chosen, values: g.values.map((c) => ({ ...c, href: `${here}?v=${c.variant}` })) })),
     /** The form that puts it in the basket: `variant`, `handle` and `quantity`, and `now` = 1 to go straight to checkout. Undefined when it can't be bought. */
     buy: v && amount !== undefined && inStock && canBuy ? { action: `${path}/basket/add`, variant: v.id, handle, max: mostOf(v) } : undefined,
     /** Several kinds in one form: `handle`, and `q.<id>` for how many of each. Empty with fewer than two. */
@@ -135,7 +138,7 @@ export async function productFacts(params: Params, search: Search) {
     ask: shop.brand.whatsapp ? `https://wa.me/${shop.brand.whatsapp}?${new URLSearchParams({ text: `${t.askAbout} ${words.title}${v && shownCode(v) ? ` (${shownCode(v)})` : ""} ${w.url}/products/${encodeURIComponent(handle)}` })}` : undefined,
     /** What to know before buying. Every design shows all of them, before its button for the basket (components/catalogue/heed.tsx). */
     notices: noticesOf(p, t),
-    specs: specifications(p, t), files: attachments(p, "documents"), videos: attachments(p, "videos"),
+    specs: specifications(sized ? withoutGuide(p) : p, t), files: attachments(p, "documents"), videos: attachments(p, "videos"),
     rating: ratingOf(shop, p.id), review: mayWrite(shop) ? `${here}/review` : undefined,
     /** Others of its kind, asked for only when a page wants them. Never a reason to lose the page. */
     related: near && ((most = NEAR) => besides(near, most)),

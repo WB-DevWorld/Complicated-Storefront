@@ -85,9 +85,8 @@ Everybody with an admin key or login at Medusa can change a sales channel, and s
 ## Not there yet
 
 - **Medusa's payment code must read the channel.** It is built in [their pull request 113](https://github.com/WB-DevWorld/CETECH_Medusa/pull/113), not merged yet. Until it is on a server, the account, the return address and the name there have no effect.
-- **A way of delivery needs the store's first product.** Until then it waits, and it goes to Medusa by itself afterwards (tried on a real Medusa on 28 December 2026). A shop can be published without a way of delivery; the set-up says that customers can't order then.
+- **A way of delivery needs the store's first product,** which its people add under [Products](OFFERS.md#from-draft-to-shop). Until then it waits, and it goes to Medusa by itself afterwards (tried on a real Medusa on 28 December 2026). A shop can be published without a way of delivery; the set-up says that customers can't order then.
 - **Deliveries to other countries** than the company's own.
 - **A real payment company.** On 28 December 2026 a marketplace opened through the page was walked on a real Medusa on one computer: two sellers joined, and one payment was divided between them, with signed `core`. Paystack was a pretend one, and no server was used.
-- **The plan's limit on products** holds nobody back yet. [People and web domains do](PLANS.md#what-a-plan-limits).
 - A real person at a real Paystack account.
 - Medusa reads its own settings for some shops when it starts. Whether a new store sells without a restart isn't tried with our Medusa.

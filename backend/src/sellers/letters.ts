@@ -9,10 +9,10 @@ import { type Where, Whose } from "./whose.js"
 export type Lang = "en" | "fr"
 type To = "customer" | "seller"
 type Side = To | "store" | "platform" | "system"
-type What = "opened" | "said" | "offered" | "accepted" | "withdrew" | "decided" | "final" | "appealed" | "over"
+type What = "opened" | "said" | "offered" | "accepted" | "withdrew" | "decided" | "final" | "appealed" | "over" | "reminder"
 type Letter = { key: string; dispute: string; side: To; what: What; amount: number | null; starts: boolean; handed_at: Date | null; told_at: Date | null; problem: string | null }
 /** What a letter needs to know of its dispute. */
-type About = { id: string; number: number; store: StoreId; place: PlaceId; part: string; order_id: string; order_number: number | null; currency: string; country: string; lang: "en" | "fr"; application: string | null; email: string | null; seller_lang: Lang | null; seller_country: string | null }
+type About = { id: string; number: number; store: StoreId; place: PlaceId; part: string; order_id: string; order_number: number | null; currency: string; country: string; lang: "en" | "fr"; application: string | null; email: string | null; seller_lang: Lang | null; seller_country: string | null; answer_by: Date | null }
 type Shown = { key: string; side: To; what: What; at: Date; state: "asking" | "nowhere" | "told" | MailState }
 
 const COLUMNS = "key, dispute, side, what, amount::float8, starts, handed_at, told_at, problem", MINUTE = 60, history = historyOf("sellers")
@@ -47,6 +47,13 @@ export class Letters implements OnModuleInit {
       if (side === "seller") await this.hand(tx, l!, d, shop, d.email)
     }
     return starts.length > 0
+  }
+  /** Once, to a seller who hasn't answered and whose days are nearly over. Without a sender nobody is told, as with every other letter. */
+  async remind(tx: Tx, dispute: string) {
+    const [d] = await tx.query<{ state: string }>("select state from sellers.disputes where id = $1 for update", [dispute]), about = await aboutOf(tx, dispute), shop = (await this.registry.store(about.store, tx))!.key
+    if (d!.state !== "answering" || !canTell(shop)) return
+    const [l] = await tx.query<Letter>(`insert into sellers.dispute_letters (key, dispute, side, what, starts) values ($1, $2, 'seller', 'reminder', false) on conflict (key) do nothing returning ${COLUMNS}`, [`dispute|${dispute}|0|reminder|seller`, dispute])
+    if (l) await this.hand(tx, l, about, shop, about.email)
   }
 
   /** Every minute: asks for the customers' addresses, and looks which letters went out. When Medusa is away, the next round tries again. */
@@ -110,15 +117,17 @@ const FRENCH = new Set(["BF", "BI", "BJ", "CD", "CF", "CG", "CI", "CM", "DJ", "F
 export const langOf = (lang: Lang | null, country: string | null): Lang => lang ?? (FRENCH.has(country ?? "") ? "fr" : "en")
 /** Whole minor units as people read them, with the currency's letters. */
 export function moneyIn(lang: Lang, amount: number, currency: string) { const as = new Intl.NumberFormat(lang, { style: "currency", currency, currencyDisplay: "code" }); return as.format(amount / 10 ** (as.resolvedOptions().maximumFractionDigits ?? 2)) }
+/** To the minute, and in the time of Ghana, which is UTC, because whoever reads it can be anywhere. */
+const timeIn = (lang: Lang, at: Date) => `${at.toLocaleString(lang === "fr" ? "fr" : "en-GB", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "UTC" })} (UTC)`
 const letterOf = async (tx: Tx, key: string): Promise<Letter> => (await tx.query<Letter>(`select ${COLUMNS} from sellers.dispute_letters where key = $1 for update`, [key]))[0] ?? refuse(NONE, 404)
-const aboutOf = async (tx: Tx, id: string): Promise<About> => (await tx.query<About>(`select d.id, d.number, d.store, d.place, d.part, d.order_id, d.order_number, d.currency, d.country, d.lang, a.id application, a.email, a.lang seller_lang, a.country seller_country from sellers.disputes d
+const aboutOf = async (tx: Tx, id: string): Promise<About> => (await tx.query<About>(`select d.id, d.number, d.store, d.place, d.part, d.order_id, d.order_number, d.currency, d.country, d.lang, a.id application, a.email, a.lang seller_lang, a.country seller_country, d.answer_by from sellers.disputes d
   left join lateral (select id, email, lang, country from sellers.applications a where a.place = d.place order by a.closed, a.approved_at desc limit 1) a on true where d.id = $1`, [id]))[0]!
 
 type Words = Record<What, string>
 /** For customers. {seller} is the name that everybody reads in the shop. */
 const CUSTOMER: Record<"en" | "fr", { subject: string; dear: string; more: string; words: Words }> = {
   en: { subject: "Your dispute about order {order}", dear: "Hello,", more: "Read everything and answer here, signed in with your account:", words: {
-    opened: "", withdrew: "",
+    opened: "", withdrew: "", reminder: "",
     said: "There is a new message about your dispute with {seller}.",
     offered: "{seller} offers to pay you back {amount}. If you accept, it goes back at once.",
     accepted: "{seller} agreed to pay you back {amount}. The dispute is over.",
@@ -127,7 +136,7 @@ const CUSTOMER: Record<"en" | "fr", { subject: string; dear: string; more: strin
     appealed: "{seller} doesn’t agree with the store’s decision and asked the platform to look at it again.",
     over: "The decision was carried out: you get {amount} back. The dispute is over." } },
   fr: { subject: "Votre litige sur la commande {order}", dear: "Bonjour,", more: "Lisez tout et répondez ici, connecté à votre compte :", words: {
-    opened: "", withdrew: "",
+    opened: "", withdrew: "", reminder: "",
     said: "Il y a un nouveau message au sujet de votre litige avec {seller}.",
     offered: "{seller} propose de vous rembourser {amount}. Si vous acceptez, le remboursement part aussitôt.",
     accepted: "{seller} accepte de vous rembourser {amount}. Le litige est terminé.",
@@ -138,6 +147,7 @@ const CUSTOMER: Record<"en" | "fr", { subject: string; dear: string; more: strin
 }
 const SELLER: typeof CUSTOMER = { en: { subject: "Dispute {number} about order {order}", dear: "Hello,", more: "Read everything and answer here:", words: {
   opened: "A customer has opened a dispute about your part of this order. Please answer in time: afterwards it is decided without your words. The page says until when. The money for it waits until the end.",
+  reminder: "You haven’t answered this dispute yet. Please answer until {until}. Afterwards it is decided without your words.",
   said: "There is a new message in this dispute.", offered: "",
   accepted: "The customer accepted your offer of {amount}. It is paid back, and the dispute is over.",
   withdrew: "The customer took the dispute back. It is over, and your money is free again.",
@@ -147,6 +157,7 @@ const SELLER: typeof CUSTOMER = { en: { subject: "Dispute {number} about order {
   over: "The decision was carried out: the customer gets {amount} back. The dispute is over." } },
 fr: { subject: "Litige {number} sur la commande {order}", dear: "Bonjour,", more: "Lisez tout et répondez ici (la page est en anglais) :", words: {
   opened: "Un client a ouvert un litige sur votre partie de cette commande. Répondez à temps : passé le délai, la décision est prise sans votre avis. La page indique jusqu’à quand. L’argent de cette partie est retenu jusqu’à la fin.",
+  reminder: "Vous n’avez pas encore répondu à ce litige. Répondez avant le {until}. Passé ce délai, la décision est prise sans votre avis.",
   said: "Il y a un nouveau message dans ce litige.", offered: "",
   accepted: "Le client a accepté votre offre de {amount}. Le montant est remboursé et le litige est terminé.",
   withdrew: "Le client a retiré le litige. Il est terminé et votre argent n’est plus retenu.",
@@ -159,7 +170,7 @@ fr: { subject: "Litige {number} sur la commande {order}", dear: "Bonjour,", more
 function letterFor(l: Letter, d: About, from: { name: string; address: string }, desk: string, seller: string) {
   const mine = l.side === "customer", lang = mine ? d.lang : langOf(d.seller_lang, d.seller_country), t = (mine ? CUSTOMER : SELLER)[lang]
   const link = mine ? `${from.address}/${d.country}/${d.lang}/account/orders/${d.order_id}/seller/${d.part}` : `${desk}/selling/${d.application}?see=disputes&dispute=${d.id}`
-  const facts: Record<string, string> = { order: String(d.order_number ?? d.order_id), number: String(d.number), seller, amount: l.amount === null ? "" : moneyIn(lang, l.amount, d.currency) }
+  const facts: Record<string, string> = { order: String(d.order_number ?? d.order_id), number: String(d.number), seller, amount: l.amount === null ? "" : moneyIn(lang, l.amount, d.currency), until: d.answer_by ? timeIn(lang, d.answer_by) : "" }
   const say = (text: string) => text.replace(/\{(\w+)\}/g, (_, k: string) => facts[k] ?? "")
   return { subject: say(t.subject), words: [t.dear, "", say(t.words[l.what]), "", `${t.more}\n${link}`, "", from.name].join("\n") }
 }

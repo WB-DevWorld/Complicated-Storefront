@@ -5,6 +5,7 @@ import { goodsOn } from "../../../goods"
 import { moneyOn } from "../../../money"
 import { NotReached } from "../../../part"
 import { accountsOn } from "../../../receiving"
+import { ownOn } from "../../../selling-offers"
 import { soldOn } from "../../../sold"
 
 /** What these pages share. */
@@ -28,7 +29,7 @@ export function missing(error: unknown): never {
 const disputesOn = () => (process.env.BACKEND_PARTS ?? "").split(/\s+/).includes("sellers")
 /** The other pages about a store or a place, for whoever may see them. */
 export function Ways({ id, may }: { id: string; may: (right: string) => boolean }) {
-  const list = [soldOn() && may("orders.see") && ["orders", "Orders"], goodsOn() && may("reports.see") && ["sells", "What sells"], moneyOn() && may("money.see") && ["money", "Money"],
+  const list = [ownOn() && id.startsWith("sto_") && (may("offers.see") || may("offers.edit")) && ["products", "Products"], soldOn() && may("orders.see") && ["orders", "Orders"], goodsOn() && may("reports.see") && ["sells", "What sells"], moneyOn() && may("money.see") && ["money", "Money"],
     accountsOn() && id.startsWith("plc_") && may("account.see") && ["account", "Where your money goes"],
     disputesOn() && id.startsWith("plc_") && may("seller.disputes") && ["disputes", "Disputes"]].filter((x) => x !== false)
   return list.length > 0 && <p className="people-do">{list.map(([to, name]) => <a key={to} href={`/business/${id}/${to}`}>{name}</a>)}</p>

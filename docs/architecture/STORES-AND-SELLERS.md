@@ -53,7 +53,7 @@ An arrow in one direction only. Whoever needs the other direction says an event.
 | `engine` | `registry` |
 | `receiving` | `registry`, `engine` |
 | `plans` | `registry` |
-| `catalogue` | `registry`, `engine` |
+| `catalogue` | `registry`, `engine`, `plans`, `stock` |
 | `opening` | `registry`, `engine`, `receiving`, `plans` |
 | `ledger` | `registry`, only to hear when a place may no longer sell. `plans`, only for its two events about a store's monthly charge. Terms and amounts are handed to it |
 | `parts` | `registry`, `engine`, `receiving`, `plans`, `sales`, `ledger` |

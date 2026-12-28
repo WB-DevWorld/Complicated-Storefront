@@ -36,16 +36,31 @@ async function ordered(w: Where, id: string) {
   return true
 }
 
+/**
+ * Medusa's "not enough stock" on the way back from paying: somebody else was given the last piece. It says so before it
+ * asks whether this basket is paid, so nobody here knows whether money was taken. While Medusa looks at another
+ * customer's payment it holds the goods for them, and lets go if they haven't paid. So one short wait comes first.
+ */
+const soldOut = (error: unknown) => error instanceof Refused && errorCode(error) === "stock"
+const STEADY = 2_500
+
+/** Whether there is less left than this basket needs, so that nobody is sent to pay for it once more. No answer is no reason to stop them. */
+export async function goodsGone({ shop }: Where, c: Cart): Promise<Cart["items"]> {
+  const stock = await stockOf(shop, c.items.map((i) => i.variant_id)).catch(() => null)
+  return stock ? c.items.filter((i) => (stock.get(i.variant_id) ?? 0) < i.quantity) : []
+}
+
 export async function settle(w: Where, paying?: string) {
   const id = paying ?? (await read(w.shop, "cart", w.country))
   if (!id) return goTo(`${w.url}/${(await read(w.shop, "order", w.country)) ? "order" : "basket"}`)
   try {
-    if (await ordered(w, id)) return goTo(`${w.url}/order`)
+    if (await ordered(w, id).catch((error) => soldOut(error) ? new Promise((go) => setTimeout(go, STEADY)).then(() => ordered(w, id)) : Promise.reject(error))) return goTo(`${w.url}/order`)
   } catch (error) {
     // The basket is kept: the customer may have paid, and asking again is safe.
     if (!(error instanceof NoAnswer || error instanceof Refused)) throw error
     trouble("ordersNotMade")
     console.error(JSON.stringify({ event: "complete_failed", storefront: w.shop.id, cart: id, reason: error.message }))
+    if (soldOut(error)) return goTo(`${w.url}/waiting?for=gone`)
   }
   return goTo(`${w.url}/waiting`)
 }

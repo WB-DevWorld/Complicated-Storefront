@@ -11,7 +11,7 @@ const url = process.env.MEDUSA_URL ?? "http://localhost:9000", page = "/shop/gh/
 const MOMO = "pp_momo_momo", provider = "pp_matlao-paystack_paystack"
 const bank = paystack(9922, url, process.env.PAYSTACK_SECRET_KEY ?? "sk_test_ci_never_charges")
 let shop: Awaited<ReturnType<typeof startShop>>, call: Awaited<ReturnType<typeof admin>>, way: http.Server
-let ownVariant = "", otherVariant = "", otherHandle = "", lastVariant = "", lastByHand = ""
+let ownVariant = "", otherVariant = "", otherHandle = "", lastVariant = "", lastOpen = "", lastByHand = ""
 
 /** What happens on the way to Medusa. "lost": Medusa does it and its answer never arrives. "dead": nothing gets there. */
 type Trouble = { kind: "lost" | "dead"; when: RegExp; times: number }
@@ -47,6 +47,7 @@ beforeAll(async () => {
   const own = (await call(`/admin/sales-channels?name=${encodeURIComponent("CETECH Next.js shop")}`)).sales_channels[0]
   otherHandle = `south-only-${mark}`; otherVariant = await make(`South spade ${mark}`, otherHandle, channel.id, 50)
   lastVariant = await make(`Last piece ${mark}`, `last-piece-${mark}`, own.id, 1)
+  lastOpen = await make(`Last open ${mark}`, `last-open-${mark}`, own.id, 1)
   lastByHand = await make(`Last by hand ${mark}`, `last-by-hand-${mark}`, own.id, 1)
   ownVariant = (await call("/admin/products?handle=angle-grinder&fields=variants.id")).products[0].variants[0].id
 
@@ -197,7 +198,21 @@ it("gives one order for the last piece when two people pay for it at once, and d
   await Promise.all(buyers.flatMap((b) => [back(b.go), bank.tell(b.ref)]))
   await expect.poll(async () => (await Promise.all(buyers.map((b) => ordersOf(b.email)))).flat().length, { timeout: 30_000, interval: 1000 }).toBe(1)
   const ends = await Promise.all(buyers.map(async (b) => ({ to: await back(b.go), orders: (await ordersOf(b.email)).length })))
-  expect(ends.sort((a, b) => b.orders - a.orders)).toEqual([{ to: ORDER, orders: 1 }, { to: WAITING, orders: 0 }])
+  expect(ends.sort((a, b) => b.orders - a.orders)).toEqual([{ to: ORDER, orders: 1 }, { to: `${WAITING}?for=gone`, orders: 0 }])
+  // It names the payment that has to be paid back, and nobody can press their way to paying for these goods again.
+  const late = (await Promise.all(buyers.map(async (b) => ({ ...b, orders: (await ordersOf(b.email)).length })))).find((b) => !b.orders)!
+  const { body } = await late.go(`${page}/waiting?for=gone`)
+  expect(body).toContain(late.ref); expect(body).toContain("Last piece"); expect(body).not.toContain(`${page}/checkout/pay"`)
+}, 60_000)
+
+it("doesn't open the payment page again for somebody who hasn't paid when the last piece is gone, and lets them go on without it", async () => {
+  const [first, second] = [visitor(), visitor()], mail = [someone(), someone()] as const
+  const a = refOf((await start(first, await toPay(first, mail[0], lastOpen))).to), total = await toPay(second, mail[1], lastOpen)
+  await start(second, total); bank.pay(a); expect(await back(first)).toBe(ORDER)
+  expect((await start(second, total)).to).toBe(`${WAITING}?for=gone`)
+  // The next change makes them a basket without it, and says so before anything goes in.
+  expect((await add(second)).to).toContain("error=left_out"); await add(second)
+  expect(await count(second)).toBe(1); expect(await ordersOf(mail[1])).toHaveLength(0)
 }, 60_000)
 
 it("adds nothing twice when the answer to an added product got lost", async () => {

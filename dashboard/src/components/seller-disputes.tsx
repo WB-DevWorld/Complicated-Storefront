@@ -28,17 +28,17 @@ const Talk = ({ d }: { d: Told }) => <ul className="told">{d.steps.map((s, i) =>
 const About = ({ d }: { d: Told }) => <Facts list={[["What is wrong", ABOUT[d.about]], ["Order", orderOf(d)], ["Asked back", cost(d.asked, d.currency)], ["Offered by the seller", d.offered !== null && d.state !== "over" ? cost(d.offered, d.currency) : null], ["Decided", d.outcome === "withdrawn" || d.amount === null ? null : cost(d.amount, d.currency)], ["By", d.decided_by && SIDE[d.decided_by]], ["Paid back", d.paid_back === null ? null : cost(d.paid_back, d.currency)], ["Carried out", d.due_at && dayOf(d.due_at)]]} />
 const Head = ({ d }: { d: Told }) => <header className="work-head"><h2>Dispute {d.number}</h2><Badge tone={QUARREL_TONE[d.state]}>{quarrelOf(d)}</Badge></header>
 
-export function DisputeOf({ d, path, back, writes, boss }: { d: Told & { judgedBy: "store" | "platform"; letters: Letter[] }; path: string; back: string; writes: boolean; boss: boolean }) {
+export function DisputeOf({ d, path, back, boss }: { d: Told & { judgedBy: "store" | "platform"; letters: Letter[] }; path: string; back: string; boss: boolean }) {
   const may = boss ? ["judging", "decided", "appealed"].includes(d.state) : d.state === "judging" && d.judgedBy === "store", digits = digitsOf(d.currency)
   return <><Back to={back}>All disputes</Back><Head d={d} />
     <div className="split split--act"><div className="split__main"><Card title="What was said" icon="history"><Talk d={d} /></Card></div><div className="split__side">
-      {writes && d.state !== "over" && <Card title="Decide" icon="setup">
+      {d.state !== "over" && <Card title="Decide" icon="setup">
         {may ? <><p>{boss ? "What the platform decides is the end of it, and is carried out at once." : "Both can ask the platform to look again. Without that it is carried out by itself."}</p>
           <Amount path={`${path}/judge`} body={{ id: d.id }} most={d.asked} digits={digits} currency={d.currency} name="The customer gets back" why="Why? Both of them read it." words="reason" label="Decide" ask="Decide that the customer gets % back?" needed /></>
           : <p>{d.state === "answering" ? `${d.answer_by ? `The seller has until ${dayOf(d.answer_by)} to answer.` : "The seller’s days to answer begin once our email to them was sent."} You can decide after that, or once they have answered.` : d.state === "decided" ? "It was decided. Until it is carried out, both can ask the platform to look again." : "The platform decides this."}</p>}
         <Say path={`${path}/say`} body={{ id: d.id }} name="Ask or tell both of them something" label="Send" /></Card>}
       {d.letters.length > 0 && <Card title="Emails" icon="history"><ul className="told">{d.letters.map((l) => <li key={l.key}><span>{letterOf(l)}. <b>{LETTER_STATE[l.state]}</b>
-        {writes && NOT_SENT.includes(l.state) && (d.state !== "over" || LAST.includes(l.what)) && <span className="people-do"><Button path={`${path}/letter`} body={{ id: d.id, key: l.key, do: "again" }} label="Send it again" /><Button path={`${path}/letter`} body={{ id: d.id, key: l.key, do: "told" }} label="I have told them" ask="Have you told them in another way? Their days to act may begin now." /></span>}</span><time dateTime={l.at}>{timeOf(l.at)} UTC</time></li>)}</ul></Card>}
+        {NOT_SENT.includes(l.state) && (d.state !== "over" || LAST.includes(l.what)) && <span className="people-do"><Button path={`${path}/letter`} body={{ id: d.id, key: l.key, do: "again" }} label="Send it again" /><Button path={`${path}/letter`} body={{ id: d.id, key: l.key, do: "told" }} label="I have told them" ask="Have you told them in another way? Their days to act may begin now." /></span>}</span><time dateTime={l.at}>{timeOf(l.at)} UTC</time></li>)}</ul></Card>}
       <Card title="About it" icon="sellers"><About d={d} /></Card></div></div></>
 }
 
@@ -56,11 +56,11 @@ export function MyDispute({ id, d, pays }: { id: string; d: Told; /** May give m
 
 const Stars = ({ n }: { n: number }) => <span role="img" aria-label={`${n} of 5 stars`}>{"★".repeat(n)}{"☆".repeat(5 - n)}</span>
 /** Staff read words before anybody else does. The stars count in any case. */
-export function RatingsRead({ list, path, writes }: { list: Rating[]; path: string; writes: boolean }) {
+export function RatingsRead({ list, path }: { list: Rating[]; path: string }) {
   if (!list.length) return <p className="work-none">Nobody has rated a seller yet.</p>
   const text = (r: Rating, what: "words" | "reply") => { const words = r[what], state = r[`${what}_state`]; return words !== null && <div className="people-form"><p>{what === "reply" && <b>The seller’s answer: </b>}“{words}”</p>
     <p className="soft">{state === "waiting" ? "Nobody sees this yet." : state === "shown" ? "Everybody can read this." : `Not shown: ${whyRefused(r[`${what}_reason`])}`}</p>
-    {writes && <>{state !== "shown" && <Button first={state === "waiting"} path={`${path}/read`} body={{ id: r.id, what, text: words }} label="Show it" />}{state !== "refused" && <Refuse path={`${path}/read`} body={{ id: r.id, what, text: words }} />}</>}</div> }
+    {state !== "shown" && <Button first={state === "waiting"} path={`${path}/read`} body={{ id: r.id, what, text: words }} label="Show it" />}{state !== "refused" && <Refuse path={`${path}/read`} body={{ id: r.id, what, text: words }} />}</div> }
   return <><p>The stars of every real buyer count. Read the words before others do, and refuse them only for one of the reasons. Few stars is none.</p>
     {list.map((r) => <Card key={r.id} title={r.seller_name ?? "Seller"} icon="sellers"><p><Stars n={r.stars} /> <span className="soft">{dayOf(r.at)}</span></p>{text(r, "words") || <p className="soft">Without words.</p>}{text(r, "reply")}</Card>)}</>
 }

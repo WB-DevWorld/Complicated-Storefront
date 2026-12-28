@@ -1,18 +1,19 @@
 // The built app in WebKit, the engine of every iPhone browser, with an iPhone's screen. It is not a
 // real iPhone: installing, offline use and Apple Pay need one. Get the browser with
-// `pnpm exec playwright-core install --with-deps webkit`.
-import { type Browser, devices, type Page, webkit } from "playwright-core"
+// `pnpm exec playwright-core install --with-deps webkit`. With FIREFOX=1 the same runs in Firefox, on a screen as wide as a phone's.
+import { type Browser, devices, firefox, type Page, webkit } from "playwright-core"
 import { afterAll, beforeAll, beforeEach, afterEach, expect, it } from "vitest"
 import { startShop } from "../speed/start"
 
+const FIREFOX = Boolean(process.env.FIREFOX)
 const home = "http://company.localhost:4000/shop/gh/en"
 let stop: () => void, browser: Browser, page: Page, wrong: string[]
 
-beforeAll(async () => { stop = await startShop(); browser = await webkit.launch() })
+beforeAll(async () => { stop = await startShop(); browser = await (FIREFOX ? firefox : webkit).launch() })
 afterAll(async () => { await browser?.close(); stop?.() })
 beforeEach(async () => {
   wrong = []
-  page = await (await browser.newContext(devices["iPhone 15"])).newPage()
+  page = await (await browser.newContext(FIREFOX ? { viewport: { width: 412, height: 915 }, hasTouch: true } : devices["iPhone 15"])).newPage()
   page.on("pageerror", (e) => wrong.push(`error: ${e.message}`))
   page.on("console", (m) => { if (m.type() === "error") wrong.push(`console: ${m.text()}`) })
   page.on("response", (r) => { if (r.status() >= 400) wrong.push(`${r.status()}: ${r.url()}`) })

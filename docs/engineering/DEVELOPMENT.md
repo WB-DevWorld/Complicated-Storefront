@@ -96,6 +96,7 @@ Main packages: Next.js, React, zod (rules for data), jose (signatures), sharp (p
 |---|---|---|
 | `documents.yml` | Changes to documents, in pull requests and on `main` | The quick checks: documents, nothing private. Enough when nothing else changes: then it also says so to [the lock on `main`](#the-lock-on-main) |
 | `checks.yml` | Changes to more than documents, in pull requests and on `main` | Five jobs: `checks` (documents, nothing private), `shop`, `iphone`, `real-medusa`, `dashboard` |
+| `firefox.yml` | Every night after a day with changes, by hand, and in a pull request that changes this file | The shop in Firefox. No release waits for it |
 | `backend.yml` | Changes to `backend/`, and to what it shares with the shop. `checks.yml` runs too | Types, build and tests of the back end |
 | `code-scan.yml` | Every night on `main`, and by hand | GitHub's CodeQL reads the code for known kinds of weakness. Findings: **Security**, **Code scanning**, only for people who may write here. Never copy one into an issue or a pull request |
 | `copies.yml` | Changes to `recovery/` | Builds the image for [copies elsewhere](../operations/RECOVERY.md), loses a server and brings it back. On `main` it publishes the image |

@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { idShape, placeId as place } from "../platform/index.js"
+import { idShape, placeId as place, storeId as store } from "../platform/index.js"
 
 const box = z.string().max(10_000).nullish()
 /** The store's short name, as the dashboard knows it. */
@@ -16,6 +16,7 @@ export const shapes = {
   move: z.strictObject({ place, person, offer, revision, to: z.enum(["ask", "pause", "resume", "end"]) }),
   waiting: z.strictObject({ shop }), look: z.strictObject({ shop, offer }),
   decide: z.strictObject({ shop, person: staff, offer, revision, release: z.boolean(), words: box }),
+  own: z.strictObject({ store }), release: z.strictObject({ store, name, offer, revision }),
   taken: z.strictObject({ ids: z.array(z.string().regex(/^\d{1,18}$/)).max(1000) }),
 }
 export type Of<K extends keyof typeof shapes> = z.infer<(typeof shapes)[K]>

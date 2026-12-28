@@ -261,6 +261,8 @@ export function paymentPage(p: PaymentSession | undefined) {
   const url = p?.data.paystackTxAuthorizationUrl
   return typeof url === "string" ? url : null
 }
+/** What Paystack calls this payment, on the customer's receipt and for staff who look for it there. */
+export const paymentReference = (p: PaymentSession | undefined) => (typeof p?.data.paystackTxRef === "string" ? p.data.paystackTxRef : null)
 /** The payment page this basket was already sent to, if any. */
 export const openPayment = (c: Cart) => c.payment_collection?.payment_sessions?.find((p) => paymentPage(p))
 /** Medusa names an order's codes, and says whether it is paid, only when asked. */
