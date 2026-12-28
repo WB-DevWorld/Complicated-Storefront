@@ -94,9 +94,10 @@ Main packages: Next.js, React, zod (rules for data), jose (signatures), sharp (p
 
 | Workflow | When | Does |
 |---|---|---|
-| `documents.yml` | Changes to documents, in pull requests and on `main` | The quick checks: documents, nothing private. Enough when nothing else changes |
+| `documents.yml` | Changes to documents, in pull requests and on `main` | The quick checks: documents, nothing private. Enough when nothing else changes: then it also says so to [the lock on `main`](#the-lock-on-main) |
 | `checks.yml` | Changes to more than documents, in pull requests and on `main` | Five jobs: `checks` (documents, nothing private), `shop`, `iphone`, `real-medusa`, `dashboard` |
 | `backend.yml` | Changes to `backend/`, and to what it shares with the shop. `checks.yml` runs too | Types, build and tests of the back end |
+| `code-scan.yml` | Every night on `main`, and by hand | GitHub's CodeQL reads the code for known kinds of weakness. Findings: **Security**, **Code scanning**, only for people who may write here. Never copy one into an issue or a pull request |
 | `copies.yml` | Changes to `recovery/` | Builds the image for [copies elsewhere](../operations/RECOVERY.md), loses a server and brings it back. On `main` it publishes the image |
 | `servers.yml` | Changes to `recovery/servers/` | Checks and plans [servers in code](../operations/RECOVERY.md#servers-in-code) with made-up providers. It has no keys and rents nothing |
 | `release-rehearsal.yml`, `dashboard-rehearsal.yml` | Pull requests that touch images, releases or records. The dashboard's also every month | A whole release with the real image. The dashboard's then loses a server and builds it again from a copy |
@@ -109,6 +110,17 @@ Main packages: Next.js, React, zod (rules for data), jose (signatures), sharp (p
 | `search-engines.yml` | Every hour, and at night | Tells search engines what changed; reads the shop as they do |
 
 What each test proves: [testing](TESTING.md). How a release works: [hosting](../runbooks/HOSTING.md).
+
+## The lock on main
+
+`.github/rulesets/main.json` holds the rule for GitHub: `main` changes only through a pull request whose five jobs of `checks.yml` are green on its newest commit, and nobody can delete it or rewrite its history. **Not switched on yet on 28 December 2026:** the owner imports it.
+
+- Nobody has to approve, and a pull request needn't hold the newest `main`. So work side by side goes on as before.
+- When only documents changed, `documents.yml` gives the five names a green mark itself. When it can't tell, the pull request stays shut.
+- `backend`, `rehearsal` and `copies` run only for some changes, so the lock can't wait for them. **Look at them yourself before merging.**
+- A new or renamed job in `checks.yml` has to be changed in the rule too: `tests/test_main_lock.py` says so, and the owner then changes it on GitHub.
+- **To switch it on** (owner, two minutes): **Settings**, **Rules**, **Rulesets**, **New ruleset**, **Import a ruleset**, choose the file, **Create**. The same page disables it in an emergency.
+- **GitHub's scans** (owner): **Settings**, **Advanced Security**: enable Dependabot alerts, Secret Protection with push protection, and private vulnerability reporting. They cost nothing for a public repository.
 
 ## When something doesn't work
 
