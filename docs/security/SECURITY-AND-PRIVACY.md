@@ -18,6 +18,9 @@ This page is public, so it describes protections and not the state of any runnin
 | The page shown inside another site | Refused by two headers | `next.config.ts` |
 | Going around the website in front | A secret header, compared in constant time | `src/proxy.ts` |
 | Floods of forms | A limit for each visitor and shop, in each copy, with or without a website in front | `src/lib/limit.ts`, [whom it counts](#whom-a-limit-counts) |
+| Forms too large for memory, or never finished | Each request's stated length is checked before Next.js hears of it: 100,000 bytes for a form, the picture's limit where a customer sends one, 48 MB for all visitors together, 30 seconds for a form to arrive | `src/lib/bodies.ts` |
+| One visitor using up a shop's daily messages | A daily limit for each visitor on help messages and wishes, below the shop's own | `src/lib/help.ts`, `src/lib/wanted.ts` |
+| The same words sent twice opening somebody else's conversation | Each form carries a mark that chance made. The same form sent twice is one message; two people with the same words are two | `src/lib/requests.ts` |
 | Floods of searches, suggestions and quick orders | The same, with a higher limit and counts of their own. No other page has a limit for each visitor | `src/lib/limit.ts` |
 | Floods of pages from very many addresses | When there isn't time for everybody, baskets, checkouts and customers come first, and visitors without a cookie wait a few seconds | `src/lib/pressure.ts`, [what was measured](../runbooks/HOSTING.md#too-many-requests) |
 | A brand's key read from the dashboard's database or a copy of the settings | Kept locked, for one shop and one name. The shop opens it in memory only | `src/lib/vault.ts` |
@@ -27,6 +30,8 @@ This page is public, so it describes protections and not the state of any runnin
 | A shop on somebody else's domain | A record in DNS that only the domain's owner can add, new for each shop, looked up again every hour | `dashboard/src/domains.ts`, [domains](../architecture/DOMAINS.md) |
 | One brand seeing another's orders or customers | Brands get no login in Medusa. The dashboard asks for one sales channel and checks each order's channel and shop again; another brand's order answers like one that doesn't exist. Its key stays on the server | `dashboard/src/orders.ts`, [how](../architecture/BRAND-ORDERS.md) |
 | A shop's key read or moved | The dashboard keeps it encrypted for one shop and one name, and no answer, list or log shows it. Only the platform owner can replace it | `src/lib/vault.ts`, `dashboard/src/keys.ts` |
+| A preview of another brand's draft | Each preview link is made only after the person's rights for that shop are checked, whatever the browser sent | `dashboard/src/publish.ts` |
+| A draft that points at another brand's picture or page | Refused when it is saved | `dashboard/src/same-shop.ts` |
 | Harmful uploads | Pictures are drawn again. SVG is refused | `dashboard/src/pictures.ts` |
 | Made-up reviews, or a review changed by staff | Medusa must say that the person bought it. Staff approve, and can't write one or change its words | `src/auth/bought.ts`, `dashboard/src/reviews.ts` |
 | Trade prices seen by others | Read for each person, never kept, and not in data for search engines | `src/auth/trade.ts` |
@@ -88,6 +93,7 @@ Staff sign in the same way. Signing in gives no access by itself.
 | Words of a search that found nothing (off) | To know what customers miss | The dashboard, as totals of a day. Emails, long numbers and sentences are dropped; [a name alone can't be recognised](../architecture/MEASURING.md#what-never-leaves-the-shop), so staff see only words searched three times. The back end does the same once it keeps them | 90 days |
 | A referral partner's name, email and staff's note (off) | To know whose code it is, and that a partner's own orders don't count | The dashboard's database, or [the back end's](../architecture/REFERRALS.md#kept-by-the-back-end) once that is switched on. The history names the code, never the person | Until staff delete the partner |
 | Who wrote down what a campaign cost (off) | So that a wrong entry can be asked about | The back end's database, as the staff member's number without a name | As long as the entry |
+| Name and person number of whoever works for a business, a store or a seller, and for an invitation who made it and their note of whom it is for (off) | So that those who decide about the people there know who may do what | The back end's database | A person: until their access is taken away. An invitation: 30 days after its end, cleared when that business makes its next one |
 | Staff's name, email, person number and changes | Who changed what | The dashboard's database | Until the owner removes them |
 
 A shop can show [how many pieces were sold and how many people look at a product now](../architecture/TRUST-AND-SERVICE.md). Both are bare counts: no cookie, no address, no customer.

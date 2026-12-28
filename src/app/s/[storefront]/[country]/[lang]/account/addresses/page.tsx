@@ -10,7 +10,7 @@ import { RegionField } from "@/components/region"
 import { countryName } from "@/lib/countries"
 import { type SavedAddress, savedAddresses } from "@/lib/medusa"
 import { one, type Params, type Search, where } from "@/lib/page"
-import { hasPostcodes } from "@/lib/regions"
+import { hasPostcodes, needsPostcode } from "@/lib/regions"
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   return { title: (await where(params)).t.yourAddresses, robots: { index: false } }
@@ -29,8 +29,8 @@ export default async function Addresses({ params, searchParams }: { params: Para
     return <form className="form" method="post" action={`${here}/save`}>
       {was && <input type="hidden" name="id" value={was.id} />}
       {box("name", t.fullName, "name")}{box("phone", t.phone, "tel", true, "tel")}
-      {box("address_1", postal ? t.street : t.streetOnly, "address-line1")}{postal && box("address_2", t.street2, "address-line2", false)}{box("city", t.city, "address-level2")}
-      <RegionField country={country} t={t} value={was?.province} />{postal && box("postal_code", t.postal, "postal-code", false)}
+      {box("address_1", postal ? t.street : t.streetOnly, "address-line1")}{postal && box("address_2", needsPostcode(country) ? t.street2Abroad : t.street2, "address-line2", false)}{box("city", t.city, "address-level2")}
+      <RegionField country={country} t={t} value={was?.province} />{postal && box("postal_code", needsPostcode(country) ? t.postcode : t.postal, "postal-code", needsPostcode(country))}
       <p>{t.country}: {countryName(country, lang)}</p>
       <p className="row"><button>{t.saveAddress}</button>{was && <Link href={here} prefetch={false}>{t.cancelChange}</Link>}</p>
     </form>

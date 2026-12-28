@@ -1,6 +1,7 @@
-import { ConflictException, Inject, Injectable } from "@nestjs/common"
+import { ConflictException, Inject, Injectable, type OnModuleInit } from "@nestjs/common"
 import { z } from "zod"
-import { Database } from "../platform/index.js"
+import { Database, Events } from "../platform/index.js"
+import { Registry, storeChanged } from "../registry/index.js"
 import { dayOf, shareOf } from "./days.js"
 
 /** Spelled as the shop spells it on an order (src/settings/campaigns.ts there), or the two would never meet. */
@@ -22,8 +23,15 @@ const COLUMNS = "id, channel, source, medium, name, first_day::text, last_day::t
 
 /** What was spent on each campaign. Amounts are whole minor units. */
 @Injectable()
-export class Spending {
-  constructor(@Inject(Database) private readonly db: Database) {}
+export class Spending implements OnModuleInit {
+  constructor(@Inject(Database) private readonly db: Database, @Inject(Events) private readonly events: Events, @Inject(Registry) private readonly registry: Registry) {}
+  // An entry may be here before anybody says whose its channel is. The database looks again whenever a row is touched.
+  onModuleInit() {
+    this.events.on(storeChanged, "marketing", "whose-spending", async (tx, { store }) => {
+      const channel = await this.registry.nameOf(store, "medusa", "sales_channel", tx)
+      if (channel) await tx.query("update marketing.spending set channel = channel where channel = $1 and store is null", [channel])
+    })
+  }
 
   /** Keeps an entry. The same one again changes nothing. The same id with something else in it is an error. */
   async write(given: Entry): Promise<void> {

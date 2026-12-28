@@ -41,14 +41,14 @@ export async function Listing({ w, tail, title, query, heading, scope = {}, near
   await counted?.(count)
   const total = (s: Facets["specifications"][number]) => s.values.reduce((n, v) => n + v.count, 0)
   // Specifications only make sense among products of one kind, so a list of everything doesn't offer them.
-  const specs = facets.specifications.filter((s) => query.specs[s.name] || (scope.categoryIds && narrows(s.values))).sort((a, b) => total(b) - total(a)).slice(0, SPECS)
+  const specs = facets.specifications.filter((s) => query.specs[s.key] || (scope.categoryIds && narrows(s.values))).sort((a, b) => total(b) - total(a)).slice(0, SPECS)
   const last = Math.max(1, Math.ceil(count / each))
   // A page past the end doesn't exist, and must say so to search engines.
   if (query.page > last) notFound()
   const narrowed = isNarrowed(query)
   const filterable = narrowed || facets.sale > 0 || facets.brands.length > 1 || specs.length > 0 || (facets.price !== null && facets.price.min < facets.price.max)
   const link = (q: Query) => here + writeQuery(q)
-  const label = (f: ReturnType<typeof inUse>[number]) => f.kind === "stock" ? t.inStock : f.kind === "sale" ? t.onSale : f.kind === "min" ? `${t.least} ${money(Number(f.value), currency, lang)}` : f.kind === "max" ? `${t.most} ${money(Number(f.value), currency, lang)}` : f.name ? `${f.name}: ${inWords(f.value, t)}` : f.value
+  const label = (f: ReturnType<typeof inUse>[number]) => f.kind === "stock" ? t.inStock : f.kind === "sale" ? t.onSale : f.kind === "min" ? `${t.least} ${money(Number(f.value), currency, lang)}` : f.kind === "max" ? `${t.most} ${money(Number(f.value), currency, lang)}` : f.name ? `${facets.specifications.find((s) => s.key === f.name)?.name ?? f.name}: ${inWords(f.value, t)}` : f.value
   if (!count && !narrowed) return <>{name}{nothing?.(found.meant) ?? <div className="nothing"><p>{t.empty}</p></div>}</>
 
   return <>
@@ -123,7 +123,7 @@ function Filters({ w: { t, lang }, here, query, currency, facets, near, folded }
       {price && <Part name={`${t.price} (${currency.toUpperCase()})`} on={query.min !== undefined || query.max !== undefined}>
         <Range min={Math.floor(price.min)} max={Math.ceil(price.max)} from={query.min} to={query.max} step={price.max > 20 ? 1 : "any"} shown={[whole(Math.floor(price.min)), whole(Math.ceil(price.max))]} words={{ least: t.least, most: t.most, price: t.price, apply: t.filter }} /></Part>}
       {(facets.brands.length > 1 || query.brands.length > 0) && <Part name={t.brand} on={query.brands.length > 0}><Ticks group={t.brand} name="brand" values={facets.brands} on={query.brands} /></Part>}
-      {facets.specifications.map((s) => <Part key={s.name} name={s.name} on={Boolean(query.specs[s.name])}><Ticks group={s.name} name={specField(s.name)} values={s.values} on={query.specs[s.name] ?? []} /></Part>)}
+      {facets.specifications.map((s) => <Part key={s.key} name={s.name} on={Boolean(query.specs[s.key])}><Ticks group={s.name} name={specField(s.key)} values={s.values} on={query.specs[s.key] ?? []} /></Part>)}
       <Part name={t.availability} on={query.inStock || Boolean(query.sale)}><label className="tick"><input type="checkbox" name="stock" value="1" defaultChecked={query.inStock} /><span>{t.onlyInStock}</span></label>
         {(facets.sale > 0 || query.sale) && <label className="tick"><input type="checkbox" name="sale" value="1" defaultChecked={query.sale} /><span>{t.onSale}</span><span className="soft">{facets.sale}</span></label>}</Part>
       <div className="go"><button>{t.apply}</button></div>

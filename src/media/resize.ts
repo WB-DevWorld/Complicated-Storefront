@@ -9,6 +9,8 @@ import { readOwn } from "./own"
 const MOST_BYTES = 25_000_000
 const KEEP_BYTES = 64_000_000
 const AT_ONCE = 3
+/** More pictures than this never wait at one time, unless somebody asks for them on purpose. */
+const MOST_WAITING = 300
 
 /** A copy is shown for this long before its own site is asked whether the picture is still there. */
 export const ASK_AGAIN = 86_400_000
@@ -25,6 +27,7 @@ let running = 0
 const queue: (() => void)[] = []
 
 async function turn<T>(work: () => Promise<T>): Promise<T> {
+  if (queue.length >= MOST_WAITING) throw new Error("Too many pictures wait")
   if (running >= AT_ONCE) await new Promise<void>((go) => queue.push(go))
   else running++
   try { return await work() } finally {
@@ -86,9 +89,11 @@ function keep(key: string, tag: string, body: Buffer) {
 export async function resized(source: string, width: number, held?: string): Promise<Copy> {
   const key = `${width} ${source}`, had = kept.get(key)
   if (had && Date.now() < had.ask) { kept.delete(key); kept.set(key, had); return had }
-  const mine = had?.tag ?? held, name = `${key} ${mine ?? ""}`
-  const busy = making.get(name)
-  if (busy) return busy
+  // Everybody who asks for one picture shares one download, whatever tag each brings. Whoever learns only that
+  // somebody else's copy is still right asks once more, without a tag.
+  const busy = making.get(key)
+  if (busy) { const made = await busy; return made.body || made.tag === held ? made : resized(source, width) }
+  const mine = had?.tag ?? held
   const work = turn(() => make(source, width, mine)).then((made) => {
     if (made.body) keep(key, made.tag, made.body)
     else if (had) { keep(key, had.tag, had.body); return had }
@@ -97,7 +102,7 @@ export async function resized(source: string, width: number, held?: string): Pro
     if (error instanceof Gone) for (const w of WIDTHS) drop(`${w} ${source}`)
     else if (had && Date.now() - had.seen < WITHOUT_ANSWER) { had.ask = Date.now() + PAUSE; return had }
     throw error
-  }).finally(() => making.delete(name))
-  making.set(name, work)
+  }).finally(() => making.delete(key))
+  making.set(key, work)
   return work
 }

@@ -16,13 +16,15 @@ import { orderEndpoints } from "./orders"
 import { spendingEndpoint } from "./profit"
 import { requestEndpoints } from "./requests"
 import { setupEndpoints } from "./setup-steps"
+import { offerEndpoints } from "./offers"
 import { partnerEndpoints } from "./partners"
 import { wantEndpoints } from "./wants"
 import { notePublic } from "./history"
 import { activitySheet } from "./activity"
 import { leaving } from "./leaving"
 import { findProducts, linkProducts, places } from "./places"
-import { check, draftLink, remember, rememberAddress } from "./publish"
+import { keepsApart } from "./same-shop"
+import { check, remember, rememberAddress, shopLink } from "./publish"
 import { spokenIn } from "./record"
 import { readiness } from "./ready"
 import { fits, goes, named, target } from "./rules"
@@ -122,10 +124,10 @@ export const Shops: CollectionConfig = {
   admin: {
     useAsTitle: "called", listSearchableFields: ["called", "name", "key"], defaultColumns: ["called", "_status", "updatedAt", "key"], group: false, hideAPIURL: true,
     description: "Save a draft, look at it, then publish. Customers see what you publish within about 15 seconds. Prices, stock and products are not here: they come from ERPNext, the PIM and Medusa.",
-    preview: (doc, { locale }) => draftLink(doc, locale),
-    livePreview: { url: ({ data, locale }) => draftLink(data, locale?.code), breakpoints: sizes },
+    preview: (doc, { locale, req }) => shopLink(req, doc, locale),
+    livePreview: { url: ({ data, locale, req }) => shopLink(req, data, locale?.code), breakpoints: sizes },
   },
-  endpoints: [places, findProducts, linkProducts, closing, leaving, ...setupEndpoints, activitySheet, readiness, ...orderEndpoints, ...requestEndpoints, ...wantEndpoints, ...partnerEndpoints, spendingEndpoint],
+  endpoints: [places, findProducts, linkProducts, closing, leaving, ...setupEndpoints, activitySheet, readiness, ...orderEndpoints, ...requestEndpoints, ...wantEndpoints, ...partnerEndpoints, ...offerEndpoints, spendingEndpoint],
   versions: { maxPerDoc: 0, drafts: true },
   // Never deleted: unpublish it. Its history and its pages stay.
   access: { create: ownerOnly, read: inShopsWith("id", READS), readVersions: inShopsWith("parent", READS), update: changeIn("id", "shop", "menus", "search"), delete: nobody },
@@ -136,6 +138,7 @@ export const Shops: CollectionConfig = {
       if (req.user && goesPublic(req, data._status) && data._status !== "published" && !may(req.user, originalDoc?.id, "shop.publish")) refuse("You may not take the whole shop back. Ask somebody who runs it.")
       // An old version brings back every part at once.
       if (req.user && req.context.isRestoringVersion && !covers(req.user, originalDoc?.id, ["shop.edit", "menus.edit", "search.edit"])) refuse("An old version changes the look, the menus and the search words at once, and you may not change them all.")
+      await keepsApart(req, "shops", originalDoc?.id, data, originalDoc)
       await remember(req, originalDoc?.id)
       // Somebody who isn't the owner brings back an old look, never an old address or an old way to pay.
       const kept = originalDoc && req.context.isRestoringVersion && !isOwner(req.user) ? { address: originalDoc.address, selling: originalDoc.selling, connection: originalDoc.connection } : {}
@@ -247,7 +250,7 @@ export const Shops: CollectionConfig = {
           { name: "countryLanguages", label: "Languages of one country", type: "array", labels: { singular: "Country", plural: "Countries" }, admin: { components: named("Country"), description: "Only for a country that should differ from the rest." }, fields: [{ type: "row", fields: [{ name: "country", type: "select", required: true, options: countries }, { name: "languages", type: "select", hasMany: true, required: true, options: languages }] }] },
         ], true),
         part("Countries", [
-        { ...ownOnly, name: "checkoutCountries", label: "Countries that may pay", type: "select", hasMany: true, options: countries },
+        { ...ownOnly, name: "checkoutCountries", label: "Countries that may pay", type: "select", hasMany: true, options: countries, admin: { description: "A country that goods are sent to from another one also needs a decision about import duty, which the platform owner puts in the server's own file. Until then nobody can pay there." } },
         { ...ownOnly, name: "indexedCountries", label: "Countries that search engines may list", type: "select", hasMany: true, options: countries },
         { name: "excludedCountries", label: "Countries with no shop", type: "select", hasMany: true, options: countries },
         { name: "priceCountry", label: "Elsewhere, show the prices of", type: "select", options: countries },
@@ -294,7 +297,8 @@ export const Shops: CollectionConfig = {
         { name: "salesChannelId", label: "Medusa sales channel", type: "text" }], true),
         part("Search engines", [{ name: "indexNowKey", label: "IndexNow number", type: "text", admin: { description: "Lets Bing and others hear at once about changed pages. Not a secret: the shop shows it at /indexnow.txt. Make up 32 letters and numbers." }, validate: fits(/^[a-zA-Z0-9-]{8,128}$/, "8 to 128 letters, numbers and dashes") }]),
         part("Product pictures", [{ name: "media", label: false, type: "group", fields: [hosts("Sites whose pictures may be resized", /^[a-z0-9.-]+$/), { name: "fieldPrefix", label: "How the Bridge's field names begin", type: "text", validate: fits(/^[a-z0-9]+$/, "Small letters and numbers") }, { name: "salesChannelId", label: "Sales channel for pictures", type: "text" }, { name: "offline", label: "Works without a connection", type: "checkbox", defaultValue: true }] }]),
-        part("Customer sign-in with AccessLobby", [{ name: "signIn", label: false, type: "group", admin: { description: "Leave the client number empty and customers order as guests." }, fields: [
+        part("Customer sign-in with AccessLobby", [{ name: "signIn", label: false, type: "group", admin: { description: "Without the door and without a client number, customers order as guests." }, fields: [
+          { name: "door", label: "Customers sign in at the platform's own door", type: "checkbox", defaultValue: false, admin: { description: "For a shop on any web address. Nothing else has to be filled in here, and what stands below then doesn't count. It works once the shop's server has the door's settings; until then the server refuses the shop and says so." } },
           { name: "clientId", label: "Client number", type: "text", validate: fits(/^[a-z0-9_-]{1,80}$/, "Small letters, numbers, dashes and underscores, 80 at most") }, { name: "issuer", type: "text", validate: https }, { name: "api", label: "API", type: "text", validate: site }, { name: "website", type: "text", validate: site },
           keyName("privateKeyEnv", "Private key"), { name: "organizations", label: "Business accounts", type: "checkbox", defaultValue: false }] }]),
         part("Newsletter", [{ name: "newsletter", label: false, type: "group", admin: { description: "Leave everything empty and the shop shows no sign-up. The addresses are kept in the list software, never here." }, fields: [
