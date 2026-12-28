@@ -118,6 +118,17 @@ it("lets the platform owner write the plans, and shows what waits for them", asy
   await p.reload(); await p.getByLabel("Why, or how it was paid").fill("Paid by transfer"); await checked(p, "opening-14-charge"); await p.getByRole("button", { name: "It is paid" }).click(); await expect.poll(() => board.back!.sql("select status || ' ' || settled_why from plans.charges").at(-1)).toBe("paid Paid by transfer"); await p.getByRole("cell", { name: "Paid", exact: true }).waitFor(); expect(errors).toEqual([])
 }, 60_000)
 
+it("takes an account in the money of the company's country, whatever the plan is priced in", async () => {
+  const dollars = await makePlan("Dollars", { currency: "USD", price: 3900, trialDays: 0, introMonths: 0, introPrice: 0 }), of = async (country: string, name: string, key: string) => {
+    const id = (await platform.call("POST", "/brands", { name, status: "active", opens: true, country })).body.doc.id as number, c = await invited(`${name} Opener`, id)
+    expect((await c.call("POST", "/opening/start", { brand: id, name, key, plan: dollars })).status).toBe(200); const p = await as(c); await p.goto(`${ORIGIN}/admin/money?shop=${key}`); return { c, p, id: (await shopNamed(key)).id }
+  }
+  const { c, p, id } = await of("GH", "Kente House", "kente-house"); await p.getByText(/39\.00 a month/).first().waitFor(); await p.getByLabel("Network").selectOption("MTN")
+  bank.state.names.set("0244999999", "KENTE HOUSE"); expect((await c.call("POST", `/shops/${id}/opening`, { do: "add", currency: "GHS", bank: "MTN", account: "0244999999", nameThere: "KENTE HOUSE" })).status).toBe(200)
+  const { business, store } = JSON.parse(board.back!.sql("select json_build_object('business', business, 'store', id) from registry.stores where key = 'kente-house'")[0]!); expect((await back("opening/state", { business, store })).missing).toEqual([])
+  const away = await of("FR", "Paris Shop", "paris-shop"); await away.p.getByText("doesn’t pay out in your company’s country yet").waitFor()
+})
+
 it("holds a shop to the people and domains of its plan, and takes nothing away", async () => {
   // The owner and Kofi work there already.
   const id = (await shopNamed("ama-clay")).id, two = await makePlan("Two people", { price: 1, trialDays: 0, introMonths: 0, introPrice: 0, limits: { products: null, people: 2, domains: 1 } })

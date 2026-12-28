@@ -40,3 +40,10 @@ A plan with `marketplace` may be chosen by both kinds of store, any other by sin
 - **The platform's own shops have no plan**, so no limit. The platform owner can also add a person under Staff, past the limit.
 
 Code: `roomFor` in `dashboard/src/opening.ts`. Tried by `dashboard/tests/opening.test.ts`.
+
+## Which currency
+
+- **A plan is written in one currency.** The platform is international, so its owner chose US dollars on 28 December 2026.
+- **The account goes by the company's country**, not by the plan: a shop in Ghana has a cedi account and may hold a dollar plan. The list is `PAID_OUT` in `dashboard/src/opening.ts`, from [Paystack's own](https://paystack.com/docs/api/). In every other country no account can be added yet, and the page says so.
+- **A share of sales has no currency.** A fixed amount of each sale has one, so a plan with it suits only shops with an account in that currency.
+- **Dollars can't be charged in Ghana by Paystack**: it takes them for businesses in Kenya and Nigeria only. The Bank of Ghana also [forbids pricing in foreign currency](https://www.bog.gov.gh/notice/prohibition-of-pricing-and-payment-for-goods-and-services-in-foreign-currency/) there. **UNKNOWN:** how a dollar price is shown and charged in Ghana. The owner was asked. Don't offer a dollar plan to businesses in Ghana before the answer.

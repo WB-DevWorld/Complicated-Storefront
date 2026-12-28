@@ -221,16 +221,19 @@ export type Waiting = { stores: { key: string; business: string; why: string[] }
 export const plansWritten = async () => (await askOpening<{ plans: Plan[] }>("plans/all", {})).plans
 export const whatWaits = () => askOpening<Waiting>("opening/waiting", {})
 
-export type Money = { of: Of; state: State; accounts: Account[]; choices: { place: string; account: string; countsFrom: string; counts: boolean }[]; plan: { now: Held | null; next: Held | null; offered: Plan[]; trialUsed: boolean; charges: Charge[] }; banks: Bank[] }
+/** In what Paystack pays out in each country where it works (paystack.com/docs/api, 28 December 2026). A plan's own currency says nothing about that. */
+const PAID_OUT: Record<string, string> = { GH: "GHS", NG: "NGN", KE: "KES", ZA: "ZAR", CI: "XOF" }
+export type Money = { of: Of; state: State; accounts: Account[]; choices: { place: string; account: string; countsFrom: string; counts: boolean }[]; plan: { now: Held | null; next: Held | null; offered: Plan[]; trialUsed: boolean; charges: Charge[] }; banks: Bank[]; /** Of an account in the company's country. Null: nobody can be paid out there yet. */ currency: string | null }
 export type Bank = { code: string; name: string; way: "bank" | "mobile_money" }
 /** For the page. Null: this shop wasn't opened by its business. */
 export async function moneyOf(req: PayloadRequest, shop: Shop): Promise<Money | null> {
   const of = await storeOfShop(req, shop)
   if (!of) return null
   const [state, list, plan] = await Promise.all([stateOf(of), askOpening<Pick<Money, "accounts" | "choices">>("receiving/list", { business: of.business }), askOpening<Money["plan"]>("plans/of", { business: of.business, store: of.store })])
+  const { country } = await req.payload.findByID({ ...all, collection: "brands", id: idOf(shop.brand) as number, req }) as Brand, currency = PAID_OUT[country?.toUpperCase() ?? ""] ?? null
   // Without the list of banks the rest of the page still helps.
-  const currency = plan.now?.currency, banks = currency ? await askOpening<{ banks: Bank[] }>("receiving/banks", { currency }, 10_000).then((x) => x.banks, () => []) : []
-  return { of, state, ...list, choices: list.choices.filter((c) => c.place === of.place), plan, banks }
+  const banks = currency ? await askOpening<{ banks: Bank[] }>("receiving/banks", { currency }, 10_000).then((x) => x.banks, () => []) : []
+  return { of, state, ...list, choices: list.choices.filter((c) => c.place === of.place), plan, banks, currency }
 }
 /** What a business can choose from. */
 export const plansOffered = async () => (await askOpening<{ plans: Plan[] }>("plans/offered", { kind: "single" })).plans
