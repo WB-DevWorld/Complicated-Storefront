@@ -16,25 +16,26 @@ import { ownKeys } from "./sealed"
 import { MARK, unfinished } from "./starts"
 
 /** Everything the shop is told: what is public, and the latest drafts for the preview address. */
-type Ask = { payload: Payload; req?: PayloadRequest; draft: boolean; shop?: unknown }
-async function records({ payload, req, draft, shop }: Ask) {
+type Ask = { payload: Payload; req?: PayloadRequest; draft: boolean; /** One shop, or a list of some. */ shop?: unknown }
+export async function records({ payload, req, draft, shop }: Ask) {
+  const which = Array.isArray(shop) ? { in: shop } : { equals: shop }
   // Reading writes its own language into the request. Without a copy, the change under way would then be saved in "all".
   // The loader is left out too: it belongs to the request it was made for, and a field that shows another document's name, as in visiting.ts, reads through it.
   if (req) { req = isolateObjectProperty(req, ["locale", "fallbackLocale", "context", "payloadDataLoader"]); req.payloadDataLoader = undefined as never }
   const common = { locale: "all" as const, depth: 0, pagination: false, draft, overrideAccess: true, req }
   const onlyPublic = draft ? [] : [{ _status: { equals: "published" } }]
-  const texts = { ...common, where: { and: [...onlyPublic, ...(shop ? [{ shop: { equals: shop } }] : [])] } }
+  const texts = { ...common, where: { and: [...onlyPublic, ...(shop ? [{ shop: which }] : [])] } }
   const [shops, pages, articles, menus, pictures, domains, keys, topics, access] = [
-    await payload.find({ collection: "shops", ...common, sort: "key", where: { and: [...onlyPublic, ...(shop ? [{ id: { equals: shop } }] : [])] } }),
+    await payload.find({ collection: "shops", ...common, sort: "key", where: { and: [...onlyPublic, ...(shop ? [{ id: which }] : [])] } }),
     await payload.find({ collection: "pages", ...texts, sort: "name" }),
     await payload.find({ collection: "articles", ...texts, sort: ["-date", "name"] }),
     await payload.find({ collection: "menus", ...texts, sort: "id" }),
-    await payload.find({ collection: "pictures", ...common, draft: false, sort: "id", where: shop ? { shop: { equals: shop } } : {} }),
-    await payload.find({ collection: "domains", ...common, draft: false, sort: "id", where: { and: [{ status: { in: ["proven", "certificate", "live"] } }, ...(shop ? [{ shop: { equals: shop } }] : [])] } }),
+    await payload.find({ collection: "pictures", ...common, draft: false, sort: "id", where: shop ? { shop: which } : {} }),
+    await payload.find({ collection: "domains", ...common, draft: false, sort: "id", where: { and: [{ status: { in: ["proven", "certificate", "live"] } }, ...(shop ? [{ shop: which }] : [])] } }),
     // They are hidden from every answer to a person. Here they are still locked.
-    await payload.find({ collection: "keys", ...common, draft: false, sort: "id", showHiddenFields: true, where: shop ? { shop: { equals: shop } } : {} }),
-    await payload.find({ collection: "topics", ...common, draft: false, sort: "name", where: shop ? { shop: { equals: shop } } : {} }),
-    await payload.find({ collection: "shop-access", ...common, draft: false, sort: "id", where: shop ? { shop: { equals: shop } } : {} }),
+    await payload.find({ collection: "keys", ...common, draft: false, sort: "id", showHiddenFields: true, where: shop ? { shop: which } : {} }),
+    await payload.find({ collection: "topics", ...common, draft: false, sort: "name", where: shop ? { shop: which } : {} }),
+    await payload.find({ collection: "shop-access", ...common, draft: false, sort: "id", where: shop ? { shop: which } : {} }),
   ]
   // The pages, articles, topics, menus and pictures of a shop are found by its number, so one shop's can't end up in another's record.
   return shops.docs.map((s) => {
@@ -179,27 +180,41 @@ export function fromShop(request: Request) {
 }
 
 /** What the shop's servers said the last time they asked. In memory: after a restart they say it again within seconds. */
-type Heard = { at?: number; refused: Record<string, string>; holds: Prints; told: Map<string, Prints> }
+type Heard = { at?: number; refused: Record<string, string>; holds: Prints; told: Map<string, Prints>; /** Those that load one shop at a time (on-demand.ts). */ servers: Map<string, Server>; /** Shops that staff look at and no such server has yet. */ look: Set<string> }
+type Server = { at: number; refused: Record<string, string>; holds: Prints }
 /** Of each public record, by the shop's short name, a mark that changes with it. */
 type Prints = Record<string, string>
-export const heard: Heard = ((globalThis as { __heard?: Heard }).__heard ??= { refused: {}, holds: {}, told: new Map() })
-const printOf = (record: unknown) => createHash("sha256").update(JSON.stringify(record)).digest("base64url")
+export const heard: Heard = ((globalThis as { __heard?: Heard }).__heard ??= { refused: {}, holds: {}, told: new Map(), servers: new Map(), look: new Set() })
+export const printOf = (record: unknown) => createHash("sha256").update(JSON.stringify(record)).digest("base64url")
 /** The server names the last answer it used. So this dashboard knows which records it has, and `refused` is about those. */
 export function noteTold(tag: string, records: { id: string }[], has: string | null) {
   heard.told.delete(tag); heard.told.set(tag, Object.fromEntries(records.map((r) => [r.id, printOf(r)])))
   if (heard.told.size > 100) heard.told.delete(heard.told.keys().next().value!)
   heard.holds = (has && heard.told.get(has)) || {}
 }
+/** Every server that still asks: one that has all shops, and those that have some. One that was replaced says nothing any more. */
+function askers() {
+  const all = [...(heard.at ? [{ at: heard.at, refused: heard.refused, holds: heard.holds, some: false }] : []), ...[...heard.servers.values()].map((s) => ({ ...s, some: true }))], last = Math.max(...all.map((s) => s.at))
+  return all.filter((s) => s.at > last - 60_000)
+}
 /** The shop's server said that it has no value for this name, about the shop or its draft. */
-const serverLacks = (shop: string, name: string) => [shop, previewId(shop)].some((id) => new RegExp(`\\b${name}\\b`).test(heard.refused[id] ?? ""))
+const serverLacks = (shop: string, name: string) => askers().some((s) => [shop, previewId(shop)].some((id) => new RegExp(`\\b${name}\\b`).test(s.refused[id] ?? "")))
 
-/** How a shop stands with customers. "Open" only once the shop's server has taken the record that is public now. */
+/** How a shop stands with customers. "Open" only once every server that has the shop has taken the record that is public now. */
 export type Standing = { state: "draft" | "unheard" | "waiting" | "refused" | "closed" | "open"; name: string; say: string }
 export function standing(record: { id: string; closed?: boolean } | undefined): Standing {
   if (!record) return { state: "draft", name: "Not published", say: "Customers can't see this shop." }
-  if (!heard.at) return { state: "unheard", name: "Published", say: "The shop's server has not asked for settings since this dashboard started, so nobody can say here whether customers see it." }
-  if (heard.holds[record.id] !== printOf(record)) return { state: "waiting", name: "Published", say: Date.now() - heard.at > 60_000 ? "The shop's server has not asked for settings for a while. Customers see what it had before." : "The shop's server has not taken this yet. It takes about 15 seconds." }
-  const refused = heard.refused[record.id]
+  const all = askers(), print = printOf(record)
+  if (!all.length) return { state: "unheard", name: "Published", say: "The shop's server has not asked for settings since this dashboard started, so nobody can say here whether customers see it." }
+  const having = all.filter((s) => !s.some || s.holds[record.id] !== undefined || s.refused[record.id] !== undefined)
+  if (!having.length) {
+    // The servers take it with their next question, so that whoever looks here again learns more.
+    if (heard.look.size < 100) heard.look.add(record.id)
+    return { state: "waiting", name: "Published", say: "No customer has opened this shop since the shop's server started. The server takes it now, which takes about 15 seconds." }
+  }
+  const behind = having.filter((s) => s.holds[record.id] !== print), at = Math.min(...behind.map((s) => s.at))
+  if (behind.length) return { state: "waiting", name: "Published", say: Date.now() - at > 60_000 ? "The shop's server has not asked for settings for a while. Customers see what it had before." : "The shop's server has not taken this yet. It takes about 15 seconds." }
+  const refused = having.map((s) => s.refused[record.id]).find(Boolean)
   if (refused) return { state: "refused", name: "Published, but the shop's server objects", say: refused }
   return record.closed ? { state: "closed", name: "Closed for now", say: "The shop's server has taken the record. Every page says that the shop is closed." } : { state: "open", name: "Open", say: "The shop's server has taken what is public here." }
 }
