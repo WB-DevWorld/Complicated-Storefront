@@ -53,8 +53,8 @@ An arrow in one direction only. Whoever needs the other direction says an event.
 | `plans` | `registry` |
 | `catalogue` | `registry`, `engine` |
 | `opening` | `registry`, `engine`, `receiving`, `plans` |
-| `parts` | `registry`, `engine`, `sales` |
-| `ledger` | `registry`, `receiving`, `parts` |
+| `ledger` | `platform` only: it gets terms and amounts handed to it |
+| `parts` | `registry`, `engine`, `receiving`, `sales`, `ledger` |
 | `sellers` | `registry`, `parts` |
 | `search` | `registry`, `catalogue` |
 | `insight` | Everything, as today |
@@ -81,7 +81,7 @@ Tables from before keep their column with the shop's short name or sales channel
 - **Each place has its own shipping profile.** Medusa then refuses an order until every seller's delivery is chosen, and adds the fees *(tried)*. With one profile for all, the second delivery replaces the first and a fee is lost *(tried)*.
 - **Medusa's codes are ours:** the `sku` is the id of the offer's version, and the handle ends in a part of the offer's id. Medusa refuses the same handle, SKU, barcode or category address twice, also in different stores *(tried)*. The seller's own code and barcode stay in `catalogue`.
 - **Categories are visible with every store's key** *(tried)*. The shop shows only those that the core names for the store.
-- **Only `engine` writes to Medusa**, apart from the Bridge. Another area says what it wants with the event `engine.wanted`, and hears `engine.done` or `engine.refused`. `engine` keeps the links and looks regularly whether Medusa still agrees. `sales` goes on reading orders.
+- **Only `engine` writes to Medusa**, apart from the Bridge. Another area says what it wants with the event `engine.wanted`, and hears `engine.done` or `engine.refused`. Each area that needs a new kind of thing in Medusa adds one file to `engine`. `engine` keeps the links and looks regularly whether Medusa still agrees. `sales` goes on reading orders.
 - **Nobody of a business or seller gets a login or key for Medusa.** It has no walls inside.
 
 ## An order, its parts and its money
@@ -92,14 +92,16 @@ Tables from before keep their column with the shop's short name or sales channel
 
 **The parts of an order add up to the order**, to the last minor unit: goods, less discounts, plus delivery and tax. A test holds this. A discount counts against the seller of the line, unless the store pays for it, and then the part says so.
 
-| Event | Said when | Carries |
-|---|---|---|
-| `parts.paid` | The payment is confirmed | Part, place, currency, amounts, terms |
-| `parts.cancelled` | Not sent and not wanted any more | Part, amounts |
-| `parts.sent`, `parts.delivered` | | Part, time |
-| `parts.refunded` | Money really went back, not when it was promised | Part, refund's id, amounts of goods, delivery and tax |
+The events are given out by `ledger` and said by `parts`:
 
-An event names the part and what can't change any more. For everything else the listener asks. The same event may come twice.
+| Event | Said when |
+|---|---|
+| `orderPaid` | The payment is confirmed. It carries each part with its amounts, commission and share, as they were in the quote that was really paid |
+| `partRefunded` | Money really went back, not when it was promised. With the refund's id and its goods, delivery and tax |
+| `partDelivered`, `partClosed` | With the time |
+| `partHeld` | A quarrel holds a part's money, or lets it go again |
+
+An event names the part and what can't change any more. The same event may come twice, and they may come in any order.
 
 **The ledger** has entries whose lines add up to nothing in each currency: what one account gains, another gives. Nothing is changed or deleted, and a mistake is answered by a second entry. Each entry carries what caused it as a unique key, so a repeated event books nothing.
 
@@ -107,7 +109,11 @@ An event names the part and what can't change any more. For everything else the 
 
 **We never hold a seller's money.** The payment service divides each payment between the receiving accounts. Three questions are open, and code must not hide them: who pays when a divided payment is refunded, whether a share can wait until delivery, and what the law asks for. Until they are answered, payments are divided only with test keys, and the setting that allows it for real is off.
 
-**Payment must work while the core is away.** So Medusa never asks the core in the middle of a checkout. `engine` puts each place's receiving account and commission into Medusa beforehand, where no store key can read them. If they are missing for a place, its goods can't be paid for. The way to do this is to be proven first, by `engine` and `parts`.
+**When a payment needs the core.** The division is worked out in one place only, `ledger`, because a sum worked out twice will differ once.
+
+- **A store with one place never needs the core to sell.** `engine` puts its receiving account and the platform's fee into Medusa beforehand. The ledger books what the payment service really divided, and says so when that isn't what it would have worked out.
+- **A basket in a marketplace gets a quote before the customer pays.** Medusa's payment module asks `parts` once, when the payment begins, with the basket, the payment session and the amount. The answer is kept by payment session and never changes. When the parts don't add up to the amount, or the core doesn't answer within about two seconds, the payment doesn't begin. The customer keeps the basket and can try again. Money is never divided by a guess, and nothing asks the core after the quote.
+- **What Medusa keeps about accounts and fees must not be readable with a store key.** That is tried on a real Medusa for products, baskets, orders and channels, with every field asked for by name.
 
 ## Who sees what
 
