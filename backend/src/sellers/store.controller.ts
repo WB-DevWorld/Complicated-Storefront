@@ -12,6 +12,8 @@ type Of<K extends keyof typeof shapes> = z.infer<(typeof shapes)[K]>
 export class StoreController {
   constructor(@Inject(Sellers) private readonly sellers: Sellers) {}
 
+  @Post("which") @HttpCode(200) @Header("cache-control", "no-store")
+  which(@Body(new Shape(shapes.which)) { shops }: Of<"which">) { return this.sellers.which(shops) }
   @Post("list") @HttpCode(200) @Header("cache-control", "no-store")
   list(@Body(new Shape(shapes.shop)) { shop }: Of<"shop">) { return this.sellers.list(shop) }
   @Post("one") @HttpCode(200) @Header("cache-control", "no-store")

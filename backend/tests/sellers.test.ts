@@ -1,28 +1,29 @@
 // Sellers of a marketplace: joining by invitation, the check, the terms, stopping, and nobody reaching what isn't theirs.
-import { afterAll, beforeAll, beforeEach, expect, it } from "vitest"
-import { Database } from "../src/platform/index.js"
+import { afterAll, beforeAll, expect, it } from "vitest"
+import { Database, newPlaceId, type PlaceId } from "../src/platform/index.js"
+import { Registry } from "../src/registry/index.js"
 import { Sellers } from "../src/sellers/index.js"
-import { type NewPlace, Places } from "../src/sellers/places.js"
 import { BACKEND_KEY, startBackend } from "./start.js"
 
-let on: Awaited<ReturnType<typeof startBackend>>, db: Database, sellers: Sellers, n = 0
-const heard: unknown[][] = []
+let on: Awaited<ReturnType<typeof startBackend>>, db: Database, sellers: Sellers, registry: Registry
 beforeAll(async () => {
-  on = await startBackend(); db = on.app.get(Database); sellers = on.app.get(Sellers)
-  // Instead of the registry: it says what it was asked.
-  const places = on.app.get(Places)
-  Object.assign(places, { ready: true, set: async (_: unknown, ...x: unknown[]) => { heard.push(["set", ...x]) }, join: async (_: unknown, ...x: unknown[]) => { heard.push(["join", ...x]) }, leave: async (_: unknown, ...x: unknown[]) => { heard.push(["leave", ...x]) },
-    make: async (_: unknown, x: NewPlace) => { heard.push(["make", x]); return { business: `biz_${++n}`, place: `plc_${n}` } } })
+  on = await startBackend(); db = on.app.get(Database); sellers = on.app.get(Sellers); registry = on.app.get(Registry)
+  for (const key of ["market", "other", "terms", "alone"]) {
+    const host = await registry.makeBusiness({ name: `Host of ${key}`, country: "GH", by: "test" }), store = await registry.makeStore({ business: host.id, key, name: `The ${key}`, kind: key === "alone" ? "single" : "marketplace", by: "test" })
+    await registry.changeStore(store.id, { status: "open", by: "test" })
+  }
 })
-beforeEach(() => { heard.length = 0 })
 afterAll(() => on.stop())
+/** What the registry holds about the place of an application: only that counts for customers and money. */
+const placeOf = async (id: string) => { const [a] = (await db.pool.query<{ place: PlaceId }>("select place from sellers.applications where id = $1", [id])).rows; return (await registry.place(a!.place))! }
+const day = (after: number) => new Date(Date.now() + after * 86_400_000).toISOString().slice(0, 10)
 
 const post = (what: string, body: object, key = BACKEND_KEY) => fetch(`${on.address}/sellers/${what}`, { method: "POST", headers: { authorization: `Bearer ${key}`, "content-type": "application/json" }, body: JSON.stringify(body) })
 const ask = async (what: string, body: object) => { const a = await post(what, body), text = await a.text(); return { status: a.status, body: text ? JSON.parse(text) : null } }
-const staff = { id: 7, name: "Efua Staff", platform: false }, boss = { id: 1, name: "Platform Boss", platform: true }
+const staff = { id: 7, name: "Efua Staff", account: "acc-efua", platform: false }, boss = { id: 1, name: "Platform Boss", account: "acc-boss", platform: true }
 const store = (what: string, body: object, person: object | null = staff, shop = "market") => ask(`store/${what}`, { shop, ...(person ? { person } : {}), ...body })
 const mine = (what: string, who: string, body: object = {}) => ask(`mine/${what}`, { person: { id: who, name: `Person ${who}` }, ...body })
-const details = { name: "Ama Pots", company: "Ama Pots Ltd", country: "GH", address: "1 Clay Road, Accra", contact: "Ama", email: "ama@example.test", phone: "+233200000001", goods: "Clay pots" }, offer = { commission: 1250, payout_days: 7 }
+const details = { name: "Ama Pots", company: "Ama Pots Ltd", country: "GH", address: "1 Clay Road, Accra", contact: "Ama", email: "ama@example.test", phone: "+233200000001", goods: "Clay pots" }, offer = { commission: 1250, payout_days: 7, new_payout_days: 14, new_days: 90 }
 const open = async (shop: string) => {
   expect((await store("settings", { open: true, trial: true, commission: 1250 }, boss, shop)).status).toBe(200)
   expect((await store("terms", { words: "DRAFT. Be honest.", lawyer: false }, staff, shop)).status).toBe(200)
@@ -49,7 +50,7 @@ it("lets nobody in before the platform opened the store, and says what is missin
 
 it("takes a seller from the invitation to the first sale's door, one step after the other", async () => {
   const { body: { token } } = await store("invite", { note: "Ama from the market" })
-  expect((await mine("look", "ama", {})).status).toBe(400); expect((await ask("mine/look", { token })).body).toEqual({ store: "market", by: "Efua Staff", helper: false, seller: null })
+  expect((await mine("look", "ama", {})).status).toBe(400); expect((await ask("mine/look", { token })).body).toEqual({ store: "market", name: "The market", by: "Efua Staff", helper: false, seller: null })
   // Two people with one link, at the same moment.
   const two = await Promise.all(["ama", "kofi"].map((who) => mine("accept", who, { token }))); expect(two.map((a) => a.status).sort()).toEqual([200, 410])
   const at = two.findIndex((a) => a.status === 200), who = ["ama", "kofi"][at]!, id = two[at]!.body.id as string
@@ -59,7 +60,7 @@ it("takes a seller from the invitation to the first sale's door, one step after 
   expect((await store("decide", { id, do: "approve" })).status).toBe(409)
   await agree(who, id)
   // The page showed other figures than those of today.
-  await store("settings", { commission: 1500 }); expect((await mine("send", who, { id, offer })).body.error).toContain("commission"); await store("settings", { commission: 1250 })
+  await store("settings", { commission: 1500 }); expect((await mine("send", who, { id, offer })).body.error).toContain("changed what it offers"); await store("settings", { commission: 1250 })
   expect((await mine("send", who, { id, offer })).status).toBe(200); expect((await mine("save", who, { id, details: { name: "Other" } })).status).toBe(409)
   expect((await store("list", {}, null)).body.sellers[0]).toMatchObject({ id, state: "waiting", name: "Ama Pots" })
 
@@ -67,7 +68,9 @@ it("takes a seller from the invitation to the first sale's door, one step after 
   await store("decide", { id, do: "return", reason: "Please add your shop's address" }); expect((await mine("one", who, { id })).body.seller).toMatchObject({ state: "filling", reason: "Please add your shop's address" })
   await mine("send", who, { id, offer })
   const both = await Promise.all([1, 2].map(() => store("decide", { id, do: "approve" }))); expect(both.map((a) => a.status).sort()).toEqual([200, 409])
-  expect(heard).toEqual([["make", { store: "market", name: "Ama Pots", company: "Ama Pots Ltd", country: "gh", commission: 1250, payoutDays: 7, owner: who }]])
+  const place = await placeOf(id); expect(place).toMatchObject({ name: "Ama Pots", handle: "ama-pots", status: "active", own: false }); expect(await registry.business(place.business)).toMatchObject({ name: "Ama Pots", legalName: "Ama Pots Ltd", country: "GH" })
+  // Money waits longer while somebody is new, and the later terms stand there from the start.
+  expect(await registry.termsOf(place.id)).toMatchObject({ commission: 1250, payoutDays: 14, firstDay: day(0) }); expect(await registry.termsOf(place.id, day(90))).toMatchObject({ commission: 1250, payoutDays: 7, firstDay: day(90) })
   const seen = (await mine("one", who, { id })).body
   expect(seen).toMatchObject({ role: "owner", seller: { state: "active", reason: null }, limits: { isNew: true, offers: 50, orders: 20 } })
   // The seller reads what the store decided, and not which person of the staff it was.
@@ -87,13 +90,12 @@ it("answers nobody about a seller or a store that isn't theirs", async () => {
 })
 
 it("lets the platform overrule the store, and never the store the platform", async () => {
-  const id = await seller("abena"), act = (what: string, person: object = staff, reason?: string) => store("decide", { id, do: what, ...(reason ? { reason } : {}) }, person); heard.length = 0
+  const id = await seller("abena"), act = (what: string, person: object = staff, reason?: string) => store("decide", { id, do: what, ...(reason ? { reason } : {}) }, person)
   expect((await act("suspend")).status).toBe(400); expect((await act("suspend", staff, "Late parcels")).status).toBe(200); expect((await act("suspend", staff, "Again")).status).toBe(409)
-  expect((await mine("act", "abena", { id, do: "leave" })).status).toBe(409); expect((await act("resume")).status).toBe(200)
+  expect((await mine("act", "abena", { id, do: "leave" })).status).toBe(409); expect((await placeOf(id)).status).toBe("suspended"); expect((await act("resume")).status).toBe(200)
   await act("suspend", staff, "Late parcels"); expect((await act("suspend", boss, "Forged goods")).status).toBe(200)
   expect((await act("resume")).status).toBe(403); expect((await act("close", staff, "Bye")).status).toBe(403); expect((await act("resume", boss)).status).toBe(200)
-  // The registry hears of each change once, and of none that changes nothing for customers.
-  const place = (await store("one", { id }, null)).body.seller.place; expect(heard).toEqual([["set", place, "suspended"], ["set", place, "active"], ["set", place, "suspended"], ["set", place, "active"]])
+  expect((await placeOf(id)).status).toBe("active")
   expect((await act("close", boss, "Forged goods")).status).toBe(200); for (const again of ["resume", "approve", "return"]) expect((await act(again, boss, "x")).status).toBe(409)
   // A store where the platform checks.
   await store("settings", { checked_by: "platform" }, boss); const next = await apply("kojo"); for (const what of ["approve", "refuse", "return"]) expect((await store("decide", { id: next, do: what, reason: "x" })).status).toBe(403)
@@ -102,46 +104,51 @@ it("lets the platform overrule the store, and never the store the platform", asy
 })
 
 it("lets a seller pause, come back and leave for good", async () => {
-  const id = await seller("akua"), act = (what: string) => mine("act", "akua", { id, do: what }); heard.length = 0
+  const id = await seller("akua"), act = (what: string) => mine("act", "akua", { id, do: what })
   expect((await act("resume")).status).toBe(409); await act("pause"); await store("decide", { id, do: "suspend", reason: "Papers" }); expect((await act("resume")).status).toBe(409)
   // Still paused, as the seller wanted it.
-  await store("decide", { id, do: "resume" }); expect(await stateOf(id)).toBe("paused"); await act("resume"); expect(heard.map((h) => h[2])).toEqual(["paused", "suspended", "paused", "active"])
+  await store("decide", { id, do: "resume" }); expect(await stateOf(id)).toBe("paused"); expect((await placeOf(id)).status).toBe("paused"); await act("resume"); expect((await placeOf(id)).status).toBe("active")
   expect((await mine("accept", "akua", { token: (await store("invite", {})).body.token })).status).toBe(409)
   expect((await act("leave")).status).toBe(200); expect((await mine("save", "akua", { id, details: { phone: "1" } })).status).toBe(409); expect(await stateOf(id)).toBe("closed")
-  expect((await mine("accept", "akua", { token: (await store("invite", {})).body.token })).status).toBe(200)
+  // Who comes back is the same business in the same place, on the terms of that day.
+  const was = await placeOf(id); expect(was.status).toBe("closed"); await store("settings", { commission: 1000 })
+  const next = await come("akua"); await mine("save", "akua", { id: next, details }); await agree("akua", next); expect((await mine("send", "akua", { id: next, offer: { ...offer, commission: 1000 } })).status).toBe(200); expect((await store("decide", { id: next, do: "approve" })).status).toBe(200); await store("settings", { commission: 1250 })
+  expect(await placeOf(next)).toMatchObject({ id: was.id, business: was.business, status: "active" }); expect((await registry.termsOf(was.id))!.commission).toBe(1000); expect(await stateOf(id)).toBe("closed")
+  // In another store it is the same business too, with a place of its own there.
+  const there = await placeOf(await seller("akua", "other")); expect(there.business).toBe(was.business); expect(there.id).not.toBe(was.id)
 })
 
 it("lets only the owner change things, and helpers help", async () => {
   const id = await seller("adwoa"), token = (await mine("invite", "adwoa", { id, note: "My brother" })).body.token
-  expect((await ask("mine/look", { token })).body).toMatchObject({ helper: true, seller: "Ama Pots" }); heard.length = 0
-  expect((await mine("accept", "kwame", { token })).status).toBe(200); expect(heard[0]).toMatchObject(["join", expect.any(String), "kwame"])
+  expect((await ask("mine/look", { token })).body).toMatchObject({ helper: true, seller: "Ama Pots" })
+  expect((await mine("accept", "kwame", { token })).status).toBe(200)
   expect((await mine("one", "kwame", { id })).body).toMatchObject({ role: "helper", invitations: [] })
   for (const [what, body] of [["save", { details: { phone: "1" } }], ["act", { do: "leave" }], ["invite", {}], ["remove", { who: "adwoa" }]] as const) expect((await mine(what, "kwame", { id, ...body })).status, what).toBe(403)
   expect((await mine("remove", "adwoa", { id, who: "adwoa" })).status).toBe(404)
   // What was checked stays, and the rest can change.
   expect((await mine("save", "adwoa", { id, details: { name: "Other" } })).status).toBe(409); expect((await mine("save", "adwoa", { id, details: { phone: "" } })).status).toBe(400); expect((await mine("save", "adwoa", { id, details: { phone: "+233200000009" } })).status).toBe(200)
-  expect((await mine("remove", "kwame", { id, who: "kwame" })).status).toBe(200); expect((await mine("one", "kwame", { id })).status).toBe(404); expect(heard.at(-1)).toMatchObject(["leave", expect.any(String), "kwame"])
+  expect((await mine("remove", "kwame", { id, who: "kwame" })).status).toBe(200); expect((await mine("one", "kwame", { id })).status).toBe(404)
 })
 
 it("suspends whoever doesn't agree to new terms in time, and only until they do", async () => {
-  await open("terms"); const id = await seller("efe", "terms"), good = await seller("nii", "terms"), first = (await mine("one", "efe", { id })).body.terms.id; heard.length = 0
+  await open("terms"); const id = await seller("efe", "terms"), good = await seller("nii", "terms"), first = (await mine("one", "efe", { id })).body.terms.id
   expect((await store("terms", { words: "Checked words", lawyer: true, days: 3 }, staff, "terms")).status).toBe(400); expect((await store("terms", { words: "Checked words", lawyer: true, days: 14 }, staff, "terms")).body.version).toBe(2)
   await agree("nii", good); await sellers.lapse(); expect(await stateOf(id, "terms")).toBe("active")
-  await db.as("sellers", (tx) => tx.query("update sellers.terms set due_at = now() - interval '1 minute' where store = 'terms'")); await sellers.lapse(); await sellers.lapse()
-  expect(await stateOf(id, "terms")).toBe("suspended"); expect(await stateOf(good, "terms")).toBe("active"); expect(heard).toHaveLength(1)
+  await db.pool.query("update sellers.terms set due_at = now() - interval '1 minute' where store = $1", [(await registry.storeByKey("terms"))!.id]); await sellers.lapse(); await sellers.lapse()
+  expect(await stateOf(id, "terms")).toBe("suspended"); expect(await stateOf(good, "terms")).toBe("active"); expect((await placeOf(id)).status).toBe("suspended")
   // Staff can't end what only the seller can, and the old words don't count.
   expect((await store("decide", { id, do: "resume" }, boss, "terms")).status).toBe(409); expect((await mine("agree", "efe", { id, terms: first })).status).toBe(409)
-  await agree("efe", id); expect(await stateOf(id, "terms")).toBe("active"); expect(heard).toHaveLength(2)
+  await agree("efe", id); expect(await stateOf(id, "terms")).toBe("active"); expect((await placeOf(id)).status).toBe("active")
   expect((await mine("one", "efe", { id })).body.agreed.map((a: { version: number }) => a.version)).toEqual([2, 1])
   expect((await store("settings", { trial: false }, boss, "terms")).status).toBe(200); expect((await store("settings", { trial: false }, boss)).status).toBe(409)
 })
 
 it("keeps limits for new sellers until the days are over, or somebody lifts them", async () => {
-  const id = await seller("maame"), place = (await store("one", { id }, null)).body.seller.place, limits = () => sellers.limitsOf(place), by = (limits: string | null) => store("limits", { id, limits })
+  const id = await seller("maame"), place = (await placeOf(id)).id, limits = () => sellers.limitsOf(place), by = (limits: string | null) => store("limits", { id, limits })
   expect(await limits()).toEqual({ isNew: true, offers: 50, orders: 20 }); await by("lifted"); expect(await limits()).toEqual({ isNew: false, offers: null, orders: null })
   await by(null); await store("settings", { new_offers: 5 }); expect(await limits()).toMatchObject({ offers: 5 })
   await db.as("sellers", (tx) => tx.query("update sellers.applications set approved_at = now() - interval '91 days' where id = $1", [id])); expect((await limits())!.isNew).toBe(false)
-  await by("kept"); expect((await limits())!.isNew).toBe(true); expect(await sellers.limitsOf("plc_none")).toBeNull()
+  await by("kept"); expect((await limits())!.isNew).toBe(true); expect(await sellers.limitsOf(newPlaceId())).toBeNull()
 })
 
 it("writes the history without a name of any seller, and keeps no link", async () => {
@@ -149,4 +156,23 @@ it("writes the history without a name of any seller, and keeps no link", async (
   expect(all).toContain("Approved seller 1"); expect(all).not.toMatch(/Ama|Pots|Person|example/); expect(lines[0]).toMatchObject({ what: "sellers", staff: 1 })
   const { token } = (await store("invite", {})).body, kept = await db.as("sellers", (tx) => tx.query("select * from sellers.invitations")); expect(JSON.stringify(kept)).not.toContain(token)
   await db.as("sellers", (tx) => tx.query("update sellers.invitations set expires_at = now() - interval '1 minute'")); expect((await mine("accept", "late", { token })).status).toBe(410)
+})
+
+it("knows no sellers in a store of one business, and says which stores are marketplaces", async () => {
+  expect((await ask("store/which", { shops: ["market", "alone", "nowhere"] })).body).toEqual({ shops: ["market"] })
+  for (const [what, body] of [["list", {}], ["settings", { open: true, person: boss }], ["invite", { person: staff }]] as const) expect((await store(what, body, null, "alone")).status, what).toBe(409)
+  expect((await store("list", {}, null, "nowhere")).status).toBe(404)
+})
+
+it("keeps every table behind the store's wall, also when the code forgets to ask", async () => {
+  const at = async (key: string) => { const s = (await registry.storeByKey(key))!; return { business: s.business, store: s.id } }, market = await at("market"), other = await at("other")
+  const tables = (await db.pool.query<{ t: string }>("select 'sellers.' || relname t from pg_class where relnamespace = 'sellers'::regnamespace and relkind = 'r'")).rows.map((x) => x.t); expect(tables.length).toBeGreaterThan(7)
+  for (const t of tables) {
+    const seen = await db.within(market, "sellers", (tx) => tx.query<{ store: string }>(`select store from ${t}`)); expect(seen.length, t).toBeGreaterThan(0); expect(seen.every((x) => x.store === market.store), t).toBe(true)
+  }
+  const [theirs] = (await db.pool.query("select id from sellers.applications where store = $1", [other.store])).rows
+  expect(await db.within(market, "sellers", (tx) => tx.query("update sellers.applications set reason = 'x' where id = $1 returning id", [theirs.id]))).toEqual([])
+  await expect(db.within(market, "sellers", (tx) => tx.query("insert into sellers.applications (id, store, business, number) values ('app_x', $1, $2, 99)", [other.store, other.business]))).rejects.toThrow(/row-level security/)
+  // What somebody agreed to can't be written differently afterwards, by nobody of this area.
+  for (const t of ["terms", "agreed", "steps"]) await expect(db.within(market, "sellers", (tx) => tx.query(`delete from sellers.${t}`)), t).rejects.toThrow(/permission denied/)
 })

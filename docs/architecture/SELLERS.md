@@ -2,7 +2,7 @@
 
 How another business comes to sell in one of our stores, on which terms, and who stops it. Code: `backend/src/sellers/`, tests in `backend/tests/sellers.test.ts`.
 
-**State, 28 December 2026.** Joining, the check, terms, suspension and limits are built in the back end and tested on one computer. **No store can take sellers:** `ready` in `backend/src/sellers/places.ts` is off until the registry of businesses and stores is there, and the back end runs on no server. There are no screens yet. Planned next: the screens, then disputes and ratings of sellers.
+**State, 28 December 2026.** Joining, the check, terms, suspension and limits are built in the back end and tested on one computer. **No store takes sellers:** each has to be a marketplace in the registry and be opened by the platform, and the back end runs on no server. There are no screens yet. Planned next: the screens, then disputes and ratings of sellers.
 
 A store with one seller, our own company, has nothing of this. It sees no word about sellers.
 
@@ -13,7 +13,7 @@ A store with one seller, our own company, has nothing of this. It sees no word a
 3. **The person opens it, signs in with AccessLobby and accepts.** They are the owner of a new application.
 4. **They fill in who they are and what they sell,** read the terms, agree, and send it. They agree to the commission and days that the page showed. When the store changed them meanwhile, they have to look again.
 5. **Staff approve, send back or refuse.** Sending back and refusing need a reason, which the seller reads.
-6. **After the approval** the place exists, and the seller can sell.
+6. **With the approval** the registry gets the business, its place in this store and its terms, all in one database transaction. Somebody approved before with the same person, name, country and registration number is the same business. Whoever left and comes back gets the same place again.
 
 Nobody signs in to Medusa for any of this, and nobody ever will.
 
@@ -45,6 +45,10 @@ Several reasons can hold at once, and each is kept by itself: a seller who had p
 - **A new version gives sellers 14 to 180 days** (30 unless said otherwise). Whoever hasn't agreed by then is suspended until they do. New applicants agree to the newest version at once.
 - **Terms need a lawyer.** Staff have to say that a lawyer has checked the text. Without that, nothing can be published, except in a **trial**: the platform's mark on a store that tries selling with sellers we know. Such a text is a draft and is shown as one. A trial ends only when checked terms are public.
 
+## Money waits longer at first
+
+A new seller is offered two figures: the days from delivery until payout while new (14), and the usual ones (7). At the approval both go to the registry, the second with a later first day, so nothing has to remember to change them. Only the registry's terms count for money.
+
 ## Limits for new sellers
 
 For the first 90 days a seller may have 50 offers at once and 20 paid orders that aren't sent yet. The three numbers are settings of the store. Staff can lift the limits early for one seller, or keep them on. `Sellers.limitsOf(place)` says what counts. *The numbers are the builders' choice.* **Nothing asks for them yet:** offers and orders are other areas, which refuse what goes beyond.
@@ -52,6 +56,10 @@ For the first 90 days a seller may have 50 offers at once and 20 paid orders tha
 ## What is kept about people
 
 A seller's contact person, address, email and phone, registration and tax number, and the names of those who help. The store's staff and the platform see them, and the seller's own people. **No bank account is kept here.** The history names a seller only by its number in the store, and the seller never reads which person of the staff decided.
+
+## Walls
+
+Each table carries the store and the business that owns it, and the database shows an area's work only the rows of the store it works for. Three questions have to look over all stores, because a person or a link names none: whose application this is, where a link leads, and who is late with new terms. They are in `whose.ts`, with the fetching of the history, and nowhere else.
 
 ## For other areas
 
