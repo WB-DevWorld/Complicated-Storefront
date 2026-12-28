@@ -1,5 +1,5 @@
 import { expect, test } from "vitest"
-import { choose, places, settingsOf, stamp } from "../../recovery/copies/plan.mjs"
+import { choose, fits, places, present, roomFor, settingsOf, stamp } from "../../recovery/copies/plan.mjs"
 
 // The rest of the copies is tried with a real database and a real bucket: recovery/try-copies.mjs.
 test("the first copy of a day and of a month is kept longer", () => {
@@ -25,4 +25,21 @@ test("the copy from before something went wrong is found by its time", () => {
 test("only the service's own settings are kept, written as a compose file reads them", () => {
   expect(settingsOf({ KEEP_B: `a "word", a $sign, a \\ and\nmore`, KEEP_A: "1", KEEP_EMPTY: "", COPIES_KEY: "secret", PGPASSWORD: "secret" }))
     .toBe(`A="1"\nB="a \\"word\\", a \\$sign, a \\\\ and\\nmore"\n`)
+})
+
+test("a missing database is a fault, unless it may not be made yet", () => {
+  const wanted = ["dashboard", "backend?"]
+  expect(present(wanted, ["dashboard", "backend"])).toEqual({ names: ["dashboard", "backend"], missing: [] })
+  expect(present(wanted, ["dashboard"])).toEqual({ names: ["dashboard"], missing: ["backend"] })
+  expect(() => present(wanted, ["dashboard"], ["dashboard", "backend"])).toThrow("no database backend")
+  expect(() => present(wanted, ["backend"])).toThrow("no database dashboard")
+  expect(() => present(["dashbord"], [])).toThrow("no database dashbord")
+  expect(() => present(["a?"], [])).toThrow("none of the databases"); expect(present([], [])).toEqual({ names: [], missing: [] })
+})
+
+test("a copy stops before it fills the disk", () => {
+  const GB = 1024 ** 3
+  expect(() => fits(roomFor(GB, false), 2 * GB, 9 * GB)).not.toThrow()
+  expect(() => fits(roomFor(GB, true), 2 * GB, 9 * GB)).toThrow("COPIES_SPACE allows 2048 MB")
+  expect(() => fits(roomFor(GB, false), 2 * GB, 2.5 * GB)).toThrow("are free")
 })

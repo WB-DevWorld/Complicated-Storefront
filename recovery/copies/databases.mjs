@@ -18,9 +18,9 @@ const connect = async (database, more = {}) => {
 const using = async (database, work, more) => { const client = await connect(database, more); try { return await work(client) } finally { await client.end().catch(() => {}) } }
 const name = (text) => `"${text.replaceAll('"', '""')}"`
 
-/** Which of these databases exist, and how far the server's log of changes is. The same number means that nothing changed. */
+/** Which of these databases exist, how large they are together, and how far the server's log of changes is. The same number means that nothing changed. */
 export const look = (wanted, home) => using(home, async (db) => ({
-  there: (await db.query("select datname from pg_database where datname = any($1)", [wanted])).rows.map((r) => r.datname),
+  ...(await db.query("select coalesce(array_agg(datname::text), '{}') as there, coalesce(sum(pg_database_size(datname)), 0)::float8 as bytes from pg_database where datname = any($1)", [wanted.map((name) => name.replace(/\?$/, ""))])).rows[0],
   at: (await db.query("select pg_current_wal_lsn()::text as at")).rows[0].at,
 }))
 
@@ -61,7 +61,7 @@ export async function prove(dumps, rolesFile, folder) {
   let up = false
   try {
     await run("initdb", ["-D", data, "-U", "proof", "--auth=trust", "--no-sync", "-E", "UTF8", "--locale=C.UTF-8"]).catch(quiet("preparing the proof"))
-    await run("pg_ctl", ["-D", data, "-w", "-l", "/dev/null", "-o", `-c listen_addresses='' -k ${socket} -p ${port} -c fsync=off -c full_page_writes=off -c shared_buffers=32MB -c max_connections=10`, "start"]).catch(quiet("starting the proof"))
+    await run("pg_ctl", ["-D", data, "-w", "-l", "/dev/null", "-o", `-c listen_addresses='' -k ${socket} -p ${port} -c fsync=off -c wal_level=minimal -c max_wal_senders=0 -c max_wal_size=128MB -c full_page_writes=off -c shared_buffers=32MB -c max_connections=10`, "start"]).catch(quiet("starting the proof"))
     up = true
     // A role that is there already is no fault.
     await run("psql", ["-X", "-q", "-f", rolesFile], { env, maxBuffer: 1e7 }).catch(quiet("the proof of the roles"))

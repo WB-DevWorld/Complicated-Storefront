@@ -39,9 +39,10 @@ try {
 
   const setting = (id, more = {}) => Object.entries({ PGHOST: "copies-pg", PGUSER: "dashboard", PGPASSWORD: "secret", PGDATABASE: "dashboard", COPIES_ENDPOINT: "http://copies-bucket:8333", COPIES_BUCKET: "copies", COPIES_REGION: "us-east-1", COPIES_KEY_ID: id, COPIES_KEY: `${id}-secret`, COPIES_NAME: "try/dashboard", ...more }).flatMap(([k, v]) => ["-e", `${k}=${v}`])
   const odd = `it's $HOME "and" back\\slash`
-  start("copies-keep", "--cap-drop", "ALL", "--security-opt", "no-new-privileges:true", ...setting("server", { DATABASES: "dashboard backend absent", COPIES_TO: await identityToRecipient(identity), COPIES_MINUTES: "0.1", KEEP_SETTINGS_KEY: odd }), image)
+  start("copies-keep", "--cap-drop", "ALL", "--security-opt", "no-new-privileges:true", ...setting("server", { DATABASES: "dashboard backend? absent?", COPIES_TO: await identityToRecipient(identity), COPIES_MINUTES: "0.1", KEEP_SETTINGS_KEY: odd }), image)
   await until(() => log().some((l) => l.event === "copy_sent"), "the first copy is sent", 45)
   must(log()[0].proven === true, "and it was restored once before it went, every row counted")
+  must(log()[0].missing.join() === "absent", "a database that isn't made yet is named in the log")
   const store = bucket(access("owner")), first = await copies(store, "try/dashboard")
   must(first.length === 1, "it is complete in the bucket")
   must((await store.list("")).filter((p) => p.endsWith("note.json.age")).map((p) => p.split("/")[0]).sort().join() === "daily,monthly,recent", "it is the first of this day and month too")
@@ -54,11 +55,22 @@ try {
   no = ""; try { bring(other, "no") } catch (e) { no = String(e.stderr) }
   must(/no identity matched/i.test(no), "another private key doesn't open it")
 
-  await new Promise((r) => setTimeout(r, 15_000))
-  must(log().filter((l) => l.event === "copy_sent").length === 1, "without a change nothing is sent")
+  // Postgres tidies up by itself for a moment after a change, which can cause one more copy.
+  const sent = () => log().filter((l) => l.event === "copy_sent").length
+  let had = sent(), quiet = Date.now()
+  await until(() => { if (sent() !== had) { had = sent(); quiet = Date.now() } return Date.now() - quiet > 15_000 }, "without a change nothing is sent", 60)
   sql("insert into shops values (501, 'Newest', null)")
-  await until(() => log().filter((l) => l.event === "copy_sent").length === 2, "a change is copied at the next look")
+  await until(() => sent() > had, "a change is copied at the next look")
   must(log().at(-1).proven === false && (await store.list("daily/")).filter((p) => p.endsWith("note.json.age")).length === 1, "the day keeps one")
+
+  // Mistakes that must not look like good copies.
+  const wrong = (text, more) => { try { docker("rm", "-f", "copies-wrong") } catch {} start("copies-wrong", ...setting("server", { COPIES_TO: "age1", COPIES_NAME: "try/wrong", ...more }), image); return until(() => docker("logs", "copies-wrong").includes(text), `it says "${text}"`, 20) }
+  await wrong("there is no database dashbord", { DATABASES: "dashbord backend?" })
+  await wrong("COPIES_SPACE allows 5 MB", { DATABASES: "dashboard", COPIES_SPACE: "5" })
+  sql("alter database backend rename to moved")
+  await until(() => log().at(-1).reason === "there is no database backend", "a database that was there and is gone is a fault, although it might not have been made yet", 30)
+  sql("alter database moved rename to backend")
+  must((await store.list("")).every((p) => !p.includes("try/wrong")), "and nothing of it was sent")
 
   // The whole server is gone. Nothing of it is used from here on.
   docker("rm", "-f", "-v", "copies-pg", "copies-keep")
