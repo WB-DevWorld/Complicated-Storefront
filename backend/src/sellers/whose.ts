@@ -33,6 +33,16 @@ export class Whose {
   async dueDisputes(): Promise<(Where & { id: string })[]> {
     return this.db.as("sellers", (tx) => tx.query<Where & { id: string }>("select id, business, store from sellers.disputes where (state = 'answering' and answer_by <= now()) or (state = 'decided' and due_at <= now()) order by opened_at limit 500"))
   }
+  /** Disputes whose seller has a day or less left to answer, or half of the time where the store gives less than two days. Each once. */
+  async almostLate(): Promise<(Where & { id: string })[]> {
+    return this.db.as("sellers", (tx) => tx.query<Where & { id: string }>(`select d.id, d.business, d.store from sellers.disputes d left join sellers.stores s on s.store = d.store where d.state = 'answering' and d.answer_by > now()
+      and d.answer_by <= now() + least(interval '1 day', make_interval(days => coalesce(s.answer_days, 3)) / 2) and not exists (select 1 from sellers.dispute_letters l where l.dispute = d.id and l.what = 'reminder') order by d.answer_by limit 500`))
+  }
+  /** Stores with an address for staff, or for the platform, that had no email since yesterday. */
+  async toTell(): Promise<(Where & { side: "store" | "platform" })[]> {
+    return this.db.as("sellers", (tx) => tx.query<Where & { side: "store" | "platform" }>(`select business, store, 'store' side from sellers.stores where store_inbox is not null and (store_told_at is null or store_told_at <= now() - interval '1 day')
+      union all select business, store, 'platform' from sellers.stores where platform_inbox is not null and (platform_told_at is null or platform_told_at <= now() - interval '1 day')`))
+  }
   /** Letters about disputes that weren't given to the mail service yet, or of which nobody knows whether they went out. */
   async openLetters(): Promise<(Where & { key: string; part: string })[]> {
     return this.db.as("sellers", (tx) => tx.query<Where & { key: string; part: string }>(`select l.key, l.business, l.store, d.part from sellers.dispute_letters l join sellers.disputes d on d.id = l.dispute

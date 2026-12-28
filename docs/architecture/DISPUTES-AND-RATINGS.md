@@ -20,6 +20,7 @@ Only for goods of other businesses in a [marketplace](SELLERS.md). What the stor
 - **The part's money waits** from the first word to the end: no payout takes it. `parts` holds it, in the same database transaction. Where Paystack divides each payment, [the seller has it already](SELLERS.md#when-a-seller-is-paid).
 - **An agreement ends it at once:** the customer accepts the seller's offer, or the seller pays back all that was asked. Reading and answering needs the right `seller.disputes`, and offering or paying `orders.refund` too ([who may do what](BACK-END.md#who-may-do-what)).
 - **The platform's word is final.** It can also decide in place of the store. In a store where `judged_by` is the platform, staff can only read and write.
+- **Judging needs a right of its own,** `sellers.judge`. It opens the lists of disputes and ratings, and nothing about a seller's papers or terms. Whoever has only `sellers.manage` sees neither list. Store owners and administrators have both. *Two rights, so that whoever brings sellers in needn't also decide against them.*
 - **Nobody judges their own seller**, or one they work for. [What that covers](SELLERS.md#who-decides).
 - **Money goes back through `parts`,** from the goods first and then from the delivery, never more than is left. If another refund is still on its way, ending the dispute is refused and can be tried again. A decision that time carries out is tried again every 15 minutes, and `dispute_not_carried_out` stands in the log.
 
@@ -34,7 +35,17 @@ Code: `backend/src/sellers/letters.ts`. The area `messages` sends them, each onc
 - **Nobody's days run without a word to them.** The seller's 3 days begin when the mail service has taken the email, and the days to ask the platform when both emails were taken. Until then the date is empty, and the pages say so.
 - **When an email doesn't go out,** the days don't begin. The dispute's page in the dashboard shows each email and what became of it. Staff can send it again, or say that they have told the person in another way, and then the days begin. An email that bounces later isn't seen.
 - **The customer's address isn't kept.** A round asks Medusa for it each minute, through `parts`, just before the email goes into the queue. While Medusa is away it tries again, and `dispute_letter_waits` stands in the log.
+- **A reminder** goes to a seller who hasn't answered, once, when a day is left. Where the store gives only one day, when half of it is left. It names the day and the hour.
 - **What it needs:** a sender for the store in `MAIL_SENDERS` ([how](CUSTOMER-SUPPORT.md)) and `DASHBOARD_ORIGIN` on the back end. **Without both, a store takes no disputes,** except in a trial, where people know each other and the days begin at once. Sending to real customers needs the owner's yes.
+
+### Emails to staff
+
+Code: `backend/src/sellers/waiting.ts`. One address for a store's staff and one for the platform's, both empty at first, and while they are empty nobody is told. Staff choose theirs under Sellers, Terms and settings, and the platform's owner both. That is refused without a sender in `MAIL_SENDERS` and `DASHBOARD_ORIGIN`. The platform's emails go out under the sender `platform`, or else the store's.
+
+- **When:** a round looks every 15 minutes. Something waits: an email goes out, and then none for a day. While something still waits the next day, another one does.
+- **In it:** how many disputes wait for a decision, how many stand still because an email about them hasn't gone out for a day, how many businesses wait to be checked, and how many texts wait to be read. A link, and nobody's name.
+- **To whom:** each side hears only what it can decide. The platform hears of disputes that were appealed, and of what only it judges or checks.
+- **Why an address, and not each person:** the back end keeps no list of the dashboard's staff. An address that several people read also works when one of them is away.
 
 ## A rating
 
@@ -53,7 +64,6 @@ A seller and a customer read which side decided, and never which person of the s
 
 ## Still missing
 
-- An email to staff about what waits for them, and a reminder to the seller before the last day.
 - Pictures as evidence.
 - How long a dispute's words are kept. Nothing deletes them yet.
-- A right of its own for judging. Now whoever looks after sellers (`sellers.manage`) also judges and reads ratings.
+- The emails in a real mailbox.

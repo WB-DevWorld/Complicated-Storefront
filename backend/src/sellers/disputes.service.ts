@@ -178,6 +178,7 @@ export class Disputes implements OnModuleInit {
 
   /** What time decides: a seller who says nothing doesn't lose, but is judged without an answer. A decision that nobody questions is carried out. */
   async due() {
+    for (const { id, ...where } of await this.whose.almostLate()) await this.db.within(where as Where, "sellers", (tx) => this.letters.remind(tx, id)).catch((error: Error) => console.error(JSON.stringify({ event: "seller_not_reminded", dispute: id, reason: error.message })))
     for (const { id, ...where } of await this.whose.dueDisputes()) await this.db.within(where as Where, "sellers", async (tx) => {
       const d = await one(tx, id, true), now = Date.now()
       if (d.state === "answering" && d.answer_by && d.answer_by.getTime() <= now) { await step(tx, id, "system", null, "silent", null); await change(tx, id, { state: "judging" }) }
