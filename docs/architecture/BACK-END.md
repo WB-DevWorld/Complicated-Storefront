@@ -39,7 +39,8 @@ flowchart LR
 | Area | Owns | May use | State |
 |---|---|---|---|
 | `platform` | Database, jobs, events, amounts, health. Later: sign-in of staff and services, history | Nothing | Built, without sign-in. The dashboard keeps the history, and `platform/history.ts` hands it the lines |
-| `sales` | What Medusa says about orders. The only area that talks to Medusa | `platform` | Built, switched off |
+| `sales` | What Medusa says about orders. It only reads there | `platform` | Built, switched off |
+| `engine` | What we make in Medusa, and which of our ids is which of Medusa's. The only area that writes there | `platform` only | Built for a store's sales channel, key and stock place. Nothing asks for them yet |
 | `measuring` | Day totals: visits, steps to an order, searches without a result, pieces sold, texts read. No person in them | `platform` only | Built, switched off |
 | `service` | What customers ask: questions, returns, wishes, and the wishes' way to ERPNext. Names and contacts are in it | `messages` | Built, switched off |
 | `messages` | Every email, once each: who may send, what was sent. What bounces later isn't seen yet | `platform` only | Built for staff's answers, switched off: until then the shop's server sends them. Order emails with step 5 |
@@ -104,6 +105,17 @@ An area is made when its first feature is built, never empty in advance.
 4. When something fails, the job waits and tries again, 16 times over about 38 hours. Then it waits for a person, and `/healthz` counts it.
 
 **Known gaps.** A part of a payment, or a refund that was owed, more than 90 days after the order is missed unless a notice comes. An order that can't be understood stops the look, and its number is in the log (`order_not_understood`): the facts then stand still instead of hiding it. Medusa sends its notices only to the Bridge today, so there are none here yet.
+
+## How something is made in Medusa
+
+Another area wants a thing there, such as a sales channel for a new store. It calls `Engine.want` in the transaction that made it necessary, with our own id, the facts and a word of its own (`about`). The worker makes it and says `engine.done` with Medusa's number, or `engine.refused` with the reason.
+
+- **Nothing is made twice.** Each kind looks first for what it made before: by the number we kept, else by our id, which it leaves on the thing. So a job may be cut off right after Medusa did its part, and run again.
+- **An older wish never undoes a newer one,** also when it waited and comes later.
+- **Medusa away** means the job waits. **Medusa says no** (400, 404, 422) means that trying again won't help: the asking area is told, and the reason is in `engine.links`.
+- **A sales channel carries `core` in its metadata:** `store`, `kind`, and who gets the money (`receiving`, `percent` in hundredths, `fixed` in minor units, `currency`). Medusa's payment module is to read it there, so that a single-brand store sells while the back end is away. It doesn't yet: [M15](../plan/REQUESTS-TO-TEAMS.md). No store's key can read it ([what we tried](../../LESSONS_LEARNED.md#what-a-stores-key-can-read-in-medusa)).
+
+**A new kind** is one file in `backend/src/engine/kinds/` and one line in its `index.ts`. **Trying it on a real Medusa:** `MEDUSA_TRIAL_URL=… MEDUSA_TRIAL_KEY=… pnpm vitest run tests/engine.test.ts` in `backend/`, with a throwaway copy, because it makes channels and keys there.
 
 ## The way there
 
