@@ -18,7 +18,7 @@ export function orderWith(id: string, o: { channel: string; lines: { id: string;
 }
 
 export async function pretendOrders() {
-  const orders = new Map<string, Row>(), reservations: Row[] = [], state = { away: false, refuse: null as string | null, /** Every refund that Paystack was asked for. */ refunds: [] as number[] }
+  const orders = new Map<string, Row>(), reservations: Row[] = [], state = { away: false, refuse: null as string | null, /** Every refund that Paystack was asked for. */ refunds: [] as number[], /** Every order that was read by itself. */ read: [] as string[] }
   const answer = (method: string, url: URL, body: Row): [number, object] => {
     const [, , what, id, link, one, act] = url.pathname.split("/")
     if (what === "reservations" && method === "GET") return [200, { reservations: reservations.filter((r) => r.line_item_id === url.searchParams.get("line_item_id")) }]
@@ -34,6 +34,7 @@ export async function pretendOrders() {
     if (!order) return [404, { message: "Not found" }]
     // The real one works out the amounts of lines and deliveries only when the order's own total is asked for.
     const bare = (rows: Row[]) => rows.map(({ total: _, tax_total: __, ...r }) => r)
+    if (!link) state.read.push(id)
     if (link !== "fulfillments") return [200, { order: url.searchParams.get("fields")?.split(",").includes("total") ? order : { ...order, items: bare(order.items), shipping_methods: bare(order.shipping_methods) } }]
     const f = order.fulfillments.find((x: Row) => x.id === one), now = new Date().toISOString()
     if (!one) {

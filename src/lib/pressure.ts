@@ -19,7 +19,7 @@ type State = { open: number; /** How much of the last quarter of a second this p
 const state = ((globalThis as { __pressure?: State }).__pressure ??= { open: 0, used: 0, follows: false })
 
 /** Pictures and files wait for others more than they work, so they don't count. */
-const LIGHT = /\/(media|icons|_next|assets)\/|^\/healthz/
+const LIGHT = /\/(media|icons|_next|assets)\/|^\/health/
 /** Counts the requests that are being answered. Called once, when the server starts. */
 export function followRequests() {
   if (state.follows) return
