@@ -98,7 +98,8 @@ it("gives somebody else's place to nobody, and nothing to whoever isn't signed i
   expect((await mine(stranger, "act", { id, do: "pause", person: { id: board.lobby.state.person.id, name: "Ama" } })).status).toBe(404); expect((await mine(stranger, "list")).status).toBe(404); expect((await mine(stranger, "one", { id })).status).toBe(404)
   expect((await stranger.call("POST", "/selling/act", { id, do: "pause" }, { origin: "https://evil.test" })).status).toBe(403)
   const out = await fetch(`${ORIGIN}/api/selling/act`, { method: "POST", headers: { origin: ORIGIN, "content-type": "application/json" }, body: JSON.stringify({ id, do: "pause" }) }); expect(out.status).toBe(401); expect(nobody.jar.size).toBe(0)
-  expect(await (await fetch(`${ORIGIN}/selling/${id}`)).text()).not.toContain("Ama"); expect(await (await fetch(`${ORIGIN}/admin/sellers?shop=north`)).text()).not.toMatch(/Ama|Invite a seller/)
+  // The whole name: every page of the dashboard has random letters in its script, and three of them can be "Ama".
+  expect(await (await fetch(`${ORIGIN}/selling/${id}`)).text()).not.toContain("Ama Pots"); expect(await (await fetch(`${ORIGIN}/admin/sellers?shop=north`)).text()).not.toMatch(/Ama Pots|Invite a seller/)
   // Selling gives nothing in the dashboard.
   expect((await stranger.call("GET", "/shops")).status).toBe(403); expect((await act(stranger, "invite")).status).toBe(401)
 })
