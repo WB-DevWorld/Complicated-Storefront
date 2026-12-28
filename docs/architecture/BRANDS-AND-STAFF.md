@@ -4,6 +4,8 @@ How several companies share one dashboard without seeing or changing each other'
 
 ## Permissions
 
+*This page is about the dashboard's own staff. Who may do what for a business, a marketplace store or a seller's place is kept by [the back end](BACK-END.md#who-may-do-what), with pages of its own.*
+
 A person has permissions **in a shop**, and none anywhere else. Being an administrator of one shop gives nothing in the next one. Only a platform owner may work in every shop.
 
 There are many permissions, such as `content.publish` or `orders.see`. The list, in the words that staff read, is `dashboard/src/permissions.ts`. The server asks for a permission and never for a role, except for the owner. `sellers.manage` shows only in a [marketplace](SELLERS.md). Rules to know:
