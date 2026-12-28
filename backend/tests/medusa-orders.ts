@@ -14,7 +14,7 @@ export function orderWith(id: string, o: { channel: string; lines: { id: string;
     items: o.lines.map((l) => ({ id: l.id, product_id: `prod_${l.variant}`, variant_id: l.variant, variant_sku: `SKU-${l.variant}`, product_title: `Goods ${l.variant}`, variant_title: "Default variant", quantity: l.pieces, total: l.total, tax_total: l.tax ?? 0, detail: { fulfilled_quantity: 0 }, variant: { inventory_items: [{ inventory_item_id: `iitem_${l.variant}`, required_quantity: 1 }] } })),
     shipping_methods: o.deliveries.map((d) => ({ id: d.id, name: `Delivery ${d.profile}`, shipping_option_id: `so_${d.profile}`, total: d.total, tax_total: d.tax ?? 0, shipping_option: { shipping_profile_id: d.profile } })),
     shipping_address: { first_name: "Ama", last_name: "Test", phone: "0200000000", address_1: "1 Road", city: "Accra", country_code: "gh" }, fulfillments: [],
-    payment_collections: o.payment === null ? [] : [{ payments: [{ id: `pay_${id}`, payment_session_id: `payses_${id}`, captured_at: new Date().toISOString(), captures: [{ amount: Math.round(total * 100) / 100 }], refunds: [], data: { paystackTxRef: "random", paystackTxData: { domain: "test" }, email: "somebody@example.com" }, ...o.payment }] }] }
+    payment_collections: o.payment === null ? [] : [{ payments: [{ id: `pay_${id}`, payment_session_id: `payses_${id}`, captured_at: new Date().toISOString(), captures: [{ amount: Math.round(total * 100) / 100 }], refunds: [], data: { paystackTxRef: `random_${id}`, paystackTxData: { domain: "test" }, email: "somebody@example.com" }, ...o.payment }] }] }
 }
 
 export async function pretendOrders() {

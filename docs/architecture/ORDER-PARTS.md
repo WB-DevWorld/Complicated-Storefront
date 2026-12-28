@@ -31,7 +31,8 @@ A customer pays once, also for goods of several sellers. The area `parts` of [th
 - **Sending.** A part may go in several parcels. Medusa says "delivered" for a whole order when one seller's parcel arrived, so its word for the order is never used.
 - **A parcel that came back** can't be undone in Medusa. The same parcel goes out once more, less what was cancelled meanwhile.
 - **Returns.** Asked, agreed or refused with a reason, received. From the asking on, the ledger hears that the money must wait. The price goes back when the goods are there.
-- **Refunds.** For pieces, or an amount as goodwill. Never more than is left, and one that is on its way counts already. Our number is Medusa's key, so Paystack is asked once however often we ask. All refunds of a part together hold exactly its tax.
+- **Refunds.** For pieces, or an amount as goodwill. Never more than is left, and one that is on its way counts already. Our number is Medusa's key, so Paystack is asked once however often we ask. All refunds of a part together hold exactly its tax. From the asking until Medusa has done or refused it, the ledger hears that the part's money must wait.
+- **Who may pay back.** A seller, as long as their part isn't closed and their balance in the ledger covers it. What Paystack gave them with the payment isn't in the balance: they may pay that back and owe it, as the ledger's rule `recover` means. Otherwise the store does it, and the seller reads so. The store and the platform always may, and so may a dispute's decision.
 - **Cancelling** pays back what can't be sent, and the delivery when nothing of the part was sent. The goods are free on the shelf again.
 - **Paid back by hand in Medusa.** With one seller it is that seller's. With several it stands under `troubles` until a person says whose it is.
 - **Days for returns:** 14 after delivery. A store can set another number, which counts for new orders.

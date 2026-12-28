@@ -78,10 +78,14 @@ export class See implements OnModuleInit {
   }
 
   /** Medusa won't do what was asked. The pieces are free to be sent again, and the money counts as not paid back. */
-  private async refused(tx: Tx, { kind, id, why }: { kind: string; id: string; why: string }) {
+  private async refused(tx: Tx, { kind, id, about, why }: { kind: string; id: string; about: string; why: string }) {
+    if (kind === "refund") await lockOrder(tx, about)
     const [row] = kind === "parcel" ? await tx.query<{ part: string }>("update parts.parcels set problem = $2, cancelled_at = case when medusa is null then coalesce(cancelled_at, now()) else cancelled_at end where id = $1 returning part", [id, why])
       : kind === "refund" ? await tx.query<{ part: string }>("update parts.refunds set problem = $2, state = 'refused' where id = $1 and state = 'asked' returning part", [id, why]) : []
-    if (row) await this.events.say(tx, partChanged, { part: row.part })
+    if (!row) return
+    const [p] = await tx.query<PartRow>("select * from parts.parts where id = $1", [row.part])
+    if (kind === "refund") await this.refunding(tx, p!)
+    await this.events.say(tx, partChanged, { part: row.part })
   }
 
   async see(tx: Tx, id: string): Promise<void> {
@@ -234,6 +238,7 @@ export class See implements OnModuleInit {
       const [ended] = await tx.query("update parts.returns set state = 'settled', ended_at = now() where id = $1 and state = 'received' returning id", [own.return_id])
       if (ended) await this.returning(tx, p)
     }
+    await this.refunding(tx, p)
     // Everything was paid back before anything was sent: there is nothing left to do.
     if (p.state === "ready") {
       const lines = await linesOf(tx, p.id), never = await neverSent(tx, p.id), parcels = await parcelsOut(tx, p.id)
@@ -244,6 +249,9 @@ export class See implements OnModuleInit {
 
   /** The money waits for as long as goods may be on their way back. */
   async returning(tx: Tx, p: PartRow) { await this.hold(tx, p, "return", (await tx.query("select 1 from parts.returns where part = $1 and state in ('asked', 'agreed', 'received') limit 1", [p.id])).length > 0) }
+
+  /** And for as long as money is on its way back to the customer. */
+  async refunding(tx: Tx, p: PartRow) { await this.hold(tx, p, "refund", (await tx.query("select 1 from parts.refunds where part = $1 and state = 'asked' limit 1", [p.id])).length > 0) }
 
   /** Puts a reason to wait on a part's money, or takes it away. The ledger hears only of the first and the last. */
   async hold(tx: Tx, p: PartRow, why: string, on: boolean) {
