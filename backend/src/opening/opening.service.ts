@@ -126,7 +126,7 @@ export class Openings implements OnModuleInit {
     await this.engine.want(tx, { ...of, kind: "key", facts: {} })
     await this.engine.want(tx, { ...of, kind: "stock-place", facts: { name: store.name, country: row.country.toLowerCase(), city: row.city } })
   }
-  private wantChannel(tx: Tx, s: Store, pay: Pay | null, returnTo: string | null) { return this.engine.want(tx, { kind: "channel", id: s.id, business: s.business, about: "opening", facts: { name: s.name, kind: s.kind, pay, returnTo } }) }
+  private wantChannel(tx: Tx, s: Store, pay: Pay | null, returnTo: string | null) { return this.engine.want(tx, { kind: "channel", id: s.id, business: s.business, about: "opening", facts: { name: s.name, kind: s.kind, pay, returnTo, label: s.key } }) }
 
   private async tellPlace(tx: Tx, place: PlaceId) { const p = await this.registry.place(place, tx); if (p?.own) await this.tell(tx, p.store) }
   /** Tells Medusa who is paid in this store now. The lock makes the last one to look also the last one to say. */

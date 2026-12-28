@@ -64,7 +64,7 @@ it("brings a thing to its newest wish, takes payment away, and leaves what other
   await want("channel", id, { name: "Late", kind: "single", pay }); await want("channel", id, { name: "New", kind: "single", pay: null })
   await db.pool.query("update platform.jobs set run_after = now() + interval '1 hour' where done_at is null and said->'facts'->>'name' = 'Late'")
   while (await events.runOne()); await work()
-  expect(await channelsOf(id)).toEqual([{ id: number, name: "New", metadata: { theirs: "stays", core: { store: id, kind: "single", label: "New" } } }])
+  expect(await channelsOf(id)).toEqual([{ id: number, name: "New", metadata: { theirs: "stays", core: { store: id, kind: "single" } } }])
 })
 
 it("waits while Medusa is away or a first thing is missing, and says a refusal once", async () => {

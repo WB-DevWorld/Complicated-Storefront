@@ -42,7 +42,7 @@ The dashboard needs all of these, or the pages stay away: `opening` in `BACKEND_
 - **A short name** has 2 to 40 small letters, digits and single lines, because it becomes part of an address. Names such as `admin` and `pay` are the platform's.
 - **Asking twice makes nothing twice.** The same short name of the same business gives the store that is there.
 - **Nobody can pay in a store that isn't open.** Whenever the account, the plan, or the right to sell changes, the back end tells Medusa's sales channel who is paid and what the platform takes. When one of them is missing, it takes the account away. So a suspended business stops selling without anybody touching its store.
-- **A payment never waits for the back end.** Medusa reads what stands in its own channel, under `core`: `receiving`, `percent`, `fixed`, `currency`, `label` (the name a customer reads while paying) and `returnTo`.
+- **A payment never waits for the back end.** Medusa reads what stands in its own channel, under `core`: `receiving`, `percent`, `fixed`, `currency`, `label` (the store's short name, which marks its payments at Paystack) and `returnTo`.
 - **`returnTo` is the address the store opened with**, and stays. When the shop moves to its own domain, the first address sends people on. When that domain stops working, the first address is where the shop goes back to.
 - **Medusa away:** the work waits and goes on by itself. **Medusa refuses:** the platform sees the store and the reason under `POST /opening/stuck`; `again` goes on from there.
 
