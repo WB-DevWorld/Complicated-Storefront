@@ -14,7 +14,7 @@ Risks of the architecture: how parts are cut, joined and run. Asked by the owner
 | **Money and figures** | | | | | | |
 | R5 | A campaign looks good and loses money | High, without care | High | Generated, attributed and profit are three figures. Unknown costs are named, never counted as nothing | A report with "profit" and no line about missing costs | Growth |
 | R6 | Two systems show different sales | Medium | Medium | Medusa's order is read again after each notice. ERPNext is the source for the books | A nightly comparison, which must be built with the first report | Growth |
-| R7 | A commission or reward is paid twice, or for a returned order | Medium | High | Nothing is paid by the program. ERPNext books, a person approves. Each claim counts once | A claim on a cancelled or refunded order | Owner, growth |
+| R7 | A commission or reward is paid twice, or for a returned order | Medium | High | Nothing is paid by the program. ERPNext books, a person approves. Each order is approved once, and what comes back is a line of its own ([built, off](../architecture/REFERRALS.md#what-a-partner-earns)) | A claim on a cancelled or refunded order | Owner, growth |
 | R8 | Test payments are counted as sales | Medium | Medium | Not solved: Medusa's orders carry no mark of a test payment that we read. Ask Medusa before the first report | Sales on a day without customers | Growth, Medusa |
 | **Joining systems** | | | | | | |
 | R9 | A notice about an order never comes | Medium | Medium | Notices are hints. The nightly look at Medusa is still **missing** | Fewer orders here than in Medusa | Growth |

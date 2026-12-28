@@ -33,6 +33,10 @@ export async function twoShops() {
     await ask("service/requests/act", { shop, ref, person, body: { do: "answer", words, seen: seen!.id } })
     await ask("marketing/spending/write", { id: entry, channel: `sc_${shop}`, source: "facebook", medium: null, name: words.toLowerCase().replace(" ", "_"), firstDay: day, lastDay: day, currency: "GHS", amount: 500, by: "7" })
     on.medusa.orders.set(shop, orderOf(shop, { sales_channel_id: `sc_${shop}`, metadata: { storefront: "north", referral_code: code, referral_at: "2026-12-19T08:00:00.000Z" } })); await on.notice("order.placed", shop)
+    await ask("partners/terms", { shop, person, code, from: day, rate: 500, waitingDays: 14 })
+    // What staff approve once the waiting days are over, and hand on.
+    await db.as("partners", (tx) => tx.query(`with p as (select id from partners.partners where shop = $1), l as (insert into partners.lines (shop, partner, order_id, placed_at, currency, step, decision, base, rate, amount, staff, who) select $1, id, $1, now(), 'GHS', 1, 'counts', 1000, 500, 50, 7, $2 from p returning id),
+      h as (insert into partners.handed (shop, partner, currency, amount, reference, staff, who) select $1, id, 'GHS', 50, $2, 7, $2 from p returning id) insert into partners.handed_lines (shop, line, handed) select $1, l.id, h.id from l, h`, [shop, words]))
     // What the worker writes: a line for ERPNext and an email.
     await db.as("service", async (tx) => {
       await tx.query("insert into service.want_lines (shop, ref, asked, quantity, customers) values ($1, $2, $3, 1, 1)", [shop, `ref-${shop}`, words])

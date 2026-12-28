@@ -16,6 +16,7 @@ export const PERMISSIONS = {
   "reviews.decide": ["Search engines and marketing", "Show or hide customers' reviews"],
   "support.answer": ["Customers' questions", "Read what customers write, with their names and contacts, and answer them"],
   "referrals.manage": ["Search engines and marketing", "Make and stop the referral codes of partners, and see how many orders each brought"],
+  "referrals.approve": ["Search engines and marketing", "Approve what referral partners earned, and hand it on to ERPNext to be paid"],
   "wants.manage": ["Products and stock", "See what customers ask for that the shop doesn't have, without their names, and say how far buying it is"],
   "offers.decide": ["Products and stock", "Look at what other businesses want to sell in this shop, and let it be shown or send it back"],
   "products.see": ["Products and stock", "See products, prices and stock"],
@@ -52,6 +53,8 @@ const BRINGS: Partial<Record<Permission, Permission[]>> = {
   "shop.publish": ["shop.edit"], "content.publish": ["content.edit"], "menus.publish": ["menus.edit"], "search.publish": ["search.edit"],
   // Amounts stand beside orders.
   "money.see": ["orders.see"],
+  // Nobody approves an amount they can't see.
+  "referrals.approve": ["money.see"],
   // The file has every name and every amount.
   "orders.download": ["orders.see", "customers.see", "money.see"],
   "roles.manage": ["staff.manage"],

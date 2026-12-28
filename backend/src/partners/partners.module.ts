@@ -1,8 +1,10 @@
 import { Module } from "@nestjs/common"
 import { SalesModule } from "../sales/index.js"
+import { EarningsController } from "./earnings.controller.js"
+import { Earnings } from "./earnings.service.js"
 import { PartnersController } from "./partners.controller.js"
 import { Partners } from "./partners.service.js"
 
-/** Who sends customers to a shop, by which code, and which orders came of it. No reward is worked out here. */
-@Module({ imports: [SalesModule], controllers: [PartnersController], providers: [Partners] })
+/** Who sends customers to a shop, by which code, and which orders came of it, what that earned them and who approved it. ERPNext pays. */
+@Module({ imports: [SalesModule], controllers: [PartnersController, EarningsController], providers: [Partners, Earnings] })
 export class PartnersModule {}

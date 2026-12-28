@@ -27,7 +27,8 @@ flowchart LR
 | Fact | Owner | The back end |
 |---|---|---|
 | Orders, payments, refunds, discounts | Medusa | Keeps a copy of the amounts to count with, without the customer |
-| Costs, books, invoices, commission owed and paid, points | ERPNext | Reads them. Hands over what should be booked |
+| Costs, books, invoices, commission booked and paid, points | ERPNext | Reads them. Hands over what should be booked |
+| A partner's terms, what each order earned them, and who approved it | **The back end** | Staff approve in the dashboard and write the sum into ERPNext ([how](REFERRALS.md#what-a-partner-earns)) |
 | What a seller in a marketplace store earned, and what they are owed | **The back end** ([ledger](SELLER-LEDGER.md)) | |
 | Products, texts, pictures, stock | PIM and ERPNext, through Medusa | Keeps only their numbers |
 | What outside businesses sell, and its price | **The back end** ([offers](OFFERS.md)) | |
@@ -50,7 +51,7 @@ flowchart LR
 | `service` | What customers ask: questions, returns, wishes, and the wishes' way to ERPNext. Names and contacts are in it | `registry`, `messages` | Built, switched off |
 | `messages` | Every email, once each: who may send, what was sent. What bounces later isn't seen yet | `platform` only | Built for staff's answers, switched off: until then the shop's server sends them. Order emails with step 5 |
 | `marketing` | Campaigns, spending, leads, groups of customers, sending through outside services | `registry` | Spending is built, with its form in the dashboard, switched off. The rest is planned |
-| `partners` | Affiliates, referrals, influencers: codes, claims, approval, the list to pay out | `registry`, `sales` | Referral partners and what each code brought are built, switched off. Claims, approval and the list to pay out are planned |
+| `partners` | Affiliates, referrals, influencers: codes, claims, approval, the list to pay out | `registry`, `sales` | Referral partners, what each code brought, [what that earns them](REFERRALS.md#what-a-partner-earns), approval and the list for ERPNext are built, switched off. Claims without a code are planned |
 | `advertising` | Advertisers, places, bookings, views and clicks, what to bill | `platform` only | Planned |
 | `engagement` | Contests, giveaways, polls, surveys, rewards. Points themselves stay in ERPNext | `sales` | Planned |
 | `content` | Sponsored and paid content, memberships: terms and ends. The texts stay in the dashboard | `sales`, `advertising` | Planned |
