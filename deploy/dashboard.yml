@@ -63,7 +63,7 @@ services:
       # Off until both are set: then the back end keeps the day totals. docs/architecture/BACK-END.md. The key is secret.
       BACKEND_URL: ${BACKEND_URL:-}
       BACKEND_KEY: ${BACKEND_KEY:-}
-      # With a space between: "service" (what customers ask), "partners" (referral partners), "profit" (the page Sales and profit), "orders" (staff's orders are asked through it), "mail" (order emails that a shop hands over), "trade" (requests for a trade account), "registry" (it learns which brands and shops there are). Not before BACK-END.md says so.
+      # With a space between: "service" (what customers ask), "partners" (referral partners), "profit" (the page Sales and profit), "orders" (staff's orders are asked through it), "mail" (order emails that a shop hands over), "trade" (requests for a trade account), "joining" (businesses ask to join), "registry" (it learns which brands and shops there are). Not before BACK-END.md says so.
       BACKEND_PARTS: ${BACKEND_PARTS:-}
       OPENING_LIKE: ${OPENING_LIKE:-}
       # Asks AccessLobby for customer accounts of new shops: docs/architecture/SIGN-IN.md. The key is secret.

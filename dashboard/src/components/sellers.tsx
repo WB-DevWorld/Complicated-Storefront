@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation"
 import type { AdminViewServerProps } from "payload"
 import { isOwner, may } from "../access"
+import { joiningOn } from "../joining"
 import { NotReached } from "../part"
 import { DETAILS, disputeOf, disputesOf, type ForStore, type marketsOf as Markets, marketsOf, ratingsOf, sellerOf, sellersOf, sellersOn } from "../sellers"
 import { Back } from "./orders"
@@ -43,7 +44,7 @@ async function list({ shop, path, link, writes, boss }: Inside) {
     {!sellers.length ? <p className="work-none">Nobody sells here yet besides you.</p> : <Table columns={[{ name: "Seller" }, { name: "Number", label: true }, { name: "What they sell" }, { name: "Since", label: true }, { name: "State" }]} rows={sellers.map((x) => ({ key: x.id, cells: [
       <a key="n" href={link({ seller: x.id })}>{x.name ?? "No name yet"}</a>, x.number, x.goods ? (x.goods.length > 80 ? `${x.goods.slice(0, 80)}…` : x.goods) : "–", dayOf(x.approvedAt ?? x.sentAt ?? x.createdAt), <Badge key="s" tone={TONE[x.state]}>{STATE[x.state]}</Badge>] }))} />}
     {writes && <div className="pair"><Card title="Invite a seller" icon="sellers">{missing.length ? <><p>Before anybody can be invited:</p><ul>{missing.map((x) => <li key={x}>{x}</li>)}</ul><p><a href={link({ see: "terms" })}>Terms and settings</a></p></>
-      : <><p>The seller opens your link, signs in, says who they are and agrees to the terms. You then check it. Nobody sells before you approve.</p><Invite path={`${path}/invite`} what="the seller" label="Make a link" /></>}</Card>
+      : <><p>The seller opens your link, signs in, says who they are and agrees to the terms. You then check it. Nobody sells before you approve.</p><Invite path={`${path}/invite`} what="the seller" label="Make a link" /></>}{joiningOn() && <p className="soft"><a href={`/admin/joining?shop=${encodeURIComponent(shop.key)}`}>Businesses that asked to sell here</a></p>}</Card>
       {invitations.length > 0 && <Card title="Invitations nobody has used yet"><ul className="plain">{invitations.map((i) => <li key={i.id}>{i.note ?? "Without a note"} <span className="soft">by {i.by_name}, until {dayOf(i.expires_at)}</span> <Button path={`${path}/withdraw`} body={{ invitation: i.id }} label="Withdraw" /></li>)}</ul></Card>}</div>}
   </>
 }

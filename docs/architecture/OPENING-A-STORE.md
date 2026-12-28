@@ -34,6 +34,7 @@ Four addresses take no person, because the dashboard's server asks them for itse
 | Who | Page | What they do |
 |---|---|---|
 | Platform owner | Plans (`/admin/plans`) | Writes the plans and offers them. Sees the accounts and stores that wait for a look |
+| Platform owner | Asking to join | Says yes to a company that [asked for a store](ASKING-TO-JOIN.md). That does the next two lines in one step |
 | Platform owner | Brands | Approves a company: Active, "May open its own shops", and its country |
 | Platform owner | Open a new shop (`/admin/open`) | Makes a link for the person who opens the company's shops. It works once, for seven days |
 | That person | Open a new shop | Name, short name, plan. They own every shop they open |

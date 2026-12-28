@@ -55,6 +55,11 @@ it("takes nothing that came after the owner looked", async () => {
   expect((await erase(of)).service!.gone).toBe(1); expect((await erase(of)).service!.gone).toBe(0)
 })
 
+it("finds and erases what a business typed that asked to join, in every state", async () => {
+  const of = { emails: ["asks@example.com"] }, f = await find(of); expect(said(f, "joining")).toEqual([["A request to sell in a shop", "north", true], ["A request to sell in a shop", "south", true]]); expect(f.areas.joining!.held[0]!.facts).toMatchObject({ business: "Hello", email: "asks@example.com", sells: "Hello" })
+  expect((await erase({ ...of, shop: "north" })).joining).toEqual({ gone: 1, stays: [] }); expect(await rows("select shop from joining.requests")).toEqual([{ shop: "south" }]); expect((await erase(of)).joining).toEqual({ gone: 1, stays: [] })
+})
+
 it("keeps a return until it is over", async () => {
   const of = { emails: ["return@example.com"] }, { ref } = (await two.ask("service/ask", { do: "new", shop: "north", same: "r".repeat(43), kind: "return", topic: "return", name: "Yaw", email: "return@example.com", words: "It is broken", lang: "en", country: "gh", order: { number: "41", own: true } })).talk
   await two.ask("service/requests/act", { shop: "north", ref, person: by, body: { do: "stage", to: "agreed", by: "brought" } })

@@ -35,6 +35,7 @@ Two steps may share one Deploy only when neither reads or writes Medusa: 2 with 
 |---|---|
 | The words `service`, `partners`, `move`, `trade`, `mail`, and `MAIL_SENDERS`, `MAIL_PASSWORDS`, `HELP_LINK_KEY` | The owner's yes: customers' names and messages would move to the back end, or emails would leave from it |
 | The word `privacy` | What [one person's data](../architecture/ONE-PERSONS-DATA.md) says a lawyer has to confirm. Erasing can't be undone |
+| The word `joining` | The owner’s yes, because strangers’ email addresses are then kept, and [what stands there](../architecture/ASKING-TO-JOIN.md#switching-it-on). It needs `sellers` or `opening`, and then a tick for each shop |
 | `DELIVERY_SECONDS` and the keys of Delivery HQ | Delivery HQ runs on no server yet |
 | `marketplace` in a shop's record | [A payment that can be divided](../architecture/BUYING-FROM-SEVERAL-SELLERS.md#switching-it-on). Medusa must also be able to ask the back end how to divide it, and today no other container can reach it: that needs `QUOTE_KEY` here, the same value as `CORE_QUOTE_KEY` at Medusa, and `CORE_URL` there. Customers also need a sign-in in that shop, or nobody can open a dispute or rate a seller |
 | `PLANS_CHARGING=yes`, a live key anywhere | The owner's yes. `RECEIVING_LIVE` and `LEDGER_LIVE` are left out of staging's file, so a live key does nothing there |

@@ -31,6 +31,7 @@ An email address and a phone number are compared whole. A number in Ghana is fou
 | Ratings of sellers (`sellers`) | Stars, words and the answer | | |
 | Disputes (`sellers`) | The customer's own words, once it is over | While it isn't | What was asked, offered and decided, and what the seller and staff wrote |
 | Opening stores for a business (`opening`) | | Once they are off the brand's list of who opens its shops | |
+| [Asking to join](ASKING-TO-JOIN.md) (`joining`) | Always. By itself after 90 days, or 30 days after the answer | | |
 | Working for a business, a store or the platform (`registry`, the dashboard's staff) | Invitations they wrote, once closed | Their access: whoever decides about the people there takes it away first | Their name in the history of what they did |
 
 Nothing of a payment, a payout or an amount is ever changed.

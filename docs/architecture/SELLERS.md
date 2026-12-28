@@ -9,7 +9,7 @@ A store with one seller, our own company, has nothing of this. It sees no word a
 ## From the invitation to selling
 
 1. **The platform opens a store to sellers.** The store's staff say which commission and how many days until payout a new seller is offered, and publish the terms.
-2. **Staff invite.** The link shows once and works for seven days, for one person. The database keeps only its fingerprint.
+2. **Staff invite,** by themselves or because [the business asked](ASKING-TO-JOIN.md). The link shows once and works for seven days, for one person. The database keeps only its fingerprint.
 3. **The person opens it, signs in with AccessLobby and accepts.** They are the owner of a new application.
 4. **They fill in who they are and what they sell,** read the terms, agree, and send it. They agree to the commission and days that the page showed. When the store changed them meanwhile, they have to look again.
 5. **Staff approve, send back or refuse.** Sending back and refusing need a reason, which the seller reads.

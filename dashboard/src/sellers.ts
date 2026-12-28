@@ -1,4 +1,4 @@
-import type { Endpoint, Payload } from "payload"
+import type { Endpoint, Payload, PayloadRequest } from "payload"
 import type { SellersAsk } from "@/settings/sellers"
 import { may, refuse } from "./access"
 import { sessionOf } from "./auth"
@@ -91,6 +91,9 @@ export const sellerEndpoints: Endpoint[] = [{ path: "/:id/sellers/:what", method
   const done = await change<object>(req, shop, `store/${what}`, { ...body, person: { id, name, account, platform: platform === true } })
   return Response.json(what === "invite" ? linked(done as never) : done, { headers: PRIVATE })
 } }]
+
+/** The same as the button "Make a link", for whoever asked in the shop (joining.ts). The caller has checked that the person may. */
+export const inviteSeller = async (req: PayloadRequest, shop: number, words: string) => { const { id, name, person: account, platform } = req.user!; return linked(await change(req, shop, "store/invite", { note: words, person: { id, name, account, platform: platform === true } })) }
 
 // ---- For those who sell
 

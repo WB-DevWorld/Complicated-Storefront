@@ -239,6 +239,7 @@ export const whatWaits = (req: PayloadRequest) => askAs<Waiting>(req, "opening/w
 const PAID_OUT: Record<string, string> = { GH: "GHS", NG: "NGN", KE: "KES", ZA: "ZAR", CI: "XOF" }
 /** Null: nobody can be paid out there yet. */
 export const moneyThere = (country: string | null | undefined) => PAID_OUT[country?.toUpperCase() ?? ""] ?? null
+export const countriesPaid = () => Object.keys(PAID_OUT)
 export type Money = { of: Of; state: State; accounts: Account[]; choices: { place: string; account: string; countsFrom: string; counts: boolean }[]; plan: { now: Held | null; next: Held | null; offered: Plan[]; trialUsed: boolean; charges: Charge[] }; banks: Bank[]; /** Of an account in the company's country. Null: nobody can be paid out there yet. */ currency: string | null }
 export type Bank = { code: string; name: string; way: "bank" | "mobile_money" }
 /** For the page. Null: this shop wasn't opened by its business. */
