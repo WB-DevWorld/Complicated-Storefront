@@ -3,7 +3,7 @@ import { PartsPrivacy } from "../parts/index.js"
 import { asSeen, Database, Events, type Held, type Keeper, type Person, type PlaceId, type Somebody, type Tx } from "../platform/index.js"
 import { ratingChanged } from "./events.js"
 
-type Application = { id: string; status: "filling" | "waiting" | "refused" | "withdrawn" | "approved"; person_name: string; name: string | null; company: string | null; registration: string | null; tax: string | null; country: string | null; address: string | null; contact: string | null; email: string | null; phone: string | null; goods: string | null; created_at: Date; shop: string }
+type Application = { id: string; status: "filling" | "waiting" | "refused" | "withdrawn" | "approved"; person_name: string; name: string | null; company: string | null; registration: string | null; tax: string | null; country: string | null; address: string | null; contact: string | null; email: string | null; phone: string | null; goods: string | null; lang: string | null; created_at: Date; shop: string }
 const STAYS: Partial<Record<Application["status"], Held["stays"]>> = {
   waiting: { why: "The store hasn't decided about it. They can withdraw it themselves, and then it goes.", again: true },
   approved: { why: "They sell or sold here. Who a seller was and what they agreed to stays for the books.", again: false },
@@ -32,7 +32,7 @@ export class SellersPrivacy implements Keeper {
     const all: { held: Held; take: () => Promise<unknown> }[] = []
     for (const a of applications) {
       const agreed = await tx.query("select t.version, g.at from sellers.agreed g join sellers.terms t on t.id = g.terms where g.application = $1 order by g.at, t.version", [a.id])
-      all.push({ held: { what: a.status === "approved" ? "A seller" : "An application to sell", shop: null, stays: STAYS[a.status] ?? null, facts: { state: a.status, by: a.person_name, name: a.name, company: a.company, registration: a.registration, tax: a.tax, country: a.country, address: a.address, contact: a.contact, email: a.email, phone: a.phone, goods: a.goods, began: a.created_at, agreed } },
+      all.push({ held: { what: a.status === "approved" ? "A seller" : "An application to sell", shop: null, stays: STAYS[a.status] ?? null, facts: { state: a.status, by: a.person_name, name: a.name, company: a.company, registration: a.registration, tax: a.tax, country: a.country, address: a.address, contact: a.contact, email: a.email, phone: a.phone, language: a.lang, goods: a.goods, began: a.created_at, agreed } },
         take: () => tx.query("delete from sellers.applications where id = $1", [a.id]) })
     }
     for (const r of ratings) all.push({ held: { what: "A rating of a seller", shop: null, stays: null, facts: { stars: r.stars, words: r.words, answer: r.reply, at: r.at } }, take: async () => { await tx.query("delete from sellers.ratings where id = $1", [r.id]); await this.events.say(tx, ratingChanged, { place: r.place }) } })

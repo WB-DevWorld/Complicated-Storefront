@@ -115,6 +115,8 @@ it("keeps a seller for the books, and lets an application go that came to nothin
 it("never takes somebody's access away, and drops their invitations once they have none", async () => {
   const person = two.owners.south, held = said(await find({ person }), "registry")
   expect(held).toEqual([["Works for a business", null, false], ["An invitation they wrote", "south", false]]); expect((await erase({ person })).registry!.gone).toBe(0)
+  // Whoever may open stores for a business is named there, and the brand's list in the dashboard decides it.
+  expect(said(await find({ person }), "opening")).toEqual([["May open stores for a business", null, false]]); expect((await erase({ person })).opening).toMatchObject({ gone: 0, stays: [{ stays: { again: true } }] })
   await two.on.app.get(People).invite({ id: two.owners.north, name: "Owner" }, { store: two.whom.north.store }, { rights: ["sellers.see"] }, "For Kojo")
   await two.db.pool.query("delete from registry.people where person = $1", [person])
   expect((await erase({ person })).registry).toEqual({ gone: 1, stays: [] }); expect((await rows("select by_person from registry.invitations"))).toEqual([{ by_person: two.owners.north }])

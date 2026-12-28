@@ -1,5 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common"
 import { MessagesPrivacy } from "../messages/index.js"
+import { OpeningPrivacy } from "../opening/index.js"
 import { PartnersPrivacy } from "../partners/index.js"
 import { PartsPrivacy } from "../parts/index.js"
 import { digitsOf, type Held, type Keeper, type Person, printOf, refuse, Refused, type Somebody } from "../platform/index.js"
@@ -9,7 +10,7 @@ import { SellersPrivacy } from "../sellers/index.js"
 import { ServicePrivacy } from "../service/index.js"
 
 /** In this order. `sellers` before `parts`: a dispute that is over lets go of nothing that the other still needs. */
-export const KEEPERS = ["service", "messages", "partners", "sellers", "parts", "registry"] as const
+export const KEEPERS = ["service", "messages", "partners", "sellers", "parts", "registry", "opening"] as const
 type Name = (typeof KEEPERS)[number]
 export type Asked = { shop: string | null; emails: string[]; phones: string[]; person: string | null }
 /** `failed`: why nothing of this area went. Everything else went or stayed as it says. */
@@ -28,8 +29,8 @@ export function waysOf(phone: string) {
 export class Privacy {
   private readonly keepers: Record<Name, Keeper>
   constructor(@Inject(ServicePrivacy) service: ServicePrivacy, @Inject(MessagesPrivacy) messages: MessagesPrivacy, @Inject(PartnersPrivacy) partners: PartnersPrivacy, @Inject(SellersPrivacy) sellers: SellersPrivacy, @Inject(PartsPrivacy) parts: PartsPrivacy,
-    @Inject(RegistryPrivacy) people: RegistryPrivacy, @Inject(Rights) private readonly rights: Rights, @Inject(Registry) private readonly registry: Registry, @Inject(Sales) private readonly sales: Sales) {
-    this.keepers = { service, messages, partners, sellers, parts, registry: people }
+    @Inject(RegistryPrivacy) people: RegistryPrivacy, @Inject(OpeningPrivacy) opening: OpeningPrivacy, @Inject(Rights) private readonly rights: Rights, @Inject(Registry) private readonly registry: Registry, @Inject(Sales) private readonly sales: Sales) {
+    this.keepers = { service, messages, partners, sellers, parts, registry: people, opening }
   }
 
   async find(who: string, asked: Asked) {
