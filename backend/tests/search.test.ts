@@ -1,0 +1,113 @@
+import { randomUUID } from "node:crypto"
+import { afterAll, beforeAll, expect, it } from "vitest"
+import { Database } from "../src/platform/index.js"
+import * as words from "../src/search/words.js"
+import { BACKEND_KEY, startBackend } from "./start.js"
+
+let on: Awaited<ReturnType<typeof startBackend>>, db: Database
+beforeAll(async () => { on = await startBackend(); db = on.app.get(Database) })
+afterAll(() => on.stop())
+const call = (what: string, body: object, key = BACKEND_KEY) => fetch(`${on.address}/search/${what}`, { method: "POST", headers: { authorization: `Bearer ${key}`, "content-type": "application/json" }, body: JSON.stringify(body) })
+const good = (item: string, title: string, more: object = {}) => ({ item, handle: `${item}-page`, title, codes: [], more: [], price: 10, from: false, inStock: true, ...more })
+const GHANA = [{ country: "gh", currency: "ghs" }]
+/** Reads a store the way a shop's server does. Its last reading is made old first. */
+async function read(store: string, goods: object[], sold = GHANA, currency = "ghs") {
+  await db.pool.query("update search.stores set read_at = now() - interval '1 day' where store = $1", [store])
+  const { turns } = (await (await call("turn", { stores: [store] })).json()) as { turns: { store: string; turn: string }[] }
+  expect(turns).toHaveLength(1)
+  const { turn } = turns[0]!
+  if (goods.length) expect((await call("goods", { store, turn, currency, goods })).status).toBe(204)
+  expect((await call("done", { store, turn, sold })).status).toBe(204)
+}
+type Line = { store: string; title: string; price: number | null; offers: number; item: string; currency: string; seller: unknown; was: number | null }
+type Answer = { goods: Line[]; count: number; more: boolean; partly: boolean; stores: { store: string; count: number }[]; read?: string }
+const search = async (stores: string[], q: string | undefined, more: object = {}) => (await (await call("search", { stores, country: "gh", currency: "ghs", ...(q === undefined ? {} : { q }), limit: 24, offset: 0, ...more })).json()) as Answer
+const titles = async (...of: Parameters<typeof search>) => (await search(...of)).goods.map((g) => g.title)
+
+it("forgives and splits words exactly as the shop's own search does", async () => {
+  const shop = (await import(new URL("../../src/lib/find.ts", import.meta.url).href)) as { split: (s: string) => string[]; code: (s: string) => string; near: typeof words.near; find: (list: object[], q: string) => { list: { title: string }[] }; wordsOf: (t: object) => object }
+  for (const s of ["Câble 20L, 3-core", "LEY-20", "Boxes of glasses", "«Été» 2½"]) { expect(words.split(s)).toEqual(shop.split(s)); expect(words.code(s)).toBe(shop.code(s)) }
+  for (const [a, b] of [["hamer", "hammer"], ["hammer", "hamemr"], ["saw", "paint"]] as const) for (const most of [1, 2]) expect(words.near(a, b, most)).toBe(shop.near(a, b, most))
+  // The same goods and the same searches, there and here.
+  const goods = ["Claw Hammer 500 g", "Boxes of Nails", "Garden Tap", "Masking Tape", "Batteries AA", "Cable 20L Reel"]
+  await read("same", goods.map((t, i) => good(`same-${i}`, t, { codes: [`LEY-2${i}`] })))
+  const index = goods.map((title, i) => ({ title, words: shop.wordsOf({ name: [title], more: [], codes: [`LEY-2${i}`] }) }))
+  for (const q of ["hammers", "hamer", "box", "tap", "battery", "20l reel", "ley20", "ley 21", "price of nails", "tape masking"]) expect([q, new Set(await titles(["same"], q))]).toEqual([q, new Set(shop.find(index, q).list.map((x) => x.title))])
+})
+
+it("answers only the dashboard, and never repeats what doesn't fit", async () => {
+  expect((await call("turn", { stores: [] }, "wrong")).status).toBe(401)
+  const wrong = await call("goods", { store: "x", turn: randomUUID(), currency: "ghs", goods: [{ ...good("a", "Saw"), cost: 7, note: "ama@example.test" }] })
+  expect(wrong.status).toBe(400); expect(await wrong.text()).not.toContain("ama@")
+})
+
+it("finds over the stores it is asked for, and never names another one", async () => {
+  await read("north", [good("n1", "Red Paint 5L", { brand: "Tint" }), good("n2", "Paint Brush")]); await read("south", [good("s1", "Blue Paint")]); await read("hidden", [good("h1", "Secret Paint")])
+  const all = await search(["north", "south"], "paint")
+  expect(all.goods.map((g) => g.item).sort()).toEqual(["n1", "n2", "s1"]); expect(all.count).toBe(3)
+  expect(all.stores).toEqual([{ store: "north", count: 2 }, { store: "south", count: 1 }])
+  expect(await titles(["north", "south"], "paint", { store: "hidden" })).toEqual([])
+  expect(await titles(["north", "south"], "paint", { store: "south" })).toEqual(["Blue Paint"])
+  expect(await titles(["north"], "tint")).toEqual(["Red Paint 5L"])
+})
+
+it("sells only where the store sells, and in the currency of that country", async () => {
+  await read("abroad", [good("a1", "Kettle", { price: 9.5 })], [{ country: "us", currency: "usd" }], "usd")
+  expect(await titles(["abroad"], "kettle")).toEqual([])
+  expect((await search(["abroad"], "kettle", { country: "us" })).goods).toMatchObject([{ currency: "usd", price: 950 }])
+  // Asked in cedis, a price in dollars passes no filter and comes after those in cedis.
+  await read("mixed", [good("m1", "Kettle Blue", { price: 80 })], [{ country: "us", currency: "ghs" }])
+  expect(await titles(["abroad", "mixed"], "kettle", { country: "us", max: 100 })).toEqual(["Kettle Blue"])
+  expect(await titles(["abroad", "mixed"], "kettle", { country: "us", sort: "price-asc" })).toEqual(["Kettle Blue", "Kettle"])
+})
+
+it("shows the same thing in several stores once, and side by side when asked", async () => {
+  await read("one", [good("same-item", "Ladder", { price: 300 })]); await read("two", [good("same-item", "Ladder", { price: 250, was: 280, seller: { name: "two-ltd", title: "Two Ltd" } })]); await read("three", [good("same-item", "Ladder", { price: 100, inStock: false })])
+  const stores = ["one", "two", "three"], found = await search(stores, "ladder")
+  // The cheapest that can be bought now, not the sold-out one.
+  expect(found.goods).toMatchObject([{ store: "two", price: 25000, was: 28000, offers: 3, seller: { name: "two-ltd", title: "Two Ltd" } }]); expect(found.count).toBe(1)
+  const compare = async (stores: string[], store = "one") => ((await (await call("compare", { stores, country: "gh", currency: "ghs", store, handle: "same-item-page" })).json()) as { offers: Line[] }).offers.map((o) => o.store)
+  expect(await compare(stores)).toEqual(["two", "one", "three"]); expect(await compare(["one", "three"])).toEqual(["one", "three"])
+  // A store that the page may not name gives nothing away.
+  expect(await compare(["one", "three"], "two")).toEqual([])
+  expect(await titles(stores, undefined, { store: "two", seller: "two-ltd" })).toEqual(["Ladder"])
+})
+
+it("forgives a slip only when nobody sells anything by the word, and says how it read it", async () => {
+  await read("slips", [good("p1", "Grinder"), good("p2", "Wrench Set"), good("p3", "Wrench", { inStock: false })])
+  expect(await search(["slips"], "grindr")).toMatchObject({ read: "grinder", goods: [{ title: "Grinder" }] })
+  expect((await search(["slips"], "grinder")).read).toBeUndefined()
+  // No product has every word: the closest, and it says so.
+  expect(await search(["slips"], "grinder qwertyz")).toMatchObject({ partly: true, goods: [{ title: "Grinder" }] })
+  expect(await search(["slips"], "qwertyz")).toMatchObject({ count: 0, partly: false })
+  // What can't be bought now comes last; other words for the same thing come from the shop.
+  expect(await titles(["slips"], "wrench")).toEqual(["Wrench Set", "Wrench"])
+  expect(await titles(["slips"], "spanner", { also: ["wrench"] })).toEqual(["Wrench Set", "Wrench"])
+  for (const odd of ["'", "a & | !", "':*", "\\", "''''", "<->"]) expect((await call("search", { stores: ["slips"], country: "gh", currency: "ghs", q: odd, limit: 5, offset: 0 })).status).toBe(200)
+})
+
+it("lets one server read a store at a time, and loses nothing when a reading stops half way", async () => {
+  await read("turns", [good("t1", "Lamp"), good("t2", "Lamp Shade")])
+  const turn = async () => ((await (await call("turn", { stores: ["turns"] })).json()) as { turns: { turn: string }[] }).turns
+  expect(await turn()).toEqual([])
+  await db.pool.query("update search.stores set read_at = now() - interval '1 day' where store = 'turns'")
+  const all = (await Promise.all([turn(), turn(), turn()])).flat()
+  expect(all).toHaveLength(1)
+  await call("goods", { store: "turns", turn: all[0]!.turn, currency: "ghs", goods: [good("t1", "Lamp Red")] })
+  expect(new Set(await titles(["turns"], "lamp"))).toEqual(new Set(["Lamp Red", "Lamp Shade"]))
+  // It took too long, so another server reads the store, and the first one is told.
+  await db.pool.query("update search.stores set turn_at = now() - interval '1 hour' where store = 'turns'")
+  const [next] = await turn()
+  expect((await call("done", { store: "turns", turn: all[0]!.turn, sold: GHANA })).status).toBe(409)
+  await call("goods", { store: "turns", turn: next!.turn, currency: "ghs", goods: [good("t1", "Lamp Red")] })
+  expect((await call("done", { store: "turns", turn: next!.turn, sold: GHANA })).status).toBe(204)
+  expect(await titles(["turns"], "lamp")).toEqual(["Lamp Red"])
+  expect((await db.pool.query("select count(*)::int n from search.met")).rows[0].n).toBe(0)
+})
+
+it("writes a product again only when something of it changed", async () => {
+  const xmin = async () => (await db.pool.query("select item, xmin::text from search.goods where store = 'quiet' order by item")).rows
+  await read("quiet", [good("q1", "Fan"), good("q2", "Iron")]); const before = await xmin()
+  await read("quiet", [good("q1", "Fan"), good("q2", "Iron", { price: 11 })]); const after = await xmin()
+  expect(after[0]).toEqual(before[0]); expect(after[1]).not.toEqual(before[1])
+})

@@ -49,6 +49,7 @@ flowchart LR
 | `engagement` | Contests, giveaways, polls, surveys, rewards. Points themselves stay in ERPNext | `sales` | Planned |
 | `content` | Sponsored and paid content, memberships: terms and ends. The texts stay in the dashboard | `sales`, `advertising` | Planned |
 | `insight` | Revenue generated, revenue attributed, profit. Reads from all, and nothing reads from it | All others | The report is built, with its page in the dashboard, switched off. It waits for costs |
+| `search` | A copy of what stores show to everybody, to find goods over all of them. It can be read again at any time | `platform` only; `registry` and `catalogue` once they exist | [Built](SEARCH-ALL-STORES.md), empty and used by nothing yet |
 
 An area is made when its first feature is built, never empty in advance.
 
