@@ -103,6 +103,8 @@ export const storefrontSchema = z.object({
     urlEnv: z.string(),
     /** Names the variable with that server's key and secret, as "key:secret". */
     keyEnv: z.string(),
+    /** Our back end keeps each request first and passes it on by itself, through the dashboard. Not before docs/architecture/SIGN-IN.md says so. */
+    keep: z.boolean().optional(),
   }).optional(),
   visitors: visitorSettings,
   orderEmails: orderEmailSettings,
