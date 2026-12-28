@@ -36,7 +36,7 @@ function breaks(files: typeof code, rules = MAY_USE) {
 /** Files that may use `db.as`, which reaches every business at once, and why. */
 const FOR_ALL = new Map([
   ["catalogue/offers.service.ts", "Search goes through the public offers of all stores. A seller and a store go through `within`"],
-  ["registry/registry.service.ts", "Others ask it before anybody knows whose the id is"], ["registry/rights.ts", "The same. It finds out whose it is, and lets nobody else through"], ["registry/listed.ts", "The dashboard names every brand and shop at once"],
+  ["registry/registry.service.ts", "Others ask it before anybody knows whose the id is"], ["registry/rights.ts", "The same. It finds out whose it is, and lets nobody else through"], ["registry/people.ts", "The same, and a link names nobody"], ["registry/listed.ts", "The dashboard names every brand and shop at once"],
   ["measuring/totals.service.ts", "One batch has the visits of every shop"], ["partners/partners.service.ts", "The dashboard takes the history of every shop"], ["service/requests.service.ts", "The same, and the emails that wait in every shop"], ["service/answers.ts", "Emails of every shop"],
   ["marketing/spending.service.ts", "Goes by the sales channel, whose business may not be known yet"],
   ["sales/look.ts", "Reads the orders of every store"], ["sales/sales.service.ts", "The same"], ["messages/sending.ts", "Emails of every shop"],

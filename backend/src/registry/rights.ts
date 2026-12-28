@@ -25,13 +25,13 @@ export type At = { place: PlaceId } | { store: StoreId } | { business: BusinessI
 export type Where = { business: BusinessId; store?: StoreId; place?: PlaceId; host?: BusinessId }
 /** An owner, or exactly these rights until `lastDay` is over (UTC). */
 export type Holds = { owner: true } | { owner?: false; rights: Right[]; lastDay?: string | null }
-export type Held = { person: string; business: BusinessId; store: StoreId | null; place: PlaceId | null; owner: boolean; rights: Right[]; lastDay: string | null; givenBy: string; givenAt: Date }
+export type Held = { person: string; /** Empty until they were here themselves. */ name: string | null; business: BusinessId; store: StoreId | null; place: PlaceId | null; owner: boolean; rights: Right[]; lastDay: string | null; givenBy: string; givenAt: Date }
 /** The same for a menu, with what each is called. */
 export type Mine = Held & { names: { business: string; store: string | null; place: string | null } }
 
 const NONE = "There is no such page, or it isn't yours"
-const COLUMNS = `person, business, store, place, owner, rights, last_day::text as "lastDay", given_by as "givenBy", given_at as "givenAt"`
-const NAMES = `json_build_object('business', (select b.name from registry.businesses b where b.id = people.business), 'store', (select s.name from registry.stores s where s.id = people.store), 'place', (select p.name from registry.places p where p.id = people.place))`
+const COLUMNS = `person, name, business, store, place, owner, rights, last_day::text as "lastDay", given_by as "givenBy", given_at as "givenAt"`
+const NAMES = `json_build_object('business', (select b.name from registry.businesses b where b.id = people.business), 'store', (select s.name from registry.stores s where s.id = coalesce(people.store, (select p.store from registry.places p where p.id = people.place))), 'place', (select p.name from registry.places p where p.id = people.place))`
 const STILL = "(last_day is null or last_day >= (now() at time zone 'UTC')::date)"
 /** The rows that count at $1 business, $2 store, $3 place: those of the whole business, of this store of it, or of this place. */
 const COVERS = "business = $1 and (store is null or store = $2) and (place is null or place = $3)"
@@ -73,13 +73,22 @@ export class Rights {
   /** Everybody with something exactly here. Also those whose last day is over. */
   people(at: At, tx?: Tx) { return this.do(tx, async (t) => { const w = await this.where(t, at) ?? refuse(NONE, 404); return t.query<Held>(`select ${COLUMNS} from registry.people where business = $1 and store is not distinct from $2 and place is not distinct from $3 order by owner desc, given_at, id`, scope(w)) }) }
 
-  /** The same for a person who asks: only somebody who decides about the people there. Also while the business is stopped, because it only shows. */
-  peopleFor(who: string, at: At, tx?: Tx) {
+  /** For a person who looks after the people there: whose it is, and what they may give. Also while the business is stopped, because this only shows. */
+  decides(who: string, at: At, tx?: Tx): Promise<{ where: Where; stopped: boolean; give: { owner: boolean; rights: Right[] } }> {
     return this.do(tx, async (t) => {
       const mine = await this.look(t, who, at)
       if (!mine) return refuse(NONE, 404)
       if (!mine.has("place" in at ? PEOPLE.place : PEOPLE.store)) refuse("You may not decide about the people here. Ask the owner.", 403)
-      return this.people(at, t)
+      return { where: mine.where, stopped: mine.stopped, give: mine.stopped ? { owner: false, rights: [] } : { owner: mine.owner, rights: ALL_RIGHTS.filter((r) => mine.has(r) && (!mine.where.place || RIGHTS[r] === "place")) } }
+    })
+  }
+  /** Whether `by` may give exactly this here now. Refuses otherwise, and says whose it is. */
+  mayGive(by: string, at: At, holds: Holds, tx?: Tx): Promise<Where> {
+    return this.do(tx, async (t) => {
+      const where = await this.where(t, at) ?? refuse(NONE, 404)
+      sound(where, holds)
+      await this.allowed(t, by, at, [{ owner: holds.owner === true, rights: holds.owner ? [] : holds.rights }])
+      return where
     })
   }
 
@@ -88,19 +97,15 @@ export class Rights {
    * decides about the people here, and never more than they have themselves. `by` a program, such as "sellers": the
    * caller has checked.
    */
-  give(person: string, at: At, holds: Holds, by: string, tx?: Tx): Promise<Held> {
+  give(person: string, at: At, holds: Holds, by: string, tx?: Tx, name: string | null = null): Promise<Held> {
     return this.do(tx, async (t) => {
       if (!isPerson(person)) refuse("This is not a person's number")
       const { where, had } = await this.turn(t, person, at), rights = holds.owner ? [] : [...new Set(holds.rights)].sort(), lastDay = holds.owner ? null : holds.lastDay ?? null
-      if (!holds.owner) {
-        if (!rights.length) refuse("Choose at least one thing that this person may do")
-        // In a seller's place nobody can decide about the store it is in.
-        if (where.place && rights.some((r) => RIGHTS[r] !== "place")) refuse("This can't be given in a seller's place")
-      }
+      sound(where, holds)
       await this.allowed(t, by, at, [had, { owner: holds.owner === true, rights }])
       if (had?.owner && !holds.owner) await this.anotherOwner(t, where, person)
-      const [now] = await t.query<Held>(`insert into registry.people (business, store, place, person, owner, rights, last_day, given_by) values ($1, $2, $3, $4, $5, $6, $7, $8)
-        on conflict (person, business, store, place) do update set owner = excluded.owner, rights = excluded.rights, last_day = excluded.last_day, given_by = excluded.given_by, given_at = now() returning ${COLUMNS}`, [...scope(where), person, holds.owner === true, rights, lastDay, by])
+      const [now] = await t.query<Held>(`insert into registry.people (business, store, place, person, owner, rights, last_day, given_by, name) values ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+        on conflict (person, business, store, place) do update set owner = excluded.owner, rights = excluded.rights, last_day = excluded.last_day, given_by = excluded.given_by, given_at = now(), name = coalesce(excluded.name, people.name) returning ${COLUMNS}`, [...scope(where), person, holds.owner === true, rights, lastDay, by, name])
       await this.note(t, where, by, `${person} ${holds.owner ? "is an owner" : `may: ${rights.join(", ")}${lastDay ? `, until ${lastDay}` : ""}`}`)
       return now!
     })
@@ -173,3 +178,10 @@ export class Rights {
 
 /** Business, store and place. A person's row for a place doesn't repeat the store; a question names both. */
 const scope = (w: Where, asking = false) => [w.business, w.place && !asking ? null : w.store ?? null, w.place ?? null]
+/** What can be given at all, whoever gives it. */
+function sound(where: Where, holds: Holds) {
+  if (holds.owner) return
+  if (!holds.rights.length) refuse("Choose at least one thing that this person may do")
+  // In a seller's place nobody can decide about the store it is in.
+  if (where.place && holds.rights.some((r) => RIGHTS[r] !== "place")) refuse("This can't be given in a seller's place")
+}

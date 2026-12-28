@@ -14,9 +14,9 @@ beforeAll(async () => { two = await twoShops() })
 afterAll(() => two.on.stop())
 
 const shop = "north", person = { id: 7, name: "Efua Helper" }, page = 1, days = 30, day = new Date().toISOString().slice(0, 10)
-type Theirs = { ref: string; entry: string; code: string; want: number; message: number; channel: string; business: string; store: string; place: string; helper: string; seller: string; payout: string; correction: string; part: string; parcel: string; back: string; loose: string; offer: string }
+type Theirs = { ref: string; entry: string; code: string; want: number; message: number; channel: string; business: string; store: string; place: string; helper: string; invitation: number; seller: string; payout: string; correction: string; part: string; parcel: string; back: string; loose: string; offer: string }
 /** Ids that nobody has. */
-const NOBODY: Theirs = { ref: "ZZZZZZZZ", entry: randomUUID(), code: "NOBODY99", want: 999_999, message: 999_999, channel: "sc_nobody", business: newBusinessId(), store: newStoreId(), place: newPlaceId(), helper: randomUUID(), seller: newPlaceId(), payout: randomUUID(), correction: randomUUID(), part: newId("prt"), parcel: newId("pcl"), back: newId("rtn"), loose: "nobody", offer: newId("off") }
+const NOBODY: Theirs = { ref: "ZZZZZZZZ", entry: randomUUID(), code: "NOBODY99", want: 999_999, message: 999_999, channel: "sc_nobody", business: newBusinessId(), store: newStoreId(), place: newPlaceId(), helper: randomUUID(), invitation: 999_999, seller: newPlaceId(), payout: randomUUID(), correction: randomUUID(), part: newId("prt"), parcel: newId("pcl"), back: newId("rtn"), loose: "nobody", offer: newId("off") }
 const once = same(), number = randomUUID(), mine = () => ({ store: two.whom.north.store }), GHS = "GHS", why = "Because", pieces = [{ line: "line-north", pieces: 1 }]
 /** The dashboard has asked the area `sellers` whether the person works at the place, so a place stands for who asks. */
 const here = () => ({ place: two.made.north.place }), seller = { id: "prs_1", name: "Esi Seller" }
@@ -29,8 +29,9 @@ const LINES: Record<string, { with: (x: Theirs) => object } | { plain: object } 
   "GET healthz": { whole: "Says only whether it runs" },
   "POST medusa/notices": { whole: "Medusa proves itself with its signature. The order is asked from Medusa again (tests/sales.test.ts)" },
   "POST registry/listed": { whole: "The dashboard names every brand and shop at once. A store never moves between businesses (tests/listed.test.ts)" },
-  "POST registry/mine": { plain: {} }, "POST registry/people": { with: ({ store }) => ({ at: { store } }) }, "POST registry/people/give": { with: ({ store, helper }) => ({ at: { store }, person: helper, holds: { owner: true } }) },
-  "POST registry/people/take": { with: ({ store, helper }) => ({ at: { store }, person: helper }) }, "POST registry/staff": { with: ({ helper }) => ({ person: helper, rights: ["sellers.see"] }) },
+  "POST registry/mine": { plain: { name: "Efua" } }, "POST registry/businesses": { with: () => ({ find: "", page: 1 }) }, "POST registry/people": { with: ({ store }) => ({ at: { store } }) }, "POST registry/people/give": { with: ({ store, helper }) => ({ at: { store }, person: helper, holds: { owner: true } }) },
+  "POST registry/people/take": { with: ({ store, helper }) => ({ at: { store }, person: helper }) }, "POST registry/people/invite": { with: ({ store }) => ({ name: "Efua", at: { store }, holds: { owner: true }, note: "" }) }, "POST registry/people/withdraw": { with: ({ store, invitation }) => ({ at: { store }, id: invitation }) },
+  "POST registry/invitation/look": { with: () => ({ token: "x".repeat(43) }) }, "POST registry/invitation/accept": { with: () => ({ name: "Efua", token: "x".repeat(43) }) }, "POST registry/staff": { with: ({ helper }) => ({ person: helper, rights: ["sellers.see"] }) },
   "POST measuring/add": { whole: "The visits of every shop. Whose each row is comes from its shop" }, "POST measuring/carry": { whole: "The same, moved once" },
   "POST service/carry": { whole: "Every shop's lists, moved once and never over what is there" }, "POST partners/carry": { whole: "The same" },
   "POST service/history": { whole: "The dashboard keeps the history of every shop" }, "POST service/history/taken": { whole: "The same" }, "POST partners/history": { whole: "The same" }, "POST partners/history/taken": { whole: "The same" },
@@ -67,8 +68,10 @@ const LINES: Record<string, { with: (x: Theirs) => object } | { plain: object } 
 }
 /** More that one address can do. */
 const MORE: [string, (x: Theirs) => object][] = [
+  // In its own store, but the invitation is the other shop's.
+  ["registry/people/withdraw", ({ invitation }) => ({ at: { store: two.whom.north.store }, id: invitation })],
+  ...["business", "place"].flatMap((kind): [string, (x: Theirs) => object][] => { const at = (x: Theirs) => ({ [kind]: x[kind as "business" | "place"] }); return [["registry/people", (x) => ({ at: at(x) })], ["registry/people/give", (x) => ({ at: at(x), person: x.helper, holds: { rights: ["offers.see"] } })], ["registry/people/take", (x) => ({ at: at(x), person: x.helper })], ["registry/people/invite", (x) => ({ name: "Efua", at: at(x), holds: { rights: ["offers.see"] }, note: "" })]] }),
   ["partners/earnings", ({ code }) => ({ shop, channel: "sc_north", unmarked: true, code })],
-  ...["business", "place"].flatMap((kind): [string, (x: Theirs) => object][] => { const at = (x: Theirs) => ({ [kind]: x[kind as "business" | "place"] }); return [["registry/people", (x) => ({ at: at(x) })], ["registry/people/give", (x) => ({ at: at(x), person: x.helper, holds: { rights: ["offers.see"] } })], ["registry/people/take", (x) => ({ at: at(x), person: x.helper })]] }),
   ...["write", "rate", "leave"].map((what): [string, (x: Theirs) => object] => ["service/ask", ({ ref }) => ({ do: what, shop, ref, ...(what === "write" ? { same: once, words: "Hello" } : what === "rate" ? { helped: false } : {}) })]),
   ["service/ask", ({ message }) => ({ do: "take", shop, message })], ["service/ask", ({ message }) => ({ do: "mailed", shop, message, sent: true })], ["service/ask", ({ want }) => ({ do: "back", shop, want, country: "gh", words: { en: "Here", fr: "Ici" } })],
   ["parts/list", ({ seller: place }) => ({ at: { place }, view: "all" })], ["parts/one", ({ seller: place, part }) => ({ at: { place }, part })], ["parts/refund", ({ store, part }) => ({ at: { store }, part, goods: 1, delivery: 0 })], ["parts/claim", ({ loose }) => ({ at: mine(), part: two.made.north.part, refund: loose })],
@@ -80,7 +83,8 @@ const MORE: [string, (x: Theirs) => object][] = [
 async function south() {
   const { rows } = await two.db.pool.query<{ name: string }>("select c.oid::regclass::text name from pg_class c join pg_namespace n on n.oid = c.relnamespace where c.relkind = 'r' and c.relrowsecurity and n.nspname = any($1) and n.nspname <> 'registry' and exists (select from pg_attribute where attrelid = c.oid and attname = 'store') order by 1", [AREAS])
   const people = (await two.db.pool.query("select t::text as row from registry.people t where business = $1 order by 1", [two.whom.south.business])).rows; expect(people).toHaveLength(2)
-  return [["registry.people", people], ...await Promise.all(rows.map(async ({ name }) => { const by = BY_SELLER.has(name.split(".")[0]!) ? "business" : "store"; return [name, (await two.db.pool.query(`select t::text as row from ${name} t where ${by} = $1 order by 1`, [two.whom.south[by]])).rows] }))]
+  const links = (await two.db.pool.query("select t::text as row from registry.invitations t where business = $1", [two.whom.south.business])).rows; expect(links).toHaveLength(1)
+  return [["registry.people", people], ["registry.invitations", links], ...await Promise.all(rows.map(async ({ name }) => { const by = BY_SELLER.has(name.split(".")[0]!) ? "business" : "store"; return [name, (await two.db.pool.query(`select t::text as row from ${name} t where ${by} = $1 order by 1`, [two.whom.south[by]])).rows] }))]
 }
 const secrets = () => [SECRET, SECRET.toLowerCase(), "southern-secret", "southern_secret", "south_product", ...Object.values(two.made.south).filter((x) => typeof x === "string"), two.whom.south.business, two.whom.south.store, two.owners.south, two.helpers.south]
 
@@ -101,11 +105,11 @@ it("lets nobody in without the key", async () => {
 })
 
 it("answers nothing about rights to a request that names nobody", async () => {
-  for (const what of ["mine", "people", "people/give", "people/take", "staff"]) expect((await two.post(`registry/${what}`, {})).status, what).toBe(401)
+  for (const what of ["mine", "businesses", "people", "people/give", "people/take", "people/invite", "people/withdraw", "invitation/accept", "staff"]) expect((await two.post(`registry/${what}`, {})).status, what).toBe(401)
 })
 
 it("answers for one shop with nothing of the other, and to the other's ids as to ids that nobody has", async () => {
-  const before = await south(), { business, store } = two.whom.south, theirs: Theirs = { ...two.made.south, channel: "sc_south", business, store, place: (await two.on.app.get(Registry).store(store))!.own, helper: two.helpers.south }
+  const before = await south(), { business, store } = two.whom.south, theirs: Theirs = { ...two.made.south, channel: "sc_south", business, store, place: (await two.on.app.get(Registry).store(store))!.own, helper: two.helpers.south, invitation: two.invitation }
   // As the owner of north, wherever an address goes by the person.
   const post = (what: string, body: object) => two.post(what, body, undefined, two.owners.north)
   const quiet = (text: string, what: string) => { for (const s of secrets()) expect(text, what).not.toContain(s) }
