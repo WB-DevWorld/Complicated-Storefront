@@ -30,7 +30,7 @@ export type Product = {
 export type Category = { id: string; name: string; handle: string; description?: string | null; parent_category_id?: string | null; rank?: number; metadata?: Record<string, unknown> | null }
 export type Collection = { id: string; title: string; handle: string }
 export type Address = { first_name: string; last_name: string; phone: string; address_1: string; address_2: string; city: string; province: string; postal_code: string; country_code: string }
-export type Line = { id: string; variant_id: string; product_id: string; metadata?: Record<string, unknown> | null; product_title: string; variant_title: string; product_handle: string; thumbnail: string | null; quantity: number; unit_price: number; total: number; /** Before any discount. */ original_total?: number; /** On a placed order: how many are packed, and handed over. */ detail?: { fulfilled_quantity?: number; delivered_quantity?: number } | null }
+export type Line = { id: string; variant_id: string; product_id: string; metadata?: Record<string, unknown> | null; product_title: string; variant_title: string; product_handle: string; thumbnail: string | null; quantity: number; unit_price: number; total: number; /** Only in Medusa's answer about a basket. */ tax_lines?: { code: string | null }[]; /** Before any discount. */ original_total?: number; /** On a placed order: how many are packed, and handed over. */ detail?: { fulfilled_quantity?: number; delivered_quantity?: number } | null }
 /** Which size or kind a line is. A product sold in one kind only often gives it the product's own name, and nobody needs that twice. */
 export const kindOf = (i: Pick<Line, "product_title" | "variant_title">) => i.variant_title?.trim().toLowerCase() === i.product_title.trim().toLowerCase() ? "" : i.variant_title
 export type Cart = {
@@ -208,7 +208,18 @@ export async function productsOf(s: Storefront, ids: string[]): Promise<Map<stri
   return new Map(variants.map((v) => [v.id, v.product_id]))
 }
 /** Never with `metadata` on the line: Medusa would then keep it apart from another line of the same variant. */
-export const addLine = (s: Storefront, id: string, variant_id: string, quantity: number) => post(s, `/store/carts/${id}/line-items`, { variant_id, quantity })
+export async function addLine(s: Storefront, id: string, variant_id: string, quantity: number) {
+  const { cart: c } = await post<{ cart: Pick<Cart, "id" | "region_id" | "items"> }>(s, `/store/carts/${id}/line-items`, { variant_id, quantity })
+  // The goods are in. If this gets no answer, the payment's own `reprice` still comes before any order.
+  if (taxesMixed(c)) await reprice(s, c).catch(() => null)
+}
+/**
+ * Medusa (2.24.3 to 2.25.6) writes the taxes of a line over one another when more of it is added: VAT gone, say, and
+ * GETFund there twice, so the tax shown is wrong while the total is right. Looking the basket up again writes them anew.
+ * Their own repair is on its way (CETECH_Medusa issue 95). Once production runs it, this can go.
+ */
+const taxesMixed = (c: Pick<Cart, "items">) =>
+  c.items.some(({ tax_lines = [] }) => new Set(tax_lines.map((t) => t.code)).size < tax_lines.length)
 export const setLine = (s: Storefront, id: string, line: string, quantity: number) =>
   quantity > 0 ? post(s, `/store/carts/${id}/line-items/${encodeURIComponent(line)}`, { quantity }) : call(s, `/store/carts/${id}/line-items/${encodeURIComponent(line)}`, { method: "DELETE" })
 /** The language comes along, for the messages about the order (`metadata.locale`), and so does who sent the customer (`marks`, src/lib/campaign.ts). */

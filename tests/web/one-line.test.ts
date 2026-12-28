@@ -49,6 +49,19 @@ it("joins a size that a request made by hand names twice, and checks both quanti
   expect([...shop.back.state.carts.values()].some((c: Kept) => c.lines.some((l) => l.quantity === 7 && !l.metadata))).toBe(true)
 })
 
+it("has Medusa write the taxes anew when adding more of a line mixed them up, and asks nothing more when they are right", async () => {
+  const go = visitor(), { state } = shop.back, anew = () => state.calls.filter((c) => c.method === "POST" && c.path === `/store/carts/${kept().id}` && c.body.region_id).length
+  state.mixes = true
+  try {
+    await one(go, 1); expect(anew()).toBe(0)
+    await one(go, 1); expect(anew()).toBe(1)
+    await one(go, 1, {}, stay); expect(anew()).toBe(2)
+    expect(lines()).toEqual([["variant_1", 3]]); expect(kept().lines).toEqual([expect.not.objectContaining({ mixed: true })])
+    state.mixes = false
+    await one(go, 1); expect(anew()).toBe(2)
+  } finally { state.mixes = false }
+})
+
 it("joins them in a long list too", async () => {
   const go = visitor(); await one(go, 2)
   await twice(go, [...[1, 2, 3, 4, 5].map((n) => [`q.variant_${n}`, "1"]), ["q.variant_1", "4"]])

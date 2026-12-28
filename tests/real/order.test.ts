@@ -201,6 +201,24 @@ it("gives an order for a payment made after the basket was changed, even if the 
   await expect.poll(() => mailsTo(email).length, { timeout: 20_000, interval: 500 }).toBe(2)
 }, 60_000)
 
+it("keeps VAT, NHIL and GETFund apart when more of the same goods are added, up to the order", async () => {
+  type Taxed = { items: { quantity: number; tax_lines: { code: string }[] }[] }
+  const codes = (t: Taxed) => t.items.map((i) => i.tax_lines.map((x) => x.code).sort())
+  const right = ["GETFUND", "NHIL", "VAT"], email = someone(), go = visitor()
+  // Which tax Medusa writes over another is chance, so once is not enough.
+  for (let n = 0; n < 6; n++) {
+    const each = n ? visitor() : go
+    await add(each, "emulsion-paint", 2); await add(each, "emulsion-paint", 1); await add(each, "emulsion-paint", 1)
+    const id = decodeURIComponent(each.jar.get("sf_north_cart_gh")!).split("~")[0]!
+    const { cart } = await (await fetch(`${url}/store/carts/${id}`, { headers: { "x-publishable-api-key": process.env.MEDUSA_KEY! } })).json() as { cart: Taxed }
+    expect(codes(cart)).toEqual([right]); expect(cart.items[0]!.quantity).toBe(4)
+  }
+  await toPay(go, email); bank.pay((await pay(go)).reference)
+  const { reference } = await pay(go); await go(`/shop/payment/return?reference=${reference}`)
+  const [order] = await ordersOf(email), taxed = (await call(`/admin/orders/${order!.id}?fields=id,*items,*items.tax_lines`)).order as Taxed
+  expect(codes(taxed)).toEqual([right])
+}, 60_000)
+
 it("does not sell more than there is", async () => {
   const go = visitor()
   expect((await add(go, "angle-grinder", 100_000)).to).toContain("error=stock")
