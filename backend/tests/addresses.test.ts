@@ -41,6 +41,7 @@ const LINES: Record<string, { with: (x: Theirs) => object } | { plain: object } 
   "POST search/markets": { whole: "The shop's server names the stores it serves, and hears which have several sellers. Every visitor sees that" }, "POST search/seller": { whole: "What stands on the seller's public page: name, address and joining day. A place of another store is answered like none (tests/search.test.ts)" },
   "POST measuring/report": { plain: { shop, days } }, "POST measuring/reads": { plain: { shop, days } }, "POST measuring/sold": { plain: { shops: [{ shop, days, least: 1 }] } }, "POST measuring/all": { plain: { shop } },
   "POST insight/profit": { with: ({ channel }) => ({ channel, shop, from: "2026-12-01", before: "2026-12-31" }) },
+  "POST insight/goods": { with: ({ channel }) => ({ channel, shop, from: "2026-12-01", before: "2026-12-27", asked: [] }) },
   "POST marketing/spending/write": { taken: ({ entry }) => ({ id: entry, channel: "sc_north", source: "x", medium: null, name: null, firstDay: day, lastDay: day, currency: "GHS", amount: 1, by: "7" }) },
   "POST marketing/spending/take-back": { with: ({ entry }) => ({ channel: "sc_north", id: entry, by: "7" }) }, "POST marketing/spending/list": { plain: { channel: "sc_north" } },
   "POST ledger/balances": { with: ({ store }) => ({ at: { store } }) }, "POST ledger/statement": { with: ({ seller: place }) => ({ at: { place } }) }, "POST ledger/payouts": { with: ({ seller: place }) => ({ at: { place } }) },
