@@ -8,7 +8,7 @@ import type { Product } from "@/lib/medusa"
 import { Picture } from "@/media/picture"
 import { Breadcrumbs } from "@/seo/structured"
 import { designText } from "@/text/designs"
-import { Icon, Notice, Pending } from ".."
+import { Icon, Notice } from ".."
 import { ShopPromises } from "../content"
 import { pageOf, slides } from "../designs/shared"
 import { PageLinks } from "../page-links"
@@ -19,6 +19,7 @@ import { Buy } from "./buy"
 import { Description } from "./description"
 import { Fold } from "./fold"
 import { Gallery } from "./gallery"
+import { Fact } from "./fact"
 import { Heed } from "./heed"
 import { Keep } from "./keep"
 import { keepWords } from "./keep-words"
@@ -27,7 +28,7 @@ import { Products, WaitingRail } from "./product-card"
 import { Recent } from "./recent"
 import { Sending } from "./sending"
 import { Counts, Customers, Nearby } from "./signals"
-import { isColour, Swatch } from "./swatch"
+import { Values } from "./values"
 
 /** Up to so many specifications fit under the picture (`tucked` in designs/shared.ts). */
 const FEW = 8
@@ -46,7 +47,7 @@ export function ProductView({ facts: x }: { facts: ProductFacts }) {
     extra.features.length > 0 && { id: "features", title: words.highlights, inside: <ul className="highlights">{extra.features.map((f, i) => <li key={i}>{f}</li>)}</ul> },
     x.description && { id: "description", title: t.description, inside: <Description source={x.description} more={look.folded ? undefined : t.readAll} /> },
     specs.length > 0 && { id: "specs", title: t.specs, inside: specs.map((g) => <table key={g.group}>{g.group && <caption>{g.group}</caption>}
-      <tbody>{g.specs.map((s, i) => <tr key={i}><th scope="row">{s.name}</th><td>{s.value}</td></tr>)}</tbody></table>) },
+      <tbody>{g.specs.map((s, i) => <Fact key={i} {...s} all={t.seeAll} />)}</tbody></table>) },
     files.length > 0 && { id: "files", title: t.files, inside: links(files) },
     videos.length > 0 && { id: "videos", title: t.videos, inside: links(videos) },
     extra.questions.length > 0 && { id: "questions", title: words.questions, inside: <dl className="asks">{extra.questions.map((q) => <div key={q.question}><dt>{q.question}</dt><dd>{q.answer}</dd></div>)}</dl> },
@@ -87,9 +88,7 @@ export function ProductView({ facts: x }: { facts: ProductFacts }) {
         <Counts w={w} product={x.id} />
         {x.choices.map((g, i) => <div className="option" key={i}>
           <h2>{g.title}{g.chosen && <span>: {g.chosen}</span>}</h2>
-          <ul className="choices">{g.values.map((c) => <li key={c.value + c.variant}>
-            <Link href={c.href} replace scroll={false} prefetch={false} aria-current={c.selected ? "true" : undefined} data-out={c.available ? undefined : ""}>{isColour(g.option) && <Swatch value={c.value} />}{c.value}{c.instead && <small> ({c.instead})</small>}{!c.available && <span className="unseen">, {t.outOfStock}</span>}<Pending /></Link>
-          </li>)}</ul>
+          <Values group={g} t={t} />
         </div>)}
         {look.folded === "panels" && facts.length > 0 && <div className="openers">{facts}</div>}
         <Heed notices={x.notices} title={t.heed} />

@@ -295,3 +295,16 @@ it("says what a litre costs in the chosen size, and nothing for a size that isn'
     expect(await bare("b20")).toMatch(/5\.00 per litre</); expect(await bare("b50")).toMatch(/4\.00 per litre</)
   } finally { pail.options = before }
 })
+it("folds away what goes past the first choices, and keeps the chosen one in sight", async () => {
+  const pail = shop.back.state.more.find((p) => p.id === "prod_t30")!, before = { options: pail.options, variants: pail.variants }
+  const kinds = (body: string) => body.split('class="option"')[1]!.split('class="buy')[0]!, count = (part: string) => part.match(/\?v=k\d+/g)?.length ?? 0
+  const many = (n: number) => { const values = Array.from({ length: n }, (_, i) => `${i + 1} mm`); Object.assign(pail, { options: [{ id: "o1", title: "Length", values: values.map((value) => ({ value })) }], variants: values.map((v, i) => size(`k${i + 1}`, v, 10 + i, 5)) }) }
+  try {
+    many(40)
+    const [open, folded] = kinds((await get("/products/bucket?v=k30")).body.replaceAll("<!-- -->", "")).split('<details class="more-values">')
+    expect(count(open!)).toBe(13); expect(open).toMatch(/v=k30" [^>]*aria-current="true"|aria-current="true"[^>]*v=k30"/)
+    expect(folded).toMatch(/^<summary>See all \(40\)/); expect(folded).toContain('placeholder="Find in Length"'); expect(count(folded!.split("</details>")[0]!)).toBe(27)
+    many(15)
+    expect((await get("/products/bucket")).body).not.toContain('class="more-values"')
+  } finally { Object.assign(pail, before) }
+})
