@@ -120,6 +120,10 @@ describe("structured data", () => {
     expect(group.hasVariant.map((v: any) => v.offers.url)).toEqual([`${base}/gh/en/products/paint?v=a`, `${base}/gh/en/products/paint?v=c`])
     expect(group.hasVariant[0]).toMatchObject({ color: "Red" }); expect(group.hasVariant[0]).not.toHaveProperty("Litres")
   })
+  it("says new, used or refurbished only when somebody said so", () => {
+    const of = (value?: string) => (data({ ...paint, metadata: { ...paint.metadata, cetech_specifications: value ? [{ code: "condition", name: "Condition", value }] : [] } } as Product)[0] as any).offers.itemCondition
+    expect([of("New"), of("Used"), of("Refurbished"), of()]).toEqual(["https://schema.org/NewCondition", "https://schema.org/UsedCondition", "https://schema.org/RefurbishedCondition", undefined])
+  })
   it("claims no stock where nobody can buy, and nothing at all without a price", () => {
     expect(ofType(data(paint, false), "Offer")[0]).not.toHaveProperty("availability")
     expect(data({ ...paint, variants: [variant("a", { calculated_price: price(0) })] } as Product)).toEqual([])
