@@ -130,6 +130,9 @@ it("shows no address once an order is over, and says so while Medusa or the back
   const o = await order(), path = `/business/${pots}/orders/${o.ama}`
   medusa.away = true; expect((await read(ama, path)).words).toContain("The address can’t be shown right now"); medusa.away = false; expect((await read(ama, path)).words).toContain("1 Road")
   sql(`update parts.parts set state = 'closed', closed_at = now() where id = '${o.ama}'`); const over = await read(ama, path); expect(over.words).toContain("This order is finished"); expect(over.html).not.toMatch(/Ama Test|1 Road/)
+  // The seller's money may be paid out by now, so only the store pays back.
+  expect(over.words).toContain("ask the store to pay it"); expect(over.words).not.toContain("Pay back part of the price"); expect((await act(ama, "refund", { at: pots, part: o.ama, key: randomUUID(), currency: "GHS", goods: "1", delivery: "" })).status).toBe(409)
+  expect((await read(boss, `/business/${store}/orders/${o.ama}`)).words).toContain("Pay back part of the price")
   // An open connection of the browser would keep the servers from stopping.
   await browser.close(); open.length = 0
   await board.back!.away(); expect((await read(ama, path)).words).toContain("be reached right now"); expect((await act(ama, "send", { at: pots, part: o.ama, pieces: { x: 1 } })).status).toBe(503)
