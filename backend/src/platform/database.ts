@@ -1,11 +1,13 @@
 import { Injectable, type OnApplicationShutdown } from "@nestjs/common"
 import pg from "pg"
+import type { Whom } from "./ids.js"
 
 /**
  * The business areas. Each has a schema of its own in Postgres and a role that reaches only that schema.
- * Adding one: its name here, its folder in src/ and its folder in migrations/.
+ * Adding one: its name here, its folder in src/ and its folder in migrations/. `registry` stays the first, because the
+ * others' tables may point to its ids. The order of the rest means nothing: they never point to each other.
  */
-export const AREAS = ["engine", "sales", "measuring", "service", "marketing", "partners", "insight", "messages"] as const
+export const AREAS = ["registry", "engine", "sales", "measuring", "service", "marketing", "partners", "insight", "messages"] as const
 export type Area = (typeof AREAS)[number]
 export const roleOf = (area: Area) => `backend_${area}`
 
@@ -23,9 +25,31 @@ export class Database implements OnApplicationShutdown {
   readonly pool = new pg.Pool(settingsOf())
   constructor() { this.pool.on("error", (error) => console.error(JSON.stringify({ event: "database_lost", reason: error.message }))) }
 
-  /** All of `work` or nothing, with the rights of `area` alone: Postgres refuses every other area's tables. */
-  as<T>(area: Area, work: (tx: Tx) => Promise<T>): Promise<T> {
-    return this.whole(async (client) => { await become(client, area); return work(txOf(client)) })
+  /**
+   * All of `work` or nothing, with the rights of `area` alone, and of its rows only those that `whom` reaches: Postgres
+   * refuses the rest. This is the way for everything that is done for a business, a store or a seller.
+   */
+  within<T>(whom: Whom, area: Area, work: (tx: Tx) => Promise<T>): Promise<T> { return this.open(area, whom, work) }
+
+  /** The same, for every business at once. Only for the platform's own work, such as a job or a report over all; tests/areas.test.ts lists who may. */
+  as<T>(area: Area, work: (tx: Tx) => Promise<T>): Promise<T> { return this.open(area, PLATFORM, work) }
+
+  private open<T>(area: Area, whom: For, work: (tx: Tx) => Promise<T>) {
+    return this.whole(async (client) => { await become(client, area, whom); return work(txOf(client, area, whom)) })
+  }
+
+  /**
+   * For an area that lets others change something here in THEIR transaction: `area` does its part of `tx`, for every
+   * business, and then `tx` goes on with the rights it had. Both are kept or neither. Name only your own area.
+   */
+  async inside<T>(tx: Tx, area: Area, work: (tx: Tx) => Promise<T>): Promise<T> {
+    const was = behind.get(tx)
+    if (!was) throw new Error("Not a transaction of this database")
+    await become(was.client, area, PLATFORM)
+    try { return await work(txOf(was.client, area, PLATFORM)) } finally {
+      // Refused only when the transaction is lost already. Going back to a savepoint gives the rights back too.
+      await become(was.client, was.area, was.whom).catch(() => {})
+    }
   }
 
   async whole<T>(work: (client: pg.PoolClient) => Promise<T>): Promise<T> {
@@ -45,6 +69,19 @@ export class Database implements OnApplicationShutdown {
   onApplicationShutdown() { return this.pool.end() }
 }
 
+/** Every row of an area. A transaction that says neither this nor a business reaches none. */
+export const PLATFORM = "platform"
+type For = Whom | typeof PLATFORM
 /** Until the transaction ends, or goes back to an earlier savepoint. */
-export const become = (client: pg.ClientBase, area: Area) => client.query(`set local role ${roleOf(area)}`)
-export const txOf = (client: pg.ClientBase): Tx => ({ query: async (sql, values) => (await client.query(sql, values)).rows as never })
+export function become(client: pg.ClientBase, area: Area, whom: For) {
+  const { business = "", store = "", place = "" }: Partial<Record<keyof Whom, string>> = whom === PLATFORM ? {} : whom
+  if (whom !== PLATFORM && !business) throw new Error("For which business?")
+  return client.query("select set_config('role', $1, true), set_config('app.scope', $2, true), set_config('app.business', $3, true), set_config('app.store', $4, true), set_config('app.place', $5, true)",
+    [roleOf(area), whom === PLATFORM ? PLATFORM : "", business, store, place])
+}
+const behind = new WeakMap<Tx, { client: pg.ClientBase; area: Area; whom: For }>()
+export function txOf(client: pg.ClientBase, area: Area, whom: For): Tx {
+  const tx: Tx = { query: async (sql, values) => (await client.query(sql, values)).rows as never }
+  behind.set(tx, { client, area, whom })
+  return tx
+}
