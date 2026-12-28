@@ -1,6 +1,6 @@
 import { APIError, type Endpoint, type Payload, type PayloadRequest } from "payload"
 import { type Id, idOf, isOwner, isStopped, owns, refuse } from "./access"
-import { Away, askBackend, backendOf, told } from "./backend"
+import { Away, askBackend, backendOf, told, type Who } from "./backend"
 import { note } from "./history"
 import { platformDomain } from "./hosts"
 import { vaultOn } from "./sealed"
@@ -30,8 +30,8 @@ export type State = { store: string; place: string; name: string; kind: "single"
 type Of = { business: string; store: string; place: string }
 
 /** Asks the back end. What it refuses, people read in its own words. */
-export async function askOpening<T>(what: string, body: object, patience?: number): Promise<T> {
-  try { return await askBackend<T>(what, body, patience) } catch (error) {
+export async function askOpening<T>(what: string, body: object, patience?: number, who?: Who): Promise<T> {
+  try { return await askBackend<T>(what, body, patience, who) } catch (error) {
     if (!(error instanceof Away)) throw error
     if (error.words) throw new APIError(error.words, error.status, undefined, true)
     console.error(JSON.stringify({ event: "opening_away", reason: told(error) }))
@@ -198,6 +198,8 @@ const amount = (x: unknown, digits: number, most: number, what: string): number 
 const limit = (x: unknown, what: string) => (typeof x === "string" && x.trim() ? whole(x, 10_000_000, what) : null)
 /** How many digits stand behind the point in this currency. */
 export const digitsOf = (currency: string) => new Intl.NumberFormat("en", { style: "currency", currency }).resolvedOptions().maximumFractionDigits ?? 2
+/** An amount as it was typed, in the currency's smallest unit. */
+export const amountOf = (x: unknown, currency: string, what: string) => amount(x, digitsOf(currency), 1e12, what)
 /** The plans that businesses choose from. Only the platform owner writes them, and their figures stand nowhere else. */
 const writePlans: Endpoint = { path: "/opening/plans", method: "post", handler: async (req) => {
   const x = await sent(req), who = by(req)
@@ -228,6 +230,8 @@ export const whatWaits = () => askOpening<Waiting>("opening/waiting", {})
 
 /** In what Paystack pays out in each country where it works (paystack.com/docs/api, 28 December 2026). A plan's own currency says nothing about that. */
 const PAID_OUT: Record<string, string> = { GH: "GHS", NG: "NGN", KE: "KES", ZA: "ZAR", CI: "XOF" }
+/** Null: nobody can be paid out there yet. */
+export const moneyThere = (country: string | null | undefined) => PAID_OUT[country?.toUpperCase() ?? ""] ?? null
 export type Money = { of: Of; state: State; accounts: Account[]; choices: { place: string; account: string; countsFrom: string; counts: boolean }[]; plan: { now: Held | null; next: Held | null; offered: Plan[]; trialUsed: boolean; charges: Charge[] }; banks: Bank[]; /** Of an account in the company's country. Null: nobody can be paid out there yet. */ currency: string | null }
 export type Bank = { code: string; name: string; way: "bank" | "mobile_money" }
 /** For the page. Null: this shop wasn't opened by its business. */
@@ -235,7 +239,7 @@ export async function moneyOf(req: PayloadRequest, shop: Shop): Promise<Money | 
   const of = await storeOfShop(req, shop)
   if (!of) return null
   const [state, list, plan] = await Promise.all([stateOf(of), askOpening<Pick<Money, "accounts" | "choices">>("receiving/list", { business: of.business }), askOpening<Money["plan"]>("plans/of", { business: of.business, store: of.store })])
-  const { country } = await req.payload.findByID({ ...all, collection: "brands", id: idOf(shop.brand) as number, req }) as Brand, currency = PAID_OUT[country?.toUpperCase() ?? ""] ?? null
+  const { country } = await req.payload.findByID({ ...all, collection: "brands", id: idOf(shop.brand) as number, req }) as Brand, currency = moneyThere(country)
   // Without the list of banks the rest of the page still helps.
   const banks = currency ? await askOpening<{ banks: Bank[] }>("receiving/banks", { currency }, 10_000).then((x) => x.banks, () => []) : []
   return { of, state, ...list, choices: list.choices.filter((c) => c.place === of.place), plan, banks, currency }

@@ -11,7 +11,7 @@ import { dayOf } from "./when"
 import { Badge, Card, Facts, PickShop, Table, type Tone, Work } from "./work"
 
 /** Opening a shop without the platform owner, and a shop's money and plan. What happens is in src/opening.ts and the back end. */
-const minor = (amount: number, currency: string) => price(amount / 10 ** digitsOf(currency), currency)
+export const minor = (amount: number, currency: string) => price(amount / 10 ** digitsOf(currency), currency)
 const share = (percent: number) => `${(percent / 100).toLocaleString("en", { maximumFractionDigits: 2 })}%`
 /** What a plan costs, in one line. */
 export const costs = (p: Pick<Plan["terms"], "price" | "percent" | "fixed" | "currency">) => [p.price ? `${minor(p.price, p.currency)} a month` : "Nothing each month", p.percent || p.fixed ? `${[p.percent && share(p.percent), p.fixed && minor(p.fixed, p.currency)].filter(Boolean).join(" and ")} of each sale` : "nothing of each sale"].join(", and ")
@@ -23,7 +23,7 @@ const begins = (t: Plan["terms"]) => {
   return t.trialDays ? `The first ${t.trialDays} days cost nothing each month${cheap && `, and ${cheap}`}.` : cheap && `${cheap.replace("the next", "The first")}.`
 }
 const shown = (p: Plan) => ({ id: p.id, name: p.name, words: p.words, costs: costs(p.terms), trial: begins(p.terms), most: most(p.terms.limits), way: wayOf(p.terms) })
-const Trouble = ({ error }: { error: unknown }) => { if (!(error instanceof Error && "status" in error)) throw error; return <p role="alert" className="desk-bad">{error.message}</p> }
+export const Trouble = ({ error }: { error: unknown }) => { if (!(error instanceof Error && "status" in error)) throw error; return <p role="alert" className="desk-bad">{error.message}</p> }
 
 export async function OpenPage(props: AdminViewServerProps) {
   const { req } = props.initPageResult, { payload, user } = req, owner = isOwner(user), brands = await brandsToOpen(payload, user)
@@ -39,7 +39,7 @@ export async function OpenPage(props: AdminViewServerProps) {
   </>)
 }
 
-const typed = (amount: number, digits: number) => (amount ? (amount / 10 ** digits).toFixed(digits).replace(/\.0+$/, "") : "")
+export const typed = (amount: number, digits: number) => (amount ? (amount / 10 ** digits).toFixed(digits).replace(/\.0+$/, "") : "")
 const WAY: Record<Way, string> = { month: "Each month", share: "Share of sales", both: "Both" }
 const asTyped = (p: Plan): Written => { const t = p.terms, d = digitsOf(t.currency), n = (x: number | null) => (x === null ? "" : String(x)); return { id: p.id, name: p.name, words: p.words, currency: t.currency, price: typed(t.price, d), percent: typed(t.percent, 2), fixed: typed(t.fixed, d), trialDays: String(t.trialDays), introMonths: t.introMonths ? String(t.introMonths) : "", introPrice: typed(t.introPrice, d), marketplace: t.marketplace, products: n(t.limits.products), people: n(t.limits.people), domains: n(t.limits.domains) } }
 /** The platform owner's: what businesses choose from, and what stands still until somebody of the platform looks. */
@@ -70,14 +70,20 @@ export async function PlansPage(props: AdminViewServerProps) {
 const ACCOUNT: Record<Account["status"], [string, Tone]> = { usable: ["Ready", "on"], look: ["The platform looks at it", "part"], stopped: ["Stopped", "bad"] }
 const nameOf = (a: Account) => (a.service === "main" ? "The platform’s own account" : `${a.bank}, ends in ${a.last}`)
 
-export async function MoneyPage(props: AdminViewServerProps) {
+/** The shop that a page of its owner is about, and the frame with the others to choose from. */
+export async function ownShop(props: AdminViewServerProps, title: string, page: string) {
   const { initPageResult: { req }, searchParams } = props, { payload, user } = req, asked = String([searchParams?.shop].flat()[0] ?? "")
   const found = openingOn() ? (await payload.find({ collection: "shops", where: { brand: { exists: true } }, draft: true, depth: 0, pagination: false, overrideAccess: true, sort: "name" })).docs.filter((s) => owns(user, s.id)) : []
   const shops = forStaff(found), shop = shops.find((s) => s.key === asked) ?? shops[0]
-  const frame = (inside: React.ReactNode) => <Work props={props} title={shop ? `Money and plan of ${shop.name}` : "Money and plan"}>{shop && <div className="work-picks"><PickShop shops={shops.map((s) => ({ key: s.key, name: s.name }))} now={shop.key} page="/admin/money" link={(key) => `/admin/money?shop=${key}`} /></div>}{inside}</Work>
+  const frame = (inside: React.ReactNode) => <Work props={props} title={shop ? `${title} of ${shop.name}` : title}>{shop && <div className="work-picks"><PickShop shops={shops.map((s) => ({ key: s.key, name: s.name }))} now={shop.key} page={page} link={(key) => `${page}?shop=${key}`} /></div>}{inside}</Work>
+  return { frame, shop: shop && found.find((s) => s.id === shop.id)! }
+}
+
+export async function MoneyPage(props: AdminViewServerProps) {
+  const { req } = props.initPageResult, { user } = req, { frame, shop } = await ownShop(props, "Money and plan", "/admin/money")
   if (!shop) return frame(<p>You own no shop that keeps its money and plan here.</p>)
   let m: Money | null
-  try { m = await moneyOf(req, found.find((s) => s.id === shop.id)!) } catch (error) { return frame(<Trouble error={error} />) }
+  try { m = await moneyOf(req, shop) } catch (error) { return frame(<Trouble error={error} />) }
   if (!m) return frame(<p>This shop was set up by the platform owner, who looks after its money.</p>)
   const path = `/shops/${shop.id}/opening`, stopped = isStopped(user, shop.id), may = !stopped, now = m.choices.find((c) => c.counts), next = m.choices.find((c) => !c.counts), account = (id?: string) => m.accounts.find((a) => a.id === id), at = account(now?.account), then = account(next?.account)
   return frame(<>
