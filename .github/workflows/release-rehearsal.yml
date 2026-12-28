@@ -3,7 +3,7 @@ name: Release rehearsal
 # release.yml does the same before every release; here it runs for changes that can break one.
 on:
   pull_request:
-    paths: [Dockerfile, .dockerignore, package.json, pnpm-lock.yaml, next.config.ts, "config/cetech*.json", "deploy/**", "edge/**", "tests/release/**", "tests/web/medusa.mjs", src/proxy.ts, src/lib/config.ts, "src/settings/**", "src/app/healthz/**", ".github/workflows/release*.yml"]
+    paths: [Dockerfile, .dockerignore, package.json, pnpm-lock.yaml, next.config.ts, "config/cetech*.json", "deploy/**", "edge/**", "tests/release/**", "recovery/*.*", "tests/web/medusa.mjs", src/proxy.ts, src/lib/config.ts, "src/settings/**", "src/app/healthz/**", ".github/workflows/release*.yml"]
 # A newer commit replaces the run of the one before it.
 concurrency:
   group: rehearsal-${{ github.event.pull_request.number }}
@@ -13,10 +13,17 @@ permissions:
 jobs:
   rehearsal:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
         with: {persist-credentials: false}
       - run: docker build -t shop:production --build-arg ASSET_ORIGIN=https://intl.cetechbpa.com .
       - run: corepack enable && pnpm --dir edge install --ignore-workspace --frozen-lockfile
       - run: node tests/release/rehearse.mjs shop:production
+      - run: pnpm install --frozen-lockfile --prod --ignore-workspace
+        working-directory: recovery/copies
+      - name: Lose the shops' server, and bring back the settings and the notes about order emails
+        run: |
+          copies=$(node -p 'import("./deploy/render.mjs").then((r) => console.log(r.elsewhere)), ""' | tr -d '\n')
+          docker pull -q "$copies" && docker tag "$copies" copies:published
+          node recovery/practise-files.mjs shop shop:production copies:published

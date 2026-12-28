@@ -49,6 +49,8 @@ export const elsewhere = "ghcr.io/wb-devworld/complicated-storefront@sha256:bc34
  */
 export const keptOf = (text) => [...new Set([...[...text.replace(/^\s*#.*$/gm, "").matchAll(/(?<!\$)\$\{([A-Z_]+)/g)].map(([, name]) => name), "COMPOSE_PROFILES"])].filter((name) => !name.startsWith("COPIES_")).sort()
 
+const keptLines = (text) => keptOf(text).map((v) => `      KEEP_${v}: \${${v}:-}`)
+
 /** The dashboard runs one copy: the newest. The other stays in release.json, to go back to. */
 export function renderDashboard(environment, copies, site = dashboards[environment]) {
   shopsOf(environment)
@@ -56,7 +58,7 @@ export function renderDashboard(environment, copies, site = dashboards[environme
   const { image, commit, mark = commit } = Object.values(copies).sort((x, y) => y.order - x.order)[0]
   if (!isImage(image) || !/^[0-9a-f]{40}$/.test(commit) || !/^[0-9a-f]{40}(-\d+)?$/.test(mark)) throw new Error(`not a copy: ${image} ${commit}`)
   const name = "storefront-dashboard", labels = site.open ? [["enable", "true"], ["docker.network", "dokploy-network"], ...route(name, site.host, name), [`http.services.${name}.loadbalancer.server.port`, "3000"]] : []
-  const kept = keptOf(pattern("deploy/dashboard.yml")).map((v) => `      KEEP_${v}: \${${v}:-}`).join("\n")
+  const kept = keptLines(pattern("deploy/dashboard.yml")).join("\n")
   return write("deploy/dashboard.yml", { "@KEPT@": kept, "@ELSEWHERE@": elsewhere, "@ENVIRONMENT@": environment, "@IMAGE@": image, "@MARK@": mark, "@RECORDS@": environments[environment],
     "@ORIGIN@": `https://${site.host}`, "@PREVIEW@": `https://${site.preview}`, "@ISSUER@": site.signIn.issuer, "@API@": site.signIn.api, "@CLIENT@": site.signIn.clientId, "@SUBNET@": site.subnet,
     "@LABELS@": labels.length ? `\n    labels:\n${labels.map(([k, v]) => `      - ${JSON.stringify(`traefik.${k}=${v}`)}`).join("\n")}` : "" })
@@ -113,5 +115,9 @@ ${labels.map((l) => `      ${l}`).join("\n")}`
   const fill = { "@ENVIRONMENT@": environment, "@RECORDS@": environments[environment], "@SECRETS@": [...secrets.map((v) => `    ${v}: \${${v}:?Set ${v} in the Environment tab}`), ...(mails ? [`    ORDER_EMAIL_MARKS: ${marks}`] : [])].join("\n"),
     "@MARKS@": volumes.length ? `\n  volumes: [${volumes.map((v) => `"${v.join(":")}"`).join(", ")}]` : "", "@VOLUME@": volumes.length ? `\n\nvolumes:\n${volumes.map(([v]) => `  ${v}:`).join("\n")}` : "",
     "@PAYMENTS_CLOSED@": isClosed(copies) ? '"yes"' : "${PAYMENTS_CLOSED:-}", "@COPIES@": services.join("\n"), "@INSIDE@": site?.inside ?? "", "@PREVIEW@": site ? `https://${site.preview}` : "" }
-  return write("deploy/compose.yml", fill, brands)
+  // The name of a kept folder is its volume's, so that recovery/rebuild.sh knows where it belongs.
+  fill["@FOLDERS@"] = mails ? `\n    volumes: [{type: volume, source: order-email-marks, target: ${marks}, read_only: true, volume: {nocopy: true}}]` : ""
+  fill["@ELSEWHERE@"] = elsewhere
+  const text = write("deploy/compose.yml", fill, brands)
+  return text.replace("@KEPT@", () => [...(mails ? [`      FOLDERS: order-email-marks=${marks}`] : []), ...keptLines(text)].join("\n"))
 }

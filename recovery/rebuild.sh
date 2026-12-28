@@ -1,9 +1,10 @@
 #!/bin/sh
-# Puts the dashboard and its back end back on a new server, from a copy kept elsewhere. docs/operations/RECOVERY.md.
+# Puts one service back on a new server, from a copy kept elsewhere: the dashboard with its back end, the shops, or the
+# newsletter's list. docs/operations/RECOVERY.md.
 #   sh rebuild.sh <name> <newest|time> <compose.yml> <project>
 # such as: sh rebuild.sh staging/dashboard newest docker-compose.yml <the project name Dokploy shows>
 # In this folder: bucket.env (COPIES_ENDPOINT, _BUCKET, _REGION, _KEY_ID, _KEY, with a key that may read) and key.txt (the
-# private key). Needs Docker with Compose. It stops at the first fault, and never writes into a database that holds something.
+# private key). For the newsletter, setup.sql beside its compose file too. Needs Docker with Compose. It stops at the first fault, and never writes into a database that holds something.
 set -eu
 name=$1 wanted=$2 file=$3 project=$4
 began=$(date +%s)
@@ -24,21 +25,38 @@ say "the copy is here and open"
 
 compose() { docker compose -p "$project" -f "$file" --env-file settings.env "$@"; }
 docker network inspect dokploy-network > /dev/null 2>&1 || docker network create dokploy-network > /dev/null
+if compose config --services | grep -qx database; then
 compose up -d --wait database
-sql() { compose exec -T database psql -X -q -U dashboard -d dashboard -At "$@"; }
-[ "$(sql -c "select (select count(*) from pg_database where not datistemplate and datname not in ('postgres', 'dashboard')) + (select count(*) from pg_class where relkind = 'r' and relnamespace::regnamespace::text !~ '^(pg_|information_schema)')")" = 0 ] || stop "the database of $project holds something already"
+# The first login, and its database of the same name.
+main=$(compose exec -T database printenv POSTGRES_USER)
+sql() { compose exec -T database psql -X -q -U "$main" -d "$main" -At "$@"; }
+[ "$(sql -c "select (select count(*) from pg_database where not datistemplate and datname not in ('postgres', '$main')) + (select count(*) from pg_class where relkind = 'r' and relnamespace::regnamespace::text !~ '^(pg_|information_schema)')")" = 0 ] || stop "the database of $project holds something already"
 
-# The role "dashboard" is there already, and that is no fault. What matters is checked by the restores below.
+# That first login's role is there already, and that is no fault. What matters is checked by the restores below.
 sql < copy/roles.sql > /dev/null 2>&1 || true
-[ ! -f copy/backend.dump ] || compose exec -T database pg_restore --exit-on-error --create -U dashboard -d postgres < copy/backend.dump
-compose exec -T database pg_restore --exit-on-error -U dashboard -d dashboard < copy/dashboard.dump
+for dump in copy/*.dump; do
+  if [ "$dump" = "copy/$main.dump" ]; then compose exec -T database pg_restore --exit-on-error -U "$main" -d "$main" < "$dump"
+  else compose exec -T database pg_restore --exit-on-error --create -U "$main" -d postgres < "$dump"; fi
+done
 say "the databases are back"
-docker run --rm --user 0 --network "${project}_default" --env-file /dev/null -e PGHOST=storefront-dashboard-database -e PGUSER=dashboard -e PGPASSWORD="$(compose exec -T database printenv POSTGRES_PASSWORD)" -v "$PWD/copy:/copy:ro" "$image" node check.mjs /copy
+docker run --rm --user 0 --network "${project}_default" --env-file /dev/null -e PGHOST=database -e PGUSER="$main" -e PGPASSWORD="$(compose exec -T database printenv POSTGRES_PASSWORD)" -v "$PWD/copy:/copy:ro" "$image" node check.mjs /copy
+fi
+
+# Folders of files, each in the volume of the same name, before anything that uses them starts.
+for files in copy/*.tar; do
+  [ -f "$files" ] || continue
+  volume=$(basename "$files" .tar)
+  compose create > /dev/null 2>&1 || stop "the service can't be made. Look with: docker compose -p $project -f $file --env-file settings.env create"
+  docker volume inspect "${project}_$volume" > /dev/null || stop "$file has no volume $volume"
+  docker run --rm --user 0 --network none -v "${project}_$volume:/to" -v "$PWD/copy:/copy:ro" "$image" sh -ec '[ -z "$(ls -A /to)" ] || { echo "it holds something already" >&2; exit 1; }; tar -xpf "/copy/$1.tar" -C /to' - "$volume" || stop "the volume ${project}_$volume wasn't filled"
+  say "the files of $volume are back"
+done
 
 compose up -d
+# Every part that says how it is must be well.
 i=0
-until compose exec -T storefront-dashboard node -e "fetch('http://127.0.0.1:3000/healthz').then(async r=>{console.log(await r.text());process.exit(r.ok?0:1)},()=>process.exit(1))" 2> /dev/null; do
-  i=$((i + 1)); [ $i -lt 90 ] || stop "the dashboard doesn't answer. Look with: docker compose -p $project logs"
+until health=$(docker ps -a --filter "label=com.docker.compose.project=$project" --format '{{.Status}}'); echo "$health" | grep -q '(healthy)' && ! echo "$health" | grep -Eq 'unhealthy|starting|Restarting|Exited \([1-9]'; do
+  i=$((i + 1)); [ $i -lt 90 ] || stop "something doesn't answer. Look with: docker compose -p $project logs"
   sleep 2
 done
-say "the dashboard answers. Still to do: its public address, copies from this server (COPIES_… and \"elsewhere\"), and removing key.txt, bucket.env, settings.env and the folder copy from here"
+say "the service answers. Still to do: its public address, copies from this server (COPIES_… and \"elsewhere\"), and removing key.txt, bucket.env, settings.env and the folder copy from here"
