@@ -31,6 +31,13 @@ Watching the platform, reading its log, copies of data, and what to do when some
 | `settings_unavailable`, `settings_copy_failed` | No, unless it lasts | The shop goes on with what it has. Look at the dashboard |
 | `sign_in_failed` | If there are many | Compare with AccessLobby's status. Guests can order |
 | `trade_request_not_sent` | Yes, for that business | It was told so and can try again. Look at the Bridge and ERPNext |
+| `trade_request_not_kept` | Yes, for that business | The same. Look at the dashboard and the back end |
+| `trade_request_failed`, `trade_request_waits` (back end) | No, unless it lasts | It is tried again for about 38 hours. `waits`: the shop has no login in `TRADE_LOGINS` |
+| `trade_request_stopped` (back end) | **Yes** | ERPNext refused it, or was away too long, and nobody is told by itself. Take it over by hand |
+| `order_email_failed` | If it goes on | The reason is in the line. The email is tried again. "Not handed over": look at the dashboard and the back end |
+| `order_email_too_old`, `message_too_old` | **Yes, for those customers** | Their email never went out. The order is safe. Write to them, and look why it took 12 hours |
+| `message_not_sent` (back end), `mail_not_passed_on` (dashboard) | If it goes on | Look at the mail service, or at the back end |
+| `orders_away` (dashboard) | No, unless it lasts | Staff can't see their orders for now. Look at the back end |
 | `return_request_failed` | Yes, for that customer | They were told so and saw the phone and email. Look at the mail service. Staff may have got it all the same |
 | `help_message_failed` | Yes, for that customer | They were told so and saw the other ways to reach the shop. Look at the mail service |
 | `request_not_kept`, `requests_unavailable` | No, unless it lasts | Messages go to the shop's mailbox meanwhile; answers wait. Look at the dashboard |

@@ -72,16 +72,24 @@ Somebody who has lost the link needs help from staff. Finding an order by its nu
 
 | When | What happens |
 |---|---|
-| The dashboard or the back end is away, or refuses | The shop **never** sends the email itself, because two could go out. Medusa is told to ask again, as today, and the shop then hands it over again |
+| The dashboard or the back end is away, or refuses | The shop **never** sends the email itself, because two could go out. It notes what it owes and [asks again by itself](#nothing-is-forgotten), every minute. Medusa is told to ask again too, as today |
 | The mail service says "later", or doesn't take the password | The back end tries again after 2, 4, 8 … minutes, and at least once an hour |
-| It is 12 hours old and still not sent | It never goes out (`message_too_old`) |
+| It is 12 hours old and still not sent, wherever it waits | It never goes out (`order_email_too_old` at the shop, `message_too_old` at the back end). The hours count from when the shop first wanted to send it |
+| One shop has many emails waiting | The shops take turns, one email each |
 | The mail service says "never" | It is not tried again |
 | Nobody knows whether it went out | It is not sent again |
 | The back end has no sender for the shop | It refuses and keeps nothing. The shop's log says so |
 
 **What is kept.** Address, subject and words, with the private link in them, are deleted in the same step that notes that the email went out, was refused or is unsure. After a crash or at 12 hours that takes up to another hour. What stays is the order's number in Medusa, the times and how it ended. No log holds an address or words.
 
-**The weak spot.** Medusa asks only three times within seconds, and nobody asks again for a customer who comes back from paying. So an order placed while the dashboard or the back end restarts can stay without its email. Without the back end only the mail service itself had to answer. Settle this before switching it on: Medusa would have to ask for longer.
+### Nothing is forgotten
+
+Medusa asks only three times within seconds, and nobody asks again for a customer who comes back from paying. So a shop whose emails go to the back end writes a small note **before** its first try, and removes it when the back end has the email. Every minute (`ORDER_EMAILS_AGAIN_SECONDS`) it tries again what is still noted, also after a restart, for 12 hours. It reads the order from Medusa anew each time.
+
+- **The notes** stand in the same folder as [the marks](#where-the-marks-are) and end in `.owed`. A note holds the shop, the order's number in Medusa, which goods stand ready, the sales channel and the time. Nothing of the customer.
+- **Two copies of the shop** can try the same note. The mark and the back end's own key make it one email.
+- **One shop's fault doesn't hold up others:** after two that fail, the rest of that shop waits for the next minute.
+- **What is still lost:** an order that the shop never heard of, because Medusa's notice never came and the customer closed the browser. And everything noted, if the server's disk is lost.
 
 **Switch on,** in this order:
 
@@ -95,7 +103,7 @@ Emails to staff about a customer's form (help, returns, prices) still go out fro
 
 ## What the log says
 
-`order_email_sent`, `order_email_handed_over` (the back end keeps it and sends it), `order_email_failed` (not sent by the shop, Medusa may try again), `order_email_refused` (the address does not exist), `order_email_unsure` (perhaps sent, never tried again), `order_email_skipped` (not this shop's order). Each names the shop and the order, and `"kind":"ready"` when it is about collecting.
+`order_email_sent`, `order_email_handed_over` (the back end keeps it and sends it), `order_email_failed` (not sent by the shop, Medusa may try again), `order_email_refused` (the address does not exist), `order_email_unsure` (perhaps sent, never tried again), `order_email_skipped` (not this shop's order), `order_email_too_old` (never handed over within 12 hours), `order_emails_owed_failed` (the notes can't be read; tried again in a minute). Each names the shop and the order, and `"kind":"ready"` when it is about collecting.
 
 ## Switching it on
 

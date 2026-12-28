@@ -139,6 +139,8 @@ services:
       PGPASSWORD: ${BACKEND_DATABASE_PASSWORD:-}
       PORT: "3300"
       WORKER: inside
+      # Jobs side by side, 8 when empty: docs/architecture/BACK-END.md.
+      JOBS_AT_ONCE: ${JOBS_AT_ONCE:-}
       BACKEND_KEY: ${BACKEND_KEY:-}
       # The same person as the dashboard's first owner. They may do everything there. Not a secret.
       OWNER_PERSON_ID: ${OWNER_PERSON_ID:-}
