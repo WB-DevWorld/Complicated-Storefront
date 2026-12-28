@@ -7,9 +7,10 @@ import { sessionOf } from "./auth"
 import { dayOf } from "./components/when"
 import { note } from "./history"
 import { roomFor } from "./opening"
-import { type Permission, PERMISSIONS, READY, type Role, ROLES } from "./permissions"
+import { OF_SELLERS, type Permission, PERMISSIONS, READY, type Role, ROLES } from "./permissions"
 import { endOf, type Known, lastEnd, madeRoles, nameOf, roleIn, rolesFor, type Row, withRights, works } from "./rights"
 import { mayGive, MORE } from "./roles"
+import { marketsAmong } from "./sellers"
 import { sent, together } from "./together"
 
 /**
@@ -175,9 +176,10 @@ const look: Endpoint = { path: "/invitation/look", method: "post", handler: asyn
   const { token } = await sent(req), session = await sessionOf(req.headers), opener = await openerOf(req, token), person = session.state === "active" ? session.person.name ?? session.person.email ?? session.person.id : null
   if (opener) return answer({ role: "Opens its shops", may: ["You open new shops of this company, and own each of them."], by: opener.by, until: null, shops: [opener.brand.name], session: session.state, person })
   const found = await invitationOf(req, token)
-  const { docs } = await req.payload.find({ collection: "shops", where: { id: { in: found.shops } }, draft: true, depth: 0, pagination: false, select: { name: true, called: true }, overrideAccess: true })
+  const { docs } = await req.payload.find({ collection: "shops", where: { id: { in: found.shops } }, draft: true, depth: 0, pagination: false, select: { name: true, called: true, key: true }, overrideAccess: true })
+  const plain = !(await marketsAmong(docs.map((s) => s.key))).length
   // The words of the ready-made role, or the list when a shop has its own version.
-  const ready = found.role !== "custom" && found.roles.every((r) => !r.changed), may = [...new Set(found.roles.flatMap((r) => r.may))] as Permission[]
+  const ready = found.role !== "custom" && found.roles.every((r) => !r.changed), may = [...new Set(found.roles.flatMap((r) => r.may))].filter((p) => !plain || !(OF_SELLERS as readonly Permission[]).includes(p))
   return answer({ role: found.roles[0]!.name, may: ready ? [READY[found.role as Role].say] : may.map((p) => PERMISSIONS[p][1]), by: found.by, until: found.until, shops: forStaff(docs).map((s) => s.name), session: session.state, person })
 } }
 

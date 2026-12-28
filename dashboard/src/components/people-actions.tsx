@@ -1,17 +1,15 @@
 "use client"
 import { useRouter } from "next/navigation"
-import { type FormEvent, useState, useSyncExternalStore } from "react"
+import { type FormEvent, useState } from "react"
 import { ALL, areas, isPermission, type Permission, PERMISSIONS, whole } from "../permissions"
 import { Areas } from "./areas"
+import { useAwake } from "./awake"
 import { send } from "./send"
 
 /** A role as a page names it: `code` is `manager` for a ready-made one, `custom:12` for a shop's own. */
 export type Choice = { code: string; name: string; say: string; may: readonly Permission[] }
 const today = () => new Date().toISOString().slice(0, 10)
 const fromCode = (code: string) => { const [role, custom] = code.split(":"); return { role: role!, ...(custom ? { custom: Number(custom) } : {}) } }
-const never = () => () => {}
-/** False until the page's script has taken over. Before that a click would do nothing, and a form would send itself with its words in the address. */
-const useAwake = () => useSyncExternalStore(never, () => true, () => false)
 /** Sends something, and keeps what a button or form needs to show about it. */
 function useSend() {
   const router = useRouter(), [bad, setBad] = useState(""), [busy, setBusy] = useState(false), awake = useAwake()
@@ -79,7 +77,7 @@ export function ChangeRole({ staff, shop, name, has, roles, until, most }: { sta
 
 type Edited = { /** Empty for a new role. */ code: string; name: string; may: readonly Permission[]; on: string | null }
 /** Makes a role, or changes one. A box that comes along with another, or from the role below, is ticked by itself. */
-export function RoleForm({ shop, able, role, below, users, back, start }: { shop: number; /** What this person may do here. Nobody gives more than that. */ able: Permission[]; role?: Edited; /** The roles it can build on. */ below: Choice[]; /** How many people have it, also through a role that builds on it. */ users: number; back: string; /** What a new role starts from. */ start?: string }) {
+export function RoleForm({ shop, able, role, below, users, back, start, without = [] }: { shop: number; /** What means nothing in this shop, so nobody is asked about it. What the role has of it stays. */ without?: readonly Permission[]; /** What this person may do here. Nobody gives more than that. */ able: Permission[]; role?: Edited; /** The roles it can build on. */ below: Choice[]; /** How many people have it, also through a role that builds on it. */ users: number; back: string; /** What a new role starts from. */ start?: string }) {
   const { bad, busy, go } = useSend(), [ticked, setTicked] = useState<Permission[]>([...(role?.may ?? [])]), [on, setOn] = useState(role?.on ?? start ?? ""), own = !role || role.code.startsWith("custom:")
   const under = below.find((r) => r.code === on), from = under?.may ?? [], all = whole([...ticked, ...from]), brought = (p: Permission) => !from.includes(p) && all.includes(p) && whole([...ticked.filter((x) => x !== p), ...from]).includes(p)
   const set = (list: Permission[], yes: boolean) => setTicked((t) => (yes ? [...new Set([...t, ...list])] : t.filter((x) => !list.includes(x))).filter(isPermission))
@@ -93,13 +91,13 @@ export function RoleForm({ shop, able, role, below, users, back, start }: { shop
     <div className="role-form__top"><label>Name of the role <input name="name" required maxLength={40} defaultValue={role?.name} autoComplete="off" placeholder="Weekend team" /></label>
       {own && <label>Builds on <select value={on} onChange={(e) => { setOn(e.target.value) }}><option value="">Nothing: it stands by itself</option>{below.map((r) => <option key={r.code} value={r.code}>{r.name}</option>)}</select>
         <small>{under ? `It may do all that “${under.name}” may, and follows it when that role changes. Tick what comes on top.` : "Choose a role to start from, and this one follows it when it changes."}</small></label>}</div>
-    <div className="role-areas">{areas().map(([area, list]) => { const free = list.filter((p) => able.includes(p) && !from.includes(p)), full = free.length > 0 && free.every((p) => all.includes(p))
+    <div className="role-areas">{areas(without).map(([area, list]) => { const free = list.filter((p) => able.includes(p) && !from.includes(p)), full = free.length > 0 && free.every((p) => all.includes(p))
       return <fieldset key={area}><legend>{area}</legend>
         {free.length > 1 && <button type="button" className="role-all" onClick={() => set(free, !full)}>{full ? "None" : "All"}<span className="unseen"> of {area}</span></button>}
         {list.map((p) => { const why = from.includes(p) ? `from ${under!.name}` : !able.includes(p) ? "you may not do this yourself" : brought(p) ? "comes along with another" : ""
           return <label key={p} data-why={why ? "" : undefined}><input type="checkbox" checked={all.includes(p)} disabled={Boolean(why)} onChange={(e) => set([p], e.currentTarget.checked)} /> <span>{PERMISSIONS[p][1]}{why && <small> ({why})</small>}</span></label> })}</fieldset> })}</div>
     <Bad>{bad}</Bad>
     <div className="role-form__end"><button className="btn btn--style-primary btn--size-medium" disabled={busy || !all.length}>Save the role</button><a className="btn btn--style-secondary btn--size-medium" href={back}>Cancel</a>
-      <span aria-live="polite">{all.length} of {ALL.length} things{users > 0 && <>. <b>{users === 1 ? "1 person has" : `${users} people have`} this role, and the change counts for them at once.</b></>}</span></div>
+      <span aria-live="polite">{all.filter((p) => !without.includes(p)).length} of {ALL.length - without.length} things{users > 0 && <>. <b>{users === 1 ? "1 person has" : `${users} people have`} this role, and the change counts for them at once.</b></>}</span></div>
   </form>
 }

@@ -2,12 +2,14 @@ import { randomBytes, randomUUID } from "node:crypto"
 import { expect } from "vitest"
 import { Database, Events, newId, type Whom } from "../src/platform/index.js"
 import { Ledger, orderPaid, Payouts } from "../src/ledger/index.js"
-import { Registry, Rights } from "../src/registry/index.js"
+import { People, Registry, Rights } from "../src/registry/index.js"
 import { rulesShape } from "../src/ledger/shares.js"
 import { BACKEND_KEY, orderOf, startBackend } from "./start.js"
 
 /** Stands in what the shop "south" has written, so that an answer to anybody else that has it is a leak. */
 export const SECRET = "Southern secret"
+/** Who sells in each, by the number that AccessLobby would give. */
+export const SELLER = { north: "00000000-0000-4000-8000-00000000000a", south: "00000000-0000-4000-8000-00000000000b" }
 export const same = () => randomBytes(32).toString("base64url")
 
 /** Areas whose rows belong to a seller and not to a store, and the test that tries every one of their tables. */
@@ -22,7 +24,7 @@ export async function twoShops() {
   const post = async (what: string, body: object, key = BACKEND_KEY, as?: string) => { const a = await fetch(`${on.address}/${what}`, { method: "POST", headers: { ...(as ? { "x-person": as } : {}), authorization: `Bearer ${key}`, "content-type": "application/json" }, body: JSON.stringify(body) }); return { status: a.status, text: await a.text() } }
   const ask = async (what: string, body: object) => { const a = await post(what, body); if (a.status > 299) throw new Error(`${what} ${a.status} ${a.text}`); return a.text ? JSON.parse(a.text) : null }
   const work = async () => { const events = on.app.get(Events); while (await events.runOne()); }
-  const made = {} as Record<"north" | "south", { ref: string; entry: string; code: string; want: number; message: number; seller: string; payout: string; correction: string; part: string; parcel: string; back: string; loose: string; place: string; offer: string; account: string; charge: string }>
+  const made = {} as Record<"north" | "south", { ref: string; entry: string; code: string; want: number; message: number; seller: string; payout: string; correction: string; part: string; parcel: string; back: string; loose: string; place: string; offer: string; app: string; invitation: number; option: string; trip: string; account: string; charge: string }>
   for (const shop of ["north", "south"] as const) {
     const words = shop === "south" ? SECRET : "Hello", code = shop === "south" ? "SECRET22" : "AMA222", entry = randomUUID()
     await ask("measuring/add", { batch: randomUUID(), totals: [{ shop, day, country: "gh", steps: { visit: 3 }, sources: {}, emptyFor: { [words.toLowerCase()]: 5 }, sold: { [`${shop}_product`]: 4 }, reads: { [`articles/${words.toLowerCase().replace(" ", "-")}`]: 2 } }] })
@@ -42,7 +44,7 @@ export async function twoShops() {
       await tx.query("insert into service.want_lines (shop, ref, asked, quantity, customers) values ($1, $2, $3, 1, 1)", [shop, `ref-${shop}`, words])
       await tx.query("select messages.add_mail($1, $2, 'a@example.com', 's', $3)", [`k|${shop}`, shop, words])
       const [row] = await tx.query<{ want: number; message: number }>("select (select id from service.wants where shop = $1) want, (select max(m.id) from service.request_messages m where m.shop = $1 and m.\"from\" = 'staff') message", [shop])
-      made[shop] = { seller: "", part: newId("prt"), parcel: newId("pcl"), back: newId("rtn"), loose: `loose-${shop}`, payout: randomUUID(), correction: randomUUID(), ref, entry, code, want: Number(row!.want), message: Number(row!.message), place: "", offer: "", account: newId("rcv"), charge: newId("chg") }
+      made[shop] = { seller: "", part: newId("prt"), parcel: newId("pcl"), back: newId("rtn"), option: newId("dlo"), trip: newId("dlv"), loose: `loose-${shop}`, payout: randomUUID(), correction: randomUUID(), ref, entry, code, want: Number(row!.want), message: Number(row!.message), place: "", offer: "", app: "", invitation: 0, account: newId("rcv"), charge: newId("chg") }
     })
   }
   await work()
@@ -59,9 +61,21 @@ export async function twoShops() {
     const { offer } = await ask("catalogue/make", { place, person: seller, currency: "GHS", language: "en", what: { name: shop === "south" ? SECRET : "Hello", description: "A thing", pictures: ["a".repeat(64)], versions: [{ price: "1", stock: "1" }] } })
     await ask("catalogue/move", { place, person: seller, offer, revision: 1, to: "ask" }); Object.assign(made[shop], { place, offer })
   }
+  // Sellers in both, as they join: one has applied, and one link is open.
+  for (const shop of ["north", "south"] as const) {
+    const words = shop === "south" ? SECRET : "Hello", staff = { ...person, account: "acc-efua", platform: true }, seller = { id: SELLER[shop], name: words }
+    await registry.changeStore(whom[shop].store as never, { kind: "marketplace", by })
+    await ask("sellers/store/settings", { shop, person: staff, open: true, trial: true, commission: 1000 }); await ask("sellers/store/terms", { shop, person: staff, words, lawyer: false })
+    const { token } = await ask("sellers/store/invite", { shop, person: staff, note: words }), { id } = await ask("sellers/mine/accept", { person: seller, token })
+    await ask("sellers/mine/save", { person: seller, id, details: { name: words, country: "GH", address: words, contact: words, email: "seller@example.com", phone: "1", goods: words } })
+    await ask("sellers/mine/agree", { person: seller, id, terms: (await ask("sellers/mine/one", { person: seller, id })).terms.id }); await ask("sellers/mine/send", { person: seller, id, offer: { commission: 1000, payout_days: 7, new_payout_days: 14, new_days: 90 } })
+    await ask("sellers/store/invite", { shop, person: staff, note: words }); Object.assign(made[shop], { app: id, invitation: (await ask("sellers/store/list", { shop })).invitations[0].id })
+  }
   // One owner of each business, and a helper of each.
   const owners = { north: randomUUID(), south: randomUUID() }, helpers = { north: randomUUID(), south: randomUUID() }, rights = on.app.get(Rights)
   for (const shop of ["north", "south"] as const) { await rights.give(owners[shop], { business: whom[shop].business }, { owner: true }, by); await rights.give(helpers[shop], { store: whom[shop].store }, { rights: ["sellers.see"] }, owners[shop]) }
+  const south = { store: whom.south.store }, who = { id: owners.south, name: SECRET }
+  await on.app.get(People).invite(who, south, { rights: ["sellers.see"] }, SECRET); const invitation = (await on.app.get(People).team(who, south)).invitations[0]!.id
   // A seller of a third business in each, with money that is set aside for a payout, and a correction.
   const ledger = on.app.get(Ledger), payouts = on.app.get(Payouts), events = on.app.get(Events)
   for (const shop of ["north", "south"] as const) {
@@ -75,6 +89,14 @@ export async function twoShops() {
       await tx.query(`insert into parts.lines (id, ${five}, title, pieces, total, tax) values ($6, $1, $2, $3, $4, $5, $7, 2, 1000, 0)`, [...of, `line-${shop}`, words])
       await tx.query(`insert into parts.parcels (id, ${five}, lines, tracking) values ($6, $1, $2, $3, $4, $5, $7, $8)`, [...of, parcel, lines, words]); await tx.query(`insert into parts.returns (id, ${five}, lines, reason) values ($6, $1, $2, $3, $4, $5, $7, 'mind')`, [...of, back, lines])
       await tx.query("insert into parts.loose_refunds (id, order_id, business, store, amount, at) values ($1, $2, $3, $4, 100, now())", [loose, `order-${shop}`, business, store])
+    })
+    // What it offers for delivery, and a trip of that parcel.
+    await db.as("delivery", async (tx) => {
+      const { part, option, trip } = made[shop], of = [seller.id, business, store, place.id], four = "business, host, store, place", lines = JSON.stringify([{ line: `line-${shop}`, pieces: 1 }])
+      await tx.query(`insert into delivery.options (id, ${four}, name, way, country, currency, price, live) values ($5, $1, $2, $3, $4, $6, 'standard', 'GH', 'GHS', 100, true)`, [...of, option, words])
+      await tx.query(`insert into delivery.carriers (${four}, channel) values ($1, $2, $3, $4, $5)`, [...of, words])
+      await tx.query(`insert into delivery.trips (id, ${four}, part, order_id, channel, pickup, lines, currency, charged, trouble) values ($5, $1, $2, $3, $4, $6, $7, $8, false, $9, 'GHS', 0, $8)`, [...of, trip, part, `order-${shop}`, words, lines])
+      await tx.query(`insert into delivery.groups (trip, id, ${four}, lines) values ($5, 'g1', $1, $2, $3, $4, $6)`, [...of, trip, lines])
     })
     await ledger.setRules(store, rulesShape.parse({ way: "later", freeWhen: "paid" }), by)
     const terms = { firstDay: "2026-01-01", commission: 1000, fixed: 0, least: null, most: null, currency: null, onDelivery: false, payoutDays: 0 }
@@ -97,5 +119,5 @@ export async function twoShops() {
     await db.as("opening", (tx) => tx.query("insert into opening.openings (store, business, begun_by, country, city, token) values ($1, $2, 'test', 'GH', $3, $4)", [store, business, words, `pk_${shop}`]))
   }
   await work(); expect(made.south.want).toBeGreaterThan(0)
-  return { on, db, registry, plan, whom, owners, helpers, made, post, ask, work, day, person, by }
+  return { on, db, registry, plan, whom, owners, helpers, invitation, made, post, ask, work, day, person, by }
 }
