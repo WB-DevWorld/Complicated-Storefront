@@ -152,7 +152,7 @@ services:
   elsewhere:
     <<: *safe
     profiles: [elsewhere]
-    image: x@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+    image: ghcr.io/wb-devworld/complicated-storefront@sha256:5d50f4aa495369f47215cf02f997dafb2f230b9fa22027052a243cdceaf299b6
     init: true
     cap_drop: [ALL]
     mem_limit: 384m
