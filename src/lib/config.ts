@@ -88,6 +88,8 @@ export const storefrontSchema = z.object({
     days: days.optional(),
     /** Dates without delivery, such as "2027-01-01", beside those Medusa sends. Customers read them from a week before. Only the server's file sets it. */
     closed: z.array(z.iso.date()).optional(),
+    /** Whether Medusa's own short names, French conditions, extra days with delivery and promise count too (src/lib/delivery-facts.ts). Only the server's file sets it. */
+    fromMedusa: z.boolean().optional(),
   }).prefault({}),
   /** Address of a list of exchange rates, for local estimates only. */
   ratesUrl: z.url().optional(),
