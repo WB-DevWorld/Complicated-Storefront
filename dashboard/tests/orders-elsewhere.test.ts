@@ -49,7 +49,8 @@ it("shows the same to everybody, byte for byte, while this dashboard has no key 
   for (const [what, x] of Object.entries(before)) expect(after[what], what).toEqual(x)
   expect(Object.keys(after)).toEqual(Object.keys(before))
   for (const { method, url } of asked()) { expect(method).toBe("GET"); if (url.pathname === "/admin/orders") expect(url.searchParams.getAll("sales_channel_id[]")).toEqual(["sc_north"]); else expect(there.concat("order_12")).toContain(url.pathname.split("/").at(-1)) }
-})
+// Every page twice, and a restart between: 22 seconds on a quiet computer.
+}, 90_000)
 
 it("says so while Medusa or the back end is away, and shows no empty list", async () => {
   const says = async (words: string) => {
@@ -61,4 +62,4 @@ it("says so while Medusa or the back end is away, and shows no empty list", asyn
   // Who may not see them learns nothing else.
   expect((await platform.call("GET", "/shops/99999/orders")).status).toBe(404)
   await board.back!.starts(); expect((await brand.call("GET", `/shops/${north}/orders/order_1`)).status).toBe(200)
-})
+}, 60_000)
