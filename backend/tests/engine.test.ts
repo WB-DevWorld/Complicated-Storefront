@@ -79,3 +79,24 @@ it("waits while Medusa is away or a first thing is missing, and says a refusal o
   expect(heard).toEqual([{ kind: "key", id, business, about: "again", why: expect.stringContaining("another sales channel") }])
   await expect(want("channel", id, { name: "" })).rejects.toThrow(); await expect(want("nothing", id, {})).rejects.toThrow("no kind")
 })
+
+it("makes a seller's way of delivery in the store's own place, once, and changes it whole", async () => {
+  const store = newStore(), place = `plc_${randomUUID()}`, [one, two] = [`dlo_${randomUUID()}`, `dlo_${randomUUID()}`]
+  const facts = { store, place, name: "Next day", description: "Tomorrow", code: "ama-delivery-next-day", pickup: false, country: "gh", regions: ["Greater Accra", "Ashanti"], currency: "ghs", price: 12.5, freeFrom: 200, live: true }
+  await want("channel", store, { name: "Ways", kind: "marketplace", pay: null }); await want("delivery-option", one!, facts); await work()
+  // Neither the store's place nor the seller's goods are there yet.
+  expect(heard.map((h) => h.kind)).toEqual(["channel"])
+  const profile = real ? (await (await fetch(`${admin.url}/admin/shipping-profiles`, { method: "POST", headers: { authorization: `Basic ${Buffer.from(`${admin.key}:`).toString("base64")}`, "content-type": "application/json" }, body: JSON.stringify({ name: place, type: "seller" }) })).json() as any).shipping_profile.id : "sp_ways"
+  await db.pool.query("insert into engine.links (kind, id, business, medusa, version) values ('shipping-profile', $1, $2, $3, 1)", [place, business, profile])
+  await want("stock-place", store, { name: "Ways", country: "gh", city: null }); await want("delivery-option", two!, { ...facts, name: "Slow", code: "ama-delivery-standard", regions: [], freeFrom: null })
+  admin.cutAfter = "POST /admin/shipping-options"; await work(); admin.cutAfter = null; await work(); await want("delivery-option", one!, facts); await work()
+  const from = heard.find((h) => h.kind === "stock-place")!.medusa, made = (id: string) => heard.findLast((h) => h.id === id)!.medusa
+  const sets = async () => (await get(`stock-locations/${from}?fields=id,fulfillment_sets.id,fulfillment_sets.name,fulfillment_sets.service_zones.id,fulfillment_sets.service_zones.name,fulfillment_sets.service_zones.geo_zones.*`)).stock_location.fulfillment_sets
+  const [set, ...others] = await sets(); expect(others).toEqual([]); expect(set.name).toBe(`${store} shipping`); expect(set.service_zones.map((z: any) => z.name).sort()).toEqual([one, two].sort())
+  const zone = set.service_zones.find((z: any) => z.name === one); expect(zone.geo_zones.map((g: any) => g.province_code).sort()).toEqual(["Ashanti", "Greater Accra"])
+  expect((await get(`shipping-options?service_zone_id=${zone.id}&fields=id`)).shipping_options).toEqual([{ id: made(one!) }])
+  await want("delivery-option", one!, { ...facts, name: "Dearer", regions: [], price: 20, freeFrom: null, live: false }); await work()
+  const { shipping_option: now } = await get(`shipping-options/${made(one!)}?fields=id,name,shipping_profile_id,*type,*prices,*prices.price_rules,*rules`)
+  expect(now).toMatchObject({ name: "Dearer", shipping_profile_id: profile, type: { label: "Dearer", code: "ama-delivery-next-day" } }); expect(now.prices.map((p: any) => p.amount)).toEqual([20])
+  expect(now.rules.find((r: any) => r.attribute === "enabled_in_store").value).toBe("false"); expect((await sets())[0].service_zones.find((z: any) => z.name === one).geo_zones).toMatchObject([{ type: "country" }])
+})
