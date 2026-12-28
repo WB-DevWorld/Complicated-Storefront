@@ -42,6 +42,7 @@ flowchart LR
 | `registry` | Businesses, stores, seller places and their terms, their lasting ids, and what other systems call them ([how](#businesses-stores-and-seller-places)) | `platform` only. Every area may use it | Built. Nothing fills it yet |
 | `sales` | What Medusa says about orders. It only reads there | `platform` | Built, switched off |
 | `engine` | What we make in Medusa, and which of our ids is which of Medusa's. The only area that writes there | `registry` | Built for a store's sales channel, key and stock place. Nothing asks for them yet |
+| `receiving` | Where a business's money goes: its accounts at Paystack, and which one counts for which store or seller ([how](RECEIVING-ACCOUNTS.md)) | `registry` | Built, tried with a pretend Paystack only |
 | `measuring` | Day totals: visits, steps to an order, searches without a result, pieces sold, texts read. No person in them | `platform` only | Built, switched off |
 | `service` | What customers ask: questions, returns, wishes, and the wishes' way to ERPNext. Names and contacts are in it | `messages` | Built, switched off |
 | `messages` | Every email, once each: who may send, what was sent. What bounces later isn't seen yet | `platform` only | Built for staff's answers, switched off: until then the shop's server sends them. Order emails with step 5 |

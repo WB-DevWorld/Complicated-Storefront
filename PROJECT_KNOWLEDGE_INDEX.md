@@ -51,6 +51,7 @@ The project in one sentence: one installable web shop that serves many brands, w
 | [Architecture](docs/architecture/ARCHITECTURE.md) | Parts, technology, diagrams, and the way of a page, an order, a setting and a release |
 | [Is today's back end good enough?](docs/architecture/BACKEND-ASSESSMENT.md) | What exists, what is strong and weak, point by point, 26 December 2026 |
 | [The back end](docs/architecture/BACK-END.md) | The NestJS home of our own business logic: areas, who owns which fact, rules and what enforces them, the steps there, what we copy from Matlao |
+| [Receiving accounts](docs/architecture/RECEIVING-ACCOUNTS.md) | Where a store's and a seller's money goes: how an account is added and changed, what stops a thief, what must be tried first |
 | [The back end's code](backend/README.md) | Starting it, testing it, adding an area |
 | [Data and interfaces](docs/architecture/DATA-AND-INTERFACES.md) | Shop record, cookies, tables, addresses, Medusa calls, settings, log events |
 | [Designs](docs/architecture/DESIGNS.md) | How one shop looks different from another, today |

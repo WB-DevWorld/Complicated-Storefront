@@ -6,10 +6,11 @@ import { MeasuringModule } from "./measuring/index.js"
 import { MessagesModule } from "./messages/index.js"
 import { PartnersModule } from "./partners/index.js"
 import { PlatformModule } from "./platform/index.js"
+import { ReceivingModule } from "./receiving/index.js"
 import { RegistryModule } from "./registry/index.js"
 import { SalesModule } from "./sales/index.js"
 import { ServiceModule } from "./service/index.js"
 
 /** One line for each business area. The rules between them: docs/architecture/BACK-END.md. */
-@Module({ imports: [PlatformModule, RegistryModule, EngineModule, SalesModule, MeasuringModule, ServiceModule, MarketingModule, PartnersModule, InsightModule, MessagesModule] })
+@Module({ imports: [PlatformModule, RegistryModule, EngineModule, ReceivingModule, SalesModule, MeasuringModule, ServiceModule, MarketingModule, PartnersModule, InsightModule, MessagesModule] })
 export class AppModule {}

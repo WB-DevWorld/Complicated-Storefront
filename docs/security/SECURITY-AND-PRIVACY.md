@@ -73,6 +73,7 @@ Staff sign in the same way. Signing in gives no access by itself.
 | Name, business, tax number, email, phone, town and note of somebody who asks for a price, and the goods (off) | So that the sales team can answer | The shop's own mailbox | Passes through; 15 minutes in an encrypted cookie in their own browser if it could not be sent. Its fingerprint, a day |
 | Name and tax number of the business an order is for (off) | So that the invoice names it | Medusa, on the basket and order | As long as the order |
 | Card and Mobile Money details | To pay | Paystack only. The shop never sees them | Never |
+| The name on a [business's receiving account](../architecture/RECEIVING-ACCOUNTS.md), the bank and the last four digits (off). A trader's own name is personal data | So that a person sees whose account it is before money goes there | The back end's database. The whole number goes to Paystack once and is kept nowhere | As long as the account is on record |
 | Person number from AccessLobby, name, email | To know who is signed in | Encrypted cookie | About 15 minutes |
 | In which way and when a customer started or stopped using their account in a shop | To respect their choice and the shop's rules | Their customer record in Medusa, one entry for each shop | Passes through; up to a minute in memory |
 | Business name, contact, phone, town, tax number, from a request for trade prices (off) | So that the sales team can decide | ERPNext | Passes through; 15 minutes in memory if it could not be sent |

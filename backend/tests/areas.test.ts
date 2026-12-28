@@ -8,7 +8,7 @@ import { AREAS } from "../src/platform/database.js"
  * Which area may use which. NestJS alone doesn't keep areas apart, so this list does. An area may always use the
  * platform. Everything else is a line here, which a reviewer sees. Two areas that need each other speak by events.
  */
-const MAY_USE: Record<string, string[]> = { platform: [], registry: [], engine: ["registry"], sales: [], measuring: [], service: ["messages"], messages: [], marketing: [], partners: ["sales"], insight: ["sales", "marketing"] }
+const MAY_USE: Record<string, string[]> = { platform: [], registry: [], engine: ["registry"], receiving: ["registry"], sales: [], measuring: [], service: ["messages"], messages: [], marketing: [], partners: ["sales"], insight: ["sales", "marketing"] }
 
 const src = fileURLToPath(new URL("../src", import.meta.url)), migrations = fileURLToPath(new URL("../migrations", import.meta.url))
 const filesIn = (folder: string, end: string) => readdirSync(folder, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(end)).map((f) => ({ name: f, area: f.includes("/") ? f.split("/")[0]! : "", text: readFileSync(join(folder, f), "utf8") }))
@@ -38,6 +38,7 @@ const FOR_ALL = new Map([
   ["registry/registry.service.ts", "Others ask it before anybody knows whose the id is"],
   ...["marketing/spending.service.ts", "measuring/totals.service.ts", "partners/partners.service.ts", "service/answers.ts", "service/requests.service.ts", "service/wants.service.ts"].map((f) => [f, "From before there were ids of businesses"] as const),
   ["engine/engine.service.ts", "Finds whose a thing in Medusa is"],
+  ["receiving/receiving.service.ts", "Says which account counts to whoever has only a place, and what waits for the platform's look"],
   ["sales/look.ts", "Reads the orders of every store"], ["sales/sales.service.ts", "The same"], ["service/to-erpnext.ts", "A job for every store"], ["messages/sending.ts", "The same"],
 ])
 
