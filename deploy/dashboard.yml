@@ -155,6 +155,8 @@ services:
       MAIL_SENDERS: ${MAIL_SENDERS:-}
       MAIL_PASSWORDS: ${MAIL_PASSWORDS:-}
       HELP_LINK_KEY: ${HELP_LINK_KEY:-}
+      # For the link in a seller's email about a dispute. Not a secret.
+      DASHBOARD_ORIGIN: ${DASHBOARD_ORIGIN:-@ORIGIN@}
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3300/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
       interval: 15s

@@ -53,14 +53,14 @@ flowchart LR
 | `ledger` | What each seller, store and the platform earned, payouts, and the nightly comparison with Paystack ([how](SELLER-LEDGER.md)) | `registry` | Built, switched off. `parts` gives it orders |
 | `measuring` | Day totals: visits, steps to an order, searches without a result, pieces sold, texts read. No person in them | `registry` | Built, switched off |
 | `service` | What customers ask: questions, returns, wishes, and the wishes' way to ERPNext. Names and contacts are in it | `registry`, `messages` | Built, switched off |
-| `messages` | Every email, once each: who may send, what was sent. What bounces later isn't seen yet | `platform` only | Built for staff's answers, switched off: until then the shop's server sends them. Order emails with step 5 |
+| `messages` | Every email, once each: who may send, what was sent. What bounces later isn't seen yet | `platform` only | Built for staff's answers and for disputes with sellers, switched off: until then the shop's server sends them. Order emails with step 5 |
 | `marketing` | Campaigns, spending, leads, groups of customers, sending through outside services | `registry` | Spending is built, with its form in the dashboard, switched off. The rest is planned |
 | `partners` | Affiliates, referrals, influencers: codes, claims, approval, the list to pay out | `registry`, `sales` | Referral partners, what each code brought, [what that earns them](REFERRALS.md#what-a-partner-earns), approval and the list for ERPNext are built, switched off. Claims without a code are planned |
 | `advertising` | Advertisers, places, bookings, views and clicks, what to bill | `platform` only | Planned |
 | `engagement` | Contests, giveaways, polls, surveys, rewards. Points themselves stay in ERPNext | `sales` | Planned |
 | `content` | Sponsored and paid content, memberships: terms and ends. The texts stay in the dashboard | `sales`, `advertising` | Planned |
 | `catalogue` | What outside businesses sell: products, offers, prices, counts, and where each value came from. Never our own companies' products ([offers](OFFERS.md)) | `registry` | Built, with the store's page in the dashboard, switched off |
-| `sellers` | How another business comes to sell in a store: invitations, applications, terms, why somebody is stopped, limits ([how](SELLERS.md)). Planned: disputes and ratings of sellers | `platform`, `registry`. Later the parts of an order | Built, switched off: no store takes sellers yet |
+| `sellers` | How another business comes to sell in a store: invitations, applications, terms, why somebody is stopped, limits ([how](SELLERS.md)). [Disputes with sellers and ratings of them](DISPUTES-AND-RATINGS.md) | `platform`, `registry`, `parts`, `messages` | Built, switched off: no store takes sellers yet |
 | `insight` | Revenue generated, revenue attributed, profit. Reads from all, and nothing reads from it | All others | The report is built, with its page in the dashboard, switched off. It waits for costs |
 | `search` | A copy of what stores show to everybody, to find goods over all of them. It can be read again at any time | `platform` only; `registry` and `catalogue` once they exist | [Built](SEARCH-ALL-STORES.md), with its pages in the shop. Off until `BACKEND_PARTS` names `search` |
 

@@ -211,10 +211,17 @@ export class Parts {
 
   async part(id: string, tx?: Tx): Promise<Fact | null> {
     const read = async (t: Tx) => (await t.query<PartRow & Extra>(`select p.*, ${EXTRA} from parts.parts p where p.id = $1`, [id]))[0], p = await (tx ? this.db.inside(tx, "parts", read) : this.db.as("parts", read))
-    return p ? { ...shortOf(p), business: p.business, host: p.host, paidAt: iso(p.paid_at), deliveredAt: iso(p.delivered_at), closedAt: iso(p.closed_at) } : null
+    return p ? factOf(p) : null
+  }
+  /** Every part of one order, of whichever store. */
+  ofOrder(order: string, tx?: Tx): Promise<Fact[]> {
+    const read = async (t: Tx) => (await t.query<PartRow & Extra>(`select p.*, ${EXTRA} from parts.parts p where p.order_id = $1 order by p.id`, [order])).map(factOf)
+    return tx ? this.db.inside(tx, "parts", read) : this.db.as("parts", read)
   }
   /** Whether a customer who is signed in with this email bought it. The order is asked, and nothing is kept. */
   async boughtBy(id: string, email: string) { const p = await this.part(id); return p ? this.whole.boughtBy(p.order, email) : false }
+  /** Whom to write to about this part. Asked of Medusa each time, and never kept. Null: the order has no email. */
+  async emailOf(id: string) { const p = await this.part(id); return p && this.whole.emailOf(p.order) }
   /** What was decided in a dispute goes back to the customer: from the goods first, then from the delivery. With the caller's own change. */
   settle(tx: Tx, id: string, amount: number, person: By) {
     return this.db.inside(tx, "parts", async (t) => {
@@ -319,6 +326,7 @@ const of = (p: PartRow) => [p.id, p.business, p.host, p.store, p.place]
 type Extra = { back: string; count: number }
 const EXTRA = `(select coalesce(sum(r.goods + r.delivery), 0) from parts.refunds r where r.part = p.id and r.state = 'done') back, (select sum(l.pieces)::int from parts.lines l where l.part = p.id) count`
 const shortOf = (p: PartRow & Extra): Short => ({ id: p.id, order: p.order_id, number: p.number, store: p.store, place: p.place, currency: p.currency, placedAt: iso(p.placed_at)!, state: p.state, goods: Number(p.goods), delivery: Number(p.delivery), refunded: Number(p.back), pieces: p.count, test: p.test })
+const factOf = (p: PartRow & Extra): Fact => ({ ...shortOf(p), business: p.business, host: p.host, paidAt: iso(p.paid_at), deliveredAt: iso(p.delivered_at), closedAt: iso(p.closed_at) })
 const parcelNow = async (tx: Tx, id: string) => (await tx.query<ParcelRow>("select * from parts.parcels where id = $1", [id]))[0]!
 const merged = (lines: Pieces[]) => [...count(lines)].map(([line, pieces]) => ({ line, pieces }))
 function fits(asked: Pieces[], there: Map<string, number>, words: string) {
