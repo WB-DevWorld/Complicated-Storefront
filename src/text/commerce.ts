@@ -131,6 +131,16 @@ const en = {
   // As many as Medusa allows (MAX_PIECES).
   e_momo_many: "An order paid by Mobile Money can have at most 10 pieces of one product. Lower the number, or choose another way to pay.",
   e_momo_open: "You already have a Mobile Money order that is waiting for its payment or for our check. Finish that one first, or choose another way to pay.",
+  // Selling to another country (src/lib/abroad.ts). {amount} is filled in.
+  dutiesYours: "Import duty and tax are not in this total. If your country asks for any, you pay them to the carrier when your order arrives.",
+  dutiesOurs: "Import duty and tax are in this total. You pay nothing more when your order arrives.",
+  goodsFrom: "The products in an order to your country must be worth at least {amount}.", goodsTo: "The products in an order to your country can be worth at most {amount}.",
+  chargedNote: "Charged in {currency}. You see the exact amount before you pay.",
+  amountTitle: "What you will be charged", amountBody: "The payment company charges your card in {currency}. This is the exact amount:",
+  amountRate: "This is {total} at the rate of {date}: {one} = {rate}.", amountBank: "Your bank changes it into your own currency at its own rate, and may add a fee. So the amount on your statement can differ a little.",
+  amountGo: "Continue to payment", state: "State", provinceCa: "Province", county: "County or region", postcode: "Postal code", pickOne: "Please choose", street2Abroad: "Flat, floor or building (optional)",
+  w_postcode: "Please write a complete postal code for this country.",
+  e_worth: "We can’t send an order of this value to your country. The limits are below, beside the total.",
   e_pay_no_answer: "We could not start the payment. Please try again.",
 }
 // Written by a machine. A French speaker checks it before a French-speaking country can pay.
@@ -264,6 +274,15 @@ const fr: Record<keyof typeof en, string> = {
   e_day: "L’heure limite est passée et la livraison arrivera un autre jour. Vérifiez le nouveau jour avant de payer.",
   e_momo_many: "Une commande payée par Mobile Money contient au plus 10 pièces d’un même produit. Réduisez la quantité ou choisissez un autre moyen de paiement.",
   e_momo_open: "Vous avez déjà une commande Mobile Money qui attend son paiement ou notre vérification. Terminez-la d’abord, ou choisissez un autre moyen de paiement.",
+  dutiesYours: "Les droits de douane et taxes d’importation ne sont pas compris dans ce total. Si votre pays en demande, vous les payez au transporteur à la livraison.",
+  dutiesOurs: "Les droits de douane et taxes d’importation sont compris dans ce total. Vous ne payez rien de plus à la livraison.",
+  goodsFrom: "Les produits d’une commande vers votre pays doivent valoir au moins {amount}.", goodsTo: "Les produits d’une commande vers votre pays peuvent valoir au plus {amount}.",
+  chargedNote: "Débité en {currency}. Vous voyez le montant exact avant de payer.",
+  amountTitle: "Ce qui vous sera débité", amountBody: "La société de paiement débite votre carte en {currency}. Voici le montant exact :",
+  amountRate: "Cela correspond à {total} au taux du {date} : {one} = {rate}.", amountBank: "Votre banque le convertit dans votre monnaie à son propre taux et peut ajouter des frais. Le montant sur votre relevé peut donc être un peu différent.",
+  amountGo: "Continuer vers le paiement", state: "État", provinceCa: "Province", county: "Comté ou région", postcode: "Code postal", pickOne: "Veuillez choisir", street2Abroad: "Appartement, étage ou bâtiment (facultatif)",
+  w_postcode: "Veuillez écrire un code postal complet pour ce pays.",
+  e_worth: "Nous ne pouvons pas envoyer une commande de cette valeur dans votre pays. Les limites sont indiquées ci-dessous, à côté du total.",
   e_pay_no_answer: "Le paiement n’a pas pu commencer. Réessayez.",
 }
 export default { en, fr }
