@@ -27,6 +27,7 @@ Some lessons stand in the file under another subject than here.
 - [Nobody asked again, and the email was gone](#nobody-asked-again-and-the-email-was-gone)
 - [A form that was pressed before its script ran](#a-form-that-was-pressed-before-its-script-ran)
 - [Medusa left out the amounts, and called an order delivered that wasn't](#medusa-left-out-the-amounts-and-called-an-order-delivered-that-wasnt)
+- [A refund counted twice, and a customer's total that didn't add up](#a-refund-counted-twice-and-a-customers-total-that-didnt-add-up)
 - [A delivery that stayed after its goods had left the basket](#a-delivery-that-stayed-after-its-goods-had-left-the-basket)
 - [A new version of a product that Medusa never counted](#a-new-version-of-a-product-that-medusa-never-counted)
 - [What a store's key can read in Medusa](#what-a-stores-key-can-read-in-medusa)
@@ -230,6 +231,16 @@ Some lessons stand in the file under another subject than here.
 5. **Outcome.** The whole way passed: one payment for two sellers, parcels, refunds and cancelling. The same trial showed two more surprises. The order's status is "delivered" when one seller's parcel arrived and the other's was never sent. And `total` falls after a refund, while the lines keep their amounts.
 6. **What we learned.** A missing amount must stop the work. And the status of a whole order says nothing about one seller's part of it.
 7. **Do.** Run each new reading of Medusa once against a real one before it is merged, and teach the pretend one what you saw.
+
+### A refund counted twice, and a customer's total that didn't add up
+
+1. **Context.** On 28 December 2026 a walk through a whole purchase paid back GHS 49.99 of an order.
+2. **Challenge.** The customer's page then showed a total of 134.49 under lines that add up to 184.48, and nothing explained it.
+3. **Root cause.** Medusa writes a credit for each refund and takes it off the order's `total`, while the lines keep their prices. We knew this for cancelled orders only. The reports and partners' shares compared "paid less paid back" with that smaller total, so an order that was half paid back counted as a whole one.
+4. **Action.** The shop, the staff's order page and the back end's `sales` add Medusa's `credit_line_total` again: the total is what was ordered. What was paid back stands in a line of its own, and for the customer also what is left.
+5. **Outcome.** An order of GHS 114.60 with half of it paid back counts as half, in a test that failed before.
+6. **What we learned.** The earlier lesson about `total` named the surprise, but nobody looked for other places that read it. Our pretend Medusa kept the total after a refund, so every test agreed with us.
+7. **Do.** When Medusa's meaning of a field surprises you, search for every place that reads the field, on the same day.
 
 ### A delivery that stayed after its goods had left the basket
 

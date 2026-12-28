@@ -209,7 +209,7 @@ The dashboard's server asks for the person who is signed in (`askBackend` with `
 
 | Figure | How |
 |---|---|
-| Generated | Goods and delivery after discounts, without tax, for as much of the total as was paid and not paid back |
+| Generated | Goods and delivery after discounts, without tax, for as much of the total as was paid and not paid back. The total is what was ordered: Medusa takes refunds off its own, and `sales` puts them back |
 | Attributed | The generated amount of orders credited to a campaign's or partner's link opened in the 30 days before the order. The newer link counts, so an order is credited once |
 | Before marketing | Generated, less the cost of goods, payment fees, packing, delivery and commission |
 | Spent | What staff wrote down for a campaign. An entry for several days is spread evenly over them. Orders of a campaign without an entry have an unknown cost, not none: write 0 for a free one |

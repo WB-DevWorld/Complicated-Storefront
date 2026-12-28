@@ -1,6 +1,8 @@
 import { afterAll, beforeAll, expect, it, vi } from "vitest"
 import { Database, Events } from "../src/platform/index.js"
 import { orderChanged, Sales } from "../src/sales/index.js"
+import { generatedBy } from "../src/insight/profit.js"
+import { baseOf } from "../src/partners/earnings.js"
 import { factsOf } from "../src/sales/medusa.js"
 import { NOTICE_KEY, orderOf, startBackend } from "./start.js"
 
@@ -35,6 +37,16 @@ it("adds up to what was sold when Medusa sends long fractions of tax", () => {
   const o = factsOf(orderOf("order_9", { item_total: 12.5, item_tax_total: 2.0833333333333335, shipping_total: 7.55, shipping_tax_total: 1.2583333333333333, total: 20.05 }))
   expect(o).toMatchObject({ goods: 1042, delivery: 629, tax: 334, total: 2005 }); expect(o.goods + o.delivery + o.tax).toBe(o.total)
   expect(() => factsOf(orderOf("order_9", { item_tax_total: undefined }))).toThrow()
+})
+
+it("keeps the total that was ordered when a part is paid back", () => {
+  const paid = (back: number) => [{ captured_amount: 114.6, refunded_amount: back }]
+  const half = factsOf(orderOf("order_9", { total: 57.3, credit_line_total: 57.3, payment_collections: paid(57.3) }))
+  expect(half).toMatchObject({ total: 11460, paid: 11460, refunded: 5730 })
+  // Half the money stayed, so half of it counts: for the reports and for a partner's share.
+  expect(generatedBy(half)).toBe(4775); expect(baseOf(half)).toBe(3750)
+  // A credit that nobody was paid makes the order cheaper.
+  expect(factsOf(orderOf("order_9", { total: 57.3, credit_line_total: 57.3, payment_collections: paid(0) })).total).toBe(5730)
 })
 
 it("counts the same notice once, and takes the newest state in whatever order notices come", async () => {
