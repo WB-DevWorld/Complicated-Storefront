@@ -23,6 +23,9 @@ export type Line = { id: string; what: string; currency: string; amount: number;
 export type Compared = { looks: { day: string; test: boolean; endedAt: string | null; compared: number | null; differ: number | null; others: number | null }[]
   differences: { id: string; kind: string; reference: string; test: boolean; account: string | null; currency: string | null; ours: number | null; theirs: number | null; since: string; explanation: string | null }[] }
 
+/** How a store's money is handled (backend/src/ledger/shares.ts). `feeAtMost` in hundredths of a percent. */
+export type Rules = { way: "divided" | "later"; freeWhen: "closed" | "delivered" | "paid"; feeBearer: "store" | "sellers" | "platform"; feeAtMost: number; recover: boolean; refundFrom: "main" | "accounts"; commissionBack: boolean; leastPayout: number }
+
 async function ask<T>(what: string, body: object, { who }: Now): Promise<T> {
   try { return await askBackend<T>(`ledger/${what}`, body, undefined, who) } catch (error) {
     if (!(error instanceof Away)) throw error
@@ -35,6 +38,7 @@ export const balancesAt = (person: Now, at: object) => ask<Balances>("balances",
 export const payoutsAt = async (person: Now, at: object) => (await ask<{ payouts: Payout[] }>("payouts", { at }, person)).payouts
 export const correctionsIn = async (person: Now, store: string) => (await ask<{ corrections: Correction[] }>("corrections", { store }, person)).corrections
 export const statementOf = (person: Now, at: object, before?: string) => ask<{ more: boolean; lines: Line[] }>("statement", { at, ...(before ? { before } : {}) }, person)
+export const rulesIn = (person: Now, store: string) => ask<{ rules: Rules; may: boolean }>("rules", { store }, person)
 export const comparedFor = (person: Now) => ask<Compared>("compared", {}, person)
 
 const decimals = (currency: string) => new Intl.NumberFormat("en", { style: "currency", currency }).resolvedOptions().maximumFractionDigits!
@@ -55,6 +59,7 @@ export const moneyEndpoint: Endpoint = { path: "/money/:what", method: "post", h
   const go = async (to: string, body: object) => { await ask(to, body, person); return Response.json({ done: true }, { headers: PRIVATE }) }
   if (what === "explain") return go("compared/explain", { id: x.id, words: x.why })
   const store = (atOf(x.store) as { store?: string } | null)?.store ?? refuse("There is no such page, or it isn't yours", 404), { id } = x
+  if (what === "rules") return go("rules/set", { store, rules: x.rules, was: x.was })
   if (what === "propose") return go("payouts/propose", { store, id, place: x.seller, currency: x.currency })
   if (what === "approve") return go("payouts/approve", { store, id })
   if (what === "paid") return go("payouts/paid", { store, id, reference: x.reference })
