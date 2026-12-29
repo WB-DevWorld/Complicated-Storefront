@@ -139,3 +139,18 @@ it("leaves no product alone in a row on the front page of a shop without categor
   }
   await page.close()
 })
+
+it("draws its own card wherever products stand, with the arrows of a row that slides", async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+  for (const path of ["", "/products", "/products/stool-1", "/basket", "/saved?p=stool_1,stool_2"]) {
+    await page.goto(`${site}/shop/gh/en${path}`)
+    const [all, own] = [page.locator("main .card"), page.locator("main .card.piece")]
+    await own.first().waitFor()
+    expect(await own.count(), path).toBe(await all.count())
+  }
+  await page.goto(`${site}/shop/gh/en/products/stool-1`)
+  const row = page.locator("main .pieces.rail").last(), next = row.locator("+ .arrows .on")
+  await next.click()
+  await expect.poll(() => row.evaluate((e) => e.scrollLeft)).toBeGreaterThan(100)
+  await page.close()
+})
