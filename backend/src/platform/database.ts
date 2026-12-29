@@ -33,11 +33,17 @@ export class Database implements OnApplicationShutdown {
    */
   within<T>(whom: Whom, area: Area, work: (tx: Tx) => Promise<T>): Promise<T> { return this.open(area, whom, work) }
 
-  /** The same, for every business at once. Only for the platform's own work, such as a job or a report over all; tests/areas.test.ts lists who may. */
+  /**
+   * As `within`, for looking only: every question sees the same moment. For what is put together from several questions,
+   * because otherwise a change that ends between two of them shows half of itself. Nothing can be written here.
+   */
+  looking<T>(whom: Whom, area: Area, work: (tx: Tx) => Promise<T>): Promise<T> { return this.open(area, whom, work, "begin isolation level repeatable read read only") }
+
+  /** The same as `within`, for every business at once. Only for the platform's own work, such as a job or a report over all; tests/areas.test.ts lists who may. */
   as<T>(area: Area, work: (tx: Tx) => Promise<T>): Promise<T> { return this.open(area, PLATFORM, work) }
 
-  private open<T>(area: Area, whom: For, work: (tx: Tx) => Promise<T>) {
-    return this.whole(async (client) => { await become(client, area, whom); return work(txOf(client, area, whom)) })
+  private open<T>(area: Area, whom: For, work: (tx: Tx) => Promise<T>, begin?: string) {
+    return this.whole(async (client) => { await become(client, area, whom); return work(txOf(client, area, whom)) }, begin)
   }
 
   /**
@@ -54,11 +60,11 @@ export class Database implements OnApplicationShutdown {
     }
   }
 
-  async whole<T>(work: (client: pg.PoolClient) => Promise<T>): Promise<T> {
+  async whole<T>(work: (client: pg.PoolClient) => Promise<T>, begin = "begin"): Promise<T> {
     const client = await this.pool.connect()
     let broken: Error | undefined
     try {
-      await client.query("begin")
+      await client.query(begin)
       const result = await work(client)
       await client.query("commit")
       return result
