@@ -46,11 +46,13 @@ A setting is a choice, a number, yes or no, a colour or a short text. Pictures, 
    - Show `facts.error` in a `<Notice>`, and say who sells, taxes and duties where the customer pays, not in a part that is folded on a phone. A test names what every such page has to say.
    - `<LineQuantity>`, `<LineRemove>`, `<RegionField>`, `<Arrives>`, `<Code>`, `<SendingBasket>`, `<SignInAtCheckout>` and `<JoinAtCheckout>` are there to use. Everything works without scripts.
    - Never hand `facts` whole to a "use client" component, only the single words and prices it shows. `to` and `form.boxes` hold the customer's name, address, phone and email, and `alike` gives whole products with trade prices.
-   - The first theme with its own `Checkout` brings a web test that walks all three steps in that theme, without scripts, to the payment page. The word list in `tests/unit/themes.test.ts` shows that a word is in the file, not that the form sends it.
+   - Every theme with its own `Checkout` brings a web test that walks all three steps in that theme, without scripts, to the payment page. Copy `tests/web/atlas-checkout.test.ts`, and also run `tests/web/sellers.test.ts` in the design, for a basket with several sellers. The word list in `tests/unit/themes.test.ts` shows that a word is in the file, not that the form sends it.
    - The shop's header, menus and footer are hidden while an element with the class `phases` is on the page (`styles/checkout.css`), so give the steps that class and draw `<CheckoutTop>`, or a way back of your own.
 6. Search `src/components` for a class name before a theme uses it. A theme's styles hold for the whole page, so a name the shared menu or quick look also uses [changes them too](../../LESSONS_LEARNED.md#the-list-whose-styles-reached-into-the-menu). Run all of `tests/access` for the design after new styles.
-7. Interactive parts stand in a "use client" file, asked for through `next/dynamic` in another "use client" file. Otherwise every shop downloads them.
-8. A line in the registry, and the steps in [designs](DESIGNS.md#adding-one) for its name, its stylesheet and the dashboard.
+7. A bar that stays at the bottom of the screen covers what is behind it. Raise the shop's messages (`.said`, `.app-bars`) above it and give the page `scroll-padding-bottom`, so that nothing with the focus is hidden (WCAG 2.2, 2.4.11). axe doesn't find this; `tests/access/atlas-basket.test.ts` shows how to test it.
+8. Learn from another theme's tests and from what it has to say, not from its markup. Copied pages look alike, and rule 3 below counts that. A number such as "1–24 of 60" comes from the page's size in the address (`query.show ?? PER_PAGE`), never from how many products arrived.
+9. Interactive parts stand in a "use client" file, asked for through `next/dynamic` in another "use client" file. Otherwise every shop downloads them.
+10. A line in the registry, and the steps in [designs](DESIGNS.md#adding-one) for its name, its stylesheet and the dashboard.
 
 ## Who owns what
 
