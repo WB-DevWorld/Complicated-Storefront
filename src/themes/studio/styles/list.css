@@ -31,9 +31,9 @@
   .piece .named { flex-wrap: wrap; row-gap: 0; }
   .piece .named h3 { flex: 1 1 7rem; min-width: 0; margin: 0; }
   .piece .rating { flex: none; margin: 0; flex-wrap: nowrap; color: var(--soft); line-height: 1.6; }
-  /* One star and the number. How many people it comes from is still said aloud. */
+  /* One star, the number, and how many people it comes from. */
   .piece .rating .stars { order: 1; width: 1.05em; overflow: hidden; background-image: linear-gradient(var(--star), var(--star)); letter-spacing: 0; }
-  .piece .rating > .soft { display: none; }
+  .piece .rating > .soft { order: 2; }
   .piece > a > p { margin-block: 0.125rem 0; line-height: 1.5; }
   .piece .worth { flex-wrap: wrap; row-gap: 0.25rem; margin-top: auto; padding-top: 0.25rem; align-items: end; }
   .piece .cost { order: 0; min-width: 0; margin: 0; padding: 0; }
@@ -65,7 +65,6 @@
     .studiolist .tools > [role="status"] { flex: 1 0 100%; margin: 0; font-size: 0.875rem; line-height: 1.75rem; }
     .studiolist .tools > .each { display: none; }
     .studiolist .tools > form { margin-left: auto; }
-    .band p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
   }
   @media (min-width: 640px) {
     .rooms ul { gap: 1.5rem; }
