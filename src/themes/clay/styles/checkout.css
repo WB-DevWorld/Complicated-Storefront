@@ -86,6 +86,6 @@
     .topay { grid-template-columns: minmax(0, 1fr) 360px; gap: 75px; margin-top: 2.5rem; }
     .topay > .phases { grid-area: 1 / 1; }
     .topay > .phases > .phase:first-child { padding-top: 0; }
-    .topay > .buying { grid-area: 1 / 2; top: 1.5rem; }
+    .topay > .buying { grid-area: 1 / 2; top: 1.5rem; padding: 0; }
   }
 }
