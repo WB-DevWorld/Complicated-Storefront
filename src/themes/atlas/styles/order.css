@@ -26,11 +26,6 @@
   .sum > .heads { margin-bottom: 0.25rem; }
   .sum .all { border-bottom: 0; }
   .sum .button { min-height: 50px; font-size: 1.0625rem; }
-  .phase[data-at="now"] { border-color: var(--sea); box-shadow: var(--lift); }
-  .phase .num { background: var(--wash); color: var(--sea); font-weight: 700; }
-  .phase[data-at="now"] .num { background: var(--sea); color: #fff; }
-  .phase[data-at="done"] .num { background: var(--good); color: #fff; }
-  .phase[data-at="later"] .num { background: var(--mist); color: var(--soft); }
   .form label { font-weight: 600; font-size: 0.9375rem; }
   .form label :is(input, select, textarea, .soft) { font-weight: 400; font-size: 1rem; }
   .radio { border-radius: 6px; }
