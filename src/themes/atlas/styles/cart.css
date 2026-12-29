@@ -90,7 +90,10 @@
     .goon > span { display: grid; line-height: 1.25; }
     .goon > span b { font-size: 1.125rem; font-variant-numeric: tabular-nums; }
     .goon .button { width: auto; flex: 0 1 15rem; }
-    &:has(.goon) { padding-bottom: calc(var(--bottom-bar) + 71px); }
+    &:has(.goon) { padding-bottom: calc(var(--bottom-bar) + 71px); scroll-padding-bottom: calc(var(--bottom-bar) + 71px); }
+    /* What the shop says stands above the bar, not on its button. */
+    &:has(.goon) .app-bars { bottom: calc(var(--bottom-bar) + 71px); }
+    &:has(.goon) .said { bottom: calc(var(--bottom-bar) + 71px + 1rem); }
   }
   @media (min-width: 900px) {
     .cart { grid-template-columns: minmax(0, 1fr) 21.5rem; gap: 1.25rem; align-items: start; }
