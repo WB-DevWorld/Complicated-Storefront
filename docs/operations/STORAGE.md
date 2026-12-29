@@ -43,7 +43,7 @@ On throwaway engines, 24 December 2026. **VERIFIED** there, not on staging.
 
 The downloads are read from the registry, the same for the seven releases of that day. The disk figures are what Docker 28.5.0 counts for the layers of `bbc58f8`. So a day with ten releases adds about 0.6 GB until the nightly clean-up.
 
-**Since 29 December 2026 the packages have an image layer of their own** (`Dockerfile`), so a release whose packages did not change should add about 8 MB. A separate `COPY` alone saves nothing: every build writes new file times, so the layer looks new. With the times set to a fixed date, two builds of different commits gave the same layer. "Release rehearsal" prints the layers, so two runs can be compared.
+**Since 29 December 2026 the packages have an image layer of their own** (`Dockerfile`), so a release whose packages did not change should add only our own code: about 20 MB on 29 December, where it would have been 78 MB with the packages (Docker's own count; the code has grown since the table above). A separate `COPY` alone saves nothing: every build writes new file times, so the layer looks new. With the times set to a fixed date, builds of three commits on two machines, one of them GitHub's, gave the same layer. "Release rehearsal" prints the layers, so two runs can be compared.
 
 **Build cache.** Docker 28.5.0 already trims its cache by itself. On an empty 75 GB disk it went from 12 GB to 7.5 GB within 90 seconds of the last build. A limit of 10 GB then freed nothing, and 5 GB freed 3 GB.
 
