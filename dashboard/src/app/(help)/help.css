@@ -1,0 +1,4 @@
+/* Beside (selling)/selling.css. A page of help is read, so its lines have room. */
+.help { display: grid; gap: 14px; } .help > * { margin: 0; min-width: 0; } .help h1 { margin: 0; } .help h2 { margin-top: 14px; } .help :is(ul, ol) { padding-left: 1.4rem; display: grid; gap: 8px; }
+.on-screen { font-weight: 600; } .help table { border-collapse: collapse; width: 100%; } .help :is(th, td) { padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; } .help tbody th { font-weight: 400; }
+.help-list { list-style: none; padding: 0; display: grid; gap: 14px; } .help-list li { display: grid; gap: 2px; } .help-list a { font-weight: 600; width: fit-content; }
