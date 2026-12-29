@@ -217,7 +217,7 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
     // With a mouse, nothing may lie over the button for a closer look.
     if (viewport.width >= 900) {
       await open(`${bloom}/products`); const card = page.locator(".card:has(form[data-add])").first()
-      await card.hover(); await card.locator(".peek a").click({ timeout: 5000 }); await page.waitForSelector("dialog.quick h2")
+      await card.hover(); await card.locator(".nearlook").click({ timeout: 5000 }); await page.waitForSelector("dialog.quick h2")
     }
     expect(found).toEqual([])
   })
