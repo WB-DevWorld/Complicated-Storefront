@@ -400,7 +400,11 @@
     .together .grid { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: calc(50% - 0.8125rem); overflow-x: auto; scroll-snap-type: x proximity; margin-right: -1rem; padding-right: 1rem; }
     .together .grid .card { scroll-snap-align: start; }
   }
-  @media (max-width: 639px) { .card :is(.kind, .rating > .soft) { display: none; } }
+  @media (max-width: 639px) {
+    .card .kind { display: none; }
+    /* Beside the buttons there is room for one star, the mark, and how many gave it. */
+    .card .stars { width: 1em; overflow: hidden; background-color: var(--star); background-image: none; }
+  }
   @media (max-width: 599px) {
     /* Of four pictures the middle two share a line. */
     .banners:has(> :nth-child(4)) { grid-template-columns: 1fr 1fr; gap: 10px; }

@@ -98,7 +98,7 @@ function Shelf({ facts: { w, found, query } }: { facts: ListFacts }) {
 const Hidden = ({ keep }: { keep: Kept }) => keep.map(([k, v], i) => <input key={i} type="hidden" name={k} value={v} />)
 /** How many of a group are in use. A price counts as one. */
 const inUse = (g: Group) => g.kind === "choices" ? g.values.filter((v) => v.on).length : g.kind === "switches" ? g.lines.filter((x) => x.on).length : Number(g.on)
-/** One line of names on a wide screen, each opening over the products. On a phone a sheet, with what is in use open. */
+/** One line of names on a wide screen, each opening over the products. On a phone a sheet. A number says how many are in use in each group. */
 function Filters({ t, filters }: { t: T; filters: NonNullable<Found["filters"]> }) {
   return <div id="filters" className="filters" popover="auto" role="region" aria-label={t.filters}>
     <div className="sheethead"><h2>{t.filters}</h2><button type="button" className="plain" popoverTarget="filters" popoverTargetAction="hide" aria-label={t.close}><Icon name="close" /></button></div>
