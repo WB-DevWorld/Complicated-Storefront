@@ -41,3 +41,13 @@ it("starts no payment any more, keeps baskets, and still gives an order to whoev
   expect((await paid("/shop/payment/return")).to).toBe(`${site}${page}/order`)
   expect((await paid(`${page}/order`)).body).toContain("GH₵1,150.00")
 })
+
+it("lists no ways to pay in Volt's basket while nobody can pay", async () => {
+  const basket = async (env: Record<string, string>) => {
+    await shop?.stop(); shop = await startShop({ design: "volt", env })
+    const go = visitor(); await go(`${page}/basket/add`, { variant: "variant_1", handle: "paint", quantity: "10" }); return (await go(`${page}/basket`)).body
+  }
+  const open = await basket({}); expect(open).toContain('aria-label="Ways to pay"'); expect(open).toContain(`href="${page}/checkout"`)
+  const closed = await basket({ PAYMENTS_CLOSED: "yes" })
+  expect(closed).toContain("can’t pay here for a short while"); expect(closed).not.toContain('aria-label="Ways to pay"'); expect(closed).not.toContain(`href="${page}/checkout"`)
+})

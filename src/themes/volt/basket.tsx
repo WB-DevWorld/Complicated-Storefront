@@ -6,13 +6,13 @@ import { LineQuantity, LineRemove } from "@/components/basket/lines"
 import { ShareBasket } from "@/components/basket/share"
 import { Heed } from "@/components/catalogue/heed"
 import { PayMarks } from "@/components/catalogue/pay-marks"
-import { Products } from "@/components/catalogue/product-card"
 import { SendingBasket } from "@/components/catalogue/sending"
 import { Code, DeliveryLine, Off } from "@/components/checkout"
 import { PageLinks } from "@/components/page-links"
 import { Picture } from "@/media/picture"
 import { Stages } from "./stages"
 import { voltText } from "./text"
+import { Wares } from "./ware"
 
 const MORE = 6
 
@@ -20,7 +20,7 @@ const MORE = 6
 export function VoltBasket({ facts }: { facts: BasketFacts }) {
   const { w, basket, error } = facts, { t, path } = w
   return <>
-    <Stages w={w} at={0} title={basket ? "h1" : "b"} />
+    <Stages label={t.way} at={0} title={basket ? "h1" : "b"} steps={[t.basket, t.checkout, t.placed].map((name) => ({ name }))} />
     <Notice t={t} code={error} />
     {basket ? <div className="cartpage"><Bill facts={facts} basket={basket} /><Total facts={facts} basket={basket} />{basket.sending && <SendingBasket w={w} sending={basket.sending} />}</div>
       : <section className="hollow"><Icon name="basket" /><h1>{t.basketEmpty}</h1>
@@ -60,7 +60,7 @@ function Total({ facts: { w, next }, basket: b }: { facts: BasketFacts; basket: 
       <div className="all"><dt>{t.total}</dt><dd><strong className="price">{b.sum.total}</strong>{b.local && <small>{t.about} {b.local}</small>}</dd></div></dl>
     {b.closed ? <p className="notice" role="status">{t.paymentsClosed}</p> : <Link className="button payon" href={next} prefetch={false}><span>{t.checkout}</span><b aria-hidden>{b.sum.total}</b><Icon name="next" /></Link>}
     {(b.sold || b.told.length > 0) && <p className="small">{[b.sold, ...b.told].filter(Boolean).join(" ")}</p>}
-    <PayMarks w={w} label={voltText(w.lang).payments} />
+    {!b.closed && <PayMarks w={w} label={voltText(w.lang).payments} />}
     <div className="onwards"><PageLinks w={w} of={["delivery", "returns"]} /><Link href={`${path}/products`} prefetch={false}>{t.keepShopping}<Pending /></Link></div>
   </aside>
 }
@@ -68,5 +68,5 @@ function Total({ facts: { w, next }, basket: b }: { facts: BasketFacts; basket: 
 /** Others of the same kind, or the newest under an empty basket. It comes after the page, and never costs it. */
 async function More({ facts }: { facts: BasketFacts }) {
   const found = await facts.alike(MORE), { t } = facts.w
-  return found && <section className="section"><header><h2>{facts.basket ? t.alsoLike : t.newest}</h2></header><Products list={found.products} rail {...found.selling} /></section>
+  return found && <section className="section"><header><h2>{facts.basket ? t.alsoLike : t.newest}</h2></header><Wares list={found.products} rail {...found.selling} /></section>
 }

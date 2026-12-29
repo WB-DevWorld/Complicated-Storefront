@@ -701,16 +701,12 @@
   .way li + li::before { content: ""; position: static; width: 16px; height: 16px; margin: 0; border: 0; background: var(--soft); mask: var(--chevron) center / contain; }
   .way a { text-decoration: none; }
   .way [aria-current] > span:last-child { border-bottom: 2px solid var(--link); }
-  .way ~ h1:has(~ .till > .bag) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .till { gap: 1.875rem; }
   .till .panel { background: var(--surface); border: 0; border-radius: var(--radius); padding: 1.25rem; }
   .phase { background: var(--surface); border: 0; border-radius: var(--radius); }
   .phase :is(input, select, textarea):not([type="radio"], [type="checkbox"]) { background-color: #fff; }
-  .till .bag { padding-block: 0.25rem; }
   .till .pic { border-radius: 13px; background: #fff; }
-  .bag h2 { font: 600 1rem/1.4 var(--body); }
-  .bag .quiet, .sellers .quiet { background: #fff; }
-  .bag form .price { font-size: 1rem; }
+  .sellers .quiet { background: #fff; }
   .till .panel.sum > h2 { font-size: 1.625rem; }
   .sum .all .price { font-size: 1.375rem; }
   .sum .soft { color: var(--soft); }
@@ -719,10 +715,6 @@
     .till { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
     .till > .sum { top: 7rem; }
     .till .panel { padding: 1.875rem; }
-    .till .bag { padding-block: 0.9375rem; }
-    .bag > li { grid-template-columns: 5rem minmax(0, 1fr) auto; align-items: center; column-gap: 1.5rem; }
-    .bag .pic { grid-row: auto; width: 5rem; height: 5.7rem; }
-    .bag form .price { min-width: 6rem; text-align: right; }
   }
 
   /* Footer: grey, with a card in the shop's colour */
