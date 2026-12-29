@@ -73,6 +73,11 @@ it.each([["basket", "BasketView", "basket/page.tsx", "src/components/basket/bask
   expect(files("src").filter((f) => new RegExp(`<${view}\\b`).test(read(f)))).toEqual([`src/app/s/[storefront]/[country]/[lang]/${route}`])
   for (const f of [usual, ...files("src/themes").filter((f) => f.endsWith(`/${page}.tsx`))]) for (const word of OWED[page]) expect(read(f), `${f} leaves out ${word}`).toMatch(new RegExp(`\\b${word.replace(".", "\\.")}\\b`))
 })
+it("has every card of a product say what its price needs", () => {
+  const cards = files("src").filter((f) => /\bCardFacts\b/.test(read(f)) && /\bprice\.now\b/.test(read(f)))
+  expect(cards).toContain("src/components/catalogue/product-card.tsx")
+  for (const f of cards) for (const word of ["noPrice", "price.from", "price.was", "price.unit", "price.yours", "price.local", "price.step", "condition", "gone", "href"]) expect(read(f), `${f} leaves out ${word}`).toMatch(new RegExp(`\\b${word.replace(".", "\\.")}\\b`))
+})
 describe("the filters of a list", () => {
   const facets = { brands: [{ value: "Bosch", count: 3 }, { value: "Makita", count: 2 }], price: { min: 10.4, max: 89.2 }, inStock: 4, sale: 0,
     specifications: [{ key: "Colour", name: "Colour", values: [{ value: "Red", count: 3 }, { value: "Blue", count: 2 }] }, { key: "ISBN", name: "ISBN", values: Array.from({ length: 6 }, (_, i) => ({ value: String(i), count: 1 })) }] }
