@@ -30,7 +30,7 @@ Five steps lead you from an empty store to a public one. The top of the page sho
 | “Look and contact” | Choose a design and colours, add your logo, and say how customers reach you |
 | “Pages” | Write about delivery, returns, privacy and contact |
 | “Home page and links” | Choose what customers see first, and link your pages |
-| “Address and money” | Add the [account for your money](store/account) and a [way of delivery](store/delivery) |
+| “Address and money” | Add the [account for your money](store/account), your first [products](store/products) and a [way of delivery](store/delivery) |
 | “Publish” | Look at everything once more, and make it public |
 
 - **“Needed to open”** stands beside what can't wait. All the rest you can do later.
