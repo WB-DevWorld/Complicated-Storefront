@@ -50,7 +50,7 @@ export function StudioHeader({ w, categories }: { w: Where; categories: Branch[]
         <Link className="ring wide bagged" href={`${path}/basket`} prefetch={false}><Icon name="basket" /><BasketTotal url={`${path}/basket/count`} name={t.basket} /><BasketCount url={`${path}/basket/count`} words={[t.countOne, t.countMany]} /><Pending /></Link>
       </div></div>
       {(nav.bar || categories.length > 0) && <nav className="shelves" aria-label={nav.bar ? t.mainMenu : t.categories}><div className="wrap">
-        <button type="button" popoverTarget="menu"><Icon name="grid" />{nav.called(t.allCategories, "computer")}</button>
+        <button type="button" popoverTarget="menu"><Icon name="grid" />{nav.called(categories.length ? t.allCategories : t.mainMenu, "computer")}</button>
         {nav.bar ? <WayBar w={w} ways={nav.bar} within /> : <Drops>{categories.slice(0, SHELVES).map((c) => <li key={c.id}><Link href={to(c)} prefetch={false}>{c.name}<Pending /></Link>
           {c.children.length > 0 && <ul>{c.children.map((x) => <li key={x.id}><Link href={to(x)} prefetch={false}>{x.name}</Link></li>)}</ul>}</li>)}</Drops>}
         <Link className="pill" href={`${path}/quick-order`} prefetch={false}>{t.quickOrder}<Pending /></Link>
