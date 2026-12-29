@@ -200,7 +200,7 @@
   .card img.pic { filter: drop-shadow(0 7px 5px rgb(0 0 0 / 0.24)); }
   .card > a > :not(.pics, .gone, .off, .pending) { margin: 0; padding-inline: 15px; }
   .card > a > * { order: 3; }
-  .card h3 { order: 1; padding-top: 15px !important; font: 500 1rem/1.4 var(--heading); color: var(--words); -webkit-line-clamp: 2; }
+  .card > a > h3 { order: 1; padding-top: 15px !important; font: 500 1rem/1.4 var(--heading); color: var(--words); -webkit-line-clamp: 2; }
   .card .pics { order: 0; }
   .card .maker { order: 2; margin-top: 8px !important; font: 400 1rem/1.4 var(--body); }
   .card .rating { margin-top: 6px !important; }
@@ -216,7 +216,7 @@
   @media (min-width: 640px) { :where(.grid:not(.rail)) { grid-template-columns: repeat(4, minmax(0, 1fr)); } .grid.rail > li { --seen: 4; } }
   @media (min-width: 1100px) {
     .grid.rail > li { --seen: 5; }
-    .card h3 { font-size: 1.25rem; }
+    .card > a > h3 { font-size: 1.25rem; }
     .card > a:has(.maker) { grid-template-columns: minmax(0, 1fr) auto; }
     .card > a:has(.maker) > * { grid-column: 1 / -1; }
     .card > a:has(.maker) > .maker { grid-column: 1; }
@@ -230,7 +230,7 @@
    * so does every product under the basket, and where staff ask for it (`names` in src/themes/folio/settings.ts).
    */
   @media (min-width: 1100px) and (hover: hover) {
-    body:not(:has(> .top[data-names="always"], .ledger)) .card:has(img.pic) {
+    body:not(:has(> .top[data-names="always"], .ledger)) .card:has(> a img.pic) {
       height: auto; aspect-ratio: 278 / 319;
       > a { position: static; display: grid; align-content: end; min-height: 0; }
       .pics { position: absolute; inset: 0; }
@@ -584,8 +584,8 @@
 
   /* Stars: in the corner of a cover on a wide screen, beside the maker on the product page */
   @media (min-width: 1100px) and (hover: hover) {
-    body:not(:has(> .top[data-names="always"], .ledger)) .card:has(img.pic) .rating { position: absolute; right: 15px; bottom: 15px; margin: 0; padding: 3px 7px; border: 1px solid var(--line); background: #fff; }
-    body:not(:has(> .top[data-names="always"], .ledger)) .card:has(img.pic):is(:hover, :focus-within) .rating { visibility: hidden; }
+    body:not(:has(> .top[data-names="always"], .ledger)) .card:has(> a img.pic) .rating { position: absolute; right: 15px; bottom: 15px; margin: 0; padding: 3px 7px; border: 1px solid var(--line); background: #fff; }
+    body:not(:has(> .top[data-names="always"], .ledger)) .card:has(> a img.pic):is(:hover, :focus-within) .rating { visibility: hidden; }
   }
 
   /* What buyers think: the sums at the left, their words in boxes at the right. The headings stand across both. */

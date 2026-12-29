@@ -5,12 +5,12 @@ import { Columns } from "@/components/catalogue/columns"
 import { Description } from "@/components/catalogue/description"
 import { FilterForm, ListFrame } from "@/components/catalogue/filter-form"
 import { NewRow } from "@/components/catalogue/new-row"
-import { Products } from "@/components/catalogue/product-card"
 import { writeQuery } from "@/components/catalogue/query"
 import { Range } from "@/components/catalogue/range"
 import { StillNot } from "@/components/catalogue/still-not"
 import { Swatch } from "@/components/catalogue/swatch"
 import { NotHere } from "@/components/wanted"
+import { Covers } from "./card"
 import { onePerson } from "./maker"
 import type { FolioSettings } from "./settings"
 import { folioText } from "./text"
@@ -73,7 +73,7 @@ function Shelves({ facts: { w, found, near, query }, settings }: { facts: ListFa
         </ul>}
         {found.empty && <div className="nothing"><p>{t.noneFiltered}</p><p><Link className="button" {...clear} prefetch={false}>{t.clearAll}</Link></p></div>}
         <h2 className="unseen">{t.products}</h2>
-        <Products list={found.products} versions={found.versions} {...found.selling} first />
+        <Covers list={found.products} versions={found.versions} {...found.selling} first />
         {pages.length > 0 && <nav className="leaves" aria-label={t.pages}><ol>
           {prev && <li><a {...prev}><Icon name="next" /><span>{t.prev}</span></a></li>}
           {pages.map((p, i) => <li key={p ? p.n : `gap${i}`}>{!p ? <span aria-hidden>…</span>

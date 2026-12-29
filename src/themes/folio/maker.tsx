@@ -1,11 +1,11 @@
 import Link from "next/link"
 import type { ProductFacts } from "@/commerce/product"
 import { Pending } from "@/components"
-import { Products } from "@/components/catalogue/product-card"
 import { writeQuery } from "@/components/catalogue/query"
 import { brands, listing } from "@/lib/catalogue"
 import { ratesFor } from "@/lib/rates"
 import { listWords } from "@/seo/lists"
+import { Covers } from "./card"
 import { folioText } from "./text"
 
 const MOST = 12
@@ -36,7 +36,7 @@ export async function Maker({ w, region, author, brand: handle, product }: Props
   return <section className="by" aria-label={list.length ? undefined : words.about(brand!.name)} aria-labelledby={list.length ? "by" : undefined}>
     {list.length > 0 && <>
       <header><h2 id="by">{written ? words.moreBy(name) : words.moreFrom(name)}</h2><Link href={href} rel={written ? "nofollow" : undefined} prefetch={false}>{t.seeAll}<span className="unseen">: {name}</span><Pending /></Link></header>
-      <Products list={list} rail w={w} currency={region.currency_code} rates={await ratesFor(shop)} />
+      <Covers list={list} rail w={w} currency={region.currency_code} rates={await ratesFor(shop)} />
     </>}
     {intro && <div className="intro"><h2>{words.about(brand!.name)}</h2><p>{intro}</p></div>}
   </section>

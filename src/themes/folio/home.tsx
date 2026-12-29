@@ -1,10 +1,11 @@
 import Link from "next/link"
 import { type ReactNode, Suspense } from "react"
+import type { Selling } from "@/commerce/card"
 import type { HomeFacts, Row } from "@/commerce/home"
 import { Pending } from "@/components"
 import { HomeArticles } from "@/components/articles"
 import { Arrows } from "@/components/arrows"
-import { Products, type Selling, WaitingRail } from "@/components/catalogue/product-card"
+import { WaitingRail } from "@/components/catalogue/product-card"
 import type { Branch } from "@/components/catalogue/tree"
 import { Banner, Banners, HomeWords, Promises } from "@/components/content"
 import { Tabs } from "@/components/tabs"
@@ -17,6 +18,7 @@ import { pictureFor } from "@/media/pictures"
 import { productWords } from "@/seo/words"
 import type { Section } from "@/settings/content"
 import { designText } from "@/text/designs"
+import { Covers } from "./card"
 import parts from "./parts"
 import { coverOf, Pick, PICKED } from "./pick"
 
@@ -52,7 +54,7 @@ export async function FolioHome({ facts }: { facts: HomeFacts }) {
       case "newest": return <>
         {full ? <section aria-labelledby="newest" className="section">
           <header><h2 id="newest">{t.newest}</h2><Link href={`${path}/products`} prefetch={false}>{t.allProducts}<Pending /></Link></header>
-          <Products list={full.newest} rail={top.length > 0} {...full.selling} />
+          <Covers list={full.newest} rail={top.length > 0} {...full.selling} />
         </section> : <div className="nothing"><p>{t.empty}</p></div>}
         {region && !canPay && <p className="panel">{t.noCheckout}</p>}
       </>
@@ -151,7 +153,7 @@ async function Filled({ rows, selling }: { rows: Row[]; selling: Selling }) {
     {lines.length > 0 && <Band lines={lines} pause={words.pause} />}
     {picked.length > 0 && more.length > 1 && <section className="section bykind" aria-labelledby="by-kind">
       <header><h2 id="by-kind">{words.byCategory}</h2></header>
-      <Tabs label={words.byCategory} tabs={more.map(({ name, href }) => ({ name, href }))}>{more.map((r) => <Products key={r.href} list={r.list} rail {...selling} />)}</Tabs>
+      <Tabs label={words.byCategory} tabs={more.map(({ name, href }) => ({ name, href }))}>{more.map((r) => <Covers key={r.href} list={r.list} rail {...selling} />)}</Tabs>
     </section>}
     {last && <Shown row={last} selling={selling} />}
   </>
@@ -165,7 +167,7 @@ async function Chosen({ row, selling }: { row: Row; selling: Selling }) {
 function Shown({ row: { name, href, list }, selling, className = "section" }: { row: Full; selling: Selling; className?: string }): ReactNode {
   return <section className={className} aria-label={name}>
     <header><h2>{name}</h2><Link href={href} prefetch={false}>{selling.w.t.seeAll}<span className="unseen">: {name}</span><Pending /></Link></header>
-    <Products list={list} rail {...selling} />
+    <Covers list={list} rail {...selling} />
   </section>
 }
 /** Large words that pass by. They say nothing that the page doesn't say elsewhere, and anybody can stop them. */
