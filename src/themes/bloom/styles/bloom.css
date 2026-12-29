@@ -470,6 +470,12 @@
   & .foot .folds:has(:checked) ul { padding-bottom: 15px; }
   & .foot .talk { padding-top: 20px; }
   & .foot .talk p { margin: 15px 0 0; }
+  & .foot .comeby { margin-block: 25px 20px; }
+  & .foot .comeby :is(p, li) { margin: 5px 0 0; }
+  & .foot .comeby a { text-decoration: underline; }
+  & .foot .comeby li span { white-space: nowrap; }
+  & .foot .others { margin-top: 25px; }
+  & .foot .others ul { display: flex; flex-wrap: wrap; column-gap: 20px; }
   & .foot .last { margin: 20px 0 0; text-align: center; font-size: 0.9375rem; }
   & .foot :focus-visible { outline-color: #fff; }
 

@@ -14,6 +14,7 @@ import { hasNeighbours } from "@/lib/neighbours"
 import { Picture } from "@/media/picture"
 import { pictureFor } from "@/media/pictures"
 import { contentText } from "@/text/content"
+import { designText } from "@/text/designs"
 import { frame } from "../contract"
 import { Find, Kinds } from "./live"
 import settings from "./settings"
@@ -93,12 +94,15 @@ function BloomDock({ facts }: Props) {
 
 /** A dark panel: who the shop is, its links, and how to reach it. On a phone the lists fold; each heading holds a tick box, so they do without scripts. */
 function BloomFooter({ facts }: Props) {
-  const { w, categories, nav: { foot }, to, contact, country, tagline } = facts, { shop, lang, t } = w
+  const { w, categories, nav: { foot }, to, contact, country, follow, tagline } = facts, { shop, lang, t } = w, spot = facts.visit("short")
   const List = ({ name, on, children }: { name: string; on?: Foot["on"]; children: ReactNode }) => <div className="folds" data-on={on}><h2><label>{name}<input type="checkbox" className="unseen" /><Icon name="next" /></label></h2><ul>{children}</ul></div>
   return <footer className="foot"><div className="wrap">
     <div className="inner">
       <div className="who"><Brand shop={shop} href={to.home} />{tagline && <p>{tagline}</p>}
-        <PayNames w={w} className="pays" /></div>
+        <PayNames w={w} className="pays" />
+        {spot && <div className="comeby"><h2>{t.visitUs}</h2><p>{spot.address}</p>
+          <ul>{spot.hours.map((h) => <li key={h.days}>{h.days}: <span>{h.time}</span></li>)}{spot.closed && <li>{spot.closed}: {t.closed}</li>}</ul>
+          <p><a href={spot.map} rel="noopener" target="_blank">{t.directions}</a></p></div>}</div>
       <div className="lists">
         {foot ? foot.map((f) => <List key={f.id} name={f.title ?? contentText(lang).information} on={f.on}><FootWays ways={f.ways} /></List>) : <>{categories.length > 0 && <List name={t.categories}>{categories.slice(0, LISTED).map((c) => <li key={c.id}><Link href={facts.toCategory(c)} prefetch={false}>{c.name}</Link></li>)}</List>}
         <List name={t.products}>{[[to.products, t.allProducts], [to.quickOrder, t.quickOrder], [to.saved, t.saved], [to.compare, t.compare]].map(([href, name]) => <li key={href}><Link href={href!} prefetch={false}>{name}</Link></li>)}</List>
@@ -109,6 +113,7 @@ function BloomFooter({ facts }: Props) {
           {contact.phone && <li><a href={contact.phone.href}>{contact.phone.text}</a></li>}
           {contact.email && <li><Email to={contact.email} /></li>}
         </ul>{contact.whatsapp && <p><a className="button" href={contact.whatsapp.href}>WhatsApp</a></p>}</>}
+        {follow.length > 0 && <div className="others"><h2>{designText(lang).follow}</h2><ul>{follow.map(({ name, href }) => <li key={href}><a href={href} rel="noopener">{name}</a></li>)}</ul></div>}
         <p><a href={country.change}>{t.shopIn} {country.name}. {t.changeCountry}</a></p>
       </div>
     </div>
