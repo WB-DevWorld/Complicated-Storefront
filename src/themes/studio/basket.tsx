@@ -74,5 +74,5 @@ function Full({ facts: { w, update, next }, basket: b }: { facts: BasketFacts; b
 
 async function More({ facts }: { facts: BasketFacts }) {
   const found = await facts.alike(MORE), { t } = facts.w
-  return found && <section className="section"><header><h2>{facts.basket ? t.alsoLike : t.newest}</h2></header><Pieces list={found.products} selling={found.selling} rail /></section>
+  return found && <section className="section"><header><h2>{facts.basket ? t.alsoLike : t.newest}</h2></header><Pieces list={found.products} rail {...found.selling} /></section>
 }

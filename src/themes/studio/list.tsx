@@ -77,7 +77,7 @@ function Shop({ facts: { w, found, near, below, query }, row }: { facts: ListFac
       <Used t={t} found={found} />
       {found.partly && <div className="nearly"><p>{t.closest}</p><NotHere w={w} what={query.q} /></div>}
       {found.empty ? <div className="lostpage"><p>{t.noneFiltered}</p><p><Link className="button" {...found.clear} prefetch={false}>{t.clearAll}</Link></p></div>
-        : <><h2 className="unseen">{t.products}</h2><Pieces list={found.products} versions={found.versions} selling={found.selling} /></>}
+        : <><h2 className="unseen">{t.products}</h2><Pieces list={found.products} versions={found.versions} {...found.selling} first /></>}
       <Turn t={t} found={found} />
     </section>
   </ListFrame>
