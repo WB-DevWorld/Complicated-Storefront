@@ -2,35 +2,25 @@ import Link from "next/link"
 import { type ReactNode, Suspense } from "react"
 import { kindOf } from "@/commerce/extras"
 import { brandHandle, listing } from "@/lib/catalogue"
-import { countryName, languagesFor, listOfCountries } from "@/lib/countries"
+import { countryName } from "@/lib/countries"
 import { market, sale } from "@/lib/medusa"
 import { money } from "@/lib/money"
-import type { place } from "@/lib/page"
 import { Picture } from "@/media/picture"
 import { pictureFor, picturesOf, type Shown } from "@/media/pictures"
-import { contentText } from "@/text/content"
 import { designText } from "@/text/designs"
-import { Brand, Icon, Pending } from ".."
-import { PayNames } from "@/components/catalogue/pay-marks"
+import { Pending } from ".."
 import { brief } from "../catalogue/brief"
-import { BasketCount } from "../basket-count"
 import { Products, type Selling, WaitingRail } from "../catalogue/product-card"
-import { KeptCount } from "../catalogue/keep"
 import { writeQuery } from "../catalogue/query"
-import type { Branch } from "../catalogue/tree"
-import { Banner, said, ShopLinks, ShopNotice } from "../content"
-import { Account, SearchForm } from "../header"
+import { Banner, said } from "../content"
 import { type CategoriesProps, type LeadProps, type Row, Shelf, type ShelvesProps, type TitleProps } from "./home"
 import { Slides } from "./slides"
 import { Tabs } from "./tabs"
-import { Fold, HoverMenu } from "./volt-parts"
-import { Email } from "../email"
-import { FootWays, Named, navOf, WayBar, WayLink } from "../ways"
 
-/** "Volt": a shop for machines and electronics. Grey header, rounded panels, and a start with everything at hand. */
-type Where = ReturnType<typeof place>
+/** The front page of "Volt", a shop for machines and electronics: rounded panels, and a start with everything at hand. Its header and footer are in src/themes/volt/frame.tsx. */
+
 /** TABS categories share one place, and the next ones get a row of ROW products each, but the one at FEATURE a panel. ROW fills a wide screen from side to side. */
-const KINDS = 8, BRANDS = 7, FEW = 3, TABS = 3, ROW = 6, STARS = 2, FEATURE = 1, UNDER = 8, LINKS = 6, SHOWN = 3
+const KINDS = 8, BRANDS = 7, FEW = 3, TABS = 3, ROW = 6, STARS = 2, FEATURE = 1, SHOWN = 3
 /** Lower prices get a place of their own when at least LEAST products have one: the best large, OFFERS more beside it. */
 const LEAST = 4, OFFERS = 6, LOOKED = 60
 
@@ -41,110 +31,6 @@ const WIDE = "(min-width: 900px) 60rem, 150vw"
 export function VoltTitle({ children, id }: TitleProps) {
   const [first, ...rest] = children.split(" ")
   return <h2 id={id}><span className="spark">{first}</span>{rest.length > 0 && ` ${rest.join(" ")}`}</h2>
-}
-
-/** Beside the name in the top line: the country and the other languages. */
-function Places({ w: { shop, country, lang, t } }: { w: Where }) {
-  return <>
-    <a href={listOfCountries(shop)}><Icon name="place" /><span className="unseen">{t.changeCountry}: </span>{countryName(country, lang)}</a>
-    {languagesFor(shop, country).filter((l) => l !== lang).map((l) => <a key={l} hrefLang={l} lang={l} href={`${shop.publicPath}/${country}/${l}`}>{new Intl.DisplayNames([l], { type: "language" }).of(l)}</a>)}
-  </>
-}
-/** On a phone one line with the menu, the name and the search, which opens the menu too. On a computer a thin line, and under it the one that stays. */
-export function VoltHeader({ w, categories }: { w: Where; categories: Branch[] }) {
-  const { shop, t, path } = w, nav = navOf(w, categories)
-  const { phone, whatsapp } = shop.brand
-  return <>
-    <a className="skip" href="#main">{t.skip}</a>
-    <ShopNotice w={w} />
-    <header className="top">
-      <div className="masthead"><div className="wrap">
-        <button type="button" className="open" popoverTarget="menu" aria-label={t.mainMenu}><Icon name="menu" /></button>
-        <Brand shop={shop} href={path} />
-        <div className="places calls">
-          {phone && <a href={`tel:${phone}`}>{phone}</a>}
-          {whatsapp && <a href={`https://wa.me/${whatsapp}`}>WhatsApp</a>}
-        </div>
-        <div className="places wide">
-          {nav.bar ? <WayBar w={w} ways={nav.bar} /> : shop.content.menu.length > 0 && <nav aria-label={t.mainMenu}><ul><ShopLinks w={w} from="menu" /></ul></nav>}
-          <Places w={w} />
-        </div>
-        <div className="places short"><button type="button" className="open" popoverTarget="menu" aria-label={t.search}><Icon name="search" /></button><Account w={w} /></div>
-      </div></div>
-      <div className="finder"><div className="wrap">
-        <Brand shop={shop} href={path} />
-        {nav.opens && <button type="button" className="all" popoverTarget="menu"><Icon name="grid" />{nav.called(t.categories, "computer")}<Icon name="next" /></button>}
-        <SearchForm w={w} />
-        <Link className="outline" href={`${path}/quick-order`} prefetch={false}>{t.quickOrder}<Pending /></Link>
-        <Account w={w} className="round" />
-        <Link className="round" href={`${path}/compare`} prefetch={false}><Icon name="compare" /><span className="unseen">{t.compare}</span><KeptCount shop={shop.id} list="compare" words={[t.countOne, t.countMany]} /><Pending /></Link>
-        <Link className="round" href={`${path}/saved`} prefetch={false}><Icon name="heart" /><span className="unseen">{t.saved}</span><KeptCount shop={shop.id} list="saved" words={[t.countOne, t.countMany]} /><Pending /></Link>
-        <Link className="round dark" href={`${path}/basket`} prefetch={false}><Icon name="basket" /><span className="unseen">{t.basket}</span><BasketCount url={`${path}/basket/count`} words={[t.countOne, t.countMany]} /><Pending /></Link>
-      </div></div>
-    </header>
-    <VoltMenu w={w} categories={categories} />
-  </>
-}
-
-/** The pages every shop has, unless staff have a link to them in the same list. Comparing stands in the menu only. */
-function Always({ w: { shop, t, path }, from }: { w: Where; from: "menu" | "footer" }) {
-  return [["/products", t.allProducts], ["/quick-order", t.quickOrder], ["/compare", t.compare]].filter(([to]) => (from === "menu" || to !== "/compare") && !shop.content[from].some((l) => l.to === to))
-    .map(([to, name]) => <li key={to}><Link href={path + to} prefetch={false}>{name}</Link></li>)
-}
-
-/**
- * One menu, two shapes. On a computer the first level stands on the shop's colour, and what is under the
- * chosen one beside it. On a phone it is a drawer: the search, then the categories or the other links.
- */
-function VoltMenu({ w, categories }: { w: Where; categories: Branch[] }) {
-  const { shop, t, path } = w, { phone, whatsapp } = shop.brand, { side, opens, called } = navOf(w, categories), first = called(t.categories), then = designText(w.lang).menu
-  return <HoverMenu label={t.mainMenu} sides={opens ? [first, first === then ? contentText(w.lang).others : then] : undefined} close={t.close} search={<SearchForm w={w} />}>
-    {opens && side.map((s) => <ul key={s.on ?? "all"} className="first" data-on={s.on}>{s.ways.map((c) => { const own = c.handle && pictureFor(shop, w.lang, "category", c.handle); return <li key={c.id}>
-      <WayLink way={c}>{own && <Picture picture={own} alt="" sizes="2rem" />}<span><Named way={c} /></span>{c.children.length > 0 && <Icon name="next" />}</WayLink>
-      <div className="below">
-        <WayLink className="title" way={c} />
-        {c.children.length > 0 && <ul>{c.children.map((x) => <li key={x.id}><WayLink way={x} />
-          {x.children.length > 0 && <ul>{(x.own ? x.children : x.children.slice(0, UNDER)).map((y) => <li key={y.id}><WayLink way={y} /></li>)}</ul>}
-        </li>)}</ul>}
-      </div>
-    </li> })}</ul>)}
-    <div className="second"><ul>
-      {!side.every((s) => s.own) && <Always w={w} from="menu" />}
-      {side.some((s) => s.links) && <ShopLinks w={w} from="menu" />}
-      {phone && <li><a href={`tel:${phone}`}>{phone}</a></li>}
-      {whatsapp && <li><a href={`https://wa.me/${whatsapp}`}>WhatsApp</a></li>}
-    </ul><div className="places"><Places w={w} /></div></div>
-  </HoverMenu>
-}
-
-/** At the thumb: the menu, the two lists somebody fills, each with how many are on it, and WhatsApp in a shop that has it. Comparing is in the menu. */
-export function VoltDock({ w }: { w: Where }) {
-  const { shop, t, path } = w
-  return <nav className="dock" aria-label={t.mainMenu}>
-    <button type="button" popoverTarget="menu"><Icon name="menu" />{designText(w.lang).menu}</button>
-    <Link href={`${path}/saved`} prefetch={false}><Icon name="heart" />{t.saved}<KeptCount shop={shop.id} list="saved" words={[t.countOne, t.countMany]} /><Pending /></Link>
-    {shop.brand.whatsapp && <a href={`https://wa.me/${shop.brand.whatsapp}`}><Icon name="whatsapp" />WhatsApp</a>}
-    <Link href={`${path}/basket`} prefetch={false}><Icon name="basket" />{t.basket}<BasketCount url={`${path}/basket/count`} words={[t.countOne, t.countMany]} /><Pending /></Link>
-  </nav>
-}
-
-/** The shop on the left, two lists of links, and a card in the shop's colour with the ways to ask. */
-export function VoltFooter({ w, categories }: { w: Where; categories: Branch[] }) {
-  const { shop, country, lang, t, path } = w
-  const { phone, whatsapp, email, tagline } = shop.brand
-  const { foot } = navOf(w, categories), words = designText(lang)
-  return <footer className="foot">
-    <div className="wrap">
-      <div className="about"><Brand shop={shop} href={path} />{tagline[lang] && <p>{tagline[lang]}</p>}
-        <p><strong>{t.shopIn} {countryName(country, lang)}</strong><br /><a href={listOfCountries(shop)}>{t.changeCountry}</a></p>
-        {(phone || email) && <p><strong>{t.contact}</strong>{phone && <><br /><a href={`tel:${phone}`}>{phone}</a></>}{email && <><br /><Email to={email} /></>}</p>}</div>
-      {foot ? foot.map((f) => <Fold key={f.id} name={f.title ?? contentText(lang).information} on={f.on}><ul><FootWays ways={f.ways} /></ul></Fold>) : <><Fold name={contentText(lang).information}><ul><Always w={w} from="footer" /><ShopLinks w={w} from="footer" /></ul></Fold>
-      {categories.length > 0 && <Fold name={t.categories}><ul>{categories.slice(0, LINKS).map((c) => <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}</Link></li>)}</ul></Fold>}</>}
-      {(whatsapp || phone || email) && <div className="askus"><h2>{words.help}</h2><p>{words.helpMore}</p>
-        {whatsapp ? <a className="button" href={`https://wa.me/${whatsapp}`}>WhatsApp</a> : phone ? <a className="button" href={`tel:${phone}`}>{phone}</a> : <Email to={email!} className="button" />}</div>}
-    </div>
-    <div className="last"><div className="wrap"><p>© {new Date().getFullYear()} {shop.name}</p><PayNames w={w} /></div></div>
-  </footer>
 }
 
 /** The first screen: the kinds of product, the shop's banners or its name, and the newest product. */
