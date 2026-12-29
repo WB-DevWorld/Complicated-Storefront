@@ -57,6 +57,10 @@ The table shows three of the roles. Each shop has eleven ready-made ones, from S
 - A category, collection or brand can have its own picture, under Search engines. Without one, the shop shows a picture of one of its products.
 - Product pictures are the PIM's, not here.
 
+## Starting looks
+
+Under the pictures of the designs stand three looks for the one that is chosen. A tap fills in the colours, the fonts and that design's settings. "Back to what I had" undoes it, and customers see nothing before you publish. How looks are made: [themes](../docs/architecture/THEMES.md).
+
 ## The design's own settings
 
 Under "Look and contact", below the design: a box with the settings of that design only, once it has any. "Back to how … comes" undoes them all. They are kept when a shop changes its design and comes back. How a design gets settings: [themes](../docs/architecture/THEMES.md#to-make-a-theme).
