@@ -99,14 +99,13 @@ describe("the ready-made roles", () => {
       expect(can).toEqual([...READY[r].may]); expect(elsewhere).toEqual([])
     })
   }
-  it("a permission by itself gives that, what it brings along, and nothing else", async () => {
-    for (const p of ALL) {
-      const { caller } = await worker(`Only ${p}`, north, [p]), can: Permission[] = []
-      for (const other of ALL) if (await DOES[other](caller, north)) can.push(other)
-      expect(can, p).toEqual(whole([p]))
-      expect((await caller.go("/admin")).status, p).toBe(200); expect(await html(caller, "")).toContain("North Tools")
-    }
-  }, 120_000)
+  // One test for each, so that the time it may take doesn't run out as permissions are added.
+  it.each(ALL)("the permission %s by itself gives that, what it brings along, and nothing else", async (p) => {
+    const { caller } = await worker(`Only ${p}`, north, [p]), can: Permission[] = []
+    for (const other of ALL) if (await DOES[other](caller, north)) can.push(other)
+    expect(can).toEqual(whole([p]))
+    expect((await caller.go("/admin")).status).toBe(200); expect(await html(caller, "")).toContain("North Tools")
+  })
   it("the first page and the menu open for every role, and name no other shop", async () => {
     for (const r of ROLES) for (const path of ["", "/access", "/people?shop=south", "/people?shop=south&see=roles", "/people?shop=south&see=activity", `/people?shop=south&person=${id["South owner"]}`, "/totals?shop=south", "/orders?shop=south", "/customers?shop=south", "/shop-products?shop=south", "/collections/history", "/collections/shops", "/collections/pages"]) {
       const answer = await who[r].go(`/admin${path}`), page = await answer.text()
