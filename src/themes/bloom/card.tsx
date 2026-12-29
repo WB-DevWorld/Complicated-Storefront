@@ -1,26 +1,26 @@
 import Link from "next/link"
 import { type CardFacts, cardsOf, type Selling } from "@/commerce/card"
 import { Icon, Pending } from "@/components"
+import { Arrows } from "@/components/arrows"
 import { Keep } from "@/components/catalogue/keep"
 import { keepWords } from "@/components/catalogue/keep-words"
-import { AddOrChoose } from "@/components/catalogue/product-card"
+import { AddOrChoose, type ProductsProps } from "@/components/catalogue/product-card"
 import { Swatch } from "@/components/catalogue/swatch"
 import { Stars } from "@/components/reviews"
-import type { Product } from "@/lib/medusa"
 import { Picture } from "@/media/picture"
 
-const DOTS = 5, WIDE = "(min-width: 1100px) 20rem, (min-width: 640px) 33vw, 50vw"
+const DOTS = 5, WIDE = "(min-width: 1100px) 20rem, (min-width: 640px) 33vw, 50vw", IN_ROW = "(min-width: 900px) 16rem, (min-width: 640px) 33vw, 50vw"
 
-/** The products of a list. Unlike in a row, the basket button and the closer look stand under every price, so nothing moves under the mouse. */
-export async function Wares({ list, versions, ...selling }: Selling & { list: Product[]; versions?: Map<string, string> }) {
-  const cards = await cardsOf(list, selling, versions)
-  return <ul className="grid wares">{cards.map((x, i) => <Ware key={x.id} x={x} first={i === 0} w={selling.w} />)}</ul>
+/** Products side by side, on every page. The basket button and the closer look always stand under the price, so nothing moves under the mouse. */
+export async function Wares({ list, versions, rail, first, fresh, ...selling }: ProductsProps) {
+  const cards = await cardsOf(list, selling, versions), { t } = selling.w
+  return <><ul className={rail ? "grid rail slide" : "grid"}>{cards.map((x, i) => <Ware key={x.id} x={x} first={first && i === 0} fresh={fresh} sizes={rail ? IN_ROW : WIDE} w={selling.w} />)}</ul>{rail && <Arrows words={{ prev: t.prev, next: t.nextPage }} />}</>
 }
-function Ware({ x, first, w }: { x: CardFacts; first: boolean; w: Selling["w"] }) {
+function Ware({ x, first, fresh, sizes, w }: { x: CardFacts; first?: boolean; fresh?: boolean; sizes: string; w: Selling["w"] }) {
   const { t, lang, shop, path } = w, [picture, other] = x.pictures, dots = x.colours.plain.slice(0, DOTS), line = x.kind ?? x.maker
   return <li className="card ware">
-    <div className="pics"><Picture picture={picture} alt="" sizes={WIDE} priority={first} />{other && <Picture picture={other} alt="" sizes={WIDE} />}
-      {(x.gone || x.price?.percent) && <p className="marks">{x.gone && <b className="gone">{t.outOfStock}</b>}{x.price?.percent && <b className="off">−{x.price.percent}%</b>}</p>}
+    <div className="pics"><Picture picture={picture} alt="" sizes={sizes} priority={first} />{other && <Picture picture={other} alt="" sizes={sizes} />}
+      {(x.gone || fresh || x.price?.percent) && <p className="marks">{x.gone ? <b className="gone">{t.outOfStock}</b> : fresh && <b className="fresh">{t.isNew}</b>}{x.price?.percent && <b className="off">−{x.price.percent}%</b>}</p>}
     </div>
     <div className="tell">
       <h3><Link href={x.href} prefetch={false}>{x.title}<Pending /></Link></h3>

@@ -75,3 +75,17 @@ it("says at the bottom of every page where the shop is, when it is open and wher
     await page.close()
   }
 })
+it.each([390, 1280])("puts products on the design's own card wherever they stand, with the way into the basket in sight, %i wide", async (width) => {
+  const context = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: "reduce" }), page = await context.newPage()
+  const row = page.locator(".rail:not([aria-hidden])")
+  for (const path of ["", "/products", "/search?q=zzqqx", "/basket", "/saved?p=prod_1"]) {
+    await page.goto(`${site}/shop/gh/en${path}`); await page.locator("main .ware").first().waitFor()
+    expect(await page.locator("main .card:not(.ware, [aria-hidden] *)").count(), path).toBe(0)
+    for (const button of await page.locator("main .ware .act").all()) expect(await button.evaluate((e) => getComputedStyle(e).opacity), path).toBe("1")
+    for (const one of await row.locator(".ware").all()) expect(await one.evaluate((e) => [...e.querySelectorAll(".tell, .doing, .act")].filter((x) => x.scrollWidth > x.clientWidth + 1).length), path).toBe(0)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), path).toBeLessThanOrEqual(0)
+  }
+  await page.goto(`${site}/shop/gh/en`)
+  expect(await page.locator("main .ware .fresh").first().isVisible()).toBe(true)
+  await context.close()
+})
