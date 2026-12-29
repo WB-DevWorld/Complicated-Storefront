@@ -55,6 +55,8 @@ it("gives one order to its own shop, and answers for another shop's as for one t
 
 it("passes on only what the pages show, and keeps and logs nothing", async () => {
   const log = vi.spyOn(console, "error").mockImplementation(() => {})
+  put("order_pot", 5, { items: [{ product_title: "Pot", variant_sku: "ver_1", variant: { metadata: { core: { code: "KP-7", counted: "1" }, cost: "what it cost us" } } }] })
+  const pot = await one("order_pot"); expect(pot.order.items).toEqual([{ product_title: "Pot", variant_sku: "ver_1", variant: { metadata: { core: { code: "KP-7" } } } }]); on.medusa.orders.delete("order_pot")
   expect(JSON.stringify([await one("order_1"), await list()])).not.toMatch(/secret_note|cost us/)
   put("order_odd", 1, { items: "somebody@example.com" }); try { expect(await one("order_odd")).toEqual({ failed: "away" }) } finally { on.medusa.orders.delete("order_odd") }
   expect(log.mock.calls.flat().join()).toContain('"order":"order_odd"'); expect(log.mock.calls.flat().join()).not.toContain("somebody")

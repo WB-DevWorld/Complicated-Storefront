@@ -16,7 +16,7 @@ export const LISTS = {
   short: SHORT, queues: `${SHORT},shipping_methods.name`, referred: `${SHORT},item_total,item_tax_total,payment_collections.refunded_amount`,
   sheet: `${SHORT},${AMOUNTS},${ITEMS},shipping_methods.name,shipping_address.phone,shipping_address.city,shipping_address.province,shipping_address.country_code`,
 }
-const FULL = `${SHORT},${AMOUNTS},credit_line_total,${ITEMS},shipping_methods.name,shipping_methods.total,shipping_address.company,shipping_address.phone,shipping_address.address_1,shipping_address.address_2,shipping_address.city,shipping_address.province,shipping_address.postal_code,shipping_address.country_code,payment_collections.payments.provider_id,promotions.code,fulfillments.canceled_at,fulfillments.metadata`
+const FULL = `${SHORT},${AMOUNTS},credit_line_total,${ITEMS},items.variant.metadata,shipping_methods.name,shipping_methods.total,shipping_address.company,shipping_address.phone,shipping_address.address_1,shipping_address.address_2,shipping_address.city,shipping_address.province,shipping_address.postal_code,shipping_address.country_code,payment_collections.payments.provider_id,promotions.code,fulfillments.canceled_at,fulfillments.metadata`
 
 // Whatever else Medusa sends, such as the rest of an order's notes, is dropped here. The dashboard reads the values as it did before.
 const any = z.unknown().optional(), each = <T extends z.ZodRawShape>(shape: T) => z.array(z.object(shape)).nullish()
@@ -24,7 +24,7 @@ const passed = z.object({
   id: z.string(), created_at: z.string(), sales_channel_id: any, is_draft_order: any, metadata: z.object({ storefront: any, referral_code: any }).nullish(), display_id: any, status: any, payment_status: any, fulfillment_status: any, email: any, currency_code: any,
   total: any, item_total: any, item_tax_total: any, shipping_total: any, discount_total: any, tax_total: any, credit_line_total: any,
   shipping_address: z.object({ first_name: any, last_name: any, company: any, phone: any, address_1: any, address_2: any, city: any, province: any, postal_code: any, country_code: any }).nullish(),
-  items: each({ product_title: any, title: any, variant_title: any, variant_sku: any, quantity: any, unit_price: any, total: any, detail: z.object({ fulfilled_quantity: any }).nullish() }),
+  items: each({ product_title: any, title: any, variant_title: any, variant_sku: any, /** An outside business's own code for it. */ variant: z.object({ metadata: z.object({ core: z.object({ code: any }).nullish() }).nullish() }).nullish(), quantity: any, unit_price: any, total: any, detail: z.object({ fulfilled_quantity: any }).nullish() }),
   shipping_methods: each({ name: any, total: any }), payment_collections: each({ captured_amount: any, refunded_amount: any, payments: each({ provider_id: any }) }), promotions: each({ code: any }),
   fulfillments: each({ canceled_at: any, metadata: z.object({ cetech_ready_to_collect: any }).nullish() }),
 })

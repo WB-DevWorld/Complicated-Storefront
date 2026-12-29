@@ -2,7 +2,7 @@ import { forStaff } from "./called"
 import { APIError, type Endpoint, type Payload, type PayloadRequest } from "payload"
 import { idOf, isOwner, may, sees, shopsWith } from "./access"
 import { note } from "./history"
-import { FACT_FIELDS, FACTS, factsOf } from "./page-facts"
+import { codeOf, FACT_FIELDS, FACTS, factsOf } from "./page-facts"
 import { pickedUp, type Todo, todoOf } from "./journeys"
 import { partOf } from "./part"
 import type { Permission } from "./permissions"
@@ -154,8 +154,9 @@ export async function ordersOf(shop: Shop, o: { status?: string; number?: number
   return { orders: orders.map(short(shop)), older: on && !(o.number && orders.length) ? on : null }
 }
 
-const FULL = `${SHORT},${AMOUNTS},credit_line_total,${ITEMS},shipping_methods.name,shipping_methods.total,shipping_address.company,shipping_address.phone,shipping_address.address_1,shipping_address.address_2,shipping_address.city,shipping_address.province,shipping_address.postal_code,shipping_address.country_code,payment_collections.payments.provider_id,promotions.code,fulfillments.canceled_at,fulfillments.metadata`
-const itemOf = (i: Doc) => ({ name: text(i.product_title) ?? text(i.title) ?? "Product", kind: text(i.variant_title), code: text(i.variant_sku), quantity: number(i.quantity), each: number(i.unit_price), total: number(i.total), packed: number(i.detail?.fulfilled_quantity) })
+const FULL = `${SHORT},${AMOUNTS},credit_line_total,${ITEMS},items.variant.metadata,shipping_methods.name,shipping_methods.total,shipping_address.company,shipping_address.phone,shipping_address.address_1,shipping_address.address_2,shipping_address.city,shipping_address.province,shipping_address.postal_code,shipping_address.country_code,payment_collections.payments.provider_id,promotions.code,fulfillments.canceled_at,fulfillments.metadata`
+/** Staff see Medusa's code of what was bought, and an outside business's own code in place of our id. */
+const itemOf = (i: Doc) => ({ name: text(i.product_title) ?? text(i.title) ?? "Product", kind: text(i.variant_title), code: codeOf({ sku: i.variant_sku, metadata: { core: i.variant?.metadata?.core } }), quantity: number(i.quantity), each: number(i.unit_price), total: number(i.total), packed: number(i.detail?.fulfilled_quantity) })
 /** Null when there is no such order, and just the same when it is another brand's. */
 export async function orderOf(shop: Shop, id: string) {
   if (!/^\w[\w-]{0,99}$/.test(id)) return null
@@ -269,7 +270,7 @@ function goodsOf(p: Doc, places: Set<string> | null) {
     prices[x.currency_code] = { from: Math.min(amount, was?.from ?? amount), to: Math.max(amount, was?.to ?? amount) }
   }
   const left = counted.length ? counted.reduce((a, b) => a + b, 0) : null, pictures = [...new Set([p.thumbnail, ...((p.images ?? []) as Doc[]).map((i) => i.url)].flatMap((u) => web(u) ?? []))]
-  return { id: String(p.id), title: String(p.title), handle: text(p.handle), status: String(p.status), kinds: variants.length, prices, stock: left, pictures, brand: text(p.metadata?.cetech_brand), code: variants.map((v) => text(v.metadata?.erpnext_item)?.replace(/-WEB$/i, "") ?? text(v.sku)).find(Boolean) ?? null, facts: factsOf(p, left) }
+  return { id: String(p.id), title: String(p.title), handle: text(p.handle), status: String(p.status), kinds: variants.length, prices, stock: left, pictures, brand: text(p.metadata?.cetech_brand), code: variants.map(codeOf).find(Boolean) ?? null, facts: factsOf(p, left) }
 }
 export type Goods = ReturnType<typeof goodsOf>
 /** The channel's products, by name. */

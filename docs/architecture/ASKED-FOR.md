@@ -47,7 +47,7 @@ Afterwards the customer has a private page, `…/help/talk/<link>`. It shows how
 - Two lines that each have a Material Request can't be put together until that is settled in ERPNext. Two different products of the shop never can.
 - Whoever only waits for a sold-out product isn't in "Waiting for us". Somebody who also wrote something is. The shop's mailbox gets a notice for the first of them, not for each.
 - "Write to everybody" doesn't answer a message that came in while somebody was writing it.
-- "Download the open ones" is a file for whoever buys: item, description, quantity, needed by, and a reference such as `north-want-12`. Nothing about a customer.
+- "Download the open ones" is a file for whoever buys in ERPNext, without what other businesses sell: item, description, quantity, needed by, and a reference such as `north-want-12`. Nothing about a customer.
 
 Each shop has its own lines. Two shops that want the same item are two lines, because two companies may buy it.
 
@@ -73,6 +73,7 @@ The dashboard looks every five minutes. It sends each open wish as one line: goo
 - The Material Request's number appears on the wish, and "Not decided yet" becomes "We are buying it". A number that staff typed is never changed, and a wish that has one before anything was sent stays with them.
 - The day ERPNext gives is the one the Material Request asks for. Only staff see it, because no supplier has promised it.
 - A sold-out product goes by Medusa's own code (`sku`), as an order does, and never by the number people read: two ERPNext items can share that one.
+- **What an outside business sells never goes to ERPNext.** The shop's server says whose the product is, from Medusa's `metadata.core`, and the wish keeps it (`outside`). A wish from before that is known by our id in place of a code (`ver_…`). A line that ERPNext has already is taken back. The wish's page tells staff to ask that business, the dashboard's first page lists it for whoever buys, and "Download the open ones" leaves it out, because that file is made for ERPNext. Two wishes of different businesses can't be put together. A customer's own words that are put together with an outside business's product stay out of ERPNext too.
 
 **To switch it on for a shop,** after customers can ask there:
 

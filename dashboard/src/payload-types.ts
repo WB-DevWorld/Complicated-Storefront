@@ -3377,6 +3377,7 @@ export interface Want {
   variant?: string | null;
   code?: string | null;
   sku?: string | null;
+  outside?: boolean | null;
   step: 'asked' | 'buying' | 'coming' | 'here' | 'declined';
   expected?: string | null;
   material?: string | null;
@@ -4547,6 +4548,7 @@ export interface WantsSelect<T extends boolean = true> {
   variant?: T;
   code?: T;
   sku?: T;
+  outside?: T;
   step?: T;
   expected?: T;
   material?: T;

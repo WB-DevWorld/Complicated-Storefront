@@ -4,7 +4,14 @@
  * here: what leaves is whether a part is there, never the value, because a product's own notes can
  * hold what a brand paid for it.
  */
+import { INNER } from "@/settings/support"
+
 type Doc = Record<string, any>
+/** The code people know goods by: ERPNext's number, an outside business's own code, or Medusa's. Never our own id of an outside business's goods, which Medusa has in place of a code. */
+export const codeOf = ({ sku, metadata }: { sku?: unknown; metadata?: Doc | null }): string | null => {
+  const is = (x: unknown) => (typeof x === "string" && x.trim() ? x.trim() : null), own = is(metadata?.erpnext_item)?.replace(/-WEB$/i, "") ?? is(metadata?.core?.code), medusa = is(sku)
+  return own ?? (medusa && !INNER.test(medusa) ? medusa : null)
+}
 export type State = "there" | "thin" | "missing"
 export type Found = { state: State; /** Why it isn't good enough, or how many there are. */ say?: string }
 type Fact = { id: string; name: string; group: Group; /** The page looks unfinished without it. */ needed: boolean; /** Where it is written, and by whom. */ from: string; who: string; /** The Commerce Bridge has to send it first, and may not do so yet. */ bridge?: boolean; look: (p: Doc, stock: number | null) => Found }
@@ -54,7 +61,7 @@ export const FACTS: Fact[] = [
   { id: "steps", name: "Lower prices for larger quantities", group: "Price and stock", needed: false, bridge: true, from: "ERPNext, pricing rules", who: ERP, look: (p) => has(variants(p).some((v) => list(v.prices).some((x) => Number(x.min_quantity) > 1))) },
 
   { id: "category", name: "Category", group: "Finding it", needed: true, bridge: true, from: "PIM, category", who: PIM, look: (p) => has(list(p.categories).length > 0) },
-  { id: "number", name: "The shop's own number", group: "Finding it", needed: true, from: "ERPNext, item code", who: ERP, look: (p) => everyKind(p, (v) => word(v.metadata?.erpnext_item) || word(v.sku)) },
+  { id: "number", name: "The shop's own number", group: "Finding it", needed: true, from: "ERPNext, item code", who: ERP, look: (p) => everyKind(p, (v) => codeOf(v) !== null) },
   { id: "barcode", name: "Barcode", group: "Finding it", needed: false, bridge: true, from: "ERPNext, barcode", who: ERP, look: (p) => everyKind(p, (v) => word(v.barcode) || word(v.ean) || word(v.upc)) },
   { id: "related", name: "What goes with it", group: "Finding it", needed: false, bridge: true, from: "PIM, relations", who: PIM, look: (p) => has(list(p.metadata?.cetech_related?.needs).some(word)) },
 ]

@@ -12,7 +12,9 @@ export async function attach(tx: Tx, shop: string, x: Wanted, channel: Channel, 
   const had = into !== undefined ? await wantIn(tx, shop, into) : x.variant ? (await find(tx, "wants", "shop = $1 and key = $2", [shop, x.variant]))[0] : undefined
   if (into !== undefined && !had) refuse("This shop has no such wish.", 404)
   if (!had && (await tx.query<{ n: number }>("select count(*)::int n from service.wants where shop = $1 and step = any($2)", [shop, OPEN_STEPS]))[0]!.n >= MOST_OPEN) refuse("Too many wishes are open in this shop", 429)
-  const want = had ?? await add(tx, "wants", { shop, key: x.variant ?? null, title: x.title, missing: x.missing, handle: x.handle, product: x.product, variant: x.variant, code: x.code, sku: x.sku })
+  const want = had ?? await add(tx, "wants", { shop, key: x.variant ?? null, title: x.title, missing: x.missing, handle: x.handle, product: x.product, variant: x.variant, code: x.code, sku: x.sku, outside: x.outside })
+  // Asked for before the shop said whose it is.
+  if (had && into === undefined && x.outside && !had.outside) await change(tx, "wants", had.id, { outside: true })
   return { first: !had, keeps: { wantId: want.id, missing: x.missing, quantity: x.quantity, buyer: x.buyer, place: x.place, neededBy: x.by, channel, ...(x.quiet ? { state: "answered" as const, waits: null } : {}) } }
 }
 /** What the customer may see of it. */

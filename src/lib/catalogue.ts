@@ -1,4 +1,5 @@
 import { ownPrices } from "@/auth/trade"
+import { INNER } from "@/settings/support"
 import type { Storefront } from "./config"
 import { find, meant, type Words, wordsOf } from "./find"
 import { GOODS, LISTS, PRICES, remember, rememberEach } from "./keep"
@@ -62,8 +63,8 @@ export function numbersOf(v: Pick<Variant, "sku" | "metadata"> & Partial<Pick<Va
   const bars = [v.barcode, v.ean, v.upc].flatMap((n) => { const own = words(n), short = own?.replace(/^0+(?=\d{12}$)/, ""); return own ? [own, short!, ...(/^\d{12}$/.test(short!) ? [`0${short}`] : [])] : [] })
   return [...new Set([v.sku, words(v.metadata?.erpnext_item), ownNumber(v), ...bars].flatMap((x) => x || []))]
 }
-/** The number the PIM gives by itself to each thing it knows, and our own id of what an outside business sells. They stand on no box and in no list a customer has. */
-const COUNTED = /^PIM-\d+/i, INNER = /^ver_[0-9a-f-]{36}$/
+/** The number the PIM gives by itself to each thing it knows. Like our own id of what an outside business sells (INNER), it stands on no box and in no list a customer has. */
+const COUNTED = /^PIM-\d+/i
 /**
  * The number people read on a page and say on the phone: the shop's or the seller's own, or Medusa's code where there is none.
  * None at all where both are only the PIM's count. Links and search engines keep Medusa's, and typing any of them still finds it.
