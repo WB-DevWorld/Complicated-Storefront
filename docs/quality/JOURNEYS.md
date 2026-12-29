@@ -37,18 +37,18 @@ Own machine, 25 December 2026, `tests/real/trouble.test.ts`, on the Medusa code 
 
 ## A market of several sellers, and a store that a business opened
 
-Own machine, 28 December 2026, `dashboard/tests/everything/walk.test.ts` ([how to run it](../engineering/TESTING.md#everything-switched-on-together)), with every new part switched on together. Medusa divided payments as we ask for in M15. The walk passed on `main` at `387900f`. **On no server, and never with the real Paystack.**
+Own machine, 28 December 2026, `dashboard/tests/everything/walk.test.ts` ([how to run it](../engineering/TESTING.md#everything-switched-on-together)), with every new part switched on together. Everything is done on the pages that people have. The walk passed on `main` at `af32dad`, with CETECH Medusa's own code for divided and signed payments ([their pull request 113](https://github.com/WB-DevWorld/CETECH_Medusa/pull/113), `cbe6734`, not merged there yet). **On no server, and never with the real Paystack.**
 
 | Step | Tried | Not tried |
 |---|---|---|
-| A business opens a store | Invitation, name, plan, account, delivery, first publish, and a customer sees it | A page to open a market, and to say in the dashboard that a store is one: there is none |
-| A seller joins | Invitation, details, terms, approval, a way of delivery with its price | A page where a seller of a market gives their account for the money: there is none yet, so the walk asks the back end |
-| Offers | Written with a picture on a phone's screen, approved, found by search | Many products. A page for the products of a store of one business: there is none |
+| A business opens a store | The platform writes the plans. Then invitation, name, for one seller or as a marketplace, plan, account with a fresh password, delivery, first publish, and a customer sees it | |
+| A seller joins | Invitation, details, terms, approval, account with a fresh password, a way of delivery with its price | |
+| Offers | Written with a picture on a phone's screen, approved, found by search | Many products |
 | Buying | Goods of two sellers in one basket, a delivery from each, one payment, divided | |
 | Sending | Each seller sees and sends only their own part, and the customer follows both | A real delivery service |
 | Return, dispute, rating | One piece sent back and paid back; a dispute that ends with the seller's offer; a rating that staff show | Pictures as evidence. An open dispute that staff decide (`backend/tests` does) |
 | The sellers' money | Paid out after the days to return, prepared by one person and approved by another. All balances, and the comparison with Paystack | A real transfer |
-| A store of one business | The same way from the basket to a refund of a part | |
+| A store of one business | Its owner adds a product and puts it on sale. Then the same way from the search to a refund of a part | |
 
 ## Shops kept apart
 
