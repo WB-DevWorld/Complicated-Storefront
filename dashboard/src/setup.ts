@@ -27,7 +27,7 @@ const WHY: Record<string, string> = {
 }
 const has = (x: unknown) => JSON.stringify(x ?? "").includes(MARK)
 /** Of a shop that its business opens by itself (opening.ts): its short name, whether Medusa has its place, and whether its account and plan are fine. */
-export type Own = { key: string; made: boolean; money: boolean; /** Whether it has a way of delivery. Left out while nobody can say. */ delivery?: boolean }
+export type Own = { key: string; made: boolean; money: boolean; /** Whether it has a way of delivery. Left out while nobody can say. */ delivery?: boolean; /** Where its products are written, and whether customers find any. Left out like the one above. */ products?: { done: boolean; to: string; /** Others sell there too. */ market: boolean } }
 /** `docs`: the shop's pages as they are in the dashboard, also those too empty to be in the record. */
 export function partsOf(record: Doc, shop: number, docs: { id: number; name?: string | null; body?: unknown; parts?: unknown }[], own?: Own): Part[] {
   const all = stepsOf(record, true), by = (test: (s: Step) => boolean) => all.filter(test), one = (s: Step, id: string, why: string, more: Partial<Task> = {}): Task => ({ id, say: s.say, why, done: s.done, to: stepLink(shop, s), ...more })
@@ -52,7 +52,8 @@ export function partsOf(record: Doc, shop: number, docs: { id: number; name?: st
       { id: "address", say: "The shop has its address", why: "You can use a web domain of your own later, under Domains.", done: Boolean(record.publicOrigin && record.hosts?.length), needed: true, waits: true, to: address },
       { id: "key", say: "The shop has its place for products and orders", why: "We make it for you. That takes about a minute.", done: own.made, needed: true, waits: true, to: address },
       { id: "money", say: "Add the account that your money goes to", why: "A bank account or a Mobile Money wallet. Until then nobody can pay, so the shop can't open.", done: own.money, needed: true, to: `/admin/money?shop=${own.key}` },
-      ...(own.delivery === undefined ? [] : [{ id: "delivery", say: "Say where you deliver, and what it costs", why: "Customers can't order before there is a way for it to reach them.", done: own.delivery, to: `/admin/delivery?shop=${own.key}` }]),
+      ...(own.products ? [{ id: "products", say: "Add your first products", why: own.products.market ? "Your own, if you sell here yourself. Sellers bring theirs." : "Until then customers find nothing to buy.", done: own.products.done, to: own.products.to }] : []),
+      ...(own.delivery === undefined ? [] : [{ id: "delivery", say: "Say where you deliver, and what it costs", why: `Customers can't order before there is a way for it to reach them.${own.products && !own.products.done ? " It shows in the shop once your first product does." : ""}`, done: own.delivery, to: `/admin/delivery?shop=${own.key}` }]),
     ] } : { id: "address", name: "Address and products", say: "Give it an address and its products", help: "The platform owner does this part. The shop can't open without the first two.", tasks: [
       { id: "address", say: "Give the shop its address", why: "Where customers find it.", done: Boolean(record.publicOrigin && record.hosts?.length), needed: true, owners: true, to: address },
       one(all.find((s) => s.to === "/admin/collections/keys/create")!, "key", "It brings the shop's products, prices and stock from Medusa.", { needed: true, owners: true }),
@@ -69,7 +70,7 @@ export const setupLink = (shop: number | string, step?: PartId) => `/admin/setup
 
 /** For the steps on top of the page. */
 export function setupJourney(parts: Part[], at: PartId, shop: number | string, { open, owner, blocked, finished }: { open: boolean; owner: boolean; /** Publishing waits for somebody else. */ blocked: boolean; /** Customers see everything there is. */ finished: boolean }): Journey {
-  const part = parts.find((p) => p.id === at)!, wait = (blocked && at === "publish") || (at === "address" && !owner && part.tasks.some((t) => !t.done)), over = finished && at === "publish"
+  const part = parts.find((p) => p.id === at)!, wait = (blocked && at === "publish") || (at === "address" && !owner && part.tasks.some((t) => !t.done) && !leftIn(part, owner).length), over = finished && at === "publish"
   const mark = (p: Part): Mark => (p.id === at ? "now" : p.id === "publish" ? (open ? "done" : "left") : p.tasks.every((t) => t.done) ? "done" : "left")
   return { steps: parts.map((p) => ({ name: p.name, mark: mark(p), to: setupLink(shop, p.id) })), say: over ? "Customers see everything you made" : part.say, short: part.name, help: over ? "Change something, and it waits here until you publish again." : open && at === "publish" ? "Customers see your changes once you publish them." : part.help, ...(over ? { turn: "none" as const, who: "Nobody has to do anything" } : wait ? { turn: "other" as const, who: "The platform owner’s turn" } : { turn: "you" as const, who: "Your turn" }) }
 }

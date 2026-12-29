@@ -83,9 +83,9 @@ export const requestSchema = z.union([newSchema, z.discriminatedUnion("do", [
   z.object({ do: z.literal("leave"), shop, ref }),
   /** It can be bought again in this country. Whoever asked from there hears it once, in these words. */
   z.object({ do: z.literal("back"), shop, want: z.int().positive(), country: z.string().regex(/^[a-z]{2}$/), words: z.object({ en: words, fr: words }) }),
-  /** The shop is about to email this answer. Only one server hears yes. */
-  z.object({ do: z.literal("take"), shop, message: z.int().positive() }),
-  z.object({ do: z.literal("mailed"), shop, message: z.int().positive(), sent: z.boolean() }),
+  /** The shop is about to email this answer. Only one server hears yes. `by`: its own mark for this one try. Whoever didn't hear the answer asks again with the same mark, and hears the same. */
+  z.object({ do: z.literal("take"), shop, message: z.int().positive(), by: same.optional() }),
+  z.object({ do: z.literal("mailed"), shop, message: z.int().positive(), sent: z.boolean(), by: same.optional() }),
 ])])
 export type NewRequest = z.infer<typeof newSchema>
 export type AskRequest = z.infer<typeof requestSchema>

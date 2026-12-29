@@ -27,7 +27,7 @@ const shopNamed = async (key: string) => (await platform.call("GET", `/shops?dra
 
 beforeAll(async () => {
   medusa = await pretendAdmin(); bank = await pretendPaystack()
-  Object.assign(settings, { PLATFORM_DOMAIN: "shops.test", VAULT_KEY: "test-only-vault-test-only-vault-1234", OPENING_LIKE: "north", BACKEND_PARTS: "opening delivery", MEDUSA_URL: medusa.url, MEDUSA_ADMIN_KEY: medusa.key, RECEIVING_KEY: PAYSTACK_KEY, RECEIVING_URL: bank.url,
+  Object.assign(settings, { PLATFORM_DOMAIN: "shops.test", VAULT_KEY: "test-only-vault-test-only-vault-1234", OPENING_LIKE: "north", BACKEND_PARTS: "opening delivery registry catalogue", MEDUSA_URL: medusa.url, MEDUSA_ADMIN_KEY: medusa.key, RECEIVING_KEY: PAYSTACK_KEY, RECEIVING_URL: bank.url,
     // Nobody answers at that port. What was to go out is read in the database.
     MAIL_SENDERS: JSON.stringify({ platform: { name: "The platform", address: ORIGIN, host: "localhost", port: 1, from: "help@platform.test" } }), MAIL_PASSWORDS: "platform=test-only" })
   board = await startDashboard(settings, true)
@@ -82,6 +82,17 @@ it("makes a changed account wait, and shows it to every owner", async () => {
   await makePlan("Large", { price: 9000, percent: 100, limits: { products: null, people: null, domains: null } }); await a.reload(); await a.getByText("Change the plan").click(); await a.getByRole("radio", { name: /Large/ }).check(); await a.getByRole("button", { name: "Choose this plan" }).click(); await expect.poll(() => a.locator(".facts").last().innerText(), { timeout: 20_000 }).toContain("Large"); await checked(a, "opening-11-plan")
 })
 
+it("leads the owner to the shop's first product, and knows when customers find one", async () => {
+  const [store] = board.back!.sql("select id from registry.stores where key = 'ama-clay'") as [string], at = `${ORIGIN}/admin/setup?shop=ama-clay&step=address`, a = await as(ama, 390)
+  const task = a.locator(".setup-tasks li", { hasText: "Add your first products" }); await a.goto(at); await task.waitFor(); expect(await task.getAttribute("data-done")).toBeNull(); expect(await task.locator("a").getAttribute("href")).toBe(`/business/${store}/products`); await a.getByText("It shows in the shop once your first product does.").waitFor(); await a.getByText("Your turn").waitFor(); expect(await a.getByText("The platform owner’s turn").count()).toBe(0); await checked(a, "opening-products")
+  await task.locator("a").click(); await a.getByRole("heading", { name: "Products of Ama's Clay" }).waitFor()
+  // One that is only written down is nothing that customers find.
+  const made = await ama.call("POST", `/business/${store}/offers/save`, { what: { name: "Pot" } }); expect(made.status, JSON.stringify(made.body)).toBe(200)
+  await a.goto(at); await task.waitFor(); expect(await task.getAttribute("data-done")).toBeNull()
+  board.back!.sql("update catalogue.offers set state = 'live'"); await a.reload(); await a.locator(".setup-tasks li[data-done]", { hasText: "Add your first products" }).waitFor(); expect(await a.getByText("It shows in the shop once").count()).toBe(0)
+  board.back!.sql("update catalogue.offers set state = 'ended'"); expect(errors).toEqual([])
+}, 60_000)
+
 it("lets the owner say where the shop delivers and what it costs", async () => {
   const id = (await shopNamed("ama-clay")).id, path = `/shops/${id}/delivery`, kept = () => board.back!.sql("select name || '|' || way || '|' || array_to_string(regions, ',') || '|' || price || '|' || coalesce(free_from::text, '') || '|' || currency || '|' || live || '|' || coalesce(before, '') || '|' || array_to_string(off_days, ',') from delivery.options order by name")
   const a = await as(ama, 390, "dark"); await a.goto(`${ORIGIN}/admin/setup?shop=ama-clay&step=address`); await a.locator(".setup-tasks li", { hasText: "Say where you deliver" }).getByRole("link").first().click(); await a.getByText("Customers can’t order before").waitFor()
@@ -112,6 +123,7 @@ it("opens a marketplace, on the plans that are for one", async () => {
   const shop = await shopNamed("clay-market"); expect(shop.connection.marketplace).toBe(true)
   await expect.poll(() => medusa.rows.sales_channels!.find((c) => c.metadata.core?.store && c.name === "Clay Market")?.metadata.core, { timeout: 20_000 }).toMatchObject({ kind: "marketplace" })
   expect((await published()).body.drafts.find((s: { id: string }) => s.id === "clay-market")).toMatchObject({ marketplace: true })
+  await a.goto(`${ORIGIN}/admin/setup?shop=clay-market&step=address`); await a.getByText("Your own, if you sell here yourself. Sellers bring theirs.").waitFor()
   // A plan for one seller only, or a word nobody knows, opens none. The same short name again gives the one that is there, as it is.
   const start = (x: object) => ama.call("POST", "/opening/start", { brand, name: "Clay Market", key: "clay-two", plan, ...x })
   expect(said(await start({ kind: "marketplace" }))).toContain("isn't for a marketplace"); expect((await start({ kind: "both" })).status).toBe(400); expect((await start({ key: "clay-market", kind: "single" })).body.id).toBe(shop.id)
