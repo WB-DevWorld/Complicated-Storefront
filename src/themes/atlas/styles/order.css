@@ -18,12 +18,8 @@
   .way [aria-current] span { border: 0; }
 
   .heads { padding: 0.625rem 0.75rem; border: 0; border-radius: 4px; background: var(--mist); font-size: 0.8125rem; letter-spacing: 0.02em; }
-  .bag { padding: 0.75rem; }
-  .bag .pic, .sum .pic { height: auto; border: 1px solid var(--line); border-radius: 6px; }
-  .bag li { padding-inline: 0.25rem; }
-  .bag .price, .sum dd .price, .sum dd.price { color: var(--ink); }
-  .bag .what h2 { font-weight: 600; }
-  @media (min-width: 700px) { .bag > .heads { padding-inline: 0.25rem; } }
+  .sum .pic { height: auto; border: 1px solid var(--line); border-radius: 6px; }
+  .sum dd .price, .sum dd.price { color: var(--ink); }
   .sum { border-top: 3px solid var(--sea); }
   .sum h2 { font-size: 1.1875rem; }
   .sum li { font-size: 0.875rem; line-height: 1.4; }

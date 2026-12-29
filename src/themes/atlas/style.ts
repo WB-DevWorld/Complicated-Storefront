@@ -4,5 +4,6 @@ import "./styles/home.css"
 import "./styles/list.css"
 import "./styles/product.css"
 import "./styles/order.css"
+import "./styles/cart.css"
 
 export default () => null
