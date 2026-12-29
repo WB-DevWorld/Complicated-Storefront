@@ -19,7 +19,7 @@ import { Recent } from "../catalogue/recent"
 import type { Branch } from "../catalogue/tree"
 import { Banner, HomeWords, Promises, said } from "../content"
 import { Shelf } from "./home"
-import { Slides } from "./slides"
+import { Slides } from "../slides"
 
 type Where = ReturnType<typeof place>
 type Props = { w: Where; selling: Selling | null; region?: Region; canPay: boolean; all: Category[]; top: Branch[]; sets: Collection[]; newest: Awaited<ReturnType<typeof listing>> | null }

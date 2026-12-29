@@ -12,7 +12,7 @@ import { Subs } from "../catalogue/near"
 import { menuCategories, tree } from "../catalogue/tree"
 import { Banner, OwnPicture, said } from "../content"
 import type { CategoriesProps, LeadProps } from "./home"
-import { Slides } from "./slides"
+import { Slides } from "../slides"
 
 type Where = ReturnType<typeof place>
 

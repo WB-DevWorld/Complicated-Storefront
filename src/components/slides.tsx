@@ -1,6 +1,6 @@
 "use client"
 import { useRef, useState, type ReactNode } from "react"
-import { Icon } from "../icons"
+import { Icon } from "./icons"
 
 /** Pictures side by side in one frame, with their names under them, and arrows for a design that gives the words for `turn`. It never moves by itself, and swipes without scripts. */
 export function Slides({ label, names, turn, children }: { label: string; names: string[]; turn?: { prev: string; next: string }; children: ReactNode[] }) {
