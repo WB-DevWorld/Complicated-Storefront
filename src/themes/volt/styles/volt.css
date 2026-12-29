@@ -141,9 +141,13 @@
     .menu .first > li > a .icon { width: 12px; height: 12px; stroke-width: 2.500; }
     .menu .first > li > a:focus-visible { outline: 3px solid currentColor; outline-offset: -5px; }
     .menu .below { display: none; position: absolute; inset: 0 0 0 16.875rem; overflow-y: auto; padding: 1.875rem; background: #fff; border-radius: 0 0 var(--radius) 0; }
-    /* The one under the mouse, else the one with the keyboard, else the first. */
-    .menu .first > li:hover > .below, .menu .first:not(:has(> li:hover)) > li:focus-within > .below, .menu .first:not(:has(> li:hover, > li:focus-within)) > li:first-child > .below { display: block; }
-    .menu .first > li:hover > a, .menu .first:not(:has(> li:hover)) > li:focus-within > a, .menu .first:not(:has(> li:hover, > li:focus-within)) > li:first-child > a { background: #fff; color: var(--ink); }
+    /* The one under the mouse, else the one with the keyboard, else the first. One with nothing below it leaves the panel as it is. */
+    .menu .first > li:hover > .below, .menu .first:not(:has(> li:hover > .below)) > li:focus-within > .below, .menu .first:not(:has(> li:hover > .below, > li:focus-within > .below)) > li:has(> .below):not(li:has(> .below) ~ li) > .below { display: block; }
+    .menu .first > li:has(> .below):hover > a, .menu .first:not(:has(> li:hover > .below)) > li:has(> .below):focus-within > a, .menu .first:not(:has(> li:hover > .below, > li:focus-within > .below)) > li:has(> .below):not(li:has(> .below) ~ li) > a { background: #fff; color: var(--ink); }
+    .menu .first > li:not(:has(> .below)) > a:hover { text-decoration: underline; }
+    /* Nothing below any of them: only the column, under its button's side of the page. */
+    .menu:has(.first):not(:has(.below)) { width: 16.875rem; height: auto; max-height: calc(100dvh - var(--from, 131px) - 1rem); margin-inline: max((100vw - 1510px) / 2, 0.9375rem) auto; }
+    .menu:not(:has(.below)) .first { border-radius: 0 0 var(--radius) var(--radius); }
     .menu .title { display: inline-block; color: var(--ink); font: 700 1.625rem/1.3 var(--heading); padding: 0; margin-bottom: 1.25rem; }
     .menu .below > ul { columns: 3 13rem; column-gap: 1.875rem; }
     .menu .below > ul > li { break-inside: avoid; margin: 0; }
