@@ -7,6 +7,7 @@ import type { HomeFacts } from "@/commerce/home"
 import type { ListFacts } from "@/commerce/list"
 import type { ProductFacts } from "@/commerce/product"
 import type { ArticleCards } from "@/components/articles"
+import type { ProductsProps } from "@/components/catalogue/product-card"
 import type { pageOf } from "@/components/content"
 import type { place } from "@/lib/page"
 import type { Settings } from "./settings"
@@ -54,6 +55,11 @@ export const theme = <S extends Settings>(t: Theme<S>) => t
 export type Parts = {
   /** A list of articles, on their own pages and on the home page. */
   Stories?: typeof ArticleCards
+  /**
+   * Products on the theme's own card, wherever products stand: rows, lists, saved products, texts, the account. `<Products>`
+   * from components/catalogue/product-card.tsx draws it, so a page needn't know. Try it with `rail` and without.
+   */
+  Products?: (p: ProductsProps) => ReactNode | Promise<ReactNode>
   /** The heading of a row of products: an h2. */
   Title?: (p: { id?: string; children: string }) => ReactNode
   /** On the search page before anything is searched for: the main categories. */
@@ -65,8 +71,7 @@ export type Parts = {
 type FramePart<S extends Settings> = (p: { facts: FrameFacts; settings: z.output<S> }) => ReactNode | Promise<ReactNode>
 /**
  * What stands around every page. It is the default of the theme's frame.tsx, apart from the theme itself: it is loaded for
- * every page, and what the theme's pages need in the browser must not come with it. A part left out is the design's
- * own from src/components/designs, or else the usual one.
+ * every page, and what the theme's pages need in the browser must not come with it. A part left out is the usual one.
  */
 export type Frame<S extends Settings = Settings> = {
   settings: S

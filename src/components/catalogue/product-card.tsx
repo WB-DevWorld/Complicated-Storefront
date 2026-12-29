@@ -2,6 +2,7 @@ import Link from "next/link"
 import { type CardFacts, cardsOf, type Selling } from "@/commerce/card"
 import type { Product, Variant } from "@/lib/medusa"
 import { Picture } from "@/media/picture"
+import { ownPartsOf } from "@/themes/own-parts"
 import { cardOf, slides } from "../designs/shared"
 import { Arrows } from "../arrows"
 import { Icon } from "../icons"
@@ -62,8 +63,22 @@ function Card({ x, first, fresh, w }: { x: CardFacts; first?: boolean; fresh?: b
     {known.length > 0 && <ul className="few">{known.map((x, i) => <li key={i}><span className="soft">{x.name}:</span> {x.value}</li>)}</ul>}
   </li>
 }
-/** `first` marks the picture most likely to be the largest on a phone's first screen. Set it once on a page. */
-export async function Products({ list, versions, rail, first, fresh, ...selling }: Selling & { list: Product[]; /** The version to show and open, by the product's id, where a filter means one. */ versions?: Map<string, string>; rail?: boolean; first?: boolean; fresh?: boolean }) {
+export type ProductsProps = Selling & {
+  list: Product[]
+  /** The version to show and open, by the product's id, where a filter means one. */
+  versions?: Map<string, string>
+  /** One row that slides. */
+  rail?: boolean
+  /** Its first picture is most likely the largest on a phone's first screen. Set it once on a page. */
+  first?: boolean
+  fresh?: boolean
+}
+/** Products side by side, on every page: on the cards of the shop's theme (`Products` in its parts.tsx), or else on the usual ones. */
+export async function Products(props: ProductsProps) {
+  const { Products: Own } = await ownPartsOf(props.w.shop)
+  return Own ? <Own {...props} /> : <Usual {...props} />
+}
+async function Usual({ list, versions, rail, first, fresh, ...selling }: ProductsProps) {
   const cards = await cardsOf(list, selling, versions)
   const slide = rail && slides(selling.w.shop.brand.design), { t } = selling.w
   return <><ul className={rail ? `grid rail${slide ? " slide" : ""}` : "grid"}>{cards.map((x, i) => <Card key={x.id} x={x} first={first && i === 0} fresh={fresh} w={selling.w} />)}</ul>{slide && <Arrows words={{ prev: t.prev, next: t.nextPage }} />}</>
