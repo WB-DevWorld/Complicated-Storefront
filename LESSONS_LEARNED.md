@@ -510,7 +510,7 @@ The same day it came back in another dress. A check of colours failed now and th
 2. **Challenge.** The link led to a page of Cloudflare's, and no email opened. Bloom, Folio and Studio had it, and the articles of every design.
 3. **Root cause.** Cloudflare hides email addresses from collectors. It rewrites every `mailto:` link, also one without an address, and needs a script to put it back that our security rules refuse. Since 24 December we had a part for printing addresses (`Email`), but nobody thought of links that hold none. The page for a closed shop is made without our parts, so it hid the shop's own address.
 4. **Action.** `AsWritten` in `src/components/email.tsx` tells Cloudflare to leave a link alone. A unit test finds a page that writes such a link without it.
-5. **Outcome.** Seen in the built pages. **Not seen behind Cloudflare yet.**
+5. **Outcome.** Seen behind Cloudflare on staging the same day (release 380f5b52): the links are whole on product pages and articles. The page for a closed shop was not looked at there.
 6. **What we learned.** What stands in front of the shop changes the pages too, and no test on our own computers can see it. The only sign was one line in the browser's console on staging.
 7. **Do.** After a release, search the pages as customers get them for `/cdn-cgi/l/email-protection`. There should be none.
 
