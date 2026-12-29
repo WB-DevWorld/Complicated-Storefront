@@ -22,7 +22,8 @@
   @media (hover: hover) { .rooms a:hover .pic { scale: 1.08; } }
 
   .studiolist .shown { min-width: 0; }
-  .studiolist .tools { gap: 0.75rem 1.5rem; }
+  .studiolist .tools { flex-wrap: wrap; gap: 0.75rem 1.5rem; }
+  .studiolist .tools > form { margin-left: auto; }
   .studiolist .tools > p { position: static; width: auto; height: auto; clip-path: none; color: var(--soft); font-size: 0.9375rem; }
   .studiolist .tools > [role="status"] { margin-right: auto; }
   .each b { color: var(--ink); }
@@ -41,7 +42,7 @@
   .piece .cost .bulk { display: inline-block; margin-top: 0.25rem; }
   .piece .cost small { font-size: 0.8125rem; color: var(--soft); }
   .piece .dots { display: flex; order: 1; flex: none; align-items: center; gap: 0.25rem; margin: 0; padding-bottom: 0.25rem; }
-  .piece > a > .flags { position: absolute; top: 10px; left: 10px; display: grid; justify-items: start; gap: 5px; margin: 0; }
+  .piece > a > .flags { position: absolute; top: 10px; left: 10px; display: grid; justify-items: start; gap: 5px; max-width: calc(100% - 54px); margin: 0; }
   .piece .flags > * { position: static; }
 
   .lostpage { padding: 2.5rem 1.25rem; background: var(--card); border-radius: var(--radius); text-align: center; }

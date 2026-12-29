@@ -154,3 +154,21 @@ it("draws its own card wherever products stand, with the arrows of a row that sl
   await expect.poll(() => row.evaluate((e) => e.scrollLeft)).toBeGreaterThan(100)
   await page.close()
 })
+
+it("keeps the button of a card in one line, in English and French, however narrow the card is", async () => {
+  const page = await browser.newPage()
+  for (const path of ["", "/products", "/products/stool-1"]) for (const words of ["", "Ajouter au panier"]) {
+    await page.goto(`${site}/shop/gh/en${path}`)
+    const names = page.locator("main .piece .act button > span:not(.unseen)")
+    await names.first().waitFor()
+    // The letters are the system's own, and some systems have much wider ones.
+    if (words) await names.evaluateAll((all, w) => all.forEach((e) => { e.textContent = w; e.parentElement!.style.fontFamily = "DejaVu Sans" }), words)
+    for (const width of [320, 340, 360, 390, 430, 640, 700, 900, 960, 1100, 1280]) {
+      await page.setViewportSize({ width, height: 900 })
+      const tall = await names.evaluateAll((all) => all.filter((e) => e.getClientRects().length > 1 || e.getBoundingClientRect().height > 30).length)
+      expect(tall, `${path} ${words} at ${width}`).toBe(0)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${path} at ${width}`).toBeLessThanOrEqual(0)
+    }
+  }
+  await page.close()
+})

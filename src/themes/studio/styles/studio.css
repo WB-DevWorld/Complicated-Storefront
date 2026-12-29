@@ -491,14 +491,27 @@
     .peek .beside { right: 48px; }
   }
 }
-/* Four narrow cards beside each other have no room for these two next to the button, so they stand on the picture, under the heart. */
-@media (min-width: 640px) and (max-width: 899px) and (hover: hover) {
-  [data-design="studio"] :is(.bykind .grid, .rail) {
-    .act { padding-right: 15px; }
-    .peek .beside, .peek a { right: 4px; bottom: auto; }
-    .peek .beside { top: 42px; }
-    .peek a { top: 80px; }
+/* A narrow card has no room for these two next to the button, so they stand on the picture, under the heart. */
+[data-design="studio"] .piece { container-type: inline-size; }
+[data-design="studio"] .pieces .card.piece {
+  @media (hover: hover) {
+    @container (max-width: 251px) {
+      .act { padding-right: 10px; @media (min-width: 640px) { padding-right: 15px; } }
+      .peek .beside, .peek a { right: 4px; bottom: auto; }
+      .peek .beside { top: 42px; }
+      .peek a { top: 80px; }
+    }
   }
+  /* The longest words, in French, still fit in one line, also in a system's widest letters. */
+  @container (max-width: 175px) {
+    .act { padding-inline: 10px; }
+    .act :is(form > button, .button) { padding-inline: 0.25rem; }
+  }
+  @container (max-width: 155px) {
+    .act { padding-inline: 6px; }
+    .act :is(form > button, .button) { padding-inline: 2px; }
+  }
+  @container (max-width: 145px) { .act :is(form > button, .button) { font-size: 0.75rem; } }
 }
 [data-design="studio"] {
   @media (min-width: 900px) {
