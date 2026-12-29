@@ -1,5 +1,6 @@
 import { expect, it } from "vitest"
 import { copied } from "../../deploy/check-copy.mjs"
+import { runs } from "../../deploy/check-dashboard.mjs"
 import { back, copyFirst, publish } from "../../deploy/release.mjs"
 import { render } from "../../deploy/render.mjs"
 
@@ -25,6 +26,14 @@ it("stops for a copy that failed, and for a dashboard that says nothing", async 
   expect(await ask({ ok: false })).toMatch(/no copy yet/)
   // One from before this check. It can only be told from a broken one by its good health.
   expect(await ask({ ok: true, release: old, backend: "off" })).toBe("")
+})
+
+it("takes the old dashboard for the old one, although its copies name the release that comes", () => {
+  const answer = (body: object, status = 200) => ({ status, body: JSON.stringify(body) })
+  expect(runs(answer(says(mark)), next)).toBe(false)
+  expect(runs(answer({ ...says(mark), release: next }), next)).toBe(true)
+  expect(runs(answer({ ...says(mark), release: next, ok: false }, 503), next)).toBe(false)
+  expect(runs({ status: 200, body: `<html>${next}` }, next)).toBe(false)
 })
 
 it("changes only the containers that make the copies, and the release then leaves those alone", () => {
