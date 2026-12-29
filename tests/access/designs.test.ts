@@ -58,3 +58,26 @@ it.each(designNames.filter((d) => d !== "market"))("%s can be read, used and fit
   } finally { await shop.stop() }
   expect(found).toEqual([])
 }, 120_000)
+
+it.each(designNames)("%s lets a long row of products slide in every kind of text, and never the page itself", async (design) => {
+  const texts = await someTexts(), names = Array.from({ length: 8 }, (_, i) => `tin-${i}`), row = { kind: "products", title: "Chosen for you", products: names }, found: string[] = []
+  const words = [{ kind: "heading", level: 2, text: [{ text: "Before you start" }] }, { kind: "paragraph", text: [{ text: "Paint needs dry days." }] }, { kind: "heading", level: 2, text: [{ text: "What you need" }] }, row], en = "A text with products", first = texts.articles[0] as { body: { en: object[] } }
+  const content = { ...texts, articles: [{ ...first, products: names, body: { en: [...first.body.en, ...words] } }, ...texts.articles.slice(1)], pages: [...texts.pages,
+    { name: "contact", title: { en }, body: { en: words } }, { name: "about-paint", title: { en }, body: { en: words } }, { name: "season", title: { en }, parts: [{ kind: "words", title: { en }, body: { en: words } }, { kind: "newest" }, { kind: "category", handle: "paint", title: { en } }] }] }
+  const shop = await startShop({ design, content })
+  try {
+    shop.back.state.categories = [{ id: "c_1", name: "Paint", handle: "paint", parent_category_id: null, rank: 0 }]
+    shop.back.state.more = names.map((handle, i) => ({ id: `prod_${handle}`, title: `Tin of paint for the walls outside ${i}`, handle, description: "", thumbnail: null, images: [], created_at: "2026-01-01", collection_id: null, categories: [{ id: "c_1", name: "Paint", handle: "paint" }], metadata: { cetech_brand: "Odd" }, options: [], variants: [{ id: `v_${handle}`, title: "One", sku: handle, manage_inventory: true, allow_backorder: false, inventory_quantity: 9, options: [], prices: [], calculated_price: { calculated_amount: 1040 + i, original_amount: 1040 + i, currency_code: "ghs" } }] }))
+    for (const viewport of [SCREENS[0]!, SCREENS[1]!, { width: 820, height: 1100 }, SCREENS[3]!]) {
+      const context = await browser.newContext({ viewport, serviceWorkers: "block", reducedMotion: "reduce" }), page = await context.newPage()
+      for (const path of ["/pages/contact", "/pages/about-paint", "/pages/season", "/articles/choose-a-brush"]) {
+        await page.goto(`${site}/shop/gh/en${path}`, { waitUntil: "networkidle" })
+        const where = `${viewport.width}px, ${path}`, [over, shown] = await page.evaluate(() => [document.documentElement.scrollWidth - innerWidth, document.querySelectorAll('main .chosen a[href*="/products/tin-"]').length] as const)
+        expect(shown, where).toBeGreaterThanOrEqual(names.length)
+        if (over > 0) found.push(`${where}: ${over}px too wide`)
+      }
+      await context.close()
+    }
+  } finally { await shop.stop() }
+  expect(found).toEqual([])
+}, 120_000)
