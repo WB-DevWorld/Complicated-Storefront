@@ -140,6 +140,7 @@ erDiagram
 | `…/prices`, `…/prices/<category>`, `…/prices/<category>/<brand or size>`, `…/prices/brands/<brand>` | Price lists, made from today's prices. Only those with enough products exist |
 | `…/search`, `…/search/suggest`, `…/search/brief` | Search, and its help while typing |
 | `…/quick-order`, `…/saved`, `…/compare` | Many products at once, and the browser's own lists |
+| `…/quick-order/add` | Takes a pasted list, with what the customer chose for each line that could mean several products, to the basket's own form. Plain lists such as "2x white paint 4L" are read in `src/components/catalogue/said.ts`; what isn't certain is asked, never guessed |
 | `…/basket`, `…/basket/add`, `…/basket/update`, `…/basket/count` | Basket |
 | `…/basket/shared?p=<goods>` | Goods somebody else picked, as `<variant without "variant_">.<quantity>`, joined by `-`. Changes nothing; its form goes to `basket/add`. 404 while `shareBasket` is off |
 | `…/checkout`, `…/checkout/save-address`, `…/checkout/delivery`, `…/checkout/save-delivery`, `…/checkout/pay`, `…/checkout/start`, `…/checkout/amount` | Checkout. `start` goes to the payment page, or first to `amount` when the card is charged in another currency than the basket's |
