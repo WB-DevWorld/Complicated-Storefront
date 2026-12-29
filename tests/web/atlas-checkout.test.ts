@@ -6,7 +6,7 @@ import { site, startShop, visitor } from "./start"
 const at = "/shop/gh/en", CUSTOMER = { name: "Ama Mensah", phone: "+233 20 000 0000", email: "ama@example.test", address_1: "1 Test Street", city: "Tema", province: "Greater Accra" }
 let shop: Awaited<ReturnType<typeof startShop>>
 /** Each theme, and what only its basket has. */
-describe.each([["atlas", 'class="cart-line"'], ["clay", 'class="inbasket"']] as const)("in the design %s", (design, own) => {
+describe.each([["atlas", 'class="cart-line"'], ["clay", 'class="inbasket"'], ["studio", 'class="tote"']] as const)("in the design %s", (design, own) => {
 beforeAll(async () => { shop = await startShop({ design, record: { discountCodes: true, buyerDetails: true, shareBasket: true } }) })
 afterAll(() => shop?.stop())
 
