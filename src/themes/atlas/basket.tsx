@@ -64,7 +64,7 @@ function Full({ facts: { w, update, next }, basket: b }: { facts: BasketFacts; b
             : <p className="goon"><span aria-hidden><small>{t.total}</small><b>{b.sum.total}</b></span><Link className="button" href={next} prefetch={false}>{t.checkout}<Mark name="arrow" /></Link></p>}
           {b.sold && <p className="soft">{b.sold}</p>}
           {b.told.length > 0 && <p className="soft">{b.told.join(" ")}</p>}
-          <PayMarks w={w} label={words.payments} />
+          {!b.closed && <PayMarks w={w} label={words.payments} />}
         </section>
         {b.sending && <div className="atlas-card"><SendingBasket w={w} sending={b.sending} /></div>}
         <PageLinks w={w} of={["delivery", "returns"]} />

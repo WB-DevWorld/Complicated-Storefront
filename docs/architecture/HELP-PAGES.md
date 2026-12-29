@@ -2,7 +2,7 @@
 
 Short pages in plain words, for people who have never seen our dashboard. Code: `dashboard/src/help/`, `dashboard/src/components/help.tsx`, and `dashboard/tests/help.test.ts`, which keeps the pages true.
 
-**State, 28 December 2026: built, switched off, on no server.** The 21 pages for store owners are written, those for sellers follow. VERIFIED in a browser at phone size, with the automatic WCAG 2.2 AA check on each page. **Not tried by anybody who runs a store.**
+**State, 28 December 2026: built, switched off, on no server.** There are 21 pages for store owners and 13 for sellers. VERIFIED in a browser at phone size, with the automatic WCAG 2.2 AA check on each page. **Not tried by anybody who runs a store.**
 
 ## Where they live, and how somebody finds them
 
@@ -44,7 +44,6 @@ Short pages in plain words, for people who have never seen our dashboard. Code: 
 
 ## Not there yet
 
-- The sellers' pages.
 - French. The dashboard itself is in English only.
 - Pictures of the screens. They would be out of date with every change.
 - A person who has never seen the dashboard, trying it with these pages.
