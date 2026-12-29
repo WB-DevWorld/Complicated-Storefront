@@ -47,9 +47,14 @@ export const REF = /^[2-9A-HJ-NP-Z]{8}$/
 const shop = z.string().regex(/^[a-z0-9-]+$/), ref = z.string().regex(REF), short = z.string().trim().min(1).max(SHORT)
 /** The same message has the same fingerprint, so that it is kept once however often it comes. */
 const id = z.string().regex(/^[\w-]{1,100}$/), day = z.iso.date()
+/** Our own id of what an outside business sells, which Medusa has in place of a product code (docs/architecture/OFFERS.md). */
+export const INNER = /^ver_[0-9a-f-]{36}$/
+/** Whether an outside business sells what is wanted, so that ERPNext must not hear of it. By the code alone for what was asked before the shop said so. */
+export const isOutside = (w: { outside?: boolean | null; sku?: string | null }) => w.outside === true || INNER.test(w.sku ?? "")
 /** `title` says what it is in the shop's own words, or in the customer's when the shop doesn't sell it. `variant`, `product` and `code` come from Medusa, never from the customer. */
 export const wantedSchema = z.object({
   missing: z.enum(MISSING), title: z.string().trim().min(1).max(300), handle: z.string().min(1).max(200).optional(), product: id.optional(), variant: id.optional(), code: short.optional(), /** Medusa's own code, exactly. `code` is the number people read, which two products can share. */ sku: short.optional(),
+  /** An outside business sells it, or a store of its own (`metadata.core`): it never goes to ERPNext. */ outside: z.boolean().optional(),
   quantity: z.int().min(1).max(MOST_WANTED), buyer: z.enum(BUYERS), place: short.optional(), by: day.optional(),
   /** The customer only wants to hear when it is back, and asks nothing that somebody has to answer. */
   quiet: z.boolean().optional(),
@@ -71,9 +76,9 @@ export const requestSchema = z.union([newSchema, z.discriminatedUnion("do", [
   z.object({ do: z.literal("leave"), shop, ref }),
   /** It can be bought again in this country. Whoever asked from there hears it once, in these words. */
   z.object({ do: z.literal("back"), shop, want: z.int().positive(), country: z.string().regex(/^[a-z]{2}$/), words: z.object({ en: words, fr: words }) }),
-  /** The shop is about to email this answer. Only one server hears yes. */
-  z.object({ do: z.literal("take"), shop, message: z.int().positive() }),
-  z.object({ do: z.literal("mailed"), shop, message: z.int().positive(), sent: z.boolean() }),
+  /** The shop is about to email this answer. Only one server hears yes. `by`: its own mark for this one try. Whoever didn't hear the answer asks again with the same mark, and hears the same. */
+  z.object({ do: z.literal("take"), shop, message: z.int().positive(), by: same.optional() }),
+  z.object({ do: z.literal("mailed"), shop, message: z.int().positive(), sent: z.boolean(), by: same.optional() }),
 ])])
 export type NewRequest = z.infer<typeof newSchema>
 export type AskRequest = z.infer<typeof requestSchema>

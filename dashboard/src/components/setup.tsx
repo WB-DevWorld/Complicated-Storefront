@@ -2,12 +2,14 @@ import Link from "next/link"
 import type { AdminViewServerProps } from "payload"
 import { APIError } from "payload"
 import { isOwner, isStopped, may, owns } from "../access"
+import { personNow } from "../businesses"
 import { deliveriesOf, deliveryOn } from "../delivery"
 import { openingOn, stateOf, storeOfShop } from "../opening"
 import { forStaff, staffName } from "../called"
 import { PUBLISHES } from "../permissions"
 import { draftLink, openRecords, recordOf, standing } from "../publish"
-import { leftIn, nextOf, type Part, PARTS, partsOf, setupJourney, setupLink, type Task } from "../setup"
+import { ownOf, ownOn } from "../selling-offers"
+import { leftIn, nextOf, type Own, type Part, PARTS, partsOf, setupJourney, setupLink, type Task } from "../setup"
 import { askedFor, settingUp, waitingIn } from "../setup-steps"
 import { Making } from "./opening-actions"
 import { AskToOpen, BeginIt, PublishAll, Remember, StartShop } from "./setup-actions"
@@ -15,6 +17,13 @@ import { Way } from "./way"
 import { ago } from "./when"
 import { LookAgain } from "./setup-look"
 import { Badge, Card, PickShop, Work } from "./work"
+
+/** Undefined for a company of the platform's owner: its goods come from the PIM. Whoever may not see them, and a back end that is away, leave the task out. */
+async function productsOf(headers: Headers, { store, kind }: { store: string; kind: "single" | "marketplace" }): Promise<Own["products"]> {
+  const { person } = await personNow(headers)
+  const own = person && (await ownOf(person, { store }).catch((error: unknown) => { if (error instanceof APIError) return null; throw error }))
+  return own && !own.ours ? { done: own.sells, to: `/business/${store}/products`, market: kind === "marketplace" } : undefined
+}
 
 /** From an empty shop to one that customers can open, one step at a time: src/setup.ts has the steps. */
 export async function SetupPage(props: AdminViewServerProps) {
@@ -38,12 +47,13 @@ export async function SetupPage(props: AdminViewServerProps) {
   const record = await recordOf(payload, shop.id, true)
   if (!record) return frame(<p>This shop can’t be read now. Load the page again in a minute.</p>)
   // A shop that its business opens by itself. While the back end is away nobody can open it, and this page says why.
-  let state: Awaited<ReturnType<typeof stateOf>> | null = null, away = "", delivery: boolean | undefined
+  let state: Awaited<ReturnType<typeof stateOf>> | null = null, away = "", delivery: boolean | undefined, products: Own["products"]
   if (openingOn() && shop.brand) try { const of = await storeOfShop(req, shop); state = of && await stateOf(of) } catch (error) { if (!(error instanceof APIError)) throw error; away = error.message }
   // Only its owner sets this, and without an answer the page leaves it out.
   if (state && deliveryOn() && owns(user, shop.id)) delivery = await deliveriesOf(req, shop).then((d) => d?.options.some((o) => o.live), () => undefined)
+  if (state && ownOn() && owns(user, shop.id)) products = await productsOf(req.headers, state)
   const self = state !== null && owns(user, shop.id), made = Boolean(record.medusa?.publishableKeyEnv) && Boolean(state && Object.values(state.made).every(Boolean))
-  const open = isOpen(shop.key), parts = partsOf(record, shop.id, await pagesOf(shop.id), state ? { key: shop.key, made, money: !state.missing.length, delivery } : undefined), at = parts.find((p) => p.id === asked("step"))?.id ?? nextOf(parts, owner), part = parts.find((p) => p.id === at)!, after = parts[PARTS.indexOf(at) + 1]
+  const open = isOpen(shop.key), parts = partsOf(record, shop.id, await pagesOf(shop.id), state ? { key: shop.key, made, money: !state.missing.length, delivery, products } : undefined), at = parts.find((p) => p.id === asked("step"))?.id ?? nextOf(parts, owner), part = parts.find((p) => p.id === at)!, after = parts[PARTS.indexOf(at) + 1]
   const texts = at === "publish" ? await waitingIn(payload, user, shop.id) : [], finished = open && shop._status === "published" && !texts.length, needs = parts.flatMap((p) => p.tasks).filter((t) => t.needed && !t.done), stopped = isStopped(user, shop.id)
   return frame(<>
     <div className="work-bar"><PickShop shops={shops.map((s) => ({ key: s.key, name: s.name }))} now={shop.key} page="/admin/setup" link={(key) => setupLink(key)} />{owner && <Link className="desk-act" href="/admin/setup?new=1">Set up another shop</Link>}</div>

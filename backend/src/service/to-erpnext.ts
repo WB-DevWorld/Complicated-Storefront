@@ -53,7 +53,7 @@ const standsSchema = z.record(z.string(), z.object({ status: z.enum(["waiting", 
 
 // ---- What should stand there ----
 export type Line = Omit<WantLine, "shop" | "wantId">
-export type Need = { step: Step; title: string; /** ERPNext's or Medusa's code for the goods, when there is one. */ sku: string | null; /** Who still waits. */ people: number; pieces: number; /** Pieces for customers who heard already, and how many they are. */ told: number; heard: number; needed: string | null; buying: string | null; town: string | null }
+export type Need = { step: Step; title: string; /** ERPNext's or Medusa's code for the goods, when there is one. */ sku: string | null; /** Another business sells it. Nothing of it goes to ERPNext, and what stands there is taken back. */ outside?: boolean; /** Who still waits. */ people: number; pieces: number; /** Pieces for customers who heard already, and how many they are. */ told: number; heard: number; needed: string | null; buying: string | null; town: string | null }
 type Numbers = Pick<Line, "quantity" | "customers" | "needed" | "buying">
 export type Todo = { do: "tell" | "back"; line: Line } | { do: "send"; line?: Line; numbers: Numbers }
 const over = (l: Line) => ["told", "closed", "lost"].includes(l.status), here = (l: Line) => l.status === "in_stock" || l.status === "arrived"
@@ -65,7 +65,7 @@ const MOST = 100_000
 /** Compares what customers want with the lines ERPNext has, and says what to send. Asked again after it was done, it says nothing. */
 export function todoFor(w: Need, lines: Line[]): Todo[] {
   // Once ERPNext knows what was described in words, the item number staff write here changes nothing there.
-  const fits = (l: Line) => l.sku === w.sku || (l.sku === null && l.status !== "waiting" && l.status !== "new"), open = OPEN_STEPS.includes(w.step), going = lines.filter((l) => !over(l) && !l.fixed)
+  const fits = (l: Line) => l.sku === w.sku || (l.sku === null && l.status !== "waiting" && l.status !== "new"), open = !w.outside && OPEN_STEPS.includes(w.step), going = lines.filter((l) => !over(l) && !l.fixed)
   // Goods that are coming already serve whoever heard first. What is left of them serves those who wait.
   const before = lines.filter((l) => fits(l) && l.quantity > 0 && (l.fixed || over(l))), left = (k: "quantity" | "customers", heard: number) => Math.max(0, before.reduce((n, l) => n + l[k], 0) - heard)
   const short = open ? Math.min(MOST, w.pieces - left("quantity", w.told)) : 0
@@ -95,7 +95,7 @@ async function needs(tx: Tx, shop: string) {
   const rows = await tx.query<Omit<Row, "buying"> & { buyers: Buyer[] | null }>(`with one as (select want_id, coalesce(email, regexp_replace(phone, '\\D', '', 'g')) as who, told is not null as told, max(quantity) as pieces, min(needed_by) filter (where needed_by >= $2) as needed from service.requests where shop = $1 and want_id is not null and not gone group by 1, 2, 3),
       sums as (select want_id, count(*) filter (where not told)::int as people, coalesce(sum(pieces) filter (where not told), 0)::int as pieces, coalesce(sum(pieces) filter (where told), 0)::int as told, count(*) filter (where told)::int as heard, min(needed) filter (where not told) as needed from one group by 1),
       kinds as (select want_id, array_agg(distinct buyer) as buyers, string_agg(distinct place, ', ') as town from service.requests where shop = $1 and want_id is not null and not gone and told is null group by 1)
-    select w.id, w.title, w.missing, w.step, w.material, coalesce(w.sku, case when w.variant is null then w.code end) as sku, coalesce(s.people, 0) as people, coalesce(s.pieces, 0) as pieces, coalesce(s.told, 0) as told, coalesce(s.heard, 0) as heard, s.needed, k.buyers, k.town
+    select w.id, w.title, w.missing, w.step, w.material, coalesce(w.sku, case when w.variant is null then w.code end) as sku, (w.outside or coalesce(w.sku, '') ~ '^ver_[0-9a-f-]{36}$') as outside, coalesce(s.people, 0) as people, coalesce(s.pieces, 0) as pieces, coalesce(s.told, 0) as told, coalesce(s.heard, 0) as heard, s.needed, k.buyers, k.town
     from service.wants w left join sums s on s.want_id = w.id left join kinds k on k.want_id = w.id
     where w.shop = $1 and (w.step = any($3) or exists (select 1 from service.want_lines l where l.want_id = w.id and l.status not in ('told', 'closed', 'lost'))) order by w.id`, [shop, new Date().toISOString().slice(0, 10), OPEN_STEPS])
   return rows.map(({ buyers, ...w }): Row => ({ ...w, town: w.town?.slice(0, SHORT) ?? null, buying: buyers?.map((b) => AS[b]).sort().join(" ") || null }))

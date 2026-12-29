@@ -9,7 +9,7 @@ export type Request = {
   wantId: number | null; missing: Missing | null; quantity: number | null; buyer: Buyer | null; place: string | null; neededBy: string | null; channel: Channel | null; told: Date | null; gone: boolean; createdAt: Date; updatedAt: Date
 }
 export type Message = { id: number; shop: string; requestId: number; from: "customer" | "staff" | "note"; words: string; who: string | null; mail: "waiting" | "sending" | "sent" | "failed" | "handed" | null; same: string | null; createdAt: Date; updatedAt: Date }
-export type Want = { id: number; shop: string; key: string | null; title: string; missing: Missing; handle: string | null; product: string | null; variant: string | null; code: string | null; sku: string | null; step: Step; expected: string | null; material: string | null; createdAt: Date; updatedAt: Date }
+export type Want = { id: number; shop: string; key: string | null; title: string; missing: Missing; handle: string | null; product: string | null; variant: string | null; code: string | null; sku: string | null; outside: boolean; step: Step; expected: string | null; material: string | null; createdAt: Date; updatedAt: Date }
 export const LINE_STATUS = ["new", "waiting", "in_stock", "on_order", "arrived", "told", "closed", "lost"] as const
 export type LineStatus = (typeof LINE_STATUS)[number]
 export type WantLine = { id: number; shop: string; wantId: number | null; ref: string; sku: string | null; asked: string; town: string | null; quantity: number; customers: number; needed: string | null; buying: string | null; status: LineStatus; fixed: boolean; material: string | null; due: string | null; problem: string | null; tried: Date | null }

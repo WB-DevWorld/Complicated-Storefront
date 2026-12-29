@@ -122,7 +122,7 @@ export async function told(payload: Payload, ask: AskRequest): Promise<{ talk: T
   const open = (await openShops(payload)).get(ask.shop), shop = open?.id
   if (shop === undefined || (ask.do === "new" && ask.wanted && !open?.wanted)) throw new NotTaken(404, "This shop keeps no such requests here")
   if (await elsewhere(payload)) return askBackend<{ talk: Talk | null; yes?: boolean }>("service/ask", ask).catch((error: unknown) => { throw error instanceof Away && error.words ? new NotTaken(error.status, error.words) : error })
-  if (ask.do === "take" || ask.do === "mailed") return { talk: null, yes: await mailed(payload, shop, ask.message, ask.do === "take" ? "sending" : ask.sent ? "sent" : "failed") }
+  if (ask.do === "take" || ask.do === "mailed") return { talk: null, yes: await mailed(payload, shop, ask.message, ask.do === "take" ? "sending" : ask.sent ? "sent" : "failed", ask.by ?? null) }
   if (ask.do === "new") return begin(payload, shop, ask)
   if (ask.do === "back") { await tellBack(payload, shop, ask); return { talk: null, yes: true } }
   const r = await byRef(payload, shop, ask.ref)
@@ -166,10 +166,13 @@ export async function begin(payload: Payload, shop: number, ask: NewRequest, { c
 }
 
 type Db = { execute: (query: unknown) => Promise<{ rows: unknown[] }> }
-/** In one step of the database, so that of two servers only one hears yes. */
-async function mailed(payload: Payload, shop: number, message: number, to: "sending" | "sent" | "failed") {
-  const from = to === "sending" ? "waiting" : "sending"
-  const { rows } = await (payload.db as unknown as { drizzle: Db }).drizzle.execute(sql`update request_messages set mail = ${to}, updated_at = now() where id = ${message} and shop_id = ${shop} and mail = ${from} returning id`)
+/**
+ * In one step of the database, so that of two servers only one hears yes. The one that took it leaves its mark (`by`) in
+ * `same`. When it asks again, because our answer never reached it, it hears yes again, and what it says later counts only for its own try. When that try did arrive, an answer that staff meanwhile asked to send again is not sent a second time.
+ */
+async function mailed(payload: Payload, shop: number, message: number, to: "sending" | "sent" | "failed", by: string | null) {
+  const mine = to === "sending" ? sql`(mail = 'waiting' or (mail = 'sending' and same = ${by}::text))` : sql`((mail = 'sending' and (${by}::text is null or same = ${by}::text)) or (${to} = 'sent' and mail = 'waiting' and same = ${by}::text))`
+  const { rows } = await (payload.db as unknown as { drizzle: Db }).drizzle.execute(sql`update request_messages set mail = ${to}, updated_at = now()${to === "sending" ? sql`, same = ${by}::text` : sql``} where id = ${message} and shop_id = ${shop} and ${mine} returning id`)
   return rows.length === 1
 }
 /** Answers that wait to go out by email, oldest first, of every shop that keeps its requests here. */
@@ -229,13 +232,15 @@ export async function listOf(payload: Payload, user: { id?: unknown } | null, sh
   return { list: docs.map((r) => ({ ref: r.ref, kind: r.kind, topic: r.topic, state: r.state, stage: r.stage ?? null, urgent: Boolean(r.urgent), order: r.order ?? null, product: r.productTitle ?? null, waits: r.waits ?? null, at: r.createdAt, who: typeof r.assigned === "object" ? r.assigned?.name ?? null : null })), more: hasNextPage }
 }
 /** How the shop is doing: who waits now, and how the last 30 days went. `hours`: what the shop promises. */
-export async function pulseOf(payload: Payload, user: unknown, shop: number, hours?: number | null): Promise<{ waiting: number; returns: number; late: number | null; answered: number; middle: number | null; yes: number; rated: number }> {
+export async function pulseOf(payload: Payload, user: unknown, shop: number, hours?: number | null): Promise<{ waiting: number; returns: number; late: number | null; answered: number; middle: number | null; yes: number; rated: number; /** Answers that did not reach the customer, or nobody knows, and nobody has written since. Left out by an older back end. */ lost?: string[] }> {
   mustSee(user, shop)
   if (await elsewhere(payload)) return askService("requests/pulse", { shop: await keyOf(payload, shop), hours: hours || null })
   const where = (w: Where): Where => ({ and: [{ shop: { equals: shop } }, w] }), many = async (w: Where) => (await payload.count({ collection: "requests", overrideAccess: true, where: where(w) })).totalDocs
   const { rows } = await (payload.db as unknown as { drizzle: Db }).drizzle.execute(sql`select count(*)::int as answered, (percentile_cont(0.5) within group (order by extract(epoch from first_answer - created_at)))::float8 as middle, (count(*) filter (where helped))::int as yes, (count(*) filter (where helped is not null))::int as rated
     from requests where shop_id = ${shop} and first_answer is not null and created_at > now() - interval '30 days'`), r = rows[0] as { answered: number; middle: number | null; yes: number; rated: number }
-  return { waiting: await many({ state: { equals: "waiting" } }), returns: await many(UNDER_WAY), late: hours ? await many({ waits: { less_than: new Date(Date.now() - hours * 3_600_000).toISOString() } }) : null, ...r }
+  const { rows: lost } = await (payload.db as unknown as { drizzle: Db }).drizzle.execute(sql`select distinct on (m.id) r.ref from request_messages m join requests r on r.id = m.request_id where m.shop_id = ${shop} and m.created_at > now() - interval '30 days'
+    and (m.mail = 'failed' or (m.mail = 'sending' and m.updated_at < now() - interval '10 minutes')) and not exists (select 1 from request_messages l where l.request_id = m.request_id and l.id > m.id) order by m.id`)
+  return { lost: (lost as { ref: string }[]).map((l) => l.ref), waiting: await many({ state: { equals: "waiting" } }), returns: await many(UNDER_WAY), late: hours ? await many({ waits: { less_than: new Date(Date.now() - hours * 3_600_000).toISOString() } }) : null, ...r }
 }
 /** The people who may answer in this shop, to give a request to. */
 async function colleagues(payload: Payload, shop: number) {

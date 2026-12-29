@@ -20,11 +20,12 @@ export function Far({ path, now }: { path: string; now: { step: Step; title: str
     <p className="soft">Customers see how far it is, and the day while it is being bought, on their own page. They don't see the numbers.</p>
   </form>
 }
-type Part = "material" | "expected" | "code"
+type Part = "material" | "expected" | "code" | "theirs"
 const ASK: Record<Part, React.ReactNode> = {
   material: <label key="m">Material Request in ERPNext, if you made one <input name="material" maxLength={SHORT} placeholder="MAT-MR-2026-00001" /></label>,
   expected: <label key="e">Expected on, if you know it <input name="expected" type="date" /></label>,
   code: <label key="c">Item number in ERPNext <input name="code" maxLength={SHORT} required /></label>,
+  theirs: <label key="c">The seller’s own number for it <input name="code" maxLength={SHORT} required /></label>,
 }
 /** The one step that comes now: only its own questions, and its answers as buttons. Each says where it leads: on to the next wish, or on with this one. */
 export function Next({ path, ask, ways, next }: { path: string; ask: Part[]; ways: { to: Step; label: string; /** Something more follows here. */ stay?: boolean }[]; next: string }) {

@@ -54,6 +54,8 @@ With `support.list`, what customers write goes to the dashboard, under "Customer
 
 **The shop's server sends those emails,** unless [the back end does](#sending-the-answers-from-the-back-end), because the password of its mail stays there. It asks the dashboard every 15 seconds. The dashboard lets one server take each answer, so there is never a second email. When the mail service says no, staff see "did not go out" with a button to send it again. When nobody knows, they see that too, after ten minutes.
 
+**When a reply between the two servers gets lost.** Each try has its own mark. If the shop's server never hears whether it may send an answer, it asks again with the same mark for up to an hour, and only that server is told yes. If it sent the email and its report got lost, it repeats the report, never the email. This is kept in memory: a server that stops in between leaves "nobody knows". The page with all requests names every request whose last answer did not go out, or of which nobody has known for ten minutes, until somebody writes an answer or a note. An email can still go out twice in one case: it arrived, the report did not, and staff press "Send it again" and it is sent before the report comes. That is why the button says that nobody knows.
+
 ### Automatic and ready-made answers
 
 - **Automatic:** the common questions on the help page come from the shop's own pages, and are there before the form. Nothing answers a customer's message by itself.

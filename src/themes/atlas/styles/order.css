@@ -18,23 +18,14 @@
   .way [aria-current] span { border: 0; }
 
   .heads { padding: 0.625rem 0.75rem; border: 0; border-radius: 4px; background: var(--mist); font-size: 0.8125rem; letter-spacing: 0.02em; }
-  .bag { padding: 0.75rem; }
-  .bag .pic, .sum .pic { height: auto; border: 1px solid var(--line); border-radius: 6px; }
-  .bag li { padding-inline: 0.25rem; }
-  .bag .price, .sum dd .price, .sum dd.price { color: var(--ink); }
-  .bag .what h2 { font-weight: 600; }
-  @media (min-width: 700px) { .bag > .heads { padding-inline: 0.25rem; } }
+  .sum .pic { height: auto; border: 1px solid var(--line); border-radius: 6px; }
+  .sum dd .price, .sum dd.price { color: var(--ink); }
   .sum { border-top: 3px solid var(--sea); }
   .sum h2 { font-size: 1.1875rem; }
   .sum li { font-size: 0.875rem; line-height: 1.4; }
   .sum > .heads { margin-bottom: 0.25rem; }
   .sum .all { border-bottom: 0; }
   .sum .button { min-height: 50px; font-size: 1.0625rem; }
-  .phase[data-at="now"] { border-color: var(--sea); box-shadow: var(--lift); }
-  .phase .num { background: var(--wash); color: var(--sea); font-weight: 700; }
-  .phase[data-at="now"] .num { background: var(--sea); color: #fff; }
-  .phase[data-at="done"] .num { background: var(--good); color: #fff; }
-  .phase[data-at="later"] .num { background: var(--mist); color: var(--soft); }
   .form label { font-weight: 600; font-size: 0.9375rem; }
   .form label :is(input, select, textarea, .soft) { font-weight: 400; font-size: 1rem; }
   .radio { border-radius: 6px; }

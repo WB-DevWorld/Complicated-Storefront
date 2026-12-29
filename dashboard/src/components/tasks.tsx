@@ -36,7 +36,7 @@ export async function Tasks({ payload, user, shops }: { payload: Payload; user: 
     orNone(Promise.all(answers.map(async (s) => ({ s, ...await listOf(payload, user ?? null, s.id, {}), count: (await pulseOf(payload, user, s.id)).waiting })))),
     // Goods that somebody has to look out for, or that came and are not paid back yet.
     orNone(Promise.all(answers.map(async (s) => ({ s, list: (await listOf(payload, user ?? null, s.id, { view: "returns" })).list.filter((r) => r.state !== "waiting") })))),
-    orNone(Promise.all(buys.filter((s) => !erpnextOf(s.key)).map(async (s) => ({ s, ...await wantsOf(payload, user, s.id, { view: "decide" }) })))),
+    orNone(Promise.all(buys.map(async (s) => { const x = await wantsOf(payload, user, s.id, { view: "decide" }); return { s, ...x, /* ERPNext gets the others by itself. */ list: erpnextOf(s.key) ? x.list.filter((w) => w.outside) : x.list } }))),
     orNone(Promise.all(answers.map(async (s) => ({ s, ...await wantsOf(payload, user, s.id, { view: "tell" }) })))), waiting(payload, user as never),
   ])
   const wishes = (view: WantView, title: string, say: (x: string, one: boolean) => string) => (view === "tell" ? tell : decide).filter((x) => x.list.length).map(({ s, list, more }) => <Group key={`${view}${s.id}`} title={title} shop={several ? s.name : null} link={page("wants", { shop: s.key, view })} all={say(`${n(list.length)}${more ? "+" : ""}`, list.length === 1)}

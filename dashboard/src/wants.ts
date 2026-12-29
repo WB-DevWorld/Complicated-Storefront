@@ -1,6 +1,6 @@
 import { sql } from "@payloadcms/db-postgres"
 import type { CollectionConfig, Endpoint, Payload, PayloadRequest } from "payload"
-import { type AskRequest, type Sought, CHANNELS, type Channel, MESSAGE, MISSING, newSchema, SHORT, OPEN_STEPS, type Step, STEPS, type Talk, type Wanted } from "@/settings/support"
+import { type AskRequest, type Sought, CHANNELS, type Channel, isOutside, MESSAGE, MISSING, newSchema, SHORT, OPEN_STEPS, type Step, STEPS, type Talk, type Wanted } from "@/settings/support"
 import { idOf, may, nobody, refuse, sees, shopsWith, isOwner } from "./access"
 import { note } from "./history"
 import { STEP_WORDS } from "./components/request-words"
@@ -33,6 +33,8 @@ export const Wants: CollectionConfig = {
     { name: "code", type: "text" },
     /** Medusa's own code of the sold-out kind. ERPNext finds the goods by it, as it does for an order. */
     { name: "sku", type: "text" },
+    /** An outside business sells it. It never goes to ERPNext (want-lines.ts). */
+    { name: "outside", type: "checkbox" },
     { name: "step", type: "select", required: true, index: true, options: choice(STEPS), defaultValue: "asked" }, { name: "expected", type: "text" },
     /** The number of ERPNext's Material Request. */
     { name: "material", type: "text" },
@@ -54,7 +56,9 @@ export async function attach(payload: Payload, req: Tx, shop: number, x: Wanted,
     : x.variant ? await payload.find({ ...all, collection: "wants", where: { and: [{ shop: { equals: shop } }, { key: { equals: x.variant } }] }, limit: 1, req }) : { docs: [] }
   if (into && !had) refuse("This shop has no such wish.", 404)
   if (!had && (await payload.count({ collection: "wants", overrideAccess: true, where: { and: [{ shop: { equals: shop } }, { step: { in: OPEN } }] }, req })).totalDocs >= MOST_OPEN) throw new NotTaken(429, "Too many wishes are open in this shop")
-  const want = had ?? await payload.create({ ...all, collection: "wants", data: { shop, key: x.variant ?? null, title: x.title, missing: x.missing, handle: x.handle, product: x.product, variant: x.variant, code: x.code, sku: x.sku, step: "asked" }, req })
+  const want = had ?? await payload.create({ ...all, collection: "wants", data: { shop, key: x.variant ?? null, title: x.title, missing: x.missing, handle: x.handle, product: x.product, variant: x.variant, code: x.code, sku: x.sku, outside: x.outside, step: "asked" }, req })
+  // Asked for before the shop said whose it is.
+  if (had && !into && x.outside && !had.outside) await payload.update({ ...all, collection: "wants", id: had.id, data: { outside: true }, req })
   return { yes: !had, want: want.id, missing: x.missing, quantity: x.quantity, buyer: x.buyer, place: x.place, neededBy: x.by, channel, ...(x.quiet ? { state: "answered" as const, waits: null } : {}) }
 }
 type Row = { kind: string; want?: unknown; missing?: string | null; quantity?: number | null; gone?: boolean | null }
@@ -106,7 +110,7 @@ export const WANT_VIEWS = { open: "Open", decide: "To decide", tell: "Customers 
 export type WantView = keyof typeof WANT_VIEWS
 export const wantView = (x?: string | null): WantView => (x && Object.hasOwn(WANT_VIEWS, x) ? x as WantView : "open")
 const PAGE = 50
-export type Line = { id: number; title: string; missing: Wanted["missing"]; step: Step; code: string | null; material: string | null; expected: string | null; people: number; pieces: number; /** Who still has to hear, and who can only be called. */ untold: number; toCall: number; known: boolean; needed: string | null; since: string; buyers: Wanted["buyer"][]; /** Medusa's numbers of what is sold out. */ product: string | null; variant: string | null }
+export type Line = { id: number; title: string; missing: Wanted["missing"]; step: Step; code: string | null; /** Another business sells it, so ERPNext never hears of it. */ outside: boolean; material: string | null; expected: string | null; people: number; pieces: number; /** Who still has to hear, and who can only be called. */ untold: number; toCall: number; known: boolean; needed: string | null; since: string; buyers: Wanted["buyer"][]; /** Medusa's numbers of what is sold out. */ product: string | null; variant: string | null }
 /** We can't get it, and somebody who asked hasn't heard. */
 const UNTOLD = sql`w.step = 'declined' and exists (select 1 from requests u where u.want_id = w.id and u.told is null and u.gone is not true)`
 /** The next wish to decide about, or to tell customers about, after this one: in the list's own order, round and round. */
@@ -131,7 +135,7 @@ export async function wantsOf(payload: Payload, user: unknown, shop: number, { v
   const { rows } = await db(payload).execute(sql`with one as (select want_id, coalesce(email, regexp_replace(phone, '\\D', '', 'g')) as who, max(quantity) as pieces, min(needed_by) as needed, min(created_at) as since from requests where shop_id = ${shop} and want_id is not null and gone is not true group by 1, 2),
       sums as (select want_id, count(*)::int as people, sum(pieces)::int as pieces, min(needed) as needed, min(since) as since from one group by 1),
       kinds as (select want_id, array_agg(distinct buyer::text) as buyers from requests where shop_id = ${shop} and want_id is not null and gone is not true group by 1)
-    select w.id, w.title, w.missing, w.step, w.code, w.material, w.expected, s.people, s.pieces, s.needed, s.since, k.buyers, w.product, w.variant, (w.variant is not null or w.code is not null) as known,
+    select w.id, w.title, w.missing, w.step, w.code, (w.outside is true or coalesce(w.sku, '') ~ '^ver_[0-9a-f-]{36}$') as outside, w.material, w.expected, s.people, s.pieces, s.needed, s.since, k.buyers, w.product, w.variant, (w.variant is not null or w.code is not null) as known,
       (select count(*)::int from requests u where u.want_id = w.id and u.told is null and u.gone is not true) as untold,
       (select count(*)::int from requests u where u.want_id = w.id and u.told is not null and u.gone is not true and u.state = 'waiting' and u.email is null) as "toCall" from wants w join sums s on s.want_id = w.id join kinds k on k.want_id = w.id
     where w.shop_id = ${shop} and ${view === "decide" ? sql`w.step = 'asked'` : view === "tell" ? UNTOLD : sql`(w.step in ('here', 'declined')) = ${view === "over"}`} and (${like}::text is null or w.title ilike ${like} or w.code ilike ${like} or w.material ilike ${like})
@@ -155,7 +159,7 @@ async function keptOf(payload: Payload, user: unknown, shop: number, id: number)
   for (const r of list) if (!r.gone) most.set(personOf(r), Math.max(most.get(personOf(r)) ?? 0, r.quantity ?? 1))
   // The newest message this page counts on: telling everybody must not answer something that came in later.
   const { rows: [last] } = await db(payload).execute(sql`select coalesce(max(m.id), 0)::int as id from request_messages m join requests r on r.id = m.request_id where r.want_id = ${want.id}`)
-  return { ...want, people: most.size, pieces: [...most.values()].reduce((a, b) => a + b, 0), seen: (last as { id: number }).id,
+  return { ...want, outside: isOutside(want), people: most.size, pieces: [...most.values()].reduce((a, b) => a + b, 0), seen: (last as { id: number }).id,
     others: (await wantsOf(payload, user, shop, { most: 200 })).list.filter((x) => x.id !== want.id).map(({ id, title }) => ({ id, title })),
     lines: (await linesOf(payload, { want: want.id })).map(({ line: l }) => ({ ref: l.ref, quantity: l.quantity, customers: l.customers, status: l.status, material: l.material, due: l.due, problem: l.problem })),
     list: list.map((r) => ({ ref: r.ref, quantity: r.quantity ?? 1, buyer: r.buyer!, place: r.place ?? null, by: r.neededBy ?? null, channel: r.channel!, country: r.country, at: r.createdAt, state: r.state, told: Boolean(r.told), gone: Boolean(r.gone), email: Boolean(r.email) })) }
@@ -202,6 +206,8 @@ const DO: Record<string, { need: "wants.manage" | "support.answer"; run: (x: Doi
     if (!into) refuse("Choose what it is the same as.", 400)
     if (want.variant && into.variant && want.variant !== into.variant) refuse("These are two different products in the shop, so each is bought by itself.", 409)
     if (!OPEN.includes(into.step)) refuse("That one is finished already. Open it again first.", 409)
+    // Goods of two businesses are bought by two businesses. Words of a customer can mean either.
+    if (isOutside(want) !== isOutside(into) && want.handle && into.handle) refuse("One of these is sold by another business, so each is bought by itself.", 409)
     for (const r of await requestsOf(payload, want.id, req)) await payload.update({ ...all, collection: "requests", id: r.id, data: { want: into.id }, req })
     // What ERPNext has of both. The next round makes one line of it there.
     const { docs: sent } = await payload.update({ ...all, collection: "want-lines", where: { want: { equals: want.id } }, data: { want: into.id }, req })
@@ -209,14 +215,14 @@ const DO: Record<string, { need: "wants.manage" | "support.answer"; run: (x: Doi
     const from = !into.variant && want.variant ? { sku: want.sku, variant: want.variant, product: want.product, handle: want.handle, key: want.key ?? want.variant } : {}
     // One of them may stand in an order to a supplier already, and nobody must lose sight of it.
     if (!sent.length && into.material && want.material && into.material !== want.material) refuse(`Both have a Material Request, ${into.material} and ${want.material}. Settle that in ERPNext first.`, 409)
-    await payload.update({ ...all, collection: "wants", id: into.id, data: { ...from, code: into.code ?? want.code, material: into.material ?? want.material, expected: into.expected ?? want.expected }, req })
+    await payload.update({ ...all, collection: "wants", id: into.id, data: { ...from, outside: isOutside(into) || isOutside(want), code: into.code ?? want.code, material: into.material ?? want.material, expected: into.expected ?? want.expected }, req })
     await line(`Asked for: “${want.title}” is the same as “${into.title}”`)
   } },
   /** One request that got in by mistake becomes a wish of its own. */
   split: { need: "wants.manage", run: async ({ req, shop, want, body, line }) => {
     const { payload } = req, list = await requestsOf(payload, want.id, req), r = list.find((x) => x.ref === body.ref)
     if (!r || list.length < 2) refuse("There is nothing to take out.", 400)
-    const own = await payload.create({ ...all, collection: "wants", data: { shop, title: short(body.title, 300) ?? r.productTitle ?? want.title, missing: r.missing!, handle: r.product, step: "asked",
+    const own = await payload.create({ ...all, collection: "wants", data: { shop, title: short(body.title, 300) ?? r.productTitle ?? want.title, missing: r.missing!, handle: r.product, step: "asked", outside: Boolean(r.product) && isOutside(want),
       // Whoever waits for the same sold-out product still hears when it is back.
       ...(r.missing === "back" && r.product && r.product === want.handle ? { product: want.product, variant: want.variant, code: want.code, sku: want.sku } : {}) }, req })
     await payload.update({ ...all, collection: "requests", id: r.id, data: { want: own.id }, req }); await line(`Asked for: took request ${r.ref} out of “${want.title}”`)
@@ -246,7 +252,8 @@ async function writeDown(req: PayloadRequest, shop: number, body: Record<string,
 /** For whoever buys: what is open, one line for each. ERPNext's own words for the columns, so that it can be read in there. */
 const HEAD = ["Item Code", "Description", "Quantity", "Required By", "Customers", "What is missing", "For", "How far", "Material Request", "Asked since", "Reference"]
 export async function wantSheet(payload: Payload, user: unknown, shop: number, key: string) {
-  const { list } = await wantsOf(payload, user, shop, { most: MOST_OPEN })
+  // The file is made to be read into ERPNext, which never hears of what other businesses sell.
+  const list = (await wantsOf(payload, user, shop, { most: MOST_OPEN })).list.filter((w) => !w.outside)
   return `\uFEFF${[HEAD, ...list.map((w) => [w.code, w.title, w.pieces, w.needed, w.people, w.missing, w.buyers.join(" and "), STEP_WORDS[w.step], w.material, w.since.slice(0, 10), `${key}-want-${w.id}`])].map((l) => l.map(cell).join(",")).join("\r\n")}\r\n`
 }
 

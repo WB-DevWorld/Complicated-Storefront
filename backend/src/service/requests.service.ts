@@ -32,6 +32,12 @@ async function mailsOf(tx: Tx, list: Message[]) {
   const there = await mails.states(tx, list.filter((m) => m.mail === "handed").map(keyOf))
   return (m: Message): MailState | null => (m.mail === "handed" ? there.get(keyOf(m)) ?? "unsure" : m.mail === "sending" && Date.now() - m.updatedAt.getTime() > UNSURE ? "unsure" : m.mail)
 }
+/** Requests whose last word is an answer that did not reach the customer, or nobody knows. Once somebody has written since, it is dealt with. */
+async function lost(tx: Tx, shop: string) {
+  const last = await find(tx, "request_messages", `shop = $1 and mail in ('failed', 'sending', 'handed') and created_at > now() - interval '30 days' and not exists (select 1 from service.request_messages l where l.request_id = service.request_messages.request_id and l.id > service.request_messages.id) order by id`, [shop])
+  const mail = await mailsOf(tx, last), of = last.filter((m) => ["failed", "unsure"].includes(mail(m)!)).map((m) => m.requestId)
+  return of.length ? (await tx.query<{ ref: string }>("select ref from service.requests where shop = $1 and id = any($2) order by id", [shop, of])).map((r) => r.ref) : []
+}
 const had = async (tx: Tx, shop: string, same: string) => (await find(tx, "request_messages", "shop = $1 and same = $2", [shop, same]))[0]
 
 /** Begins a request. The same message again gives the one that is there. `into`: staff say which wish of others it is. `yes`: nobody had this wish before. */
@@ -106,7 +112,7 @@ export class Requests {
   ask(ask: AskRequest): Promise<Told> {
     const { shop } = ask
     return this.in(shop, async (tx) => {
-      if (ask.do === "take" || ask.do === "mailed") return { talk: null, yes: await this.mailed(tx, shop, ask.message, ask.do === "take" ? "sending" : ask.sent ? "sent" : "failed") }
+      if (ask.do === "take" || ask.do === "mailed") return { talk: null, yes: await this.mailed(tx, shop, ask.message, ask.do === "take" ? "sending" : ask.sent ? "sent" : "failed", ask.by ?? null) }
       if (ask.do === "new") return begin(tx, shop, ask)
       if (ask.do === "back") { await tellBack(tx, shop, ask); return { talk: null, yes: true } }
       // In line with staff who answer at this moment. Leaving a wish stands in the wishes' line first, as everywhere.
@@ -128,9 +134,13 @@ export class Requests {
       return { talk: r ? await talkOf(tx, r) : null }
     })
   }
-  /** In one step of the database, so that of two servers only one hears yes. */
-  private async mailed(tx: Tx, shop: string, message: number, to: "sending" | "sent" | "failed") {
-    return (await tx.query("update service.request_messages set mail = $1, updated_at = now() where id = $2 and shop = $3 and mail = $4 returning id", [to, message, shop, to === "sending" ? "waiting" : "sending"])).length === 1
+  /**
+   * In one step of the database, so that of two servers only one hears yes. The one that took it leaves its mark (`by`) in
+   * `same`. When it asks again, because our answer never reached it, it hears yes again, and what it says later counts only for its own try. When that try did arrive, an answer that staff meanwhile asked to send again is not sent a second time.
+   */
+  private async mailed(tx: Tx, shop: string, message: number, to: "sending" | "sent" | "failed", by: string | null) {
+    const [set, mine] = to === "sending" ? [", same = $4::text", "(mail = 'waiting' or (mail = 'sending' and same = $4::text))"] : ["", "((mail = 'sending' and ($4::text is null or same = $4::text)) or ($1 = 'sent' and mail = 'waiting' and same = $4::text))"]
+    return (await tx.query(`update service.request_messages set mail = $1, updated_at = now()${set} where id = $2 and shop = $3 and ${mine} returning id`, [to, message, shop, by])).length === 1
   }
   /** Answers that wait for the shop's server to email them, oldest first and only of shops whose answers aren't sent from here, and what customers wait for, of these shops. */
   mails(shops: string[]) {
@@ -164,11 +174,11 @@ export class Requests {
   stands(shop: string, ref: string) { return this.in(shop, async (tx) => { const r = await byRef(tx, shop, ref); return { now: r ? { ref: r.ref, state: r.state } : null } }) }
   /** How the shop is doing: who waits now, and how the last 30 days went. `hours`: what the shop promises. */
   pulse(shop: string, hours: number | null) {
-    return this.in(shop, async (tx) => (await tx.query(`select count(*) filter (where state = 'waiting')::int waiting, count(*) filter (where ${UNDER_WAY})::int returns,
+    return this.in(shop, async (tx) => ({ lost: await lost(tx, shop), ...(await tx.query(`select count(*) filter (where state = 'waiting')::int waiting, count(*) filter (where ${UNDER_WAY})::int returns,
       case when $2::float8 is null then null else count(*) filter (where waits < now() - make_interval(secs => $2 * 3600))::int end late,
       count(*) filter (where recent)::int answered, percentile_cont(0.5) within group (order by extract(epoch from first_answer - created_at)) filter (where recent)::float8 middle,
       count(*) filter (where recent and helped)::int yes, count(*) filter (where recent and helped is not null)::int rated
-      from (select *, first_answer is not null and created_at > now() - interval '30 days' as recent from service.requests where shop = $1) r`, [shop, hours]))[0])
+      from (select *, first_answer is not null and created_at > now() - interval '30 days' as recent from service.requests where shop = $1) r`, [shop, hours]))[0] }))
   }
   /** Everything about one request. The dashboard writes down who looked. */
   one(shop: string, ref: string) {

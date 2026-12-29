@@ -1,0 +1,103 @@
+/* The basket, and the three circles above it. */
+[data-design="atlas"] {
+  /* Three circles on a line. */
+  .trail { display: flex; justify-content: center; list-style: none; margin: 0 auto 1.25rem; padding: 0.5rem 0 0; max-width: 34rem; }
+  .trail li { position: relative; flex: 1; text-align: center; color: var(--soft); font-size: 0.875rem; }
+  .trail li + li::before { content: ""; position: absolute; top: 1rem; left: calc(-50% + 1.375rem); right: calc(50% + 1.375rem); height: 2px; background: var(--line); }
+  .trail li:is([aria-current], [data-done]) + li[aria-current]::before { background: var(--sea); }
+  .trail :is(a, span) { display: inline-grid; justify-items: center; gap: 0.35rem; min-height: 44px; color: inherit; text-decoration: none; }
+  .trail a:hover { text-decoration: underline; }
+  .trail i { display: grid; place-content: center; width: 2rem; height: 2rem; border: 2px solid var(--line); border-radius: 50%; background: var(--card); font-style: normal; font-weight: 700; }
+  .trail [aria-current] { color: var(--ink); font-weight: 600; }
+  .trail [aria-current] i { border-color: var(--sea); background: var(--sea); color: #fff; }
+  .trail [data-done] { color: var(--ink); }
+  .trail [data-done] i { border-color: var(--sea); background: var(--wash); color: var(--sea); }
+  .trail .icon { width: 18px; height: 18px; stroke-width: 2.5; }
+
+  .cart-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.875rem; margin-bottom: 1rem; }
+  .cart-head > * { margin: 0; }
+  .cart-head p { color: var(--soft); }
+  .cart-head a { display: inline-flex; align-items: center; gap: 0.25rem; min-height: 44px; margin-left: auto; text-decoration: none; }
+  .cart-head a:hover { text-decoration: underline; }
+  .cart-head .icon { width: 16px; height: 16px; }
+
+  .cart, .cart-lines, .cart-side { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 1rem; }
+  .cart-lines > ul { display: grid; gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
+  .cart-line { position: relative; display: grid; grid-template-columns: 5.5rem minmax(0, 1fr) auto; gap: 0.75rem 1rem; align-items: center; padding: 0.875rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
+  .cart-line .pic { border-radius: 6px; }
+  .cart-line .what { grid-column: 2 / -1; align-self: start; padding-right: 2rem; }
+  .cart-line h2 { margin: 0; font-size: 1rem; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+  .cart-line h2 a { color: var(--ink); text-decoration: none; }
+  .cart-line h2 a:hover { color: var(--link); text-decoration: underline; }
+  .cart-line .what p { margin: 0.15rem 0 0; color: var(--soft); font-size: 0.875rem; }
+  .cart-line .what :is(.notice, .heed) { margin-top: 0.5rem; color: var(--ink); }
+  .cart-line .line-count { grid-column: 1 / 3; flex-wrap: wrap; }
+  .cart-line .worth { display: grid; justify-items: end; margin: 0; font-variant-numeric: tabular-nums; }
+  .cart-line .worth .price { font-size: 1.125rem; color: var(--ink); }
+  .cart-line .worth small { color: var(--soft); }
+  .cart-line .line-remove { position: absolute; top: 0.375rem; right: 0.375rem; }
+  .cart-line .line-remove button { width: 44px; min-height: 44px; display: grid; place-content: center; border-radius: 6px; color: var(--soft); }
+  .cart-line .line-remove button:hover { background: var(--mist); color: var(--bad); }
+  .cart-line .count button { width: 44px; min-height: 44px; }
+  .cart-line .count input[type="number"] { min-height: 44px; }
+
+  .cart-ways { display: grid; gap: 0.75rem; padding: 0.75rem 1rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--mist); }
+  .cart-ways > * { margin: 0; border: 0; }
+  .cart-ways .button { gap: 0.5rem; }
+
+  .cart-side .atlas-card { margin: 0; padding: 1.125rem; font-size: 0.9375rem; }
+  .tally { border-top: 3px solid var(--sea); }
+  .tally > h2 { font-size: 1.125rem; }
+  .tally dl { margin: 0 0 1rem; }
+  .tally dl > div { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding-block: 0.5rem; }
+  .tally dt { color: var(--soft); }
+  .tally dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+  .tally .cut dd { color: var(--good); font-weight: 600; }
+  .tally dl > .all { margin-top: 0.5rem; padding-top: 0.875rem; border-top: 1px solid var(--line); }
+  .tally .all dt { color: var(--ink); font-weight: 700; font-size: 1.0625rem; }
+  .tally .all .price { font-size: 1.5rem; font-weight: 700; line-height: 1.2; color: var(--ink); }
+  .tally .all small { display: block; color: var(--soft); font-size: 0.8125rem; font-weight: 400; }
+  .tally .code { padding: 0 0 1rem; }
+  .tally .code label { max-width: none; }
+  .goon { margin: 0 0 0.75rem; }
+  .goon .button { gap: 0.5rem; width: 100%; min-height: 50px; font-size: 1.0625rem; }
+  .goon .icon { width: 18px; height: 18px; }
+  .goon > span { display: none; }
+  .tally .paymarks { margin: 0.75rem 0 0; }
+  .tally > .soft { margin: 0.5rem 0 0; font-size: 0.875rem; }
+  .cart-side .sending { margin: 0; padding: 0; border: 0; }
+  .cart-side .sending h3 { margin-top: 0; font-size: 1rem; }
+  .cart-side .sending > :last-child { margin-bottom: 0; }
+
+  .bare { display: grid; justify-items: center; gap: 0.75rem; padding: 3rem 1.25rem; text-align: center; font-size: 1rem; }
+  .bare > * { margin: 0; }
+  .bare .dot { width: 5rem; height: 5rem; }
+  .bare .dot .icon { width: 2.25rem; height: 2.25rem; }
+  .bare h1 { font-size: 1.5rem; }
+  .bare .row { justify-content: center; margin-top: 0.5rem; }
+  .bare .button { gap: 0.5rem; }
+
+  @media (min-width: 600px) {
+    .cart-line { grid-template-columns: 6.5rem minmax(0, 1fr) auto 7.5rem; padding: 1rem; }
+    .cart-line .what { grid-column: 2; align-self: center; padding: 0; }
+    .cart-line .line-count { grid-column: 3; }
+    .cart-line .line-remove { position: static; order: 5; }
+    .cart-line { grid-template-columns: 6.5rem minmax(0, 1fr) auto 7.5rem 44px; }
+  }
+  /* The way on stays in sight on a phone and a tablet, above the lower bar. */
+  @media (max-width: 899px) {
+    .goon { position: fixed; z-index: 20; inset: auto 0 var(--bottom-bar); display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin: 0; padding: 0.625rem 1rem; border-top: 1px solid var(--line); background: var(--card); box-shadow: 0 -4px 16px rgb(13 23 51 / 0.08); }
+    .goon > span { display: grid; line-height: 1.25; }
+    .goon > span b { font-size: 1.125rem; font-variant-numeric: tabular-nums; }
+    .goon .button { width: auto; flex: 0 1 15rem; }
+    &:has(.goon) { padding-bottom: calc(var(--bottom-bar) + 71px); scroll-padding-bottom: calc(var(--bottom-bar) + 71px); }
+    /* What the shop says stands above the bar, not on its button. */
+    &:has(.goon) .app-bars { bottom: calc(var(--bottom-bar) + 71px); }
+    &:has(.goon) .said { bottom: calc(var(--bottom-bar) + 71px + 1rem); }
+  }
+  @media (min-width: 900px) {
+    .cart { grid-template-columns: minmax(0, 1fr) 21.5rem; gap: 1.25rem; align-items: start; }
+    .cart-side { position: sticky; top: 9rem; }
+    .cart-ways:has(> :nth-child(2)) { grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
+  }
+}

@@ -50,10 +50,18 @@ describe("what customers ask", () => {
     expect((await act(helper, a.ref, { do: "again", message: mail!.message })).status).toBe(200); expect(await mails()).toHaveLength(1)
     expect((await act(helper, a.ref, { do: "again", message: mail!.message })).status).toBe(409)
     await take(); await shopSays({ do: "mailed", shop: "north", message: mail!.message, sent: true }); expect((await read(helper, a.ref)).body.list.at(-1).mail).toBe("sent")
+    // The dashboard's answer gets lost on the way. The same server asks again with its mark and may send it. Another one may not.
+    await answer(helper, a.ref, "And by Friday in green."); const [late] = await mails(), by = print("one try"), other = print("another server"), on = (what: object) => shopSays({ shop: "north", message: late!.message, ...what }).then((x) => x.body.yes), stands = async () => (await read(helper, a.ref)).body.list.at(-1).mail
+    expect([await on({ do: "take", by }), await on({ do: "take", by }), await on({ do: "take", by: other }), await on({ do: "take" })]).toEqual([true, true, false, false])
+    expect(await on({ do: "mailed", sent: false, by: other })).toBe(false); expect(await stands()).toBe("sending")
+    expect(await on({ do: "mailed", sent: false, by })).toBe(true); expect(await stands()).toBe("failed"); expect((await html(helper, "/admin/requests?shop=north")).text).toMatch(/One answer<\/b>|One answer may not have reached the customer/)
+    // Staff send it again, and only then the news comes that it did arrive: it isn't sent a second time.
+    await act(helper, a.ref, { do: "again", message: late!.message }); expect(await mails()).toHaveLength(1); expect(await on({ do: "mailed", sent: true, by })).toBe(true); expect(await mails()).toEqual([]); expect(await stands()).toBe("sent")
+    expect((await html(helper, "/admin/requests?shop=north")).text).not.toContain("may not have reached the customer")
     // The customer writes again: it waits again, whoever had it still has it.
     const back = { do: "write", shop: "north", ref: a.ref, same: print("and blue"), words: "And in blue?" }
     await shopSays(back); await shopSays(back)
-    expect((await look(a.ref))!).toMatchObject({ state: "waiting", list: [{}, {}, { words: "And in blue?" }] }); expect(await list(helper, "mine")).toMatchObject([{ ref: a.ref, who: "Kofi Helper" }])
+    expect((await look(a.ref))!).toMatchObject({ state: "waiting", list: [{}, {}, {}, { words: "And in blue?" }] }); expect(await list(helper, "mine")).toMatchObject([{ ref: a.ref, who: "Kofi Helper" }])
     await answer(helper, a.ref, "Yes.", { close: true }); await shopSays({ do: "rate", shop: "north", ref: a.ref, helped: true })
     expect((await look(a.ref))!).toMatchObject({ state: "closed", helped: true }); expect(await list(helper)).toEqual([])
   })

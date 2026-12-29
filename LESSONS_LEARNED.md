@@ -10,6 +10,7 @@ Some lessons stand in the file under another subject than here.
 
 **[Money and orders](#money-and-orders)**
 
+- [A rule kept at the front door, and forgotten at the side door](#a-rule-kept-at-the-front-door-and-forgotten-at-the-side-door)
 - [The number people read could have bought other goods](#the-number-people-read-could-have-bought-other-goods)
 - ["Try again" after a lost answer](#try-again-after-a-lost-answer)
 - [A discount shown one percent too small](#a-discount-shown-one-percent-too-small)
@@ -131,6 +132,16 @@ Some lessons stand in the file under another subject than here.
 - [Two finished parts that were each right, and together were not](#two-finished-parts-that-were-each-right-and-together-were-not)
 
 ## Money and orders
+
+### A rule kept at the front door, and forgotten at the side door
+
+1. **Context.** An outside business's goods never go to ERPNext. Offers kept that rule from the first day. In Medusa they have our id in place of a product code.
+2. **Challenge.** On 28 December 2026 a look at who else reads that code found two places. Staff read our id on order pages, and "Tell me when it is back" would have sent such goods to ERPNext, to be bought there. No server had both switched on yet.
+3. **Root cause.** Both were built when every product came from ERPNext, so neither asked whose the goods are.
+4. **Action.** A wish now keeps whether an outside business sells it, said by the shop's server from Medusa's product. Staff see the seller's own code. The file for whoever buys leaves these goods out as well.
+5. **Outcome.** `dashboard/tests/want-lines.test.ts` finds nothing of them at a pretend ERPNext, with and without the back end. A real local Medusa 2.24 gave the seller's code on an order.
+6. **What we learned.** Taking out only the code would have sent the goods in words. What must not leave is the whole wish.
+7. **Do.** When a new kind of thing enters an old field, look up every reader of that field, and ask of each what it does with the new kind.
 
 ### The number people read could have bought other goods
 

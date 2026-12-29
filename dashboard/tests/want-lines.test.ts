@@ -111,6 +111,24 @@ describe("with ERPNext", () => {
     await ask("efe", "southern", {}, "south"); await rounds(); expect(docs("southern")).toEqual([])
     expect(await (await platform.go(`/admin/wants?shop=south&want=${(await wish("southern", south)).id}`)).text()).toContain("make a Material Request there")
   })
+  it("never hears of what an outside business sells, and what it heard before is taken back", async () => {
+    // By what the shop says of the product, and by our id alone for what was asked before the shop said it.
+    await ask("ama", "clay-pot", { outside: true, sku: "POT-1", code: "POT-1" }); await ask("ama", "old-pot", { sku: "ver_5f40f03e-10e9-42af-bc2a-09993f1a76cd", code: undefined })
+    await ask("ama", "Pot in red", { missing: "version", outside: true, handle: "clay-pot", product: "prod_clay-pot", variant: undefined, code: undefined, sku: undefined })
+    // ERPNext had it, and then the shop says whose it is.
+    await ask("ama", "kettle"); await until("the line", async () => (await wish("kettle"))?.material); await ask("esi", "kettle", { outside: true }); await until("the end", () => docs("kettle")[0]!.status === "closed")
+    await ask("ama", "own-pot"); await until("our own", () => docs("own-pot").length); await rounds()
+    for (const name of ["clay-pot", "old-pot", "Pot in red"]) expect(docs(name), name).toEqual([]); expect(docs("kettle")).toHaveLength(1); expect(erp.sent.join()).not.toMatch(/ver_|clay-pot|POT-1|in red/)
+    const pot = await wish("clay-pot"), own = await wish("own-pot"), red = await wish("Pot in red")
+    const page = await (await platform.go(`/admin/wants?shop=north&want=${pot.id}`)).text(); expect(page).toContain("Ask the business that sells this"); expect(page).not.toContain("make a Material Request there")
+    // The file is made for ERPNext too, and staff's list of work names what nobody else will do.
+    const file = await (await platform.go(`/api/shops/${north}/wants.csv`)).text(); expect(file).toContain("own-pot"); expect(file).not.toMatch(/clay-pot|old-pot|in red/)
+    const work = await (await platform.go("/admin")).text(); expect(work).toContain("clay-pot"); expect(work).not.toContain("own-pot")
+    // Two businesses never buy one line, and a customer's words that are put together with it stay with it.
+    expect((await platform.call("POST", `/shops/${north}/wants/${own.id}`, { do: "join", into: pot.id })).status).toBe(409); expect((await platform.call("POST", `/shops/${north}/wants/${own.id}`, { do: "join", into: red.id })).status).toBe(409)
+    await ask("yao", "Crimson pot", { missing: "new", handle: undefined, product: undefined, variant: undefined, code: undefined, sku: undefined }); await until("the words", () => docs("Crimson pot").length)
+    await act(red.id, { do: "join", into: (await wish("Crimson pot")).id }); await until("the words are taken back", () => docs("Crimson pot")[0]!.status === "closed")
+  })
   it("an answer that gets lost makes no second line", async () => {
     erp.mode = "lose"; await ask("ama", "lost"); await until("the line", async () => (await wish("lost"))?.lines[0]?.status === "on_order"); expect(docs("lost")).toHaveLength(1)
   })
