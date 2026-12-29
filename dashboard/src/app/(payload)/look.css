@@ -348,6 +348,8 @@ label.field-label:not(.unstyled), legend.field-label { font-size: 13.5px; font-w
 /* While a page loads, Payload hides the menu, draws it open, closes it, and menu-links.tsx opens it again on a computer. Each time the page jumps aside, and a press in that moment lands beside the button. So the page stands from the start where it will stay: beside the menu on a computer, alone on anything smaller. */
 @media (max-width: 1024px) { html:not([data-closed-once]) .template-default { grid-template-columns: 0 auto !important; transition: none; } html:not([data-closed-once]) .template-default .nav { display: unset; opacity: 0 !important; visibility: hidden; } }
 @media (min-width: 1025px) and (max-width: 1440px) { .template-default--nav-open:not(.template-default--nav-hydrated), [data-menu="stays"] .template-default { grid-template-columns: var(--nav-width) auto !important; transition: none; } .template-default--nav-open:not(.template-default--nav-hydrated) .nav, [data-menu="stays"] .nav { display: unset; opacity: 1; } }
+/* When a window changes its width or a tablet is turned, Payload closes the menu. Sliding, it took the page along under the mouse, and a press ended beside the button it began on. So the menu opens and closes at once. */
+.template-default--nav-animate { transition: none; }
 
 /* ---- Sales and profit ---- */
 .spent-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 14px; width: 100%; } .spent-pair label { display: grid; gap: 4px; font-weight: 600; min-width: 0; } .people-form .spent-pair :is(input, select) { box-sizing: border-box; min-width: 0; padding-inline: 8px; }

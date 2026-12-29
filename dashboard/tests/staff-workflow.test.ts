@@ -91,6 +91,16 @@ it("shows whoever packs what to press where, and goes from order to order", asyn
   await page.getByRole("link", { name: "Payment to check (1)" }).click(); await page.getByRole("link", { name: "#1043" }).click(); await step(page, "Somebody has to find this payment first. Don’t pack it yet"); expect(await page.getByText("submit its Delivery Note").count()).toBe(0)
   await page.goto(`${ORIGIN}/admin/orders?shop=north&do=send`); await page.getByRole("link", { name: "#1044" }).click(); await step(page, "Tell the customer that it is ready, and where to come"); await checked(page, "order-pickup")
 }, 90_000)
+it("nothing slides away under the mouse when a window changes its width", async () => {
+  const page = await open("packer", 1280); await page.goto(`${ORIGIN}/admin/orders?shop=north&do=pack`); await page.locator(".template-default--nav-animate.template-default--nav-open").waitFor()
+  const at = () => page.evaluate(() => { const link = document.querySelector(".pick a")!, seen: string[] = [], until = performance.now() + 1500; return new Promise<string[]>((done) => { const look = () => { const x = `${innerWidth}: ${Math.round(link.getBoundingClientRect().x)}`; if (x !== seen.at(-1)) seen.push(x); if (performance.now() < until) requestAnimationFrame(look); else done(seen) }; look() }) })
+  // It may jump once, when the menu closes. A slide shows as many places on the way.
+  const narrow = at(); await page.setViewportSize({ width: 1100, height: 900 }); await page.setViewportSize({ width: 390, height: 844 }); await narrow
+  const wide = at(); await page.setViewportSize({ width: 1280, height: 900 }); for (const seen of [await narrow, await wide]) for (const width of ["1280", "1100", "390"]) expect(seen.filter((x) => x.startsWith(`${width}:`)).length, seen.join(", ")).toBeLessThanOrEqual(2)
+  await page.reload(); await page.locator(".template-default--nav-animate.template-default--nav-open").waitFor(); const both = at(); await page.setViewportSize({ width: 390, height: 844 }); await page.setViewportSize({ width: 1280, height: 900 }); const seen = await both
+  expect(seen.filter((x) => x.startsWith("1280:")).length, seen.join(", ")).toBeLessThanOrEqual(3)
+  await page.context().close()
+})
 it("nothing moves away under a finger while a page loads", async () => {
   for (const width of [390, 1024, 1280]) {
     const page = await open("packer", width); await (await page.context().newCDPSession(page)).send("Emulation.setCPUThrottlingRate", { rate: 6 }) // As on a cheap phone.
