@@ -11,6 +11,8 @@ const en = {
   forItems: (n: number) => (n === 1 ? "for 1 item" : `for ${n} items`),
   addAll: "Add to basket together",
   read: "Continue reading",
+  goodToKnow: "Good to know",
+  shown: (from: number, to: number, all: number) => `${from}–${to} of ${all}`,
 }
 const fr: typeof en = {
   features: "Ses atouts",
@@ -22,6 +24,8 @@ const fr: typeof en = {
   forItems: (n) => (n === 1 ? "pour 1 article" : `pour ${n} articles`),
   addAll: "Ajouter ensemble au panier",
   read: "Lire la suite",
+  goodToKnow: "Bon à savoir",
+  shown: (from, to, all) => `${from}–${to} sur ${all}`,
 }
 const all: Record<Language, typeof en> = { en, fr }
 export const clayText = (language: Language) => all[language]
