@@ -542,6 +542,7 @@ The same day it came back in another dress. A check of colours failed now and th
 5. **Outcome.** The new test fails with the old styles and passes with the new ones. Every page of the dashboard had this.
 6. **What we learned.** Repeating the same test on a slowed-down browser failed 11 times out of 11, where a fast one failed now and then.
 7. **Do.** Slow the browser down before calling a failure a race in the test, and log what the press really landed on.
+8. **It came back once, on 29 December, on a phone's width.** On a slow machine Payload's animation can be switched on before it closes the menu, and then the closing itself slides the page aside for about a fifth of a second. The styles now stand exactly as with a closed menu until Payload has closed it once. The test makes Payload's tenth of a second pass at once, so it meets this every time and not only on a slow machine.
 
 ### Every screen worked, and staff still didn't know what to press
 
