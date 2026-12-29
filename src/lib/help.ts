@@ -170,7 +170,7 @@ export async function takeMore(w: Where, link: string, form: FormData) {
 }
 export async function takeRating(w: Where, link: string, form: FormData) {
   const ref = openTalk(w.shop, link), said = form.get("helped")
-  // A lost yes or no is no reason to trouble the customer.
-  if (ref && (said === "yes" || said === "no")) await rate(w.shop, ref, said === "yes").catch(() => null)
+  // Saying it twice changes nothing, so an answer that didn't come is asked for once more. A yes or no that is lost even then is no reason to trouble the customer.
+  if (ref && (said === "yes" || said === "no")) { const say = () => rate(w.shop, ref, said === "yes"); await say().catch(say).catch(() => null) }
   return goTo(`${w.url}/help/talk/${link}`)
 }
