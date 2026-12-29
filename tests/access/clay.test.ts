@@ -138,3 +138,24 @@ it.each([390, 1280])("keeps the basket a table for everybody, with the way on in
   await expect.poll(() => table.getByRole("row").count()).toBe(2); expect(await total.innerText()).not.toBe(before)
   await context.close()
 })
+it.each([[390, true], [1280, false]])("puts every product on a plate of its own: the name is the link, all of the plate leads there, and the handle does the rest, %i wide", async (width, touch) => {
+  const context = await browser.newContext({ viewport: { width, height: 900 }, hasTouch: touch, isMobile: touch }), page = await context.newPage()
+  for (const path of ["", "/products", "/search?q=bowl", "/saved?p=bowl,spoon", "/basket"]) {
+    await page.goto(`${site}/shop/gh/en${path}`); await page.locator("main .plate").first().waitFor()
+    expect(await page.locator("main .card:not(.plate, [aria-hidden] *)").count(), path).toBe(0)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), path).toBeLessThanOrEqual(0)
+  }
+  await page.goto(`${site}/shop/gh/en/products`)
+  const plate = page.locator(".plate").filter({ hasText: "Spoon" }), add = plate.locator(".act button")
+  expect(await plate.getByRole("link", { name: "Spoon", exact: true }).count()).toBe(1)
+  if (!touch) { expect(await add.evaluate((e) => getComputedStyle(e.closest(".act")!).opacity)).toBe("0"); await plate.hover() }
+  await expect.poll(() => add.evaluate((e) => getComputedStyle(e.closest(".act")!).opacity)).toBe("1")
+  const box = (await add.boundingBox())!, name = (await plate.locator("h3").boundingBox())!, price = (await plate.locator(".price").boundingBox())!
+  expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44)
+  expect(name.y).toBeLessThan(price.y); if (touch) expect(price.x + price.width).toBeLessThanOrEqual(box.x)
+  await page.evaluate(axe.source)
+  expect(await page.evaluate(async () => (await (window as unknown as { axe: typeof axe }).axe.run(".plates")).violations.map((v) => v.id))).toEqual([])
+  const { x, y } = (await plate.locator(".pics").boundingBox())!
+  await page.mouse.click(x + 5, y + 5); await page.waitForURL(/\/products\/spoon$/)
+  await context.close()
+})
