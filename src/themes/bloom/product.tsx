@@ -19,6 +19,7 @@ import { Recent } from "@/components/catalogue/recent"
 import { Sending } from "@/components/catalogue/sending"
 import { Counts, Customers, Nearby } from "@/components/catalogue/signals"
 import { Values } from "@/components/catalogue/values"
+import { AsWritten } from "@/components/email"
 import { PageLinks } from "@/components/page-links"
 import { Reviews, Stars } from "@/components/reviews"
 import { SoldBy } from "@/components/sold-by"
@@ -146,7 +147,7 @@ function Share({ title, url, words }: { title: string; url: string; words: Retur
     { name: "X", mark: "X", href: to("https://x.com/intent/post", { text: title, url }) },
   ]
   return <div className="share"><span id="share">{words.share}:</span><ul aria-labelledby="share">{all.map((s) => <li key={s.name}><a href={s.href} rel="nofollow noopener" target="_blank" title={s.name}><span className="unseen">{s.name}</span><span aria-hidden>{s.mark}</span></a></li>)}
-    <li><a href={`mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(url)}`} title={words.email}><span className="unseen">{words.email}</span><Icon name="mail" /></a></li></ul></div>
+    <li><AsWritten><a href={`mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(url)}`} title={words.email}><span className="unseen">{words.email}</span><Icon name="mail" /></a></AsWritten></li></ul></div>
 }
 async function Needs({ facts: { w, region, selling }, codes, title }: { facts: ProductFacts; codes: string[]; title: string }) {
   const list = await byCode(w.shop, region, codes, NEEDS)
