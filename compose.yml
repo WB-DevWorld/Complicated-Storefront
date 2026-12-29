@@ -54,12 +54,13 @@ x-shop: &shop
 services:
   storefront-staging-a:
     <<: *shop
-    image: ghcr.io/wb-devworld/complicated-storefront@sha256:89d974ad5f822ad7f546cabe7ca89dba048cdfa0809f87e5628ae9be1516be28
+    image: ghcr.io/wb-devworld/complicated-storefront@sha256:955394a331b53f9f4a30cdbd5a0e109b0e2f711cf23b54d5e50c373c995b2979
+    scale: ${SHOP_COPIES:-1}
     labels:
       - "traefik.enable=true"
       - "traefik.docker.network=dokploy-network"
       - "traefik.http.routers.storefront-staging-a.rule=Host(`staging-intl.cetechbpa.com`)"
-      - "traefik.http.routers.storefront-staging-a.priority=1056"
+      - "traefik.http.routers.storefront-staging-a.priority=1058"
       - "traefik.http.routers.storefront-staging-a.entrypoints=websecure"
       - "traefik.http.routers.storefront-staging-a.tls.certresolver=letsencrypt"
       - "traefik.http.routers.storefront-staging-a.service=storefront-staging-a"
@@ -68,9 +69,9 @@ services:
       - "traefik.http.routers.storefront-staging-a-preview.entrypoints=websecure"
       - "traefik.http.routers.storefront-staging-a-preview.tls.certresolver=letsencrypt"
       - "traefik.http.routers.storefront-staging-a-preview.service=storefront-staging-a"
-      - "traefik.http.routers.storefront-staging-a-preview.priority=1056"
+      - "traefik.http.routers.storefront-staging-a-preview.priority=1058"
       - "${PLATFORM_EDGE_KEY:+traefik.http.routers.storefront-staging-a-domains.rule=Header(`x-platform-key`, `${PLATFORM_EDGE_KEY}`)}"
-      - "${PLATFORM_EDGE_KEY:+traefik.http.routers.storefront-staging-a-domains.priority=-999944}"
+      - "${PLATFORM_EDGE_KEY:+traefik.http.routers.storefront-staging-a-domains.priority=-999942}"
       - "${PLATFORM_EDGE_KEY:+traefik.http.routers.storefront-staging-a-domains.entrypoints=websecure}"
       - "${PLATFORM_EDGE_KEY:+traefik.http.routers.storefront-staging-a-domains.tls=true}"
       - "${PLATFORM_EDGE_KEY:+traefik.http.routers.storefront-staging-a-domains.service=storefront-staging-a}"
@@ -80,7 +81,6 @@ services:
   storefront-staging-b:
     <<: *shop
     image: ghcr.io/wb-devworld/complicated-storefront@sha256:00d17cd018e700cd600a991eb910b11470f031001d538a69e7dc02bed67116bd
-    scale: ${SHOP_COPIES:-1}
     labels:
       - "traefik.enable=true"
       - "traefik.docker.network=dokploy-network"
