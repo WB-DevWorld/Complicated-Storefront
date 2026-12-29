@@ -1,10 +1,13 @@
 import { readFileSync } from "node:fs"
 import { NextRequest } from "next/server"
 import { renderToStaticMarkup } from "react-dom/server"
+import { prerender } from "react-dom/static"
 import { describe, expect, it, vi } from "vitest"
 import { Blocks, FooterLinks, pageOf, ShopLinks, ShopNotice } from "@/components/content"
 import { ContactList, PageLinks } from "@/components/page-links"
-import { partsOf } from "@/components/designs"
+import type { HomeFacts } from "@/commerce/home"
+import { HomeView } from "@/components/home-view"
+import { themeOf } from "@/themes/registry"
 import { live, parseStorefronts } from "@/lib/config"
 import { place } from "@/lib/page"
 import { passHolds, previewGate, previewPass } from "@/lib/preview"
@@ -263,13 +266,14 @@ describe("a shop's own words", () => {
     expect(pictureFor(shop!, "fr", "category", "paint", tin)).toMatchObject({ width: 1200, height: 800, alt: "Tins of paint" })
     for (const [kind, handle] of [["brand", "paint"], ["category", "tools"]] as const) { expect(pictureFor(shop!, "en", kind, handle, tin)?.src).toContain("tin.png"); expect(pictureFor(shop!, "en", kind, handle)).toBeUndefined() }
   })
-  it("show staff's own picture of a category in every design that draws its categories", () => {
+  it("show staff's own picture of a category on the home page of every design", async () => {
     const own = `own:///${"c".repeat(64)}/1200x800/paint.webp`, paint = { id: "pcat_1", handle: "paint", name: "Paint", children: [] } as never
-    const drawn = designNames.flatMap((design) => {
-      const [shop] = parseStorefronts([{ ...north, brand: { ...north.brand, design }, content: { pictures: [{ kind: "category", handle: "paint", picture: { src: own } }] } }]), { Categories } = partsOf(shop!)
-      return Categories ? [renderToStaticMarkup(<Categories w={place(shop!, "gh", "en")} top={[paint]} examples={new Map()} counts={new Map()} />)] : []
-    })
-    expect(drawn.length).toBeGreaterThan(3); for (const html of drawn) expect(html).toContain("/paint.webp")
+    for (const design of designNames) {
+      const [shop] = parseStorefronts([{ ...north, brand: { ...north.brand, design }, content: { home: [{ kind: "categories" }], pictures: [{ kind: "category", handle: "paint", picture: { src: own } }] } }]), w = place(shop!, "gh", "en"), theme = await themeOf(shop!)
+      const facts = { w, region: { id: "reg_1", currency_code: "ghs", countries: [] }, canPay: true, selling: { w, currency: "ghs", rates: null }, all: [paint], top: [paint], sets: [], newest: async () => ({ products: [], count: 0, facets: { brands: [] } }), rows: () => null, faces: async () => ({ examples: new Map(), counts: new Map() }) } as unknown as HomeFacts
+      const { prelude } = await prerender(theme?.Home ? <theme.Home facts={facts} settings={theme.values} /> : <HomeView facts={facts} />)
+      expect(await new Response(prelude).text(), design).toContain("/paint.webp")
+    }
   })
   it("add nothing to a shop without them", () => { const w = place(file[0]!, "gh", "en"); expect(renderToStaticMarkup(<><ShopNotice w={w} /><FooterLinks w={w} /></>)).toBe("") })
 })

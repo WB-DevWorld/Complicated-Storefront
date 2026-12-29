@@ -4,19 +4,19 @@ import { Icon, Pending } from "@/components"
 import { HomeArticles } from "@/components/articles"
 import { Products } from "@/components/catalogue/product-card"
 import { Banner, Banners, HomeWords, Promises } from "@/components/content"
-import { homeOf } from "@/components/designs"
-import { Shelf } from "@/components/catalogue/shelf"
-import { Lead as UsualLead } from "@/components/designs/home"
+import { partsOf } from "@/components/designs"
+import { Shelf, Title } from "@/components/catalogue/shelf"
+import { Lead as UsualLead, order } from "@/components/designs/home"
 import type { Section } from "@/settings/content"
-import { themePartsOf } from "@/themes/parts"
 
-/** The usual home page, for every design whose theme doesn't draw its own. */
+/** So many of the first categories get a row. */
+const RAILS = 4
+
+/** The usual home page: Market's, and that of a design without a theme of its own. */
 export async function HomeView({ facts }: { facts: HomeFacts }) {
   const { w, region, canPay, selling, all, top, sets } = facts, { shop, lang, t, path } = w
-  const { Lead, Title, Stories, Categories, Newest, Shelves, Scene, order, many, kinds: most, rails, stories } = await themePartsOf(shop)
+  const { Lead, Categories, Newest, Shelves, Scene, many, kinds: most } = partsOf(shop)
   const newest = await facts.newest(top.length ? many : 24)
-  const Own = homeOf(shop)
-  if (Own) return <Own w={w} selling={selling} region={region ?? undefined} canPay={canPay} all={all} top={top} sets={sets} newest={newest} />
   const arranged = shop.content.home.length ? shop.content.home : order
   // Banners at the very top belong to the design's opening, so a design can put them beside something.
   const start = arranged[0], banner = start?.kind === "banner" || start?.kind === "banners" ? start : undefined
@@ -41,7 +41,7 @@ export async function HomeView({ facts }: { facts: HomeFacts }) {
       }
       case "promises": return <Promises w={w} part={part} />
       case "words": return <HomeWords w={w} part={part} />
-      case "articles": return <HomeArticles w={w} part={part} most={stories} Heading={Title} Cards={Stories} />
+      case "articles": return <HomeArticles w={w} part={part} Heading={Title} />
       case "categories": return Categories && top.length > 0 ? <Categories w={w} top={kinds} examples={examples} counts={counts} /> : top.length > 0 && <section aria-labelledby="kinds" className="section">
         <header><h2 id="kinds">{t.categories}</h2><Link href={`${path}/categories`} prefetch={false}>{t.seeAll}</Link></header>
         <ul className="tiles">{top.slice(0, 8).map((c) => <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}<Icon name="next" /><Pending /></Link></li>)}</ul>
@@ -53,14 +53,14 @@ export async function HomeView({ facts }: { facts: HomeFacts }) {
         </section> : <div className="nothing"><p>{t.empty}</p></div>}
         {region && !canPay && <p className="panel">{t.noCheckout}</p>}
       </>
-      case "shelves": return full && <Shelves rows={top.slice(0, rails).map((c) => rows!.ofCategory(c))} selling={selling} newest={newest.products} region={region ?? undefined} />
+      case "shelves": return full && <Shelves rows={top.slice(0, RAILS).map((c) => rows!.ofCategory(c))} selling={selling} newest={newest.products} region={region ?? undefined} />
       case "category": case "collection": { const one = rows?.ofPart(part); return full && one && <Shelf row={one} selling={selling} Heading={Title} /> }
     }
   }
   return <>
     <Lead w={w} top={top} banner={banner} newest={full ? newest.products : []} brands={full ? newest.facets.brands : []} selling={selling} examples={examples} counts={counts} />
     {parts.map((part, i) => <Part key={i} part={part} />)}
-    {!shop.content.home.length && <HomeArticles w={w} most={stories} Heading={Title} Cards={Stories} />}
+    {!shop.content.home.length && <HomeArticles w={w} Heading={Title} />}
     {region && !canPay && !parts.some((p) => p.kind === "newest") && <p className="panel">{t.noCheckout}</p>}
   </>
 }
