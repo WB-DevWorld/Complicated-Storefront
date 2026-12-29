@@ -35,9 +35,11 @@ x-shop: &shop
     PREVIEW_ORIGIN: ${PREVIEW_ORIGIN:-https://staging-shops-preview.cetechbpa.com}
     # Opens the brands' keys that the dashboard sends sealed. The same value as on the dashboard.
     VAULT_KEY: ${VAULT_KEY:-}
-    # The platform's sign-in door (docs/architecture/SIGN-IN.md). Off while empty.
-    SIGN_IN_DOOR: ${SIGN_IN_DOOR:-}
-    SIGN_IN_DOOR_KEY: ${SIGN_IN_DOOR_KEY:-}
+    # Shops, by id with commas, whose order emails the back end sends: docs/architecture/ORDER-EMAILS.md. Empty: this server does.
+    ORDER_EMAILS_BY_BACKEND: ${ORDER_EMAILS_BY_BACKEND:-}
+    # Where faults are collected (docs/operations/OPERATIONS.md). Off when empty.
+    ERRORS_DSN: ${ERRORS_DSN:-}
+    ERRORS_ENVIRONMENT: staging
     CETECH_CUSTOMER_KEY: ${CETECH_CUSTOMER_KEY:?Set CETECH_CUSTOMER_KEY in the Environment tab}
     CETECH_MEDUSA_KEY: ${CETECH_MEDUSA_KEY:?Set CETECH_MEDUSA_KEY in the Environment tab}
     VISITS_URL: ${VISITS_URL:?Set VISITS_URL in the Environment tab}
@@ -52,12 +54,13 @@ x-shop: &shop
 services:
   storefront-staging-a:
     <<: *shop
-    image: ghcr.io/wb-devworld/complicated-storefront@sha256:c9c8574493ed86408d69017ab6948474524967285d0d7669949d144ea231ad9e
+    image: ghcr.io/wb-devworld/complicated-storefront@sha256:89d974ad5f822ad7f546cabe7ca89dba048cdfa0809f87e5628ae9be1516be28
+    scale: ${SHOP_COPIES:-1}
     labels:
       - "traefik.enable=true"
       - "traefik.docker.network=dokploy-network"
       - "traefik.http.routers.storefront-staging-a.rule=Host(`staging-intl.cetechbpa.com`)"
-      - "traefik.http.routers.storefront-staging-a.priority=1054"
+      - "traefik.http.routers.storefront-staging-a.priority=1056"
       - "traefik.http.routers.storefront-staging-a.entrypoints=websecure"
       - "traefik.http.routers.storefront-staging-a.tls.certresolver=letsencrypt"
       - "traefik.http.routers.storefront-staging-a.service=storefront-staging-a"
@@ -66,9 +69,9 @@ services:
       - "traefik.http.routers.storefront-staging-a-preview.entrypoints=websecure"
       - "traefik.http.routers.storefront-staging-a-preview.tls.certresolver=letsencrypt"
       - "traefik.http.routers.storefront-staging-a-preview.service=storefront-staging-a"
-      - "traefik.http.routers.storefront-staging-a-preview.priority=1054"
+      - "traefik.http.routers.storefront-staging-a-preview.priority=1056"
       - "${PLATFORM_EDGE_KEY:+traefik.http.routers.storefront-staging-a-domains.rule=Header(`x-platform-key`, `${PLATFORM_EDGE_KEY}`)}"
-      - "${PLATFORM_EDGE_KEY:+traefik.http.routers.storefront-staging-a-domains.priority=-999946}"
+      - "${PLATFORM_EDGE_KEY:+traefik.http.routers.storefront-staging-a-domains.priority=-999944}"
       - "${PLATFORM_EDGE_KEY:+traefik.http.routers.storefront-staging-a-domains.entrypoints=websecure}"
       - "${PLATFORM_EDGE_KEY:+traefik.http.routers.storefront-staging-a-domains.tls=true}"
       - "${PLATFORM_EDGE_KEY:+traefik.http.routers.storefront-staging-a-domains.service=storefront-staging-a}"
@@ -78,7 +81,6 @@ services:
   storefront-staging-b:
     <<: *shop
     image: ghcr.io/wb-devworld/complicated-storefront@sha256:b9c5d5b4dd331daa2b8a433b0b1aa9a12b1bbc70090a46581963dc343ad5df2f
-    scale: ${SHOP_COPIES:-1}
     labels:
       - "traefik.enable=true"
       - "traefik.docker.network=dokploy-network"
@@ -101,6 +103,52 @@ services:
       - "${SHOP_COPIES:+traefik.http.middlewares.storefront-staging-b.retry.attempts=3}"
       - "${SHOP_COPIES:+traefik.http.routers.storefront-staging-b.middlewares=storefront-staging-b}"
       - "${PLATFORM_EDGE_KEY:+${SHOP_COPIES:+traefik.http.routers.storefront-staging-b-domains.middlewares=storefront-staging-b}}"
+
+  # Locked copies of the settings above, and of the notes about order emails, at another provider
+  # (docs/operations/RECOVERY.md). Not there unless COMPOSE_PROFILES has "elsewhere". Nothing waits for it, it opens no
+  # port, and it can't change the shops' files. On the shops' network, because a new one needs a range of its own.
+  elsewhere:
+    restart: always
+    profiles: [elsewhere]
+    image: ghcr.io/wb-devworld/complicated-storefront@sha256:dbd0e006efb2428e3917d0ee26ce5cce3efdb692c3abc0abd550b469fec8ca44
+    init: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+    networks: [dokploy-network]
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "5"}
+    environment:
+      COPIES_NAME: staging/shop
+      # The public keys that the copies are locked for, and a bucket's key that may only write.
+      COPIES_TO: ${COPIES_TO:-}
+      COPIES_ENDPOINT: ${COPIES_ENDPOINT:-}
+      COPIES_BUCKET: ${COPIES_BUCKET:-}
+      COPIES_REGION: ${COPIES_REGION:-}
+      COPIES_KEY_ID: ${COPIES_KEY_ID:-}
+      COPIES_KEY: ${COPIES_KEY:-}
+      COPIES_PING: ${COPIES_PING:-}
+      COPIES_MINUTES: ${COPIES_MINUTES:-}
+      # Every setting that this file asks for. deploy/render.mjs writes the list.
+      KEEP_CATALOGUE_SECONDS: ${CATALOGUE_SECONDS:-}
+      KEEP_CETECH_CUSTOMER_KEY: ${CETECH_CUSTOMER_KEY:-}
+      KEEP_CETECH_MEDUSA_KEY: ${CETECH_MEDUSA_KEY:-}
+      KEEP_COMPOSE_PROFILES: ${COMPOSE_PROFILES:-}
+      KEEP_ERRORS_DSN: ${ERRORS_DSN:-}
+      KEEP_MEDUSA_URL: ${MEDUSA_URL:-}
+      KEEP_ORDER_EMAILS_BY_BACKEND: ${ORDER_EMAILS_BY_BACKEND:-}
+      KEEP_PAYMENTS_CLOSED: ${PAYMENTS_CLOSED:-}
+      KEEP_PLATFORM_EDGE_KEY: ${PLATFORM_EDGE_KEY:-}
+      KEEP_PREVIEW_ORIGIN: ${PREVIEW_ORIGIN:-}
+      KEEP_SESSION_SECRET: ${SESSION_SECRET:-}
+      KEEP_SETTINGS_COPY: ${SETTINGS_COPY:-}
+      KEEP_SETTINGS_KEY: ${SETTINGS_KEY:-}
+      KEEP_SETTINGS_MAY_SELL: ${SETTINGS_MAY_SELL:-}
+      KEEP_SETTINGS_URL: ${SETTINGS_URL:-}
+      KEEP_SHOP_COPIES: ${SHOP_COPIES:-}
+      KEEP_VAULT_KEY: ${VAULT_KEY:-}
+      KEEP_VISITS_URL: ${VISITS_URL:-}
 
 networks:
   dokploy-network:
