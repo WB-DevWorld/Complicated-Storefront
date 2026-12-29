@@ -7,7 +7,7 @@ import { Dock, Footer, Header } from "../header"
 import { BloomDock, BloomFooter, BloomHeader } from "./bloom-header"
 import { BloomHome } from "./bloom-home"
 import { ClayCategories, ClayCategoryTop, ClayDock, ClayFooter, ClayHeader, ClayLead, ClayShelf, ClayStories } from "./clay"
-import { FolioCategories, FolioDock, FolioFooter, FolioHeader, FolioLead, FolioClosing, FolioShelves } from "./folio"
+import { FolioCategories, FolioLead, FolioShelves } from "./folio"
 import { type CategoriesProps, type CategoryTopProps, Lead, type LeadProps, type NewestProps, order, type SceneProps, Shelves, type ShelvesProps, Title, type TitleProps } from "./home"
 import { MarketCategories, MarketDock, MarketFooter, MarketHeader, MarketLead, MarketNewest, MarketScene, MarketShelves } from "./market"
 import { StudioCategoryTop } from "./studio"
@@ -40,8 +40,6 @@ type Parts = Pick<typeof import("../header"), "Header" | "Footer" | "Dock"> & {
   Stories: typeof ArticleCards
   /** A page staff wrote, such as contact or delivery. */
   Written?: (p: WrittenProps) => ReactNode
-  /** Between a page and the newsletter, on every page. */
-  Closing?: (p: { w: CategoryTopProps["w"] }) => ReactNode
   /** What stands under the Lead when staff arranged nothing. */
   order: Section[]
   /** How many products a row on the home page asks for. */
@@ -60,7 +58,8 @@ const own: Record<Design, Partial<Parts>> = {
   studio: { Header: StudioHeader, Footer: StudioFooter, CategoryTop: StudioCategoryTop, Stories: StudioStories, many: 10 },
   bloom: { Header: BloomHeader, Footer: BloomFooter, Dock: BloomDock },
   volt: { Title: VoltTitle, Written: VoltWritten, Lead: VoltLead, Categories: VoltCategories, Shelves: VoltShelves, order: [{ kind: "shelves" }, { kind: "newest" }], many: 14, kinds: 8, rails: 6, stories: 4 },
-  folio: { Header: FolioHeader, Footer: FolioFooter, Dock: FolioDock, Lead: FolioLead, Categories: FolioCategories, Closing: FolioClosing, Shelves: FolioShelves, order: [{ kind: "newest" }, { kind: "shelves" }], many: 10, rails: 9 },
+  // Its frame stands in src/themes/folio.
+  folio: { Lead: FolioLead, Categories: FolioCategories, Shelves: FolioShelves, order: [{ kind: "newest" }, { kind: "shelves" }], many: 10, rails: 9 },
   clay: { Header: ClayHeader, Footer: ClayFooter, Dock: ClayDock, Lead: ClayLead, Categories: ClayCategories, CategoryTop: ClayCategoryTop, Shelf: ClayShelf, Stories: ClayStories, many: 8 },
   // Its frame and its pages stand in src/themes/atlas.
   atlas: {},
