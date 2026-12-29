@@ -155,6 +155,17 @@ it.each([[390, true], [1280, false]])("puts every product on a plate of its own:
   expect(name.y).toBeLessThan(price.y); if (touch) expect(price.x + price.width).toBeLessThanOrEqual(box.x)
   await page.evaluate(axe.source)
   expect(await page.evaluate(async () => (await (window as unknown as { axe: typeof axe }).axe.run(".plates")).violations.map((v) => v.id))).toEqual([])
+  // A mark, such as "Out of stock", never lies over the name, however long that is, nor under the handle.
+  const over = await plate.evaluate((e) => {
+    const mark = Object.assign(document.createElement("strong"), { className: "mark none", textContent: "Out of stock" }), link = e.querySelector("h3 a")!, was = link.textContent
+    e.append(mark); link.textContent = "Clamping bristle paint brush with a long handle"
+    const words = document.createRange(); words.selectNodeContents(link)
+    const m = mark.getBoundingClientRect(), hits = (r: DOMRect) => r.left < m.right - 1 && r.right > m.left + 1 && r.top < m.bottom - 1 && r.bottom > m.top + 1
+    const found = [...words.getClientRects(), ...[...e.querySelectorAll(".handle, .price")].map((x) => x.getBoundingClientRect())].filter(hits).length
+    mark.remove(); link.textContent = was
+    return found
+  })
+  expect(over).toBe(0)
   const { x, y } = (await plate.locator(".pics").boundingBox())!
   await page.mouse.click(x + 5, y + 5); await page.waitForURL(/\/products\/spoon$/)
   await context.close()
