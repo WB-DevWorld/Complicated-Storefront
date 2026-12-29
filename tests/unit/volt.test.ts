@@ -1,6 +1,6 @@
 import { expect, it } from "vitest"
 import { repeats } from "@/commerce/points"
-import { glanceOf, saysNothing } from "@/themes/volt/glance"
+import { glanceOf, saysNothing, worthSaying } from "@/themes/volt/glance"
 import { markOf } from "@/themes/volt/marks"
 import settings from "@/themes/volt/settings"
 
@@ -19,6 +19,11 @@ it("leaves out the model, which stands under the name, and a size that is the on
   expect(glanceOf(specs, 6).map((s) => s.name)).toEqual(["Pressure", "Inlet", "Outlet"])
   expect([row("Size", "One"), row("Taille", "Taille unique"), row("Size", "One size")].every(saysNothing)).toBe(true)
   expect([row("Size", "One inch"), row("Speeds", "One")].some(saysNothing)).toBe(false)
+})
+it("leaves out of a card's table what the card says already, and the only size", () => {
+  const specs = [row("Size", "One"), row("Brand", "LONGTIME"), row("Model", "C70"), row("Condition", "Used")]
+  expect(worthSaying(specs, ["Longtime", undefined]).map((s) => s.name)).toEqual(["Model", "Condition"])
+  expect(worthSaying(specs, ["Regulators", "Used"]).map((s) => s.name)).toEqual(["Brand", "Model"])
 })
 it("has a value for every setting", () => { expect(settings.parse({})).toEqual({ delivery: "top", glance: 6, beside: true, pick: true }) })
 
