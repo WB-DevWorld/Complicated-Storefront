@@ -45,6 +45,8 @@ The downloads are read from the registry, the same for the seven releases of tha
 
 **Since 29 December 2026 the packages have an image layer of their own** (`Dockerfile`), so a release whose packages did not change should add only our own code: about 20 MB on 29 December, where it would have been 78 MB with the packages (Docker's own count; the code has grown since the table above). A separate `COPY` alone saves nothing: every build writes new file times, so the layer looks new. With the times set to a fixed date, builds of three commits on two machines, one of them GitHub's, gave the same layer. "Release rehearsal" prints the layers, so two runs can be compared.
 
+Read from the registry for the first two such releases, `08b3bb2` and `380f5b5` on 29 December: the second one added **4.8 MB to download** and kept the packages' layer. The one before this change needs about 24 MB. A release that changes a package still adds everything once.
+
 **Build cache.** Docker 28.5.0 already trims its cache by itself. On an empty 75 GB disk it went from 12 GB to 7.5 GB within 90 seconds of the last build. A limit of 10 GB then freed nothing, and 5 GB freed 3 GB.
 
 **A limit set by command** (`docker buildx prune --max-used-space`) doesn't work everywhere:
@@ -70,7 +72,7 @@ On 24 December 2026 at 20:01 UTC another team ran `docker buildx history ls` on 
 
 **If it happens again:** start the *existing* containers, databases first (`docker start`). Don't deploy again and don't clean up until every team has written that its apps run. Switch the nightly clean-up off for that night, with the owner's yes. AccessLobby looks after the staging server and keeps [the steps](https://github.com/WB-DevWorld/AccessLobby/issues/367).
 
-**Planned, not in place yet:** a guard that refuses the commands above, a helper that starts apps again after a crash, and alerts. A newer Docker is decided on 5 January 2027.
+**In place on staging,** installed by AccessLobby: since 26 December 2026 a guard that refuses the two `history` commands, `docker volume prune` and `docker system prune --volumes`, and a helper that starts apps again after a crash; since 27 December alerts by email to the owner for low space, stopped containers and a restart of Docker. The guard was tried on `volume prune` only, and the helper has never met a real crash there. So the list above still counts. A newer Docker is decided on 5 January 2027.
 
 ## Going back, practised
 
@@ -81,6 +83,8 @@ On 24 December 2026 at 20:01 UTC another team ran `docker buildx history ls` on 
 
 Both were read from outside, and the newest release was on again afterwards. The shop has no database of its own, so an old image is enough. To do it again: "Practise going back on staging" ([hosting](../runbooks/HOSTING.md)). Once more before production starts, if the server is a new one.
 
-## What we still owe
+## The mark of a healthy release
 
-By 9 January 2027: read from the registry what two releases after this change really add, and post it with the first healthy mark in AccessLobby issue 367.
+A shop release that passed the check from outside gets a second name in GitHub's registry, `healthy-<commit>-staging`. It names the same image as `<commit>-staging`: compared by digest for the first two, 29 December 2026. A missing mark doesn't prove that a release was bad ([hosting](../runbooks/HOSTING.md)). The dashboard's releases have none.
+
+With this, everything we promised the other teams for 9 January 2027 is done.
