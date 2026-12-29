@@ -22,7 +22,7 @@ export const mayWrite = (x: ForSeller) => x.may.includes("offers.edit")
 export const offersFor = async (place: string) => (await ask<{ offers: Mine[] }>("list", { place })).offers
 export const offerFor = (place: string, offer: string) => ask<Mine>("one", { place, offer })
 /** The place where a store sells itself. `ours`: a company of the platform's owner, whose products come from the PIM. */
-export type Own = { place: string; shop: string; name: string; ours: boolean; may: { edit: boolean; /** Without asking anybody. */ release: boolean } }
+export type Own = { place: string; shop: string; name: string; ours: boolean; may: { edit: boolean; /** Without asking anybody. */ release: boolean }; /** Whether customers find anything of its own. */ sells: boolean }
 export const ownOf = ({ who }: Now, at: object) => ask<Own>("own", at, undefined, who)
 export const ownOn = () => offersOn() && businessesOn()
 /** In which money and language an offer can be written here: what the store's own record says. */
