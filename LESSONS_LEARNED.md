@@ -24,6 +24,7 @@ Some lessons stand in the file under another subject than here.
 - [A restart that waited for a connection nobody used](#a-restart-that-waited-for-a-connection-nobody-used)
 - [Half of a change, and a page that waited for nothing](#half-of-a-change-and-a-page-that-waited-for-nothing)
 - [Every part passed, and five steps had no page](#every-part-passed-and-five-steps-had-no-page)
+- [Five seconds without an answer, and two tests that failed](#five-seconds-without-an-answer-and-two-tests-that-failed)
 - [A test that passed only before three in the afternoon](#a-test-that-passed-only-before-three-in-the-afternoon)
 - ["Saved." that nobody had time to read](#saved-that-nobody-had-time-to-read)
 - [A database step that only worked where everything had run before](#a-database-step-that-only-worked-where-everything-had-run-before)
@@ -1166,6 +1167,16 @@ The same day it came back in another dress. A check of colours failed now and th
 5. **Outcome.** The try passes on a new server, and it also checks that a role still sees only its own rows.
 6. **What we learned.** A restore on the same server proves the file, not the recovery.
 7. **Do.** Practise with the old machine gone. Whatever you miss then was not in the copy.
+
+### Five seconds without an answer, and two tests that failed
+
+1. **Context.** On 29 December 2026 two dashboard tests failed once on GitHub, both in the run with the back end beside the dashboard. The change they ran for had nothing to do with either.
+2. **Challenge.** A customer's "yes" to "Did this help you?" was gone, and three emails that should come within 40 seconds didn't.
+3. **Root cause.** The back end gave no answer for about five seconds, and the dashboard waits four. The shop sends such emails in rounds of 15 seconds and simply tries again in the next one, so a lost round made them late and not lost: 44 seconds. The "yes" was said once and never again. **LIKELY** Postgres waited for the disk while many tests wrote at once: every program that uses it was silent, and it still let its own health check in. Not proven.
+4. **Action.** The shop says the "yes" or "no" a second time when no answer comes. The test of the emails waits as long as three rounds need. In that job Postgres no longer waits for the disk, and it writes down every question that takes over a second.
+5. **Outcome.** With the back end stopped for five seconds at the same two moments, both failures came back on our own computer: the first without the change and not with it, and the emails after 44 seconds.
+6. **What we learned.** One of the two was a small fault of the real shop as well. "It fails once in a while" had hidden it.
+7. **Do.** Stop a program with `kill -STOP` for a few seconds at the moment you suspect, and look at what gets lost. Let a test wait for as many rounds as the real thing may need, and one more.
 
 ### A test that passed only before three in the afternoon
 

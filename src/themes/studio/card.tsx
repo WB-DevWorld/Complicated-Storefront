@@ -6,15 +6,14 @@ import { keepWords } from "@/components/catalogue/keep-words"
 import { AddOrChoose } from "@/components/catalogue/product-card"
 import { Swatch } from "@/components/catalogue/swatch"
 import { Stars } from "@/components/reviews"
-import type { ListFacts } from "@/commerce/list"
 import { Picture } from "@/media/picture"
 
 const DOTS = 4, SIZES = "(min-width: 1100px) 20rem, (min-width: 640px) 33vw, 50vw"
 
-/** The products of a list. Two lines carry the words: the name with its stars, and the price with the colours. */
-export async function Pieces({ list, versions, selling }: { list: ListFacts["found"]["products"]; versions: ListFacts["found"]["versions"]; selling: Selling }) {
+/** The products of a list or a row. Two lines carry the words: the name with its stars, and the price with the colours. */
+export async function Pieces({ list, versions, selling, rail }: { list: Parameters<typeof cardsOf>[0]; versions?: Map<string, string>; selling: Selling; /** One row that a phone slides. No picture in it is worth waiting for. */ rail?: boolean }) {
   const cards = await cardsOf(list, selling, versions)
-  return <ul className="grid pieces">{cards.map((x, i) => <Piece key={x.id} x={x} first={i === 0} w={selling.w} />)}</ul>
+  return <ul className={`grid pieces${rail ? " rail" : ""}`}>{cards.map((x, i) => <Piece key={x.id} x={x} first={!rail && i === 0} w={selling.w} />)}</ul>
 }
 
 function Piece({ x, first, w }: { x: CardFacts; first: boolean; w: Selling["w"] }) {

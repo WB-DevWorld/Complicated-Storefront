@@ -1,0 +1,88 @@
+/* Studio's basket: the steps on the band, large pictures on soft colours, and the total on a card beside them. */
+[data-design="studio"] {
+  .walk { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.5rem; margin: 0; padding: 0; list-style: none; font-size: 0.9375rem; }
+  .walk li { display: flex; align-items: center; gap: 0.5rem; }
+  .walk a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; }
+  .walk [aria-current] { font-weight: 700; }
+  .walk .icon { width: 14px; height: 14px; }
+
+  /* Lower than on a list, so that the products and the way on stand higher. */
+  .band.low h1 { font-size: clamp(1.75rem, 1.2rem + 2.4vw, 3rem); }
+
+  .bagpage { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; margin-top: 1.25rem; }
+  .bagpage .besides { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 1.25rem; }
+  .bagpage .besides > * { margin: 0; }
+  .tote { display: grid; align-content: start; gap: 0.625rem; margin: 0; padding: 0; list-style: none; }
+  .tote li { position: relative; display: grid; grid-template: "pic name name" auto "pic about about" 1fr "count count price" auto / 6rem minmax(0, 1fr) auto; gap: 0.125rem 1rem; padding: 0.75rem; border-radius: var(--radius); background: var(--card); }
+  .tote li > a { grid-area: pic; display: grid; place-items: center; align-self: start; aspect-ratio: 1; border-radius: calc(var(--radius) - 2px); background: var(--one); overflow: hidden; }
+  .tote li:nth-child(4n + 2) > a { background: var(--two); }
+  .tote li:nth-child(4n + 3) > a { background: var(--three); }
+  .tote li:nth-child(4n) > a { background: var(--four); }
+  .tote .pic { width: 84%; height: 84%; border-radius: 6px; background: none; mix-blend-mode: multiply; }
+  .tote h2 { grid-area: name; margin: 0; padding-right: 2.5rem; font-size: 1rem; line-height: 1.35; overflow-wrap: anywhere; }
+  .tote h2 a { color: inherit; text-decoration: none; }
+  .tote h2 a:hover { color: var(--link); }
+  .tote .about { grid-area: about; font-size: 0.875rem; line-height: 1.5; }
+  .tote .about > p { margin: 0; color: var(--soft); }
+  .tote .about > :is(.notice, .heed) { margin-block: 0.375rem; color: var(--ink); }
+  .tote .line-count { grid-area: count; flex-wrap: wrap; margin-top: 0.5rem; }
+  .tote .count button { width: 40px; min-height: 44px; }
+  .tote .count input { min-height: 44px; }
+  .tote .price { grid-area: price; align-self: end; margin: 0; padding-bottom: 0.5rem; font-size: 1.125rem; color: var(--link); font-variant-numeric: tabular-nums; }
+  .tote .line-remove { position: absolute; top: 0.25rem; right: 0.25rem; }
+  .tote .line-remove button { display: grid; place-items: center; width: 44px; min-height: 44px; border-radius: 50%; color: var(--soft); }
+  .tote .line-remove button:hover { background: var(--page); color: var(--bad); }
+
+  .bagpage .send-on, .bagpage .sending { padding: 0.5rem 1.25rem; border: 0; border-radius: var(--radius); background: var(--card); }
+  .bagpage .sending { padding-block: 1.25rem; }
+  .bagpage .sending h3 { margin-top: 0; }
+  .bagpage .sending > :last-child { margin-bottom: 0; }
+
+  .reckon { align-self: start; padding: 1.5rem 1.25rem; border-radius: var(--radius); background: var(--card); }
+  .reckon h2 { margin-bottom: 0.75rem; font-size: 1.375rem; }
+  .reckon dl { margin: 0 0 1.25rem; }
+  .reckon dl > div { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding-block: 0.625rem; }
+  .reckon dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+  .reckon .all { margin-top: 0.5rem; padding: 0.875rem 1rem !important; border-radius: calc(var(--radius) - 2px); background: var(--light); }
+  .reckon .all dt { font: 700 1.0625rem var(--heading); }
+  .reckon .all .price { font-size: 1.5rem; line-height: 1.2; }
+  .reckon .all small { display: block; }
+  .reckon .code { padding: 0 0 1.25rem; }
+  .reckon .code label { max-width: none; }
+  .reckon > p { margin: 0.75rem 0 0; font-size: 0.875rem; }
+  .reckon .settle { margin: 0; font-size: 1rem; }
+  .settle .button { width: 100%; min-height: 50px; gap: 0.5rem; }
+  .settle .icon { width: 18px; height: 18px; }
+  .settle > span { display: none; }
+  .reckon .paymarks { display: flex; flex-wrap: wrap; gap: 0.375rem; margin: 1rem 0 0; padding: 0; list-style: none; font-size: 0.8125rem; font-weight: 600; }
+  .reckon .paymarks li { padding: 0.25rem 0.625rem; border-radius: var(--round); background: var(--page); }
+
+  .hollow { display: grid; justify-items: center; gap: 0.875rem; margin-top: 1.25rem; }
+  .hollow > * { margin: 0; }
+  .hollow .blob { display: grid; place-items: center; width: 8rem; padding: 0; background: var(--one); }
+  .hollow .blob .icon { width: 3rem; height: 3rem; }
+
+  /* The total and the way on stay in sight on a phone and a tablet, above the lower bar. What has the focus and what the shop says stay above them. */
+  @media (max-width: 899px) {
+    .settle { position: fixed; z-index: 20; inset: auto 0 var(--bottom-bar); display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.625rem 1rem; border-radius: var(--radius) var(--radius) 0 0; background: var(--card); box-shadow: 0 -2px 14px rgb(0 0 0 / 0.1); }
+    .settle > span { display: grid; line-height: 1.25; }
+    .settle > span b { font-size: 1.125rem; font-variant-numeric: tabular-nums; }
+    .settle .button { flex: 0 1 15rem; width: auto; }
+    &:has(.settle) { padding-bottom: calc(var(--bottom-bar) + 70px); scroll-padding-bottom: calc(var(--bottom-bar) + 70px); }
+    &:has(.settle) .app-bars { bottom: calc(var(--bottom-bar) + 70px); }
+    &:has(.settle) .said { bottom: calc(var(--bottom-bar) + 86px); }
+  }
+  @media (min-width: 640px) {
+    .tote li { grid-template: "pic name name" auto "pic about about" 1fr "pic count price" auto / 9rem minmax(0, 1fr) auto; column-gap: 1.5rem; padding: 0.875rem; }
+    .tote h2 { font-size: 1.125rem; }
+    .tote .price { padding-right: 0.5rem; font-size: 1.25rem; }
+  }
+  @media (min-width: 900px) {
+    .band.low .wrap { min-height: 9rem; }
+    .band.low .wrap::after { right: 16rem; bottom: 12%; }
+    .band.low .blob { width: 13rem; margin-block: -2rem; }
+    .bagpage { grid-template: auto 1fr / minmax(0, 1fr) 437px; }
+    .bagpage > :not(.reckon) { grid-column: 1; }
+    .reckon { grid-area: 1 / 2 / 3 / 3; position: sticky; top: 8rem; padding: 1.875rem; }
+  }
+}

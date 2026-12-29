@@ -215,6 +215,10 @@ jobs:
       - name: Every field has its place in the database
         run: pnpm check:migrations
         working-directory: dashboard
+      # Many tests write at once here, and once nothing answered for five seconds. This database is thrown away, so it need
+      # not wait for the disk. And should it stand still again, its log at the end of the job says which question waited.
+      - name: The database doesn't wait for the disk, and names what is slow
+        run: psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -c "alter system set fsync = off" -c "alter system set log_min_duration_statement = '1s'" -c "alter system set log_lock_waits = on" -c "select pg_reload_conf()"
       # For the tests that put the back end beside the dashboard, and for the two runs below.
       - run: pnpm install --frozen-lockfile --ignore-workspace && pnpm build
         working-directory: backend
