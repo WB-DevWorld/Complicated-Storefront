@@ -15,6 +15,7 @@ beforeAll(async () => {
   cpSync(".next/static", ".next/standalone/.next/static", { recursive: true }) // As the Dockerfile does.
   shop = await startShop({ design: "volt" })
   shop.back.state.categories = [
+    { id: "c_0", name: "Offers", handle: "offers", parent_category_id: null, rank: -1 },
     { id: "c_1", name: "Paint", handle: "paint", parent_category_id: null, rank: 0 }, { id: "c_2", name: "Wood paint", handle: "wood-paint", parent_category_id: "c_1", rank: 0 },
     { id: "c_3", name: "Varnish", handle: "varnish", parent_category_id: "c_2", rank: 0 }, { id: "c_4", name: "Tools", handle: "tools", parent_category_id: null, rank: 1 }, { id: "c_5", name: "Hammers", handle: "hammers", parent_category_id: "c_4", rank: 0 },
   ]
@@ -38,12 +39,17 @@ it("opens the menu under the mouse, keeps it open there, and closes it behind th
   await page.hover(".finder .all"); await menu.waitFor({ state: "visible" })
   // A press right after the mouse opened it doesn't close it again.
   await page.click(".finder .all"); expect(await menu.isVisible()).toBe(true)
-  // What is under the first category shows by itself, and under another one once the mouse is on it.
+  // What is under the first category that has something shows by itself, and under another one once the mouse is on it. One with nothing opens no empty panel.
+  expect(await menu.getByRole("link", { name: "Varnish" }).isVisible()).toBe(true)
+  await menu.locator(".first > li > a", { hasText: "Offers" }).hover()
   expect(await menu.getByRole("link", { name: "Varnish" }).isVisible()).toBe(true)
   await menu.locator(".first > li > a", { hasText: "Tools" }).hover()
   await menu.getByRole("link", { name: "Hammers" }).waitFor({ state: "visible" })
   expect(await menu.getByRole("link", { name: "Varnish" }).isVisible()).toBe(false)
   expect(await wrong(page)).toEqual([])
+  // Where none of them has anything below it, the menu is no wider than their names.
+  await menu.evaluate((nav) => { for (const x of nav.querySelectorAll(".below")) x.remove() })
+  expect((await menu.boundingBox())!.width).toBeLessThan(300)
   await page.mouse.move(700, 890); await menu.waitFor({ state: "hidden" })
   await page.context().close()
 })

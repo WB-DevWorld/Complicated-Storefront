@@ -8,6 +8,7 @@ import { articleTail } from "@/lib/articles"
 import type { place } from "@/lib/page"
 import { contentText } from "@/text/content"
 import type { Parts } from "../contract"
+import { Plates } from "./card"
 import { clayText } from "./text"
 
 /** Articles as ruled rows: the picture, who wrote it and what it is about, and a button. */
@@ -34,4 +35,4 @@ async function Shelf({ w }: { w: ReturnType<typeof place> }) {
 /** How many products a row has, on the home page and on a page of the staff's. */
 export const ROW = 8
 
-export default { Stories, Shelf, many: ROW } satisfies Parts
+export default { Products: Plates, Stories, Shelf, many: ROW } satisfies Parts
