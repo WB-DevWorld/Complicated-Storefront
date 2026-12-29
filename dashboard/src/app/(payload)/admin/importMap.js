@@ -41,6 +41,7 @@ import { Icon as Icon_cb279351fc49d14b3b2ca4d3a0df9fee } from '../../../componen
 import { Logo as Logo_cb279351fc49d14b3b2ca4d3a0df9fee } from '../../../components/login'
 import { Renew as Renew_432ec58bdfb94e6787518aabdc439957 } from '../../../components/renew'
 import { WayBack as WayBack_b47807f668b5f35285ecbd2fc2043314 } from '../../../components/way-back'
+import { HelpHere as HelpHere_0e9befe847af4833b88063cbd752b1a9 } from '../../../components/help'
 import { SignIn as SignIn_cb279351fc49d14b3b2ca4d3a0df9fee } from '../../../components/login'
 import { MenuTop as MenuTop_e63ff62df4b8f082dbf4c191f7a5c844 } from '../../../components/menu'
 import { Names as Names_3c657cfb548fdcb882edb767d6c274de } from '../../../components/names'
@@ -113,6 +114,7 @@ export const importMap = {
   "/components/login#Logo": Logo_cb279351fc49d14b3b2ca4d3a0df9fee,
   "/components/renew#Renew": Renew_432ec58bdfb94e6787518aabdc439957,
   "/components/way-back#WayBack": WayBack_b47807f668b5f35285ecbd2fc2043314,
+  "/components/help#HelpHere": HelpHere_0e9befe847af4833b88063cbd752b1a9,
   "/components/login#SignIn": SignIn_cb279351fc49d14b3b2ca4d3a0df9fee,
   "/components/menu#MenuTop": MenuTop_e63ff62df4b8f082dbf4c191f7a5c844,
   "/components/names#Names": Names_3c657cfb548fdcb882edb767d6c274de,
