@@ -22,7 +22,7 @@ import { type Row, Shelf } from "./home"
 import { Slides } from "./slides"
 import { StudioStories } from "./studio-stories"
 import { Stage } from "./studio"
-import { Tabs } from "./tabs"
+import { Tabs } from "../tabs"
 
 type Where = ReturnType<typeof place>
 type Props = { w: Where; selling: Selling | null; region?: Region; canPay: boolean; all: Category[]; top: Branch[]; sets: Collection[]; newest: Awaited<ReturnType<typeof listing>> | null }

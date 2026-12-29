@@ -10,7 +10,7 @@ import { FooterLinks, ShopLinks, ShopNotice } from "../content"
 import { Account, SearchForm } from "../header"
 import { Menu } from "../menu"
 import { Drops } from "./drops"
-import { Tabs } from "./tabs"
+import { Tabs } from "../tabs"
 import { Email } from "../email"
 import { Deeper, FootColumns, navOf, WayBar, WayLink } from "../ways"
 
