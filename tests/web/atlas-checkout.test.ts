@@ -1,11 +1,13 @@
-// The theme "atlas" draws its own basket and checkout. Here a customer without scripts goes through all of it to the payment
+// Some themes draw their own basket and checkout. Here a customer without scripts goes through all of it to the payment
 // page, and sends exactly what the forms on each page hold, as a browser would.
-import { afterAll, beforeAll, expect, it } from "vitest"
+import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import { site, startShop, visitor } from "./start"
 
 const at = "/shop/gh/en", CUSTOMER = { name: "Ama Mensah", phone: "+233 20 000 0000", email: "ama@example.test", address_1: "1 Test Street", city: "Tema", province: "Greater Accra" }
 let shop: Awaited<ReturnType<typeof startShop>>
-beforeAll(async () => { shop = await startShop({ design: "atlas", record: { discountCodes: true, buyerDetails: true, shareBasket: true } }) })
+/** Each theme, and what only its basket has. */
+describe.each([["atlas", 'class="cart-line"'], ["clay", 'class="inbasket"']] as const)("in the design %s", (design, own) => {
+beforeAll(async () => { shop = await startShop({ design, record: { discountCodes: true, buyerDetails: true, shareBasket: true } }) })
 afterAll(() => shop?.stop())
 
 const plain = (html: string) => html.replaceAll("&amp;", "&").replaceAll("&quot;", '"').replaceAll("&#x27;", "'")
@@ -33,7 +35,7 @@ it("takes a customer without scripts from the basket to the payment page", async
   expect(words(await open("/basket"))).toContain("Your basket is empty.")
 
   await go(`${at}/basket/add`, { variant: "variant_1", handle: "paint", quantity: "10" })
-  const basket = await open("/basket"); expect(basket).toContain('class="cart-line"'); expect(words(basket)).toMatch(/Subtotal GH₵1,100\.00 Delivery Not chosen yet Total GH₵1,100\.00/)
+  const basket = await open("/basket"); expect(basket).toContain(own); expect(words(basket)).toMatch(/Subtotal GH₵1,100\.00 Delivery Not chosen yet Total GH₵1,100\.00/)
   expect(words(basket)).toContain("Seller Ltd"); expect(basket).toContain(`href="${at}/checkout"`)
   // Another number, with the box and the button that are there without scripts.
   const line = formOf(basket, "/basket/update"); expect(line.sent).toHaveProperty("line"); expect((await go(`${at}/basket/update`, { line: line.sent.line!, quantity: "4" })).to).toContain("/basket")
@@ -69,4 +71,5 @@ it("opens the order in short, with its box, when a discount code is refused", as
   const code = formOf((await go(`${at}/checkout/pay`)).body, "/basket/code"); expect(code.sent).toMatchObject({ at: "pay" })
   const back = await go(`${at}/basket/code`, { ...code.sent, code: "NONE" }), { body } = await go(back.to!)
   expect(body).toMatch(/<details class="inshort" open/); expect(body).toContain('role="alert"')
+})
 })
