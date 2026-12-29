@@ -338,6 +338,23 @@ Nobody decides about a seller they work for themselves. Ask a colleague.`,
       { say: "The words of the terms. No lawyer has checked them, so they are only for a trial with sellers you know.", ask: "The terms for sellers.", waits: ["lawyer"] },
       { say: "Which commission is usual. Nothing is suggested to you.", ask: "Whether the platform suggests or limits a commission.", waits: ["owner"] }] },
 
+  { id: "asking", title: "Answer a business that asks to sell", say: "What to check before you say yes, and how the link reaches them.", at: ["/admin/joining"], needs: ["joining", "sellers"],
+    text: `
+In a marketplace, other businesses can ask on a page of your store whether they may sell there. The platform switches that page on. The requests wait under “Asking to join”.
+
+1. Open the request and read what the business sells.
+2. **Find out whether they really wrote.** Anybody can type any name and any email address. Look up the business's phone number or website yourself, not in the request, and ask there.
+3. Press “Yes, make a link”, or “No”.
+4. After a yes, press “Copy the link” and send it to them yourself. The link works once and for seven days.
+
+Your yes only invites them. They sign in, say who they are and agree to the terms. You check that under “Sellers”, and nobody sells before. [More about sellers](store/sellers)
+
+**No email goes out by itself,** neither after a yes nor after a no. Write to the business if you want them to know.
+
+**The link is lost?** Open the request again and press “Make a new link”. The old one still works until its seven days are over. You can withdraw it under “Sellers”.
+
+A request is deleted by itself 90 days after it came in, or 30 days after your answer.` },
+
   { id: "offers", title: "Look at what sellers offer", say: "Let an offer into your store, or send it back.", at: ["/admin/offers"], needs: ["catalogue"],
     text: `
 Nothing of another seller shows in your store before somebody of yours has looked. What waits stands under “Sellers' offers”.

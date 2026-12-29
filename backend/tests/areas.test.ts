@@ -30,7 +30,8 @@ const MAY_USE: Record<string, string[]> = {
   catalogue: ["registry", "engine", "plans", "stock"],
   search: ["registry"],
   sellers: ["registry", "parts", "ledger", "messages", "receiving"],
-  privacy: ["registry", "opening", "service", "messages", "partners", "sales", "parts", "sellers"],
+  joining: ["registry"],
+  privacy: ["registry", "opening", "joining", "service", "messages", "partners", "sales", "parts", "sellers"],
 }
 
 const src = fileURLToPath(new URL("../src", import.meta.url)), migrations = fileURLToPath(new URL("../migrations", import.meta.url))
@@ -70,11 +71,12 @@ const FOR_ALL = new Map([
   ["engine/engine.service.ts", "Makes what every store needs, in jobs"], ["parts/see.ts", "Reads the orders of every store, in jobs and rounds"], ["parts/parts.service.ts", "Only for the reports and the history. What a person does goes through db.within"],
   ["delivery/options.service.ts", "Only for the history. What a person does goes through db.within"], ["delivery/trips.service.ts", "Follows the trips of every store, in a round"],
   ["sales/whole.ts", "Reads the orders of every store"],
-  ...["service", "messages", "partners", "parts", "sellers", "registry", "opening"].map((area): [string, string] => [`${area}/privacy.ts`, "Finds one person in every store, for the platform's owner alone (privacy/privacy.service.ts asks who it is)"]),
+  ...["service", "messages", "partners", "parts", "sellers", "registry", "opening", "joining"].map((area): [string, string] => [`${area}/privacy.ts`, "Finds one person in every store, for the platform's owner alone (privacy/privacy.service.ts asks who it is)"]),
   ["ledger/store.ts", "What the platform's own staff ask, the nightly comparison, and money that moves between two businesses"],
   ["search/filling.ts", "A copy of what every shopper may see, over all stores, with nothing that belongs to one business alone"], ["search/finding.ts", "The same"],
   ["receiving/receiving.service.ts", "Says which account counts to whoever has only a place, and what waits for the platform's look"],
   ["plans/plans.service.ts", "Says a store's fee to whoever has only the store, and writes every store's month"],
+  ["joining/joining.service.ts", "Whoever wants a store of their own asks the platform, in any shop. Also the history, and deleting what is old"],
   ["opening/opening.service.ts", "Shows the platform where Medusa refused something"],
 ])
 

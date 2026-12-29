@@ -1,11 +1,11 @@
 import type { Places } from "./places"
 
 /** Where a link in a shop can go, as the forms offer it. No server code and no form here, so both can use it. */
-export const FIXED = { "/products": "All products", "/categories": "All categories", "/brands": "All brands", "/articles": "All articles", "/prices": "Price lists, from 8 products with a price", "/quick-order": "Quick order", "/newsletter": "Newsletter", "/order": "Follow an order", "/account": "The customer's account", "/basket": "The basket" }
+export const FIXED = { "/products": "All products", "/categories": "All categories", "/brands": "All brands", "/articles": "All articles", "/prices": "Price lists, from 8 products with a price", "/quick-order": "Quick order", "/newsletter": "Newsletter", "/sell-with-us": "Businesses ask to join, once it is switched on", "/order": "Follow an order", "/account": "The customer's account", "/basket": "The basket" }
 /** The words such a link starts with. */
 const WORDS: Partial<Record<string, Titles>> = {
   "/products": { en: "All products", fr: "Tous les produits" }, "/categories": { en: "All categories", fr: "Toutes les catégories" }, "/brands": { en: "All brands", fr: "Toutes les marques" }, "/articles": { en: "All articles", fr: "Tous les articles" },
-  "/prices": { en: "Price lists", fr: "Listes de prix" }, "/quick-order": { en: "Quick order", fr: "Commande rapide" }, "/newsletter": { en: "Newsletter", fr: "Lettre d’information" }, "/order": { en: "Follow an order", fr: "Suivre une commande" }, "/account": { en: "My account", fr: "Mon compte" }, "/basket": { en: "Basket", fr: "Panier" },
+  "/prices": { en: "Price lists", fr: "Listes de prix" }, "/quick-order": { en: "Quick order", fr: "Commande rapide" }, "/newsletter": { en: "Newsletter", fr: "Lettre d’information" }, "/sell-with-us": { en: "Sell with us", fr: "Vendre avec nous" }, "/order": { en: "Follow an order", fr: "Suivre une commande" }, "/account": { en: "My account", fr: "Mon compte" }, "/basket": { en: "Basket", fr: "Panier" },
 }
 export const LISTS = { category: ["categories", "Categories"], collection: ["collections", "Collections"], brand: ["brands", "Brands"] } as const
 export type Kind = keyof typeof LISTS

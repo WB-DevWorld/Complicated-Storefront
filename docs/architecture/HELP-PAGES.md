@@ -2,7 +2,7 @@
 
 Short pages in plain words, for people who have never seen our dashboard. Code: `dashboard/src/help/`, `dashboard/src/components/help.tsx`, and `dashboard/tests/help.test.ts`, which keeps the pages true.
 
-**State, 28 December 2026: built, switched off, on no server.** The 20 pages for store owners are written, those for sellers follow. VERIFIED in a browser at phone size, with the automatic WCAG 2.2 AA check on each page. **Not tried by anybody who runs a store.**
+**State, 28 December 2026: built, switched off, on no server.** The 21 pages for store owners are written, those for sellers follow. VERIFIED in a browser at phone size, with the automatic WCAG 2.2 AA check on each page. **Not tried by anybody who runs a store.**
 
 ## Where they live, and how somebody finds them
 

@@ -50,7 +50,7 @@ it("finds and erases what the dashboard itself keeps, of this person alone", asy
   for (const phone of ["0201112222", "00233201112222"]) expect((await find({ phone })).areas.dashboard!.held.map((h) => h.facts.number)).toEqual([other])
   expect((await find({ phone: "1112222" })).areas.dashboard!.held).toEqual([])
   expect((await find({ ...ama, shop: "south" })).areas.dashboard!.held.map((h) => h.facts.number)).toEqual([there])
-  const { areas, orders } = await find(ama), own = areas.dashboard!.held; expect(Object.keys(areas).sort()).toEqual(["dashboard", "messages", "opening", "partners", "parts", "registry", "sellers", "service"])
+  const { areas, orders } = await find(ama), own = areas.dashboard!.held; expect(Object.keys(areas).sort()).toEqual(["dashboard", "joining", "messages", "opening", "partners", "parts", "registry", "sellers", "service"])
   expect(own.map((h) => h.what)).toEqual(["A question, return or wish", "A question, return or wish", "A referral partner"]); expect(JSON.stringify(own)).toMatch(/Is it blue\?.*A cousin/); expect(JSON.stringify(own)).not.toMatch(/Kofi/)
   expect(orders).toMatchObject([{ number: 1001, shop: "north" }])
   // They write once more meanwhile: nobody erases what they did not see.

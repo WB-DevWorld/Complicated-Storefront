@@ -78,7 +78,7 @@ it("is nowhere while it is switched off", async () => {
 })
 
 it("leads from a screen to its page, and opens without signing in", async () => {
-  settings.BACKEND_PARTS = "registry catalogue opening delivery parts ledger goods profit sellers help"; await board.nextDay()
+  settings.BACKEND_PARTS = "registry catalogue opening delivery parts ledger goods profit sellers joining help"; await board.nextDay()
   const me = await board.signIn(board.owner), c = await browser.newContext({ viewport: { width: 390, height: 800 } }), p = await c.newPage(), errors: string[] = []; p.on("pageerror", (e) => errors.push(e.message))
   for (const { to, title } of pages) {
     expect((await p.goto(`${ORIGIN}/help/${to}`))!.status(), to).toBe(200); expect(await p.getByRole("heading", { level: 1 }).innerText()).toBe(title)
