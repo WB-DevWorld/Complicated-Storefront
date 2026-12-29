@@ -73,7 +73,7 @@ function ClayDock({ facts: { w: { shop, t }, to, counted, atThumb } }: Props) {
 
 /** Ruled columns, whose titles are for screen readers, and a last line. */
 function ClayFooter({ facts }: Props) {
-  const { w, categories, nav: { foot }, to, contact, country, tagline } = facts, { shop, t } = w
+  const { w, categories, nav: { foot }, to, contact, follow, country, tagline } = facts, { shop, t } = w, spot = facts.visit()
   return <footer className="foot">
     <div className="wrap columns">
       <div><Brand shop={shop} href={to.home} />{tagline && <p>{tagline}</p>}
@@ -83,10 +83,12 @@ function ClayFooter({ facts }: Props) {
         {categories.slice(0, LISTED).map((c) => <li key={c.id}><Link href={facts.toCategory(c)} prefetch={false}>{c.name}</Link></li>)}
       </ul></div>}
       {!foot && <FooterLinks w={w} />}
-      {contact && <div><h2>{t.contact}</h2><ul>
-        {contact.phone && <li><a href={contact.phone.href}>{contact.phone.text}</a></li>}
-        {contact.whatsapp && <li><a href={contact.whatsapp.href}>WhatsApp</a></li>}
-        {contact.email && <li><Email to={contact.email} /></li>}
+      {(contact || spot || follow.length > 0) && <div><h2>{t.contact}</h2><ul>
+        {contact?.phone && <li><a href={contact.phone.href}>{contact.phone.text}</a></li>}
+        {contact?.whatsapp && <li><a href={contact.whatsapp.href}>WhatsApp</a></li>}
+        {contact?.email && <li><Email to={contact.email} /></li>}
+        {spot && <li><a href={spot.map} rel="noopener">{spot.address}</a></li>}
+        {follow.map(({ name, href }) => <li key={href}><a href={href} rel="noopener">{name}</a></li>)}
       </ul></div>}
     </div>
     <div className="last"><div className="wrap"><p>© {new Date().getFullYear()} {shop.name}</p></div></div>

@@ -51,6 +51,7 @@
   .unfound h2 { overflow-wrap: anywhere; }
   .unfound .row { justify-content: center; }
   .unfound .meant a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
+  .unfound .pagelinks { justify-content: center; }
 
   @media (min-width: 700px) {
     .shelfhead:has(> div) { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 28rem); }
