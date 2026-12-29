@@ -25,7 +25,12 @@ export function settingsOf(url = process.env.DATABASE_URL): pg.PoolConfig {
 export class Database implements OnApplicationShutdown {
   /** For the platform's own work: jobs and health. An area never gets it. */
   readonly pool = new pg.Pool(settingsOf())
-  constructor() { this.pool.on("error", (error) => console.error(JSON.stringify({ event: "database_lost", reason: error.message }))) }
+  constructor() {
+    // Node ends the program when nobody listens to a lost connection, and the pool listens only while nobody uses one. So each has its own listener, from its first day to its last.
+    this.pool.on("connect", (client) => client.on("error", (error) => console.error(JSON.stringify({ event: "database_lost", reason: error.message }))))
+    // Of one that nobody used, the line above has told already.
+    this.pool.on("error", () => {})
+  }
 
   /**
    * All of `work` or nothing, with the rights of `area` alone, and of its rows only those that `whom` reaches: Postgres

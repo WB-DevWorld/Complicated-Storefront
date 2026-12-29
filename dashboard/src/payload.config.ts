@@ -2,7 +2,8 @@ import { dirname, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { postgresAdapter } from "@payloadcms/db-postgres"
 import { lexicalEditor } from "@payloadcms/richtext-lexical"
-import { buildConfig } from "payload"
+import { buildConfig, defaultLoggerOptions } from "payload"
+import { quiet } from "@/lib/collect"
 import { Articles } from "./articles"
 import { Domains } from "./domains"
 import { Brands, Closings } from "./brands"
@@ -57,6 +58,8 @@ export default buildConfig({
   } } },
   graphQL: { disable: true },
   telemetry: false,
+  // As Payload has it, but an error leaves out what somebody typed.
+  logger: { options: { hooks: { logMethod(said, print) { const [first] = said as unknown[]; print.apply(this, (first && typeof first === "object" && "err" in first ? [{ ...first, err: quiet(first.err) }, ...said.slice(1)] : said.map((x: unknown) => quiet(x))) as typeof said) } } }, destination: defaultLoggerOptions },
   onInit: (payload) => importFile(payload),
   typescript: { outputFile: resolve(here, "payload-types.ts") },
   admin: {

@@ -1,5 +1,5 @@
 import { setTimeout as wait } from "node:timers/promises"
-import { type Due, type Events, type Lane, LANES, mostForOne, placesOf, type Rounds } from "./platform/index.js"
+import { type Due, type Events, type Lane, LANES, mostForOne, placesOf, reasonOf, type Rounds } from "./platform/index.js"
 
 const PAUSE = 1000, TIDY = 6 * 3600_000
 
@@ -36,4 +36,4 @@ export async function inLane(events: Events, lane: Lane, places: number, going: 
   }
   await Promise.all([...busy.values()].map((b) => b.done))
 }
-const lost = (error: Error) => console.error(JSON.stringify({ event: "worker_failed", reason: error.message }))
+const lost = (error: Error) => console.error(JSON.stringify({ event: "worker_failed", reason: reasonOf(error) }))

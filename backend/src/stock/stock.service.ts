@@ -1,5 +1,5 @@
 import { Inject, Injectable, type OnModuleInit } from "@nestjs/common"
-import { Database, Events, Rounds, type Tx } from "../platform/index.js"
+import { Database, Events, reasonOf, Rounds, type Tx } from "../platform/index.js"
 import { Registry, storeChanged } from "../registry/index.js"
 import { type Kind, Shelves } from "./medusa.js"
 
@@ -64,7 +64,7 @@ export class Stock implements OnModuleInit {
       return tx.query<{ channel: string }>("select channel from stock.channels where due_at <= now() and asked_at > now() - make_interval(days => $1) order by due_at", [FORGET_DAYS])
     })
     for (const { channel } of channels) {
-      const wait = await this.read(channel).then(() => seconds(), (error: Error) => { console.error(JSON.stringify({ event: "stock_not_read", channel, reason: error.message.slice(0, 200) })); return Math.min(AGAIN, seconds()) })
+      const wait = await this.read(channel).then(() => seconds(), (error: Error) => { console.error(JSON.stringify({ event: "stock_not_read", channel, reason: reasonOf(error).slice(0, 200) })); return Math.min(AGAIN, seconds()) })
       await this.as((tx) => tx.query("update stock.channels set due_at = now() + make_interval(secs => $2) where channel = $1", [channel, wait]))
     }
   }

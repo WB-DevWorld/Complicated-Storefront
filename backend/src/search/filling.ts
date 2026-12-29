@@ -1,7 +1,7 @@
 import { Inject, Injectable, type OnModuleInit } from "@nestjs/common"
 import { createHash, randomUUID } from "node:crypto"
 import type { z } from "zod"
-import { Database, Events, minorOf, type PlaceId, refuse, type Tx } from "../platform/index.js"
+import { Database, Events, minorOf, type PlaceId, reasonOf, refuse, type Tx } from "../platform/index.js"
 import { type Place, placeChanged, Registry, selling } from "../registry/index.js"
 import type { doneShape, Good, goodsShape } from "./shapes.js"
 import { vectorOf } from "./words.js"
@@ -75,7 +75,7 @@ export class Filling implements OnModuleInit {
       await tx.query("update search.stores set read_at = now(), turn = null, turn_at = null where store = $1", [store])
     })
     // Apart, because it may take a second, and the store is read whether this works or not.
-    await this.db.as("search", (tx) => tx.query("select search.count_anew()")).catch((error: Error) => console.error(JSON.stringify({ event: "search_not_counted", reason: error.message })))
+    await this.db.as("search", (tx) => tx.query("select search.count_anew()")).catch((error: Error) => console.error(JSON.stringify({ event: "search_not_counted", reason: reasonOf(error) })))
   }
 
   /** The seller places that these goods name. One that isn't in this store counts as not named. */

@@ -11,6 +11,29 @@ type Said = { event: string; error?: string; reason?: string; [more: string]: un
 export const clean = (text: string) => text
   .replace(/"[^"]*"?/g, '"…"').replace(/\S+@\S+/g, "…").replace(/\?\S*/g, "").replace(/\+?\d[\d ()-]{6,}\d/g, "…").slice(0, 200)
 
+type Loud = Error & { digest?: string; code?: string; query?: unknown; params?: unknown; severity?: unknown; routine?: unknown }
+const inPostgres = (e: Loud) => typeof e.severity === "string" && "routine" in e
+/** Names of tables and rules help whoever repairs it. Values stand in the message itself when an input was wrong (class 22), or when a rule of ours speaks (P0). */
+const wordsOf = (e: Loud) => { const words = e.message.split("\nparams: ")[0]!; return inPostgres(e) && !/^(22|P0)/.test(e.code ?? "22") ? words : clean(words) }
+/** What follows the message in a stack. A message can hold lines that look like steps, so without finding it there are none. */
+const stepsOf = ({ stack = "", message }: Loud) => { const at = stack.indexOf(message); return message && at < 0 ? "" : stack.slice(at + message.length) }
+/**
+ * The same fault, fit for a log. When Postgres refuses something, the error repeats what somebody typed: in its message, in
+ * `detail` and `where`, and in the list of values that Drizzle adds. The question, the code and the place in the program stay.
+ */
+export function quiet(error: unknown, deep = 0): unknown {
+  if (!(error instanceof Error) || deep > 5) return error
+  const e = error as Loud, asked = typeof e.query === "string" && "params" in e
+  if (!asked && !inPostgres(e) && !(e.cause instanceof Error)) return error
+  const cause = quiet(e.cause, deep + 1)
+  if (!asked && !inPostgres(e) && cause === e.cause) return error
+  // Whoever wraps an error often repeats its words, so nothing of the old message is kept but its beginning, cleaned.
+  const said = new Error(asked ? `Failed query: ${e.query as string}` : wordsOf(e), cause === undefined ? undefined : { cause })
+  said.name = e.name
+  said.stack = [`${e.name}: ${said.message}`, ...stepsOf(e).split("\n").filter((line) => /^\s+at .+:\d+:\d+\)?$/.test(line))].join("\n")
+  return Object.assign(said, e.digest === undefined ? {} : { digest: e.digest }, typeof e.code === "string" ? { code: e.code } : {})
+}
+
 /** Where to send, from an address such as https://<key>@errors.example/3. Null when it is empty or would travel readable. */
 export function targetOf(dsn = "") {
   if (!URL.canParse(dsn)) return null

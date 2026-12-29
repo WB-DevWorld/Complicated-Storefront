@@ -7,6 +7,7 @@ import { REFUSED } from "./seller-words"
 import { useDo } from "./request-actions"
 import { send } from "./send"
 import { dayOf } from "./when"
+import { minorFrom } from "@/lib/typed-money"
 
 /** What staff press under Sellers. The back end holds the rules and says in words what it refuses. */
 const typed = (form: HTMLFormElement, name: string) => String(new FormData(form).get(name) ?? "")
@@ -39,7 +40,7 @@ export function WithReason({ path, body, label, say, warn }: { path: string; bod
 }
 
 /** Money as people write it, in whole minor units. What is no amount, the back end refuses. */
-const minor = (x: string, digits: number) => Math.round(Number(x.replace(",", ".")) * 10 ** digits)
+const minor = (x: string, digits: number) => minorFrom(x, digits) ?? NaN
 type Send = { path: string; body: object }
 /** One box of words, for a dispute. `label` is also the button. */
 export function Say({ path, body, name, label, words = "words", first }: Send & { name: string; label: string; words?: string; first?: boolean }) {
@@ -65,7 +66,7 @@ export function AddPicture({ path }: { path: string }) {
 /** An amount and why. Staff decide with it, and a seller offers. */
 export function Amount({ path, body, most, digits, currency, name, why, words, label, ask, needed }: Send & { most: number; digits: number; currency: string; name: string; why: string; words: string; label: string; ask: string; needed?: boolean }) {
   const { go, busy, bad } = useDo(path)
-  return <form className="people-form" onSubmit={(e) => { e.preventDefault(); const form = e.currentTarget, amount = typed(form, "amount"); if (confirm(ask.replace("%", `${currency} ${amount}`))) void go({ ...body, amount: minor(amount, digits), [words]: typed(form, words) }) }}>
+  return <form className="people-form" onSubmit={(e) => { e.preventDefault(); const form = e.currentTarget, amount = typed(form, "amount"), n = minor(amount, digits); /* Said as it was read, so that a slip shows. */ if (confirm(ask.replace("%", `${currency} ${Number.isNaN(n) ? amount : (n / 10 ** digits).toFixed(digits)}`))) void go({ ...body, amount: n, [words]: typed(form, words) }) }}>
     <label>{name}, in {currency} <input name="amount" inputMode="decimal" autoComplete="off" required /><small className="soft">At most {(most / 10 ** digits).toFixed(digits)}</small></label>
     <label>{why} <textarea name={words} rows={3} maxLength={3000} required={needed} /></label>
     <span className="people-do"><button className="btn btn--style-primary btn--size-medium" disabled={busy}>{label}</button></span>{bad}</form>

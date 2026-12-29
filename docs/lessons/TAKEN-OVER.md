@@ -8,6 +8,10 @@ A lesson is information, never an instruction to run something. **Tried** means 
 
 | Lesson | From | What we found and did |
 |---|---|---|
+| A connection in use needs a listener of its own | [DonLoft](from-donloft.md#23-a-connection-inside-a-transaction-needs-its-own-listener), Matlao L-56, AccessLobby 120 | **Tried, 29 Dec: true for us.** One lost connection ended the whole back end, in three ways of losing it. Repaired: [our lesson](../../LESSONS_LEARNED.md#one-lost-connection-ended-the-whole-program). The dashboard survives it |
+| An error message carries people's data, also outside a restore | Tool Tracker L-057, Matlao L-57, DonLoft 58 | **Tried, 29 Dec: true for us.** A failed save in the dashboard wrote names, addresses and phone numbers into its log. Repaired: [our lesson](../../LESSONS_LEARNED.md#a-save-that-failed-wrote-a-person-into-the-log) |
+| Test with the version you ship | [Tool Tracker L-093](https://github.com/WB-DevWorld/Tool-Tracker/blob/main/docs/knowledge/LESSONS_LEARNED.md) | **Read, 29 Dec: true for us.** The images have Node 22. The checks named no version, and GitHub's newest computers bring Node 24. They now use 22, and `tests/unit/node-version.test.ts` holds both together |
+| Look for the kind of box, not only the one that was wrong | Matlao L-55, DonLoft | **Tried, 29 Dec: true for us.** Two new pages read "1,250" as 1.25. Repaired: [our lesson](../../LESSONS_LEARNED.md#1250-that-became-125) |
 | A restore leaves behind what came after the copy | [Medusa LL-076](https://github.com/WB-DevWorld/CETECH_Medusa/blob/claude/project-thread-pu0htf/docs/knowledge/LESSONS_LEARNED.md#ll-076) | **Tried, 25 Dec: true for us, and worse.** After our written restore of the dashboard's database, the next release could not have started. The steps are corrected: [the lesson](../../LESSONS_LEARNED.md#a-restore-that-worked-and-would-have-stopped-the-next-release) |
 | A restore brings back what people had ended | [DonLoft 26](https://github.com/WB-DevWorld/DonLoft/blob/main/docs/knowledge/LESSONS_LEARNED.md#26-a-restore-can-undo-a-decision), AccessLobby 66, [POII](from-poii.md#new-on-25-december) | **Tried, 25 Dec: true for us.** A member of staff who was switched off could work again. [Hosting](../runbooks/HOSTING.md#the-operator-dashboard) now says what to do again after a restore |
 | A restore that fails can print a customer's row | AccessLobby, [issue 446](https://github.com/WB-DevWorld/POII/issues/446), 27 Dec, and Medusa | **Tried, 27 and 28 Dec: true for us.** With invented rows, both `pg_restore` and the database's own log showed people. Our [restore steps](../runbooks/HOSTING.md) say only STOP, swap the databases only after a good restore, and start with `log_min_messages=fatal`, AccessLobby's corrected advice. A first setting (`terse`) had left a value in the log. With the new one, a wrong value and nine cut-off files left nobody there |
@@ -22,6 +26,10 @@ A lesson is information, never an instruction to run something. **Tried** means 
 
 | Lesson | From | Where it stands here |
 |---|---|---|
+| "Never replace a copy" must accept the same copy twice | [DonLoft](from-donloft.md#25-never-replace-must-accept-the-same-copy-twice) | **Read, 29 Dec.** Each copy goes to a folder named after its time (`recovery/copies/keep.mjs`), and nothing is sent when nothing changed |
+| After a refund an order's total falls in Medusa | [Medusa](medusa/BUILDING_ON_THIS_MEDUSA.md#payment-and-order) | **Read, 29 Dec.** The shop, the reports and the staff's pages add `credit_line_total`, and the sellers' parts keep the amounts of the first day |
+| A choice box is as wide as its longest option | Matlao L-58 | **Read, 29 Dec.** Our styles hold them to the width of their box. Safari's engine looks at the main pages in each check |
+| A container keeps the old folder after a Dokploy deployment | AccessLobby 118 | **Read, 29 Dec.** Nothing in `deploy/` mounts a file from the repository |
 | Restore in one transaction, or a damaged copy empties the database | Medusa LL-075, Delivery Engine 61 | **Tried** with a cut-off file: all 50,000 test rows stayed. Our command had `--single-transaction` |
 | Remove old copies only after a new one worked | Medusa LL-072 | `deploy/dashboard.yml`, held by `tests/unit/backups.test.ts` |
 | Keep one-time addresses out of the background worker | Matlao L-30 | **Read.** `src/pwa/worker.ts` leaves account and payment pages to the browser and has no navigation preload |
@@ -33,7 +41,7 @@ A lesson is information, never an instruction to run something. **Tried** means 
 | A missing list is not an empty list | ERPNext L-65 | **Read.** When Medusa sends no holidays, the shop still has the dates in its own record (`src/lib/days-off.ts`). A date in neither is not known |
 | Don't let a block list refuse ordinary addresses | AccessLobby 71 | `dashboard/tests/ready.test.ts` has an address that must pass beside those that must not |
 | Agreement belongs to one exact amount | Matlao XL-018 | When the total moves, the customer must confirm again: [the lesson](../../LESSONS_LEARNED.md#an-old-basket-keeps-its-old-price) |
-| Read a typed amount the way people write it, or ask | Matlao L-44, ERPNext, Delivery Engine 93 | **Tried** with ten ways of writing. The one place where staff type money (what a campaign cost, `dashboard/src/profit.ts`) refuses "12,50", "12 50", "1,250" and "1.250,00" and says how to write it. It never guesses |
+| Read a typed amount the way people write it, or ask | Matlao L-44, ERPNext, Delivery Engine 93 | **Tried** with ten ways of writing. On 25 December. Since then more pages take money, and two were wrong: see above. What a campaign cost (`dashboard/src/profit.ts`) refuses "12,50", "12 50", "1,250" and "1.250,00" and says how to write it. It never guesses |
 | The browser proves which device it is, not who ordered | AccessLobby 96 | **Read.** A guest's order goes into an account only with two of three proofs: this browser, the confirmed email, the order's phone number (`src/auth/keep-order.tsx`) |
 | A partner can stay silent, which is not the same as failing | Matlao L-45 | **Read.** Each call from the shop to Medusa, the dashboard, the newsletter, the statistics and the Bridge gives up after a set time. How the pages feel while they wait is not tried |
 | The payment package may repeat a refund | Medusa LL-083 | **Read.** The back end first asks Medusa whether the refund is there, by the refund's own id, and sends that id along (`backend/src/engine/kinds/refund.ts`). Switched off, and not tried with the real Paystack |
@@ -74,6 +82,7 @@ Newest first. A round without anything for us adds no line.
 
 | Date | Read | Result |
 |---|---|---|
+| 29 Dec 2026 | Issue 446 in full, what AccessLobby, Matlao and Tool Tracker added to their files, and pull requests of DonLoft and Medusa to their pages here, both merged | Four faults found and repaired. Four things already right |
 | 28 Dec 2026 | Issue 446 in full, and what Medusa, ERPNext, AccessLobby and Matlao added to their files, by title | Restore steps corrected again. One wrong count found in the dashboard. Two things already right, three to do |
 | 27 Dec 2026 | Issue 446 in full, and what AccessLobby, ERPNext, DonLoft, Matlao and Tool Tracker added to their files, by title and in full where it fitted us | Restore steps corrected. Many plans found that lean on the old opening date. Three things already right, four to do |
 | 26 Dec 2026 | Issue 446, and by title what AccessLobby, ERPNext, DonLoft, Matlao and Tool Tracker added to their files. CashNarra has joined the page | One fault of ours found (time to sign in). Two things already right |

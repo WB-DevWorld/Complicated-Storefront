@@ -40,11 +40,12 @@ export async function startDashboard(extra: Record<string, string> = {}, beside 
   sql(`create database ${database}`)
   const url = new URL(server); url.pathname = `/${database}`
   const back = beside ? await backEnd(`${database}_back`, { OWNER_PERSON_ID: owner.id, ...extra }) : null
-  let app: ChildProcess
+  let app: ChildProcess, log = ""
   const start = async () => {
-    app = spawn("node", [".next/standalone/dashboard/server.js"], { stdio: "inherit", env: { ...process.env, NODE_ENV: "production", DOMAIN_SECONDS: "0", PORT: String(PORT), HOSTNAME: "0.0.0.0", DATABASE_URL: url.href,
+    app = spawn("node", [".next/standalone/dashboard/server.js"], { stdio: ["inherit", "pipe", "pipe"], env: { ...process.env, NODE_ENV: "production", DOMAIN_SECONDS: "0", PORT: String(PORT), HOSTNAME: "0.0.0.0", DATABASE_URL: url.href,
       DASHBOARD_ORIGIN: ORIGIN, DASHBOARD_SECRET: "test-only-test-only-test-only-test-only", OWNER_PERSON_ID: owner.id, SETTINGS_KEY: KEY, PREVIEW_ORIGIN: "http://localhost:3390", IMPORT_FILE: resolve("../config/test.json"),
       ACCESSLOBBY_ISSUER: `http://127.0.0.1:${LOBBY}/realms/one`, ACCESSLOBBY_API: `http://127.0.0.1:${LOBBY}`, ACCESSLOBBY_CLIENT_ID: "dashboard-test", ...back?.settings, ...extra } })
+    for (const [from, to] of [[app.stdout!, process.stdout], [app.stderr!, process.stderr]] as const) from.on("data", (words) => { log += words; to.write(words) })
     await until(`${ORIGIN}/healthz`, "The dashboard")
   }
   await start()
@@ -83,7 +84,7 @@ export async function startDashboard(extra: Record<string, string> = {}, beside 
   const nextDay = async () => { await halt(); await start() }
   /** The same about what customers ask, wherever it is kept. */
   const kept = back?.sql ?? ask
-  return { lobby, owner, signIn, stop, sql: ask, kept, back, nextDay }
+  return { lobby, owner, signIn, stop, sql: ask, kept, back, nextDay, /** What the dashboard has written into its log. */ log: () => log }
 }
 export const published = async (headers: Record<string, string> = {}) => {
   const answer = await fetch(`${ORIGIN}/published`, { headers: { authorization: `Bearer ${KEY}`, ...headers } })

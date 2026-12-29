@@ -10,6 +10,10 @@ Some lessons stand in the file under another subject than here.
 
 **[Money and orders](#money-and-orders)**
 
+- ["1,250" that became 1.25](#1250-that-became-125)
+- [A basket that shuffled its lines](#a-basket-that-shuffled-its-lines)
+- [A basket whose goods cost nothing](#a-basket-whose-goods-cost-nothing)
+- [Two people who decide, and one who gains](#two-people-who-decide-and-one-who-gains)
 - [A rule kept at the front door, and forgotten at the side door](#a-rule-kept-at-the-front-door-and-forgotten-at-the-side-door)
 - [The number people read could have bought other goods](#the-number-people-read-could-have-bought-other-goods)
 - ["Try again" after a lost answer](#try-again-after-a-lost-answer)
@@ -21,6 +25,9 @@ Some lessons stand in the file under another subject than here.
 
 **[Tests that tell the truth](#tests-that-tell-the-truth)**
 
+- [One lost connection ended the whole program](#one-lost-connection-ended-the-whole-program)
+- [A page measured before anybody could see it](#a-page-measured-before-anybody-could-see-it)
+- [A test that waited for words that were there already](#a-test-that-waited-for-words-that-were-there-already)
 - [A restart that waited for a connection nobody used](#a-restart-that-waited-for-a-connection-nobody-used)
 - [Half of a change, and a page that waited for nothing](#half-of-a-change-and-a-page-that-waited-for-nothing)
 - [Every part passed, and five steps had no page](#every-part-passed-and-five-steps-had-no-page)
@@ -65,6 +72,9 @@ Some lessons stand in the file under another subject than here.
 
 **[Building the app](#building-the-app)**
 
+- [The question that moved the lists while it was answered](#the-question-that-moved-the-lists-while-it-was-answered)
+- [The name that went back to "Delivery"](#the-name-that-went-back-to-delivery)
+- [The list whose styles reached into the menu](#the-list-whose-styles-reached-into-the-menu)
 - [A share link that ended at Cloudflare](#a-share-link-that-ended-at-cloudflare)
 - [Our code ran everywhere, and the domain still wasn't ours](#our-code-ran-everywhere-and-the-domain-still-wasnt-ours)
 - [A limit that was tested, and was not the one we need](#a-limit-that-was-tested-and-was-not-the-one-we-need)
@@ -94,6 +104,7 @@ Some lessons stand in the file under another subject than here.
 
 **[Releasing](#releasing)**
 
+- [The same packages, stored again with every release](#the-same-packages-stored-again-with-every-release)
 - [The check that found the right number on the old page](#the-check-that-found-the-right-number-on-the-old-page)
 - [A neighbour with the same short name](#a-neighbour-with-the-same-short-name)
 - [Good copies that a new server could not have used](#good-copies-that-a-new-server-could-not-have-used)
@@ -111,6 +122,7 @@ Some lessons stand in the file under another subject than here.
 
 **[Public repository and secrets](#public-repository-and-secrets)**
 
+- [A save that failed wrote a person into the log](#a-save-that-failed-wrote-a-person-into-the-log)
 - [A limit on how many, and none on how much](#a-limit-on-how-many-and-none-on-how-much)
 - [A limit in our code came after the reading](#a-limit-in-our-code-came-after-the-reading)
 - [A database file was committed, and the safety check never looked at it](#a-database-file-was-committed-and-the-safety-check-never-looked-at-it)
@@ -138,6 +150,16 @@ Some lessons stand in the file under another subject than here.
 - [Two finished parts that were each right, and together were not](#two-finished-parts-that-were-each-right-and-together-were-not)
 
 ## Money and orders
+
+### "1,250" that became 1.25
+
+1. **Context.** In a dispute the customer writes how much they want back, and staff write how much they give.
+2. **Challenge.** On 29 December 2026 we tried how other teams' lesson on "12,50" stands with us. Both pages read "1,250" as 1.25. The question before sending repeated "1,250", so nobody would have noticed.
+3. **Root cause.** Both turned the comma into a point. On 25 December we had tried the only page where money was typed, found it right, and written so. More such pages came in the four days after.
+4. **Action.** `src/lib/typed-money.ts` reads "12,50" and "1,250" as people mean them, and refuses what could be two amounts. The question before sending now shows the amount as it was read.
+5. **Outcome.** Both dispute pages use it. The other money boxes were read again: they refuse, or read it right. Disputes are switched off, so nobody was affected.
+6. **What we learned.** "Already right" is true of the day it was looked at.
+7. **Do.** Whoever adds a box for money uses the one function. When a lesson is about a kind of box, look for that kind again when new pages come.
 
 ### A rule kept at the front door, and forgotten at the side door
 
@@ -229,6 +251,16 @@ Some lessons stand in the file under another subject than here.
 7. **Do.** Before you put another system's id in an address, an email or a log, find out what that system gives to somebody who holds it.
 
 ## Tests that tell the truth
+
+### One lost connection ended the whole program
+
+1. **Context.** The back end keeps connections to Postgres in a pool. The pool had a listener for lost ones.
+2. **Challenge.** On 29 December 2026 DonLoft's team wrote that this may not be enough, and named our file.
+3. **Root cause.** The library takes the pool's listener off a connection while somebody uses it. Node ends a program when nobody listens to an error. So a connection lost in the middle of a change ended the web server or the worker, with everything else they were doing. Postgres cuts connections when it restarts, and by our own limit of 60 seconds for a change that stands still.
+4. **Action.** `backend/src/platform/database.ts` gives every connection a listener of its own when it is made.
+5. **Outcome.** We cut connections on a practice database while the program was thinking, while Postgres worked, just before the end, and while a regular round ran. Before, the program was gone after each of the first three. Now it goes on, and nothing half-written is kept (`backend/tests/lost-connection.test.ts`). The dashboard survives the same, because Next.js listens to every error; a test holds that too. Nothing was on a server yet.
+6. **What we learned.** Our tests had tried the database being away, and never one that goes away in the middle.
+7. **Do.** Cut a connection in the middle of a change once, with `pg_terminate_backend`, and look whether the program is still there.
 
 ### A page measured before anybody could see it
 
@@ -858,6 +890,16 @@ The same day it came back in another dress. A check of colours failed now and th
 7. **Do.** Read each emergency step as somebody alone at 3 in the morning: which login, which yes and which other person does it need?
 
 ## Public repository and secrets
+
+### A save that failed wrote a person into the log
+
+1. **Context.** Our rule says: no name, email or phone number in a log. Our own lines keep it, and a function cleans each error for them.
+2. **Challenge.** On 29 December 2026 a test of lost connections printed an error of the dashboard. The values that somebody had typed stood in it.
+3. **Root cause.** When Postgres refuses something, Drizzle puts every value into the message. Payload and Next.js then print the error whole, beside our clean line. Postgres itself repeats a whole row in `detail`.
+4. **Action.** `quiet` in `src/lib/collect.ts` keeps the question, the code and the place in the program, and drops what was typed. The dashboard uses it for all that Payload and Next.js print, the back end for its own lines, for failed jobs and for what NestJS prints.
+5. **Outcome.** `dashboard/tests/log.test.ts` makes saves and pages fail with invented people and then searches the log. It fails without the repair. The dashboard on staging had the gap; whether its log holds such a line wasn't looked at.
+6. **What we learned.** We had checked the lines that we write, and not the ones that our tools write.
+7. **Do.** Make each part fail once with an invented person, and search everything it prints. A typed line break can look like a line of the program, so cut the message off by its length and never by what a line looks like.
 
 ### A limit on how many, and none on how much
 

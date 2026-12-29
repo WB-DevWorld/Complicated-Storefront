@@ -1,6 +1,6 @@
 import { Inject, Injectable, type OnModuleInit } from "@nestjs/common"
 import { mails, sendersNow } from "../messages/index.js"
-import { Database, Rounds, type Tx } from "../platform/index.js"
+import { Database, reasonOf, Rounds, type Tx } from "../platform/index.js"
 import { Registry } from "../registry/index.js"
 import { dashboard } from "./letters.js"
 import { type Where, Whose } from "./whose.js"
@@ -26,7 +26,7 @@ export class Waiting implements OnModuleInit {
   onModuleInit() { this.rounds.every("sellers.waiting", () => QUARTER, () => this.due()) }
 
   async due() {
-    for (const { side, ...where } of await this.whose.toTell()) await this.one(where, side).catch((error: Error) => console.error(JSON.stringify({ event: "staff_not_told", store: where.store, reason: error.message })))
+    for (const { side, ...where } of await this.whose.toTell()) await this.one(where, side).catch((error: Error) => console.error(JSON.stringify({ event: "staff_not_told", store: where.store, reason: reasonOf(error) })))
   }
   private async one(where: Where, side: Side) {
     const store = (await this.registry.store(where.store))!, shop = senderFor(side, store.key), desk = dashboard()
