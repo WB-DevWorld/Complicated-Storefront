@@ -1,10 +1,18 @@
 import Link from "next/link"
 import { Suspense } from "react"
 import { extrasOf } from "@/commerce/extras"
+import { type HomeFacts, type Row, rowsOf } from "@/commerce/home"
 import { openingOf, pointsOf } from "@/commerce/points"
+import { HomeArticles } from "@/components/articles"
+import { Products, type Selling } from "@/components/catalogue/product-card"
+import { Shelf } from "@/components/catalogue/shelf"
+import type { Branch } from "@/components/catalogue/tree"
+import { Banner, Banners, Blocks, foreign, HomeWords, Promises, said } from "@/components/content"
+import { Pending } from "@/components/pending"
+import { Tabs } from "@/components/tabs"
 import { branch, brands, collections, firstOfEach, inUse, listing } from "@/lib/catalogue"
 import { countryName } from "@/lib/countries"
-import type { Category, Collection, Product, Region } from "@/lib/medusa"
+import type { Product, Region } from "@/lib/medusa"
 import { money } from "@/lib/money"
 import type { place } from "@/lib/page"
 import { Picture } from "@/media/picture"
@@ -13,27 +21,23 @@ import { productWords } from "@/seo/words"
 import type { Section } from "@/settings/content"
 import { designText } from "@/text/designs"
 import { seoText } from "@/text/seo"
-import { HomeArticles } from "../articles"
-import { Products, type Selling, WaitingRail } from "../catalogue/product-card"
-import type { Branch } from "../catalogue/tree"
-import { Banner, Banners, Blocks, foreign, HomeWords, Promises, said } from "../content"
-import { Pending } from "../pending"
-import { type Row, Shelf } from "./home"
-import { Slides } from "../slides"
-import { StudioStories } from "./studio-stories"
-import { Stage } from "./studio"
-import { Tabs } from "../tabs"
+import { Slides } from "./live"
+import type { StudioSettings } from "./settings"
+import { Stage, StudioStories } from "./stories"
 
 type Where = ReturnType<typeof place>
-type Props = { w: Where; selling: Selling | null; region?: Region; canPay: boolean; all: Category[]; top: Branch[]; sets: Collection[]; newest: Awaited<ReturnType<typeof listing>> | null }
 type Told = Omit<Extract<Section, { kind: "banner" }>, "kind">
 
 /** For a shop whose staff arranged nothing. */
 const USUAL: Section[] = [{ kind: "categories" }, { kind: "newest" }, { kind: "shelves" }, { kind: "articles", title: {} }]
+/** So many of the newest products are asked for, and more of them in a shop without categories. */
+const NEWEST = 10, ALONE = 24
 const KINDS = 10, TABS = 4, ROWS = 10, MAKERS = 5, SETS = 10, FEW = 2, BESIDE = 3, STORIES = 4, LONG = 260, POINTS = 4
 
-export async function StudioHome({ w, selling, region, canPay, all, top, newest }: Props) {
-  const { shop, lang, t, path } = w
+/** The home page: staff's banners across the whole width, then their parts in their order, or else the usual ones. */
+export async function StudioHome({ facts }: { facts: HomeFacts; settings: StudioSettings }) {
+  const { w, selling, region, canPay, all, top } = facts, { shop, lang, t } = w
+  const newest = await facts.newest(top.length ? NEWEST : ALONE)
   // What has a photograph goes first. Otherwise the order stays.
   const seen = (p: Product) => picturesOf(p, null, shop).length > 0, fresh = (newest?.products ?? []).toSorted((a, b) => Number(seen(b)) - Number(seen(a)))
   const full = Boolean(selling && region && newest?.count), arranged = shop.content.home, first = arranged[0]
@@ -45,15 +49,9 @@ export async function StudioHome({ w, selling, region, canPay, all, top, newest 
   const link = /^\/(categories|collections)\/([^/?#]+)$/
   const named = parts.some((p) => p.kind === "collection" || (p.kind === "banner" ? [p] : p.kind === "banners" ? p.banners : []).some((b) => b.button?.to.startsWith("/collections/")))
   const sets = named ? await collections(shop).catch(() => []) : []
-  const row = (name: string, tail: string, ask: { categoryIds?: string[]; collectionId?: string }): Row => ({ name, href: path + tail,
-    products: async () => (await listing(shop, region!, { ...ask, filters: { inStock: true }, sort: "newest", limit: ROWS, offset: 0 })).products })
-  const rowOf = (kind: string, handle: string, title?: string): Row | undefined => {
-    if (kind === "collections") { const c = sets.find((x) => x.handle === handle); return c && row(title ?? c.title, `/collections/${c.handle}`, { collectionId: c.id }) }
-    const c = all.find((x) => x.handle === handle)
-    return c && row(title ?? c.name, `/categories/${c.handle}`, { categoryIds: branch(all, c.id) })
-  }
+  const rows = region && rowsOf({ w, region, all, sets }, ROWS)
   /** The products a banner leads to, when it leads to a category or a collection. */
-  const behind = (b: Told) => { const to = b.button?.to.match(link); return full && to ? rowOf(to[1]!, decodeURIComponent(to[2]!)) : undefined }
+  const behind = (b: Told) => { const to = b.button?.to.match(link); return full && to ? rows?.ofPart({ kind: to[1] === "collections" ? "collection" : "category", handle: decodeURIComponent(to[2]!), title: {} }) : undefined }
 
   const Part = ({ part }: { part: Section }) => {
     switch (part.kind) {
@@ -67,11 +65,11 @@ export async function StudioHome({ w, selling, region, canPay, all, top, newest 
       case "articles": return <HomeArticles w={w} part={part} most={STORIES} Cards={StudioStories} />
       case "categories": return <Rounds w={w} top={kinds} examples={examples} />
       case "newest": return <>
-        {full ? <ByKind title={t.newest} newest={fresh} rows={top.slice(0, TABS).flatMap((c) => rowOf("categories", c.handle) ?? [])} selling={selling!} /> : <div className="nothing"><p>{t.empty}</p></div>}
+        {full ? <ByKind title={t.newest} newest={fresh} rows={top.slice(0, TABS).map((c) => rows!.ofCategory(c))} selling={selling!} /> : <div className="nothing"><p>{t.empty}</p></div>}
         {region && !canPay && <p className="panel">{t.noCheckout}</p>}
       </>
       case "shelves": return full && <><Suspense><Makers w={w} region={region!} /></Suspense><Suspense><Sets w={w} region={region!} /></Suspense>{!top.length && !parts.some((p) => p.kind === "words") && <Closer w={w} list={fresh.filter(seen)} shown={heroes.length} selling={selling!} />}</>
-      case "category": case "collection": { const one = full && rowOf(part.kind === "category" ? "categories" : "collections", part.handle, said(shop, part.title, lang)?.words); return one && <Shelf row={one} selling={selling!} /> }
+      case "category": case "collection": { const one = full && rows?.ofPart(part); return one && <Shelf row={one} selling={selling!} /> }
     }
   }
   return <>

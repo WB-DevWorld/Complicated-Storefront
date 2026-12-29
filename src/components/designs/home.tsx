@@ -9,9 +9,6 @@ import { Shelf } from "../catalogue/shelf"
 import type { Branch } from "../catalogue/tree"
 import { Banner, Banners } from "../content"
 
-export type { Row } from "@/commerce/home"
-export { Shelf, Title, type TitleProps } from "../catalogue/shelf"
-
 /** The parts of the home page a design may draw in its own way, and the usual ones. */
 type Where = ReturnType<typeof place>
 export type LeadProps = {

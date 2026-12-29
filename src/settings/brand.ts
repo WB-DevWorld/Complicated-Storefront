@@ -2,7 +2,7 @@ import { z } from "zod"
 import { ownPicture, pictureSource } from "./picture"
 
 const colour = z.string().regex(/^#[0-9a-fA-F]{6}$/)
-/** The designs the platform ships (src/components/designs). A new one is a name here and its files there. */
+/** The designs the platform ships. A new one is a name here and a theme in src/themes; Market has the usual pages (src/components/designs). */
 export const DESIGNS = {
   market: "Market: a busy shop with many departments",
   studio: "Studio: soft and rounded, with large pictures",

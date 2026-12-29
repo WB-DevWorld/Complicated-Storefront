@@ -1,24 +1,35 @@
 import Link from "next/link"
 import { type ReactNode, Suspense } from "react"
 import { kindOf } from "@/commerce/extras"
+import type { HomeFacts, Row } from "@/commerce/home"
+import { Pending } from "@/components"
+import { HomeArticles } from "@/components/articles"
+import { brief } from "@/components/catalogue/brief"
+import { sale } from "@/components/catalogue/offer"
+import { Products, type Selling, WaitingRail } from "@/components/catalogue/product-card"
+import { writeQuery } from "@/components/catalogue/query"
+import { Shelf } from "@/components/catalogue/shelf"
+import type { Branch } from "@/components/catalogue/tree"
+import { Banner, Banners, HomeWords, Promises, said } from "@/components/content"
+import { Tabs } from "@/components/tabs"
 import { brandHandle, listing } from "@/lib/catalogue"
 import { countryName } from "@/lib/countries"
-import { market, sale } from "@/lib/medusa"
+import type { Product, Region } from "@/lib/medusa"
 import { money } from "@/lib/money"
+import type { place } from "@/lib/page"
 import { Picture } from "@/media/picture"
 import { pictureFor, picturesOf, type Shown } from "@/media/pictures"
+import type { Section } from "@/settings/content"
 import { designText } from "@/text/designs"
-import { Pending } from ".."
-import { brief } from "../catalogue/brief"
-import { Products, type Selling, WaitingRail } from "../catalogue/product-card"
-import { writeQuery } from "../catalogue/query"
-import { Banner, said } from "../content"
-import { type CategoriesProps, type LeadProps, type Row, Shelf, type ShelvesProps, type TitleProps } from "./home"
-import { Slides } from "../slides"
-import { Tabs } from "../tabs"
+import { Slides } from "./live"
+import own, { VoltTitle } from "./parts"
 
-/** The front page of "Volt", a shop for machines and electronics: rounded panels, and a start with everything at hand. Its header and footer are in src/themes/volt/frame.tsx. */
-
+/** The front page: rounded panels, and a start with everything at hand. */
+type Where = ReturnType<typeof place>
+/** For a shop whose staff arranged nothing. */
+const USUAL: Section[] = [{ kind: "shelves" }, { kind: "newest" }]
+/** Without categories the newest products are all there is, so more of them. */
+const NO_KINDS = 24
 /** TABS categories share one place, and the next ones get a row of ROW products each, but the one at FEATURE a panel. ROW fills a wide screen from side to side. */
 const KINDS = 8, BRANDS = 7, FEW = 3, TABS = 3, ROW = 6, STARS = 2, FEATURE = 1, SHOWN = 3
 /** Lower prices get a place of their own when at least LEAST products have one: the best large, OFFERS more beside it. */
@@ -27,14 +38,45 @@ const LEAST = 4, OFFERS = 6, LOOKED = 60
 /** The banner fills its frame, which is taller than most pictures. */
 const WIDE = "(min-width: 900px) 60rem, 150vw"
 
-/** The first word in the shop's colour, as a mark of this design. */
-export function VoltTitle({ children, id }: TitleProps) {
-  const [first, ...rest] = children.split(" ")
-  return <h2 id={id}><span className="spark">{first}</span>{rest.length > 0 && ` ${rest.join(" ")}`}</h2>
+export async function VoltHome({ facts }: { facts: HomeFacts }) {
+  const { w, region, canPay, selling, top } = facts, { shop, t, path } = w, kinds = top.slice(0, KINDS)
+  // One after the other: a category's picture is often one of the newest products, which then needn't be asked for again.
+  const newest = await facts.newest(top.length ? own.many : NO_KINDS), { examples } = await facts.faces(kinds), rows = facts.rows(own.many)
+  const full = selling && region && rows && newest !== null && newest.count > 0
+  const arranged = shop.content.home.length ? shop.content.home : USUAL
+  // Banners at the very top belong to the opening, which has the one picture with priority.
+  const start = arranged[0], banner = start?.kind === "banner" || start?.kind === "banners" ? start : undefined, parts = banner ? arranged.slice(1) : arranged
+  const articles = (part?: Extract<Section, { kind: "articles" }>) => <HomeArticles w={w} part={part} most={own.stories} Heading={VoltTitle} />
+
+  const Part = ({ part }: { part: Section }) => {
+    switch (part.kind) {
+      case "banner": return <Banner w={w} banner={part} />
+      case "banners": return <Banners w={w} part={part} />
+      case "promises": return <Promises w={w} part={part} />
+      case "words": return <HomeWords w={w} part={part} />
+      case "articles": return articles(part)
+      case "categories": return top.length > 0 && <Categories w={w} top={kinds} examples={examples} />
+      case "newest": return <>
+        {full ? <section aria-labelledby="newest" className="section">
+          <header><VoltTitle id="newest">{t.newest}</VoltTitle><Link href={`${path}/products`} prefetch={false}>{t.allProducts}<Pending /></Link></header>
+          <Products list={newest.products} rail={top.length > 0} {...selling} />
+        </section> : <div className="nothing"><p>{t.empty}</p></div>}
+        {region && !canPay && <p className="panel">{t.noCheckout}</p>}
+      </>
+      case "shelves": return full && <Shelves rows={top.slice(0, own.rails).map((c) => rows.ofCategory(c))} selling={selling} region={region} />
+      case "category": case "collection": { const row = full && rows.ofPart(part); return row && <Shelf row={row} selling={selling} Heading={VoltTitle} /> }
+    }
+  }
+  return <>
+    <Lead w={w} top={top} banner={banner} newest={full ? newest.products : []} makers={full ? newest.facets.brands.map((b) => b.value) : []} selling={selling} examples={examples} />
+    {parts.map((part, i) => <Part key={i} part={part} />)}
+    {!shop.content.home.length && articles()}
+    {region && !canPay && !parts.some((p) => p.kind === "newest") && <p className="panel">{t.noCheckout}</p>}
+  </>
 }
 
 /** The first screen: the kinds of product, the shop's banners or its name, and the newest product. */
-export function VoltLead({ w, top, banner, newest, brands: makers, selling, examples }: LeadProps) {
+function Lead({ w, top, banner, newest, makers, selling, examples }: { w: Where; top: Branch[]; /** What staff put first, when that is a banner or several. */ banner?: Extract<Section, { kind: "banner" | "banners" }>; newest: Product[]; makers: string[]; selling: Selling | null; examples: Map<string, Product> }) {
   const { shop, country, lang, t, path } = w
   const name = `${shop.name} ${countryName(country, lang)}`, tagline = shop.brand.tagline[lang]
   const told = (banner?.kind === "banners" ? banner.banners : banner ? [banner] : []).flatMap((b) => { const title = said(shop, b.title, lang); return title ? [{ b, name: title.words }] : [] })
@@ -63,8 +105,8 @@ export function VoltLead({ w, top, banner, newest, brands: makers, selling, exam
       </div>
       {stars.length > 0 && <section className="star" aria-labelledby="star"><h2 id="star">{t.newest}</h2><Products list={stars} {...selling!} /></section>}
     </div>
-    {brands.length > FEW && <nav aria-label={t.brand}><ul className="makers">{brands.map((b) => { const own = brandHandle(b.value), mark = own && pictureFor(shop, lang, "brand", own); return <li key={b.value}>
-      <Link rel={own ? undefined : "nofollow"} prefetch={false} href={own ? `${path}/brands/${own}` : `${path}/products${writeQuery({ page: 1, brands: [b.value], inStock: false, specs: {} })}`}>{mark ? <><Picture picture={mark} alt="" sizes="8rem" /><span className="unseen">{b.value}</span></> : b.value}<Pending /></Link></li> })}</ul></nav>}
+    {brands.length > FEW && <nav aria-label={t.brand}><ul className="makers">{brands.map((b) => { const own = brandHandle(b), mark = own && pictureFor(shop, lang, "brand", own); return <li key={b}>
+      <Link rel={own ? undefined : "nofollow"} prefetch={false} href={own ? `${path}/brands/${own}` : `${path}/products${writeQuery({ page: 1, brands: [b], inStock: false, specs: {} })}`}>{mark ? <><Picture picture={mark} alt="" sizes="8rem" /><span className="unseen">{b}</span></> : b}<Pending /></Link></li> })}</ul></nav>}
   </>
 }
 
@@ -74,7 +116,7 @@ function Stand({ pictures, children }: { pictures: Shown[]; children: ReactNode 
 }
 
 /** Categories with a picture, because the list beside the opening has their names already. */
-export function VoltCategories({ w, top, examples }: CategoriesProps) {
+function Categories({ w, top, examples }: { w: Where; top: Branch[]; examples: Map<string, Product> }) {
   const { shop, lang, t, path } = w
   return <section aria-labelledby="kinds" className="section">
     <header><VoltTitle id="kinds">{t.categories}</VoltTitle><Link href={`${path}/categories`} prefetch={false}>{t.seeAll}</Link></header>
@@ -87,25 +129,24 @@ export function VoltCategories({ w, top, examples }: CategoriesProps) {
 }
 
 /** The first categories in one place, a tab for each with two rows of products. Then a row for each of the next ones, and between them the lower prices, or else one category large. */
-export function VoltShelves({ rows, selling }: ShelvesProps) {
+function Shelves({ rows, selling, region }: { rows: Row[]; selling: Selling; region: Region }) {
   // A shop whose products are in no category yet can still have lower prices.
-  if (!rows.length) return <Suspense><OffersOr selling={selling} /></Suspense>
+  if (!rows.length) return <Suspense><OffersOr selling={selling} region={region} /></Suspense>
   const words = designText(selling.w.lang).byCategory
   return <>
     <Suspense fallback={<section className="section"><header><VoltTitle>{words}</VoltTitle></header><WaitingRail /></section>}><Filled rows={rows.slice(0, TABS)} words={words} selling={selling} /></Suspense>
-    {rows.slice(TABS).map((r, i) => i === FEATURE ? <Suspense key={r.href}><OffersOr row={r} selling={selling} /></Suspense>
+    {rows.slice(TABS).map((r, i) => i === FEATURE ? <Suspense key={r.href}><OffersOr row={r} selling={selling} region={region} /></Suspense>
       : <Shelf key={r.href} row={{ ...r, products: async () => (await r.products()).slice(0, ROW) }} selling={selling} Heading={VoltTitle} />)}
   </>
 }
 /** What costs less now, the largest drop first. A day stands beside it only when that is the last one for all of them. Without enough of them it is `row`, large. */
-async function OffersOr({ row, selling }: { row?: Row; selling: Selling }) {
+async function OffersOr({ row, selling, region }: { row?: Row; selling: Selling; region: Region }) {
   const { w, currency } = selling, { shop, lang, t, path } = w, words = designText(lang)
-  const m = await market(shop, w.country)
-  const found = m && await listing(shop, m.region, { filters: { sale: true, inStock: true }, sort: "newest", limit: LOOKED, offset: 0 }).catch(() => null)
+  const found = await listing(shop, region, { filters: { sale: true, inStock: true }, sort: "newest", limit: LOOKED, offset: 0 }).catch(() => null)
   const all = (found?.products ?? []).flatMap((p) => { const best = p.variants.flatMap((v) => { const s = sale(v); return s ? [{ ...s, v }] : [] }).sort((a, b) => b.off - a.off)[0]; return best ? [{ p, ...best }] : [] }).sort((a, b) => b.off - a.off)
   const [first, ...rest] = all.slice(0, OFFERS + 1)
-  if (!m || !first || all.length < LEAST) return row ? <Feature row={row} selling={selling} /> : null
-  const { name, href, picture } = brief(w, m.region, first.p), ends = all.map((x) => kindOf(x.v, lang).saleEnds), day = ends[0]
+  if (!first || all.length < LEAST) return row ? <Feature row={row} selling={selling} /> : null
+  const { name, href, picture } = brief(w, region, first.p), ends = all.map((x) => kindOf(x.v, lang).saleEnds), day = ends[0]
   const until = day && ends.every((d) => d?.getTime() === day.getTime()) && <time dateTime={day.toISOString()}>{day.toLocaleDateString(lang === "en" ? "en-GB" : lang, { day: "numeric", month: "long", timeZone: "UTC" })}</time>
   return <section className="section feature offers" aria-labelledby="offers">
     <header><div><VoltTitle id="offers">{words.offers}</VoltTitle><p>{until ? <>{words.until} {until}</> : words.offersMore}</p></div>
@@ -124,7 +165,7 @@ async function Feature({ row: { name, href, products }, selling }: { row: Row; s
     <Products list={list} {...selling} />
   </section>
 }
-async function Filled({ rows, words, selling }: ShelvesProps & { words: string }) {
+async function Filled({ rows, words, selling }: { rows: Row[]; words: string; selling: Selling }) {
   const all = (await Promise.all(rows.map(async (r) => ({ ...r, list: (await r.products()).slice(0, 2 * ROW) })))).filter((r) => r.list.length > 1)
   if (!all.length) return null
   return <section className="section tabbed" aria-labelledby="by-kind">
