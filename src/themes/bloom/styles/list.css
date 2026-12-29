@@ -69,13 +69,19 @@
   & .ware .doing { display: flex; gap: 8px; padding: 12px 15px 15px; }
   & .ware :is(.doing, .peek) :is(a, button) { z-index: 1; }
   & .ware .act { position: relative; flex: 1; min-width: 0; padding: 0; }
-  & .ware .act :is(button, .button) { min-height: 40px; font-size: 0.8125rem; line-height: 1.2; background: var(--page); color: var(--ink); }
+  & .ware .act :is(button, .button) { min-height: 40px; padding-inline: 6px; font-size: 0.8125rem; line-height: 1.2; background: var(--page); color: var(--ink); }
   & .ware .act :is(button, .button):hover { background: var(--primary); color: var(--on-primary); filter: none; }
   & .nearlook { position: relative; flex: none; display: grid; place-content: center; width: 40px; height: 40px; border-radius: 50%; background: var(--page); color: var(--ink); }
   & .nearlook:hover { background: var(--primary); color: var(--on-primary); }
   & .nearlook .icon { width: 18px; height: 18px; }
   /* Where nobody can order it the closer look stands alone. */
   & .doing:not(:has(.act)) { justify-content: flex-end; }
+  /* On a narrow card the basket button takes the whole line, and the closer look stands in the lower corner of the picture (7 by 8), clear of the heart and of comparing. */
+  & .ware { container-type: inline-size; }
+  @container (max-width: 200px) {
+    & .nearlook { position: absolute; top: calc(100cqw * 8 / 7 - 48px); right: 8px; }
+    & .doing:not(:has(.act)) { padding-top: 0; }
+  }
   /* A tap on a phone opens the product itself. */
   @media (hover: none), (scripting: none) { & .nearlook { display: none; } & .doing:not(:has(.act)) { padding-top: 0; } }
   @media (max-width: 639px) {
