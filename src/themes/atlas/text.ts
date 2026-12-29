@@ -68,6 +68,13 @@ const en = {
   save: "Save",
   sku: "SKU",
   information: "Information",
+  view: "How products are shown",
+  grid: "Side by side",
+  rows: "In rows, with details",
+  quick: "Quick choices",
+  shown: (from: number, to: number, all: number) => `${from}–${to} of ${all}`,
+  aboutList: "About this list",
+  higher: "Up to",
 }
 // Written by a machine. A French speaker checks it before a French-speaking country can pay.
 const fr: typeof en = {
@@ -137,6 +144,13 @@ const fr: typeof en = {
   save: "Économisez",
   sku: "Référence",
   information: "Informations",
+  view: "Présentation des produits",
+  grid: "Côte à côte",
+  rows: "En lignes, avec les détails",
+  quick: "Choix rapides",
+  shown: (from, to, all) => `${from} à ${to} sur ${all}`,
+  aboutList: "À propos de cette liste",
+  higher: "Retour à",
 }
 const all: Record<Language, typeof en> = { en, fr }
 export const atlasText = (language: Language) => all[language]

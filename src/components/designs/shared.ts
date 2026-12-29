@@ -17,7 +17,7 @@ export type CardLook = {
 }
 const looks: Record<Design, CardLook> = {
   market: { full: true, facts: true }, studio: { kind: true, second: true }, bloom: { kind: true, second: true },
-  volt: { kind: true, second: true }, folio: {}, clay: { kind: true, second: true }, atlas: { second: true },
+  volt: { kind: true, second: true }, folio: {}, clay: { kind: true, second: true }, atlas: { second: true, facts: true },
 }
 export const cardOf = (design: Design): CardLook => looks[design]
 
