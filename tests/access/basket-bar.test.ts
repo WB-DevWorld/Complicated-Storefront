@@ -1,11 +1,12 @@
-// On a phone, the themes with a basket of their own keep the total and the way to the checkout in sight. Nothing may be hidden behind that bar, and nothing may lie on it.
+// On a phone, some themes keep the total and the way to the checkout in sight. Nothing may be hidden behind that bar, and nothing may lie on it.
 import { cpSync } from "node:fs"
 import { type Browser, chromium } from "playwright-core"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import { site, startShop, visitor } from "../web/start"
 
 let shop: Awaited<ReturnType<typeof startShop>>, browser: Browser
-describe.each([["atlas", ".goon"], ["folio", ".forth"]])("in the design %s", (design, held) => {
+/** The theme, and what it calls the bar. */
+describe.each([["atlas", ".goon"], ["volt", ".payon"], ["folio", ".forth"]])("in the design %s", (design, name) => {
 beforeAll(async () => {
   cpSync(".next/static", ".next/standalone/.next/static", { recursive: true }) // As the Dockerfile does.
   shop = await startShop({ design })
@@ -18,16 +19,16 @@ it("keeps what has the focus out from behind the bar with the total, and message
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, serviceWorkers: "block" }), page = await context.newPage()
   await context.addCookies([...go.jar].map(([name, value]) => ({ name, value, domain: new URL(site).hostname, path: "/" })))
   await page.goto(`${site}/shop/gh/en/basket`, { waitUntil: "networkidle" })
-  const bar = async () => (await page.locator(held).boundingBox())!
+  const bar = async () => (await page.locator(name).boundingBox())!
   expect((await bar()).y).toBeGreaterThan(600)
   const hidden: string[] = []; let steps = 0
   for (; steps < 80; steps++) {
     await page.keyboard.press("Tab")
-    const at = await page.evaluate((held) => {
+    const at = await page.evaluate((name) => {
       const el = document.activeElement; if (!el || el === document.body) return null
-      const b = el.getBoundingClientRect(), fixed = !!el.closest(`${held}, .dock`), top = document.querySelector(held)!.getBoundingClientRect().top
+      const b = el.getBoundingClientRect(), fixed = !!el.closest(`${name}, .dock`), top = document.querySelector(name)!.getBoundingClientRect().top
       return { name: el.textContent?.trim().slice(0, 40) || el.outerHTML.slice(0, 80), under: !fixed && b.top >= top }
-    }, held)
+    }, name)
     if (!at) break
     if (at.under) hidden.push(at.name)
   }
