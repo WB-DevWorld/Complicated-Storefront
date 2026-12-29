@@ -1,0 +1,110 @@
+[data-design="volt"] {
+  /* The way to an order: one line of words. */
+  .stages { margin-block: 0.75rem 1.25rem; }
+  .stages ol { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; margin: 0; padding: 0; list-style: none; font: 700 1rem/1.4 var(--heading); color: var(--soft); }
+  .stages li { display: flex; align-items: center; gap: 0.75rem; }
+  .stages .icon { width: 16px; height: 16px; }
+  .stages :is(h1, b) { margin: 0; border-bottom: 2px solid var(--link); color: var(--ink); font: inherit; }
+  .stages a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink); text-decoration: none; }
+  .stages a:hover { color: var(--link); }
+  @media (min-width: 640px) { .stages { margin-block: 1.25rem 1.75rem; } .stages ol { font-size: 1.375rem; } }
+
+  .cartpage { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+  .bill, .cartsum { min-width: 0; padding: 1.25rem; border-radius: var(--radius); background: var(--surface); }
+  .bill > ul { margin: 0; padding: 0; list-style: none; }
+  .bill .columns { display: none; }
+  .bill li { position: relative; display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: 0.625rem 1rem; padding-block: 1.25rem; border-bottom: 1px solid #d8d8d8; }
+  .bill li:first-child { padding-top: 0.25rem; }
+  .bill li .pic { grid-row: 1 / 3; width: 5.5rem; height: 6.25rem; padding: 0.375rem; border-radius: 13px; background: #fff; }
+  .bill .whatis { display: block; padding-right: 2.25rem; }
+  .bill h2 { margin: 0; font: 600 1rem/1.4 var(--body); overflow-wrap: anywhere; }
+  .bill h2 a { color: inherit; text-decoration: none; }
+  .bill h2 a:hover { color: var(--link); }
+  .bill .whatis > p { margin: 0.125rem 0 0; color: #5f5f5f; font-size: 0.875rem; }
+  .bill .whatis > :is(.notice, .heed) { margin-top: 0.5rem; color: var(--ink); }
+  .bill .line-remove { position: absolute; z-index: 1; top: 0.5rem; right: -0.625rem; }
+  .bill .line-remove button { display: grid; place-content: center; width: 44px; min-height: 44px; }
+  .bill .line-remove button:hover { color: var(--bad); }
+  .bill li dl { min-width: 0; margin: 0; }
+  .bill li dl > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.25rem 0.75rem; min-height: 38px; }
+  .bill li dl > div + div { border-top: 1px dashed #cfcfcf; }
+  .bill dt { color: #5f5f5f; }
+  .bill dd { margin: 0; font-variant-numeric: tabular-nums; }
+  .bill .count { margin-block: 0.25rem; border: 1px solid var(--edge); border-radius: var(--pill); background: #fff; }
+  .bill .count button { width: 40px; min-height: 42px; border: 0; background: none; }
+  .bill .count input[type="number"] { width: 2.75rem; min-height: 42px; padding: 0; border: 0; border-radius: 0; background: none; }
+  .bill .line-count > .quiet { background: #fff; }
+  .bill footer { display: flex; flex-wrap: wrap; align-items: end; gap: 1rem; padding-top: 1.25rem; }
+  .bill footer:empty { display: none; }
+  .bill li:last-child:not(:has(~ li)) { border-bottom-color: transparent; }
+  .bill footer > .button { gap: 0.5rem; background: #fff; color: var(--ink); }
+  .bill footer .icon { width: 18px; height: 18px; }
+  .bill .code { flex: 1 1 20rem; margin: 0; padding: 0; }
+  .bill .code .quiet { background: var(--dark); color: #fff; }
+  .bill .send-on { flex: 1 0 100%; margin: 0; }
+
+  .cartsum h2 { margin: 0 0 0.75rem; font-size: 1.375rem; }
+  .cartsum dl { margin: 0 0 1.25rem; }
+  .cartsum dl > div { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding-block: 0.75rem; border-bottom: 1px solid #d8d8d8; }
+  .cartsum dl > .all { border-bottom: 0; }
+  .cartsum dt { font-weight: 600; }
+  .cartsum dd { margin: 0; color: #5f5f5f; text-align: right; font-variant-numeric: tabular-nums; }
+  .cartsum dd .soft { color: inherit; }
+  .cartsum .all .price { font-size: 1.5rem; line-height: 1.2; }
+  .cartsum small { display: block; }
+  .cartsum .cut dd { color: var(--good); font-weight: 600; }
+  .cartsum .small { margin: 1rem 0 0; color: #5f5f5f; font-size: 0.875rem; }
+  .cartsum .paymarks { display: flex; flex-wrap: wrap; gap: 0.375rem; margin: 1rem 0 0; padding: 0; list-style: none; }
+  .cartsum .paymarks li { padding: 0.25rem 0.75rem; border-radius: var(--pill); background: #fff; font-size: 0.75rem; font-weight: 600; }
+  .cartpage > .sending { min-width: 0; margin: 0; padding: 1.25rem; border: 0; border-radius: var(--radius); background: var(--surface); }
+  .cartpage > .sending h3 { margin: 0 0 0.5rem; font-size: 1.125rem; }
+  .cartpage > .sending .soft { color: #5f5f5f; }
+  .cartpage > .sending > :last-child { margin-bottom: 0; }
+  .cartsum .onwards { margin-top: 0.75rem; }
+  .cartsum .onwards ul { margin: 0; padding: 0; list-style: none; }
+  .cartsum .onwards a { display: inline-flex; align-items: center; min-height: 44px; }
+  .payon { gap: 0.5rem; width: 100%; min-height: 50px; font-size: 0.9375rem; }
+  .payon b { display: none; }
+  .payon .icon { width: 16px; height: 16px; }
+
+  .hollow { display: grid; justify-items: center; padding: 3rem 1.25rem; border-radius: var(--radius); background: var(--surface); text-align: center; }
+  .hollow > .icon { width: 5rem; height: 5rem; color: #b5b5b5; stroke-width: 1; }
+  .hollow h1 { margin: 1rem 0 1.25rem; font-size: clamp(1.375rem, 1.1rem + 1.4vw, 1.875rem); }
+  .hollow p { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.625rem; margin: 0; }
+  .hollow .button + .button { background: #fff; color: var(--ink); }
+
+  @media (min-width: 640px) {
+    /* One line for a product: what it is, then its three figures under their names. The labels stay for who can't see the head. */
+    .bill .columns { display: grid; margin: 0; padding-bottom: 0.75rem; border-bottom: 2px solid #d8d8d8; font-weight: 600; }
+    .bill .columns, .bill li dl { grid-template-columns: 6rem 8.5rem 6.5rem; column-gap: 1rem; }
+    .bill .columns { grid-template-columns: minmax(0, 1fr) 6rem 8.5rem 6.5rem; }
+    .bill .columns > :last-child { text-align: right; }
+    .bill li, .bill li:first-child { grid-template-columns: 1.75rem 5rem minmax(0, 1fr) auto; align-items: center; padding-block: 1rem; }
+    .bill .line-remove { position: static; margin-left: -0.75rem; }
+    .bill li .pic { grid-row: auto; width: 5rem; height: 5.7rem; }
+    .bill .whatis { padding: 0; }
+    .bill li dl { display: grid; align-items: center; }
+    .bill li dl > div { display: block; min-height: 0; }
+    .bill li dl > div + div { border: 0; }
+    .bill li dl > :last-child { text-align: right; }
+    .bill dt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .bill .count button { width: 32px; }
+  }
+  @media (min-width: 900px) {
+    .cartpage { grid-template-columns: minmax(0, 2fr) minmax(20rem, 1fr); grid-template-rows: auto 1fr; gap: 1.875rem; }
+    .bill, .cartsum, .cartpage > .sending { padding: 1.875rem; }
+    .bill { padding-block: 1.25rem 1.875rem; }
+    .cartsum { grid-area: 1 / 2 / -1 / 3; position: sticky; top: 7rem; }
+  }
+  @media (min-width: 900px) and (max-width: 1199px) { .cartpage { grid-template-columns: minmax(0, 1fr) 19rem; gap: 1.25rem; } .bill, .cartsum { padding-inline: 1.25rem; } .bill .columns, .bill li dl { grid-template-columns: 5rem 7.5rem 5.5rem; } .bill .columns { grid-template-columns: minmax(0, 1fr) 5rem 7.5rem 5.5rem; } }
+
+  /* On a phone and a tablet the way on is a pill that stays in sight above the lower bar, with the total in it. */
+  @media (max-width: 899px) {
+    .payon { position: fixed; z-index: 20; inset: auto 0.9375rem calc(var(--bottom-bar) + 0.625rem); width: auto; justify-content: flex-start; padding-inline: 1.5rem; box-shadow: 0 4px 18px rgb(0 0 0 / 0.28); font-size: 1rem; }
+    .payon b { display: block; margin-left: auto; font-variant-numeric: tabular-nums; }
+    &:has(.payon) { --over: calc(var(--bottom-bar) + 4.5rem); padding-bottom: var(--over); scroll-padding-bottom: var(--over); }
+    /* What the shop says stands above the pill, not on it. */
+    &:has(.payon) .app-bars { bottom: var(--over); }
+    &:has(.payon) .said { bottom: calc(var(--over) + 0.75rem); }
+  }
+}
