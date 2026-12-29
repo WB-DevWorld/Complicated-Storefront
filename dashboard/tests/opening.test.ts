@@ -15,6 +15,9 @@ const makePlan = async (name: string, x: object = {}) => { const { id } = await 
 const said = (r: { body: { errors?: { message: string }[] } }) => r.body.errors?.[0]?.message ?? ""
 const as = async (who: Caller, width = 1280, scheme: "light" | "dark" = "light") => { const c = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: scheme }); await c.addCookies([...who.jar].map(([name, value]) => ({ name, value, url: ORIGIN }))); const p = await c.newPage(); p.setDefaultTimeout(15_000); p.on("pageerror", (e) => errors.push(e.message)); return p }
 const checked = async (p: Page, name: string) => {
+  // Until React has taken over, the buttons are asleep and pale (awake.ts), and axe would measure one while it wakes. Some stay disabled for good, so waiting for "enabled" won't do.
+  await p.waitForFunction(() => [...document.querySelectorAll(".work button, .desk button")].every((x) => Object.keys(x).some((k) => k.startsWith("__reactFiber"))) && !document.getAnimations().some((a) => a.playState === "running"))
+  await p.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
   if (process.env.PICTURES) await p.screenshot({ path: `${process.env.PICTURES}/${name}.png`, fullPage: true })
   expect(await p.evaluate(() => document.documentElement.scrollWidth), name).toBeLessThanOrEqual(p.viewportSize()!.width)
   await p.evaluate(readFileSync("../node_modules/axe-core/axe.min.js", "utf8"))
