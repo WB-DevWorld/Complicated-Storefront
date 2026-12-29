@@ -23,7 +23,8 @@ function Ware({ x, first, w }: { x: CardFacts; first?: boolean; w: Selling["w"] 
   const specs = x.specs().filter((s) => !(dots.length > 0 && isColour(s.name)) && s.value !== x.condition).slice(0, SPECS)
   return <li className="card ware">
     <div className="pics"><Picture picture={picture} alt="" sizes={sizes} priority={first} />{other && <Picture picture={other} alt="" sizes={sizes} />}</div>
-    <h3>{(x.kind ?? x.maker) && <small>{x.kind ?? x.maker}<span className="unseen">: </span></small>}<Link href={x.href} prefetch={false}>{title}<Pending /></Link></h3>
+    {(x.kind ?? x.maker) && <small className="ofkind">{x.kind ?? x.maker}</small>}
+    <h3><Link href={x.href} prefetch={false}>{title}<Pending /></Link></h3>
     <Stars shop={shop} product={x.id} t={t} lang={lang} />
     {specs.length > 0 && <dl>{specs.map((s, i) => <div key={i}><dt>{s.name}</dt><dd>{s.value}</dd></div>)}</dl>}
     {dots.length > 0 && <p className="dots">{dots.map((c) => <Swatch key={c} value={c} />)}{rest > 0 && <span aria-hidden>+{rest}</span>}<span className="unseen">{x.colours.all.length} {t.colours}</span></p>}

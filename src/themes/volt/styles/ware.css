@@ -1,25 +1,26 @@
 /* Volt's own product card (ware.tsx). What isn't named here, such as the second picture and the buttons over it, is the shared card's. */
 [data-design="volt"] {
   .wares > li { container-type: inline-size; }
-  .ware { display: grid; grid-template: auto auto auto auto auto 1fr / minmax(0, 1fr); padding: 0.625rem; background: #fff; }
+  .ware { display: grid; grid-template: repeat(6, auto) 1fr / minmax(0, 1fr); padding: 0.625rem; background: #fff; }
   .ware :is(h3, .dots) { margin-inline: 0; }
   .ware .pics { grid-area: 1 / 1; border-radius: calc(var(--radius) - 0.25rem); background: var(--surface); overflow: hidden; }
   .ware .pic { aspect-ratio: 1; padding: 0.75rem; background: none; mix-blend-mode: multiply; }
-  .ware.card h3 { grid-row: 2; display: block; margin: 0.75rem 0 0; overflow-wrap: anywhere; font: 600 1rem/1.35 var(--body); overflow: visible; }
-  .ware h3 small { display: block; margin-bottom: 0.125rem; overflow: hidden; color: #5f5f5f; font-size: 0.8125rem; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
+  .ware.card h3 { grid-row: 3; display: block; margin: 0; overflow-wrap: anywhere; font: 600 1rem/1.35 var(--body); overflow: visible; }
+  .ware .ofkind { grid-row: 2; margin-top: 0.75rem; padding-bottom: 0.125rem; overflow: hidden; color: #5f5f5f; font-size: 0.8125rem; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
+  .ware.card .pics + h3 { margin-top: 0.75rem; }
   .ware h3 a { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; color: var(--ink); text-decoration: none; }
   .ware h3 a::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius); }
   .ware h3 a:focus-visible { outline: 0; }
   .ware h3 a:focus-visible::after { outline: 2px solid var(--ink); outline-offset: -3px; }
-  .ware .rating { grid-row: 3; margin: 0.375rem 0 0; }
+  .ware .rating { grid-row: 4; margin: 0.375rem 0 0; }
 
-  .ware dl { grid-row: 4; margin: 0.625rem 0 0; font-size: 0.8125rem; line-height: 1.35; }
+  .ware dl { grid-row: 5; margin: 0.625rem 0 0; font-size: 0.8125rem; line-height: 1.35; }
   .ware dl > div { display: flex; justify-content: space-between; gap: 0.75rem; padding-block: 0.3125rem; border-top: 1px solid var(--line); }
   .ware dt { flex: none; max-width: 55%; overflow: hidden; color: #5f5f5f; text-overflow: ellipsis; white-space: nowrap; }
   .ware dd { min-width: 0; margin: 0; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-  .ware .dots { grid-row: 5; flex-wrap: wrap; margin: 0.625rem 0 0; }
+  .ware .dots { grid-row: 6; flex-wrap: wrap; margin: 0.625rem 0 0; }
 
-  .ware footer { grid-row: 6; align-self: end; margin-top: 0.75rem; font-size: 0.8125rem; line-height: 1.35; }
+  .ware footer { grid-row: 7; align-self: end; margin-top: 0.75rem; font-size: 0.8125rem; line-height: 1.35; }
   .ware footer > * { display: block; }
   .ware footer :is(small, s) { color: #5f5f5f; font-size: 0.8125rem; }
   .ware .price { font-size: clamp(0.9375rem, 12.5cqi, 1.25rem); line-height: 1.3; overflow-wrap: anywhere; }
