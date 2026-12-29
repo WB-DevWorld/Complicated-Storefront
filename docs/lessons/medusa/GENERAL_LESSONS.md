@@ -58,4 +58,20 @@ Chosen from the Medusa project because they hold for a storefront too. The first
 | **A test script names the safe targets** (LL-062) | Ours refused production by a setting of the laptop, not by the address | Allow local and staging by name, refuse all others |
 | **Let the build notice stale documents** (LL-063) | Ours were wrong within six days | You have such a check already. It can't see a wrong statement, so read merged pull requests against the pages now and then |
 
+## Added on 28 December
+
+| Lesson | What happened | Here |
+|---|---|---|
+| **Never restore over the database in use** (LL-075, LL-078) | A cut-off backup emptied our test database, and an older one could not go in at all | Restore into a new database beside it, compare, then swap the names |
+| **A restore brings back what people had ended** (LL-076) | A revoked key worked again and a cancelled order was open again | Before opening again, end them again: keys, staff, withdrawn pages |
+| **"Declined" may be followed by "paid"** (LL-079) | Matlao's team found it: the money was taken and no order was made. Repaired, tried with a pretend Paystack | Test each payment as a story: declined, asked, paid |
+| **A check with `!` or a `tee` may never fail** (LL-080) | One of ours could not fail for eight days | Break each new check once and see it fail |
+| **Join waiting pieces often** (LL-081) | Pieces that passed alone stopped the server together | Keep one branch with everything that waits, and test that |
+| **Know what your payment package repeats** (LL-083) | Ours would have sent a refund again when an answer was lost, and could wait for ever | Repeat questions, never a refund. Give every call a time limit |
+| **Agree who makes a thing visible** (LL-085) | The first product arrived as a draft, and nobody was there to publish it | For draft, paid and packed: who ends it, and where do they see it? |
+| **Cut everything at once** (LL-087) | Losing one server had always passed; losing all three did not | Lose what all your servers share, and ask the shop, not a health page, whether it is back |
+| **An error message is customer data** (LL-084, LL-089) | A failed restore, and an alert, each repeated what a person had typed | Build an alert from parts you chose |
+| **One silent receiver can hold up payments** (LL-092) | "Paid" waited 146 seconds behind messages to a system that did not answer | Answer Medusa's messages at once and do the work afterwards. Drop repeats by their id |
+| **Tie waiting work to a reason, not to a date** (LL-094) | Finished repairs waited "until after the opening" when the opening had long moved. You met the same | When a date moves, read that list first |
+
 A short list for any project: [KNOWLEDGE_TRANSFER.md](https://github.com/WB-DevWorld/CETECH_Medusa/blob/main/docs/knowledge/KNOWLEDGE_TRANSFER.md).
