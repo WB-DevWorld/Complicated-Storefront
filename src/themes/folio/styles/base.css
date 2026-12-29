@@ -556,18 +556,9 @@
   .sum .all .price { font-size: 1.25rem; }
   @media (min-width: 1100px) { .till { grid-template-columns: minmax(0, 1fr) 330px; gap: 77px; } }
 
-  /* The checkout: the shop's name, the way and help in one line, plain headings, and the order in a box. */
+  /* The checkout: the shop's name, the way and help in one line. */
   .calm .brand { color: var(--ink); font: 700 1.625rem/1 var(--heading); letter-spacing: -0.03em; }
-  .phase { padding: 0 0 25px; border-width: 0 0 1px; }
-  .phase:last-of-type { border: 0; }
-  .phases .phase > :is(h1, h2) { font-size: 1.375rem; }
-  .phase .num { display: none; }
-  .phase .told { padding-left: 0; }
-  @media (min-width: 900px) {
-    .calm .brand { font-size: 2rem; }
-    .till:has(.phases) { grid-template-columns: minmax(0, 1fr) minmax(20rem, 24rem); gap: 60px; }
-    .till:has(.phases) > .sum { padding: 25px; border-width: 1px; }
-  }
+  @media (min-width: 900px) { .calm .brand { font-size: 2rem; } }
   @media (min-width: 1200px) {
     main:has(.phases) { position: relative; padding-top: 25px; }
     .calm { margin-bottom: 40px; grid-template-columns: 1fr auto auto; gap: 30px; }
