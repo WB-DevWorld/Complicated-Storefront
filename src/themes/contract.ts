@@ -7,6 +7,7 @@ import type { HomeFacts } from "@/commerce/home"
 import type { ListFacts } from "@/commerce/list"
 import type { ProductFacts } from "@/commerce/product"
 import type { ArticleCards } from "@/components/articles"
+import type { ProductsProps } from "@/components/catalogue/product-card"
 import type { pageOf } from "@/components/content"
 import type { place } from "@/lib/page"
 import type { Settings } from "./settings"
@@ -54,6 +55,11 @@ export const theme = <S extends Settings>(t: Theme<S>) => t
 export type Parts = {
   /** A list of articles, on their own pages and on the home page. */
   Stories?: typeof ArticleCards
+  /**
+   * Products on the theme's own card, wherever products stand: rows, lists, saved products, texts, the account. `<Products>`
+   * from components/catalogue/product-card.tsx draws it, so a page needn't know. Try it with `rail` and without.
+   */
+  Products?: (p: ProductsProps) => ReactNode | Promise<ReactNode>
   /** The heading of a row of products: an h2. */
   Title?: (p: { id?: string; children: string }) => ReactNode
   /** On the search page before anything is searched for: the main categories. */
