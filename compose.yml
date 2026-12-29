@@ -10,7 +10,7 @@ x-safe: &safe
 services:
   storefront-dashboard:
     <<: *safe
-    image: ghcr.io/wb-devworld/complicated-storefront@sha256:1858e9a3a13abb95aa303ee61acda7da8159c5244e2617e16e28947ef2e65946
+    image: ghcr.io/wb-devworld/complicated-storefront@sha256:315ca726bf4516fa1b25151176d447cbf57163cd1a1e1ad10352b3fe71095f13
     init: true
     read_only: true
     tmpfs: ["/tmp", "/app/dashboard/.next/cache:uid=1000,gid=1000"]
@@ -131,7 +131,7 @@ services:
   storefront-backend:
     <<: *safe
     profiles: [backend]
-    image: ghcr.io/wb-devworld/complicated-storefront@sha256:1858e9a3a13abb95aa303ee61acda7da8159c5244e2617e16e28947ef2e65946
+    image: ghcr.io/wb-devworld/complicated-storefront@sha256:315ca726bf4516fa1b25151176d447cbf57163cd1a1e1ad10352b3fe71095f13
     init: true
     read_only: true
     tmpfs: ["/tmp"]
