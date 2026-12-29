@@ -214,6 +214,8 @@ Some lessons stand in the file under another subject than here.
 6. **What we learned.** What a script can measure isn't always what a person can see.
 7. **Do.** A test that watches a page while it loads waits for the styles first. To find out about a failure that comes and goes, slow down the part that you suspect.
 
+The same day it came back in another dress. A check of colours failed now and then, and a first repair, guessed from the message, didn't help. With the computer kept busy it failed every second time, and a list of what the page looked like at each moment showed why: a dashboard page is light for everybody, and its buttons are pale and asleep, until its script runs. The test now waits until the page is awake. In the same run another test gave up after one second, which is what `expect.poll` does unless told otherwise; `dashboard/vitest.config.ts` now says ten.
+
 ### Every part passed, and five steps had no page
 
 1. **Context.** Opening a store, sellers, offers, the checkout, disputes and payouts were built side by side in a day, each with its own tests.
