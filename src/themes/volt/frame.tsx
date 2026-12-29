@@ -85,12 +85,12 @@ function VoltMenu({ facts }: Props) {
   return <Menu label={t.mainMenu} sides={opens ? [first, first === then ? contentText(lang).others : then] : undefined} close={t.close} search={<SearchForm w={w} />}>
     {opens && side.map((s) => <ul key={s.on ?? "all"} className="first" data-on={s.on}>{s.ways.map((c) => { const own = c.handle && pictureFor(shop, lang, "category", c.handle); return <li key={c.id}>
       <WayLink way={c}>{own && <Picture picture={own} alt="" sizes="2rem" />}<span><Named way={c} /></span>{c.children.length > 0 && <Icon name="next" />}</WayLink>
-      <div className="below">
+      {c.children.length > 0 && <div className="below">
         <WayLink className="title" way={c} />
-        {c.children.length > 0 && <ul>{c.children.map((x) => <li key={x.id}><WayLink way={x} />
+        <ul>{c.children.map((x) => <li key={x.id}><WayLink way={x} />
           {x.children.length > 0 && <ul>{(x.own ? x.children : x.children.slice(0, UNDER)).map((y) => <li key={y.id}><WayLink way={y} /></li>)}</ul>}
-        </li>)}</ul>}
-      </div>
+        </li>)}</ul>
+      </div>}
     </li> })}</ul>)}
     <div className="second"><ul>
       {!side.every((s) => s.own) && <Always facts={facts} from="menu" />}
