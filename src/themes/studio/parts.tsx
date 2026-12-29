@@ -1,0 +1,6 @@
+import type { Parts } from "../contract"
+import { StudioStories } from "./stories"
+
+/** What the furniture design draws on pages that every theme shares. It loads none of the theme's pages. */
+const parts: Parts = { Stories: StudioStories, many: 10 }
+export default parts

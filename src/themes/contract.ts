@@ -65,8 +65,7 @@ export type Parts = {
 type FramePart<S extends Settings> = (p: { facts: FrameFacts; settings: z.output<S> }) => ReactNode | Promise<ReactNode>
 /**
  * What stands around every page. It is the default of the theme's frame.tsx, apart from the theme itself: it is loaded for
- * every page, and what the theme's pages need in the browser must not come with it. A part left out is the design's
- * own from src/components/designs, or else the usual one.
+ * every page, and what the theme's pages need in the browser must not come with it. A part left out is the usual one.
  */
 export type Frame<S extends Settings = Settings> = {
   settings: S

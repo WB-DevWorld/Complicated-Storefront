@@ -1,28 +1,27 @@
 import Link from "next/link"
 import type { ReactNode } from "react"
-import { branch, brandHandle, countOfEach, firstOfEach, forSale, listing } from "@/lib/catalogue"
+import type { HomeFacts, Row } from "@/commerce/home"
+import { Icon, Pending } from "@/components"
+import { Arrows } from "@/components/arrows"
+import { HomeArticles } from "@/components/articles"
+import { Products, type Selling } from "@/components/catalogue/product-card"
+import { writeQuery } from "@/components/catalogue/query"
+import { Recent } from "@/components/catalogue/recent"
+import { Shelf } from "@/components/catalogue/shelf"
+import type { Branch } from "@/components/catalogue/tree"
+import { Banner, HomeWords, Promises, said } from "@/components/content"
+import { Slides } from "@/components/slides"
+import { branch, brandHandle, countOfEach, firstOfEach, forSale } from "@/lib/catalogue"
 import { countryName } from "@/lib/countries"
-import type { Category, Collection, Product, Region } from "@/lib/medusa"
-import type { place } from "@/lib/page"
+import type { Product } from "@/lib/medusa"
 import { mostSold } from "@/measure/sold"
 import { Picture } from "@/media/picture"
 import { pictureFor, picturesOf } from "@/media/pictures"
 import { productWords } from "@/seo/words"
 import type { Section } from "@/settings/content"
 import { designText } from "@/text/designs"
-import { Icon, Pending } from ".."
-import { Arrows } from "../arrows"
-import { HomeArticles } from "../articles"
-import { Products, type Selling } from "../catalogue/product-card"
-import { writeQuery } from "../catalogue/query"
-import { Recent } from "../catalogue/recent"
-import type { Branch } from "../catalogue/tree"
-import { Banner, HomeWords, Promises, said } from "../content"
-import { Shelf } from "./home"
-import { Slides } from "../slides"
 
-type Where = ReturnType<typeof place>
-type Props = { w: Where; selling: Selling | null; region?: Region; canPay: boolean; all: Category[]; top: Branch[]; sets: Collection[]; newest: Awaited<ReturnType<typeof listing>> | null }
+type Where = HomeFacts["w"]
 type Hero = Omit<Extract<Section, { kind: "banner" }>, "kind">
 type Still = (b: Hero, sizes: string, i?: number) => ReactNode
 type Promised = Extract<Section, { kind: "promises" }>["promises"][number]
@@ -32,12 +31,13 @@ const HALF = "(min-width: 900px) 40vw, 90vw", CARD = "(min-width: 900px) 29rem, 
 const flat = (list: Branch[]): Branch[] => list.flatMap((c) => [c, ...flat(c.children)])
 /** For a shop whose staff arranged nothing. */
 const USUAL: Section[] = [{ kind: "newest" }, { kind: "categories" }, { kind: "shelves" }]
-const NAMES = 5, KINDS = 10, PROMOS = 3, SHELVES = 4, ROW = 10, BRANDS = 14, /** Fewer best sellers than this are no row. */ BEST = 4
+const NAMES = 5, KINDS = 10, PROMOS = 3, SHELVES = 4, ROW = 10, BRANDS = 14, /** The newest products, and how many in a shop that has no categories to show. */ NEW = 6, ALONE = 24, /** Fewer best sellers than this are no row. */ BEST = 4
 /** How many letters fill the widest strip once, and how many a text may have before the rest waits behind a button. */
 const WIDE = 260, LONG = 1500
 
-export async function BloomHome({ w, selling, region, canPay, all, top, sets, newest }: Props) {
-  const { shop, lang, t, path } = w
+export async function BloomHome({ facts }: { facts: HomeFacts }) {
+  const { w, selling, region, canPay, all, top } = facts, { shop, lang, t, path } = w, rows = facts.rows(ROW)
+  const newest = await facts.newest(top.length ? NEW : ALONE)
   const full = Boolean(selling && region && newest?.count)
   const arranged = shop.content.home, first = arranged[0]
   // Banners at the top fill the opening, one or several to leaf through.
@@ -61,9 +61,7 @@ export async function BloomHome({ w, selling, region, canPay, all, top, sets, ne
   const faced = (at: string, list: Branch[]): Faced[] => list.map((category) => ({ category, face: got.get(at + category.id) ?? null, many: many.get(category.id) ?? many.get(`name ${category.id}`) }))
   const heads = faced("name ", names), tiles = faced("kind ", kinds)
   const promos = heads.filter((x) => pictureFor(shop, lang, "category", x.category.handle, x.face)).slice(0, PROMOS), wide = arranged.length ? undefined : heads.slice(PROMOS).find((x) => !promos.includes(x) && pictureFor(shop, lang, "category", x.category.handle, x.face))
-  const row = (name: string, tail: string, ask: { categoryIds?: string[]; collectionId?: string }) => full && <Shelf key={tail} selling={selling!} row={{ name, href: path + tail,
-    products: async () => (await listing(shop, region!, { ...ask, filters: { inStock: true }, sort: "newest", limit: ROW, offset: 0 })).products }} />
-  const shelf = (c: { id: string; name: string; handle: string }, title?: string) => row(title ?? c.name, `/categories/${c.handle}`, { categoryIds: branch(all, c.id) })
+  const shelf = (row?: Row) => full && row && <Shelf key={row.href} row={row} selling={selling!} />
 
   const Part = ({ part }: { part: Section }) => {
     switch (part.kind) {
@@ -81,12 +79,8 @@ export async function BloomHome({ w, selling, region, canPay, all, top, sets, ne
         <Recent shop={shop.id} path={path} title={t.recent} words={{ prev: t.prev, next: t.nextPage }} />
         {region && !canPay && <p className="panel">{t.noCheckout}</p>}
       </>
-      case "shelves": return <>{top.slice(0, 1).map((c) => shelf(c))}{promos.length === PROMOS && <Promos w={w} list={promos} />}{top.slice(1, SHELVES).map((c) => shelf(c))}</>
-      case "category": { const c = all.find((x) => x.handle === part.handle); return c && shelf(c, said(shop, part.title, lang)?.words) }
-      case "collection": {
-        const c = sets.find((x) => x.handle === part.handle)
-        return c && row(said(shop, part.title, lang)?.words ?? c.title, `/collections/${c.handle}`, { collectionId: c.id })
-      }
+      case "shelves": return <>{top.slice(0, 1).map((c) => shelf(rows?.ofCategory(c)))}{promos.length === PROMOS && <Promos w={w} list={promos} />}{top.slice(1, SHELVES).map((c) => shelf(rows?.ofCategory(c)))}</>
+      case "category": case "collection": return shelf(rows?.ofPart(part))
     }
   }
   return <>

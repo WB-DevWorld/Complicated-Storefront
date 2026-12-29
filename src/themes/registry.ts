@@ -23,7 +23,7 @@ const frames: Partial<Record<Design, () => Promise<{ default: Frame }>>> = {
   clay: () => import("./clay/frame"),
 }
 
-/** The shop's theme with its settings, or null while its design is only a stylesheet and a few parts (src/components/designs). */
+/** The shop's theme with its settings, or null for Market, which has the usual pages and a few parts of its own (src/components/designs). */
 export async function themeOf(shop: Storefront) {
   const load = themes[shop.brand.design]
   if (!load) return null

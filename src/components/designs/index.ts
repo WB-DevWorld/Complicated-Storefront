@@ -1,70 +1,31 @@
 import type { ReactNode } from "react"
 import type { Storefront } from "@/lib/config"
 import type { Design } from "@/settings/brand"
-import type { Section } from "@/settings/content"
-import { ArticleCards } from "../articles"
 import { Dock, Footer, Header } from "../header"
-import { BloomHome } from "./bloom-home"
-import { ClayCategories, ClayLead, ClayShelf, ClayStories } from "./clay"
-import { FolioCategories, FolioLead, FolioShelves } from "./folio"
-import { type CategoriesProps, Lead, type LeadProps, type NewestProps, order, type SceneProps, Shelves, type ShelvesProps, Title, type TitleProps } from "./home"
+import { type CategoriesProps, Lead, type LeadProps, type NewestProps, type SceneProps, Shelves, type ShelvesProps } from "./home"
 import { MarketCategories, MarketDock, MarketFooter, MarketHeader, MarketLead, MarketNewest, MarketScene, MarketShelves } from "./market"
-import { StudioStories } from "./studio-stories"
-import { StudioHome } from "./studio-home"
-import { VoltWritten, type WrittenProps } from "./volt-page"
-import { VoltCategories, VoltLead, VoltShelves, VoltTitle } from "./volt"
 
 /**
- * The parts of the frame and of the home page (home.tsx) a design may draw in its own way. What it leaves out is the usual part, so
- * most of a design is its stylesheet, <name>.css beside this file, with every rule under
- * [data-design="<name>"]. How to add one: docs/architecture/DESIGNS.md.
+ * The parts of the usual frame and of the usual home page (home-view.tsx) a design may draw in its own way. What it leaves out is the
+ * usual part. Only Market has any: every other design is a theme of its own in src/themes (docs/architecture/THEMES.md).
  */
 type Parts = Pick<typeof import("../header"), "Header" | "Footer" | "Dock"> & {
   Lead: (p: LeadProps) => ReactNode; Shelves: (p: ShelvesProps) => ReactNode
-  /** The heading of a row of products. */
-  Title: (p: TitleProps) => ReactNode
   /** In place of the category tiles. */
   Categories?: (p: CategoriesProps) => ReactNode
   /** In place of the row of newest products. It also gets the rows staff put right behind it. */
   Newest?: (p: NewestProps) => ReactNode
   /** In place of two banners further down, when the first leads to a category. */
   Scene?: (p: SceneProps) => ReactNode
-  /** On the search page before anything is searched for: a row of the main categories. */
-  Shelf?: (p: Pick<LeadProps, "w">) => ReactNode
-  /** A list of articles. */
-  Stories: typeof ArticleCards
-  /** A page staff wrote, such as contact or delivery. */
-  Written?: (p: WrittenProps) => ReactNode
-  /** What stands under the Lead when staff arranged nothing. */
-  order: Section[]
   /** How many products a row on the home page asks for. */
   many: number
   /** How many categories the home page shows. */
   kinds: number
-  /** How many of the first categories Shelves gets. */
-  rails: number
-  /** How many articles the home page shows. */
-  stories: number
 }
-const usual: Parts = { Header, Footer, Dock, Title, Lead, Shelves, Stories: ArticleCards, order, many: 6, kinds: 10, rails: 4, stories: 3 }
+const usual: Parts = { Header, Footer, Dock, Lead, Shelves, many: 6, kinds: 10 }
 
-const own: Record<Design, Partial<Parts>> = {
+const own: Partial<Record<Design, Partial<Parts>>> = {
   market: { Header: MarketHeader, Footer: MarketFooter, Dock: MarketDock, Lead: MarketLead, Categories: MarketCategories, Newest: MarketNewest, Shelves: MarketShelves, Scene: MarketScene, many: 10, kinds: 12 },
-  // Its frame stands in src/themes/studio.
-  studio: { Stories: StudioStories, many: 10 },
-  // Its frame stands in src/themes/bloom.
-  bloom: {},
-  volt: { Title: VoltTitle, Written: VoltWritten, Lead: VoltLead, Categories: VoltCategories, Shelves: VoltShelves, order: [{ kind: "shelves" }, { kind: "newest" }], many: 14, kinds: 8, rails: 6, stories: 4 },
-  // Its frame stands in src/themes/folio.
-  folio: { Lead: FolioLead, Categories: FolioCategories, Shelves: FolioShelves, order: [{ kind: "newest" }, { kind: "shelves" }], many: 10, rails: 9 },
-  // Its frame stands in src/themes/clay.
-  clay: { Lead: ClayLead, Categories: ClayCategories, Shelf: ClayShelf, Stories: ClayStories, many: 8 },
-  // Its frame and its pages stand in src/themes/atlas.
-  atlas: {},
 }
 
 export const partsOf = (shop: Storefront): Parts => ({ ...usual, ...own[shop.brand.design] })
-
-/** A design may draw the whole home page, with the parts staff arranged in it. The others share the usual one. */
-const homes: Partial<Record<Design, typeof BloomHome>> = { bloom: BloomHome, studio: StudioHome }
-export const homeOf = (shop: Storefront) => homes[shop.brand.design]
