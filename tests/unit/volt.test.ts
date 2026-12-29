@@ -20,7 +20,7 @@ it("leaves out the model, which stands under the name, and a size that is the on
   expect([row("Size", "One"), row("Taille", "Taille unique"), row("Size", "One size")].every(saysNothing)).toBe(true)
   expect([row("Size", "One inch"), row("Speeds", "One")].some(saysNothing)).toBe(false)
 })
-it("has a value for every setting", () => { expect(settings.parse({})).toEqual({ delivery: "top", glance: 6, beside: true }) })
+it("has a value for every setting", () => { expect(settings.parse({})).toEqual({ delivery: "top", glance: 6, beside: true, pick: true }) })
 
 it("draws what the name of a specification is about, and a plain list where it can't tell", () => {
   expect(["Battery pack", "In the box", "Warranty", "Input power", "Weight", "Support", "Matière", "Bluetooth"].map(markOf)).toEqual(["power", "box", "shield", "power", "size", "list", "look", "link"])

@@ -334,7 +334,8 @@ label.field-label:not(.unstyled), legend.field-label { font-size: 13.5px; font-w
 .setup-shops { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; } .setup-shops p { margin: 0; } .setup-on { margin: 0; }
 .goes-out { display: grid; gap: 14px; justify-items: start; } .goes-out fieldset { width: 100%; border: 0; margin: 0; padding: 0; min-width: 0; } .goes-out legend { font-weight: 700; padding: 0 0 6px; }
 .goes-out li { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; padding: 10px 0; border-top: 1px solid var(--theme-elevation-100); } .goes-out label { display: flex; gap: 12px; align-items: flex-start; flex: 1 1 260px; cursor: pointer; } .goes-out input { width: 20px; height: 20px; margin: 1px 0 0; flex: none; accent-color: var(--brand); } .goes-out label small { display: block; } .goes-out li > p { flex-basis: 100%; order: 3; margin: 0 0 0 32px; } .goes-out > p { margin: 0; }
-.way-back { font-weight: 600; font-size: 13.5px; color: var(--brand); white-space: nowrap; text-decoration: none; } .way-back:hover { text-decoration: underline; }
+:is(.way-back, .help-link) { font-weight: 600; font-size: 13.5px; color: var(--brand); white-space: nowrap; text-decoration: none; } :is(.way-back, .help-link):hover { text-decoration: underline; }
+@media (max-width: 640px) { .help-link__more { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 @media (max-width: 640px) { .setup-tasks li { flex-direction: column; align-items: stretch; } .setup-tasks li > :is(a, button) { text-align: center; justify-content: center; } .setup-on .btn, .goes-out > .btn { width: 100%; } }
 .way-now .btn:disabled { opacity: .5; cursor: default; }
 

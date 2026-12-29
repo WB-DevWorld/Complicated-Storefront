@@ -34,6 +34,7 @@ Two steps may share one Deploy only when neither reads or writes Medusa: 2 with 
 | What | Waits for |
 |---|---|
 | The words `service`, `partners`, `move`, `trade`, `mail`, and `MAIL_SENDERS`, `MAIL_PASSWORDS`, `HELP_LINK_KEY` | The owner's yes: customers' names and messages would move to the back end, or emails would leave from it |
+| The word `help` | The sellers' pages, and the first store owner who isn't one of us. It reads and writes nothing, so it can be tried on staging at any time. What the pages leave open is in [help pages](../architecture/HELP-PAGES.md#writing-a-page) |
 | The word `privacy` | What [one person's data](../architecture/ONE-PERSONS-DATA.md) says a lawyer has to confirm. Erasing can't be undone |
 | The word `joining` | The owner’s yes, because strangers’ email addresses are then kept, and [what stands there](../architecture/ASKING-TO-JOIN.md#switching-it-on). It needs `sellers` or `opening`, and then a tick for each shop |
 | `DELIVERY_SECONDS` and the keys of Delivery HQ | Delivery HQ runs on no server yet |

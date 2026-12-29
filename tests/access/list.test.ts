@@ -26,7 +26,7 @@ async function unfold(page: Page, field: string) {
 }
 const asked = (page: Page) => new URL(page.url()).search
 
-describe.each(process.env.LIST_DESIGN ? [process.env.LIST_DESIGN] : ["market", "atlas", "folio"])("in the design %s", (design) => {
+describe.each(process.env.LIST_DESIGN ? [process.env.LIST_DESIGN] : ["market", "atlas", "volt", "folio"])("in the design %s", (design) => {
 beforeAll(async () => {
   cpSync(".next/static", ".next/standalone/.next/static", { recursive: true }) // As the Dockerfile does.
   shop = await startShop({ design: design })
@@ -83,14 +83,34 @@ it.runIf(design === "folio")("ends a category with an index of its authors, each
   expect(await page.locator(".index").count()).toBe(0); expect(await page.locator('#filters input[name="s.author"][value="Émile Faure"]').isChecked()).toBe(true)
   expect(errors).toEqual([])
 })
+it.runIf(design === "volt")("chooses by the main specification in one tap, and lets go of it again", async () => {
+  const { page, errors } = await open(390, 844, true), picks = page.locator(".picks")
+  expect(await picks.getAttribute("aria-label")).toBe("Brand"); expect(await picks.locator("[aria-current]").textContent()).toBe("All")
+  await picks.locator('a:text-is("Own")').click(); await said(page, "13 results"); expect(asked(page)).toBe("?s.Brand=Own")
+  // Another one takes its place and does not join it, and what was chosen elsewhere stays.
+  await page.selectOption('.tools select[name="sort"]', "name"); await page.waitForURL(/sort=name/)
+  await picks.locator('a:text-is("Other")').click(); await said(page, "15 results"); expect(asked(page)).toBe("?sort=name&s.Brand=Other"); expect(await picks.locator("[aria-current]").textContent()).toBe("Other")
+  await page.evaluate(axe.source)
+  const { violations } = await page.evaluate((values) => (window as unknown as { axe: typeof axe }).axe.run("main", { preload: false, runOnly: { type: "tag", values } }), ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+  expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html.slice(0, 120)).join(" | ")}`)).toEqual([])
+  await picks.locator('a:text-is("All")').click(); await said(page, "28 results"); expect(asked(page)).toBe("?sort=name")
+  expect(errors).toEqual([])
+})
+it.runIf(design === "volt")("keeps the filters in sight beside a long list", async () => {
+  const { page, errors } = await open(1440, 900, false)
+  await page.mouse.wheel(0, 1200); await page.waitForTimeout(400)
+  const box = (await page.locator("#filters").boundingBox())!, head = (await page.locator(".top").boundingBox())!
+  expect(box.y).toBeGreaterThanOrEqual(head.y + head.height); expect(box.y + box.height).toBeLessThanOrEqual(900)
+  expect(errors).toEqual([])
+})
 it.runIf(design !== "market")("filters, sorts and turns pages without scripts", async () => {
   const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, javaScriptEnabled: false })).newPage()
   await page.goto(`${site}/shop/gh/en/categories/paint`)
   await page.getByRole("link", { name: "Next", exact: true }).click(); expect(asked(page)).toBe("?page=2")
-  expect(await page.locator("main").innerText()).toContain(design === "atlas" ? "25–28 of 28" : "Page 2 of 2")
+  expect(await page.locator("main").innerText()).toContain({ atlas: "25–28 of 28", folio: "Page 2 of 2" }[design] ?? "Tin 1")
   await unfold(page, 'input[name="brand"]')
   await page.locator('#filters input[name="brand"][value="Even"]').check(); await page.click("#filters .go button"); await said(page, "14 results")
   await page.selectOption('.tools select[name="sort"]', "price-asc"); await page.click(".tools form button"); await page.waitForURL(/sort=price-asc/); expect(await page.locator(".card h3").first().textContent()).toContain("Tin 2")
-  expect(new URL(page.url()).searchParams.get("brand")).toBe("Even"); if (design === "atlas") expect(await page.isVisible(".layouts")).toBe(false)
+  expect(new URL(page.url()).searchParams.get("brand")).toBe("Even"); expect(await page.isVisible(".layouts, .perrow")).toBe(false)
 })
 })
