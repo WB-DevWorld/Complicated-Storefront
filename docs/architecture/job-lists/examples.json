@@ -1,0 +1,26 @@
+[
+  {
+    "name": "paint-a-room",
+    "title": { "en": "Paint a room", "fr": "Peindre une pièce" },
+    "description": { "en": "Give the size of your room and see how much paint it takes, which tins to buy, and the brush, roller and tape to go with them.", "fr": "Donnez les dimensions de votre pièce et voyez combien de peinture il faut, quels pots acheter, et le pinceau, le rouleau et le ruban qui vont avec." },
+    "intro": { "en": "Measure the room, and we count the paint and everything else the job takes, from what is in stock today.", "fr": "Mesurez la pièce : nous comptons la peinture et tout ce qu’il faut, d’après le stock du jour." },
+    "parts": [
+      { "name": "paint", "title": { "en": "Wall paint", "fr": "Peinture murale" }, "from": { "categories": ["wall-paint"] }, "amount": { "by": "area", "of": "both", "unit": "L" } },
+      { "name": "primer", "title": { "en": "Primer or undercoat", "fr": "Sous-couche" }, "note": { "en": "For new plaster, bare walls and strong colours. A sound painted wall can do without.", "fr": "Pour un enduit neuf, un mur nu ou une couleur forte. Un mur déjà peint et sain s’en passe." }, "from": { "categories": ["primer"] }, "amount": { "by": "area", "of": "both", "unit": "L", "covers": 8, "coats": 1 } },
+      { "name": "filler", "title": { "en": "Filler", "fr": "Enduit de rebouchage" }, "note": { "en": "For small holes and cracks.", "fr": "Pour les petits trous et fissures." }, "from": { "categories": ["filler"] }, "amount": { "by": "pieces" } },
+      { "name": "roller", "title": { "en": "Roller", "fr": "Rouleau" }, "from": { "categories": ["rollers"] }, "amount": { "by": "pieces" } },
+      { "name": "brush", "title": { "en": "Brush", "fr": "Pinceau" }, "note": { "en": "For edges and corners.", "fr": "Pour les bords et les angles." }, "from": { "categories": ["brushes"] }, "amount": { "by": "pieces" } },
+      { "name": "tape", "title": { "en": "Masking tape", "fr": "Ruban de masquage" }, "from": { "codes": ["TAPE-50"] }, "amount": { "by": "pieces", "every": 40 } },
+      { "name": "sheet", "title": { "en": "Dust sheet", "fr": "Bâche de protection" }, "note": { "en": "For the floor and what stays in the room.", "fr": "Pour le sol et ce qui reste dans la pièce." }, "from": { "categories": ["sheets"] }, "amount": { "by": "pieces", "every": 20, "of": "floor" }, "usual": false }
+    ]
+  },
+  {
+    "name": "tile-a-floor",
+    "title": { "en": "Tile a floor" },
+    "asks": [],
+    "parts": [
+      { "name": "tiles", "title": { "en": "Floor tiles" }, "from": { "categories": ["tiles"] }, "amount": { "by": "area", "of": "floor", "unit": "m²", "coats": 1 } },
+      { "name": "adhesive", "title": { "en": "Tile adhesive" }, "from": { "categories": ["adhesive"] }, "amount": { "by": "area", "of": "floor", "unit": "kg", "covers": 0.25, "coats": 1 } }
+    ]
+  }
+]
