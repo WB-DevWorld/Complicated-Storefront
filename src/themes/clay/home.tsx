@@ -27,7 +27,8 @@ const KINDS = 10, SHELVES = 4, ARTICLES = 3, ALONE = 24
 export async function ClayHome({ facts }: { facts: HomeFacts }) {
   const { w, region, canPay, selling, all, top, sets } = facts, { shop, lang, t, path } = w
   const kinds = top.slice(0, KINDS), rows = facts.rows(ROW)
-  const [newest, { examples }] = await Promise.all([facts.newest(top.length ? ROW : ALONE), facts.faces(kinds)])
+  // One after the other: the faces are often products that the newest row has just read, and are not asked for twice.
+  const newest = await facts.newest(top.length ? ROW : ALONE), { examples } = await facts.faces(kinds)
   const list = selling && newest?.count ? newest.products : [], full = list.length > 0
   const arranged = shop.content.home, start = arranged[0]
   // Banners at the very top belong to the opening.
