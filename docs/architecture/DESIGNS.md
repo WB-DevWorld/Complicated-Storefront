@@ -81,7 +81,7 @@ A tile or circle of a category, collection or brand takes its picture from `pict
 | Buy now | `.buy .go` | A second button in the buying form. On phones `.go` is the bar at the bottom, and the quantity stays on the page |
 | Newsletter sign-up | `.news`, above the footer | Shows only in a shop with a newsletter list |
 
-A design that draws its own card keeps these by using the same two attributes. `offered()` in `catalogue/offer.ts` says what can be ordered: price, stock, seller, and whether it may be sent to the country.
+A design that draws its own card keeps these by using the same two attributes, and takes its prices and facts from `cardsOf()` ([themes](THEMES.md#what-works-now)). `offered()` in `catalogue/offer.ts` says what can be ordered: price, stock, seller, and whether it may be sent to the country.
 
 ## Adding one
 
