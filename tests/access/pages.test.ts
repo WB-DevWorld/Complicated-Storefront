@@ -464,7 +464,7 @@ it("shows the checkout's form first on a phone, with the order in one line that 
     if (javaScriptEnabled) await openWithHelper("/products/paint"); else await open("/products/paint")
     await page.locator('form.buy .go button:not([name="now"]):visible').first().click()
     if (javaScriptEnabled) await page.waitForSelector("dialog.tray li"); else await page.waitForURL("**/basket")
-    const line = page.locator(".inshort > summary"), order = page.locator(".sum")
+    const line = page.locator(".inshort > summary"), order = page.locator(".inshort + section")
     const first = async (path: string, box: string) => {
       await open(path); expect(await order.isVisible(), path).toBe(false)
       expect(await line.innerText(), path).toContain("GH₵")
