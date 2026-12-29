@@ -1,6 +1,7 @@
 import { theme } from "../contract"
+import { VoltList } from "./list"
 import { VoltProduct } from "./product"
 import settings from "./settings"
 
-/** The theme "volt". Its frame, home page, lists and stylesheet still stand in src/components/designs, until the contract takes those over. */
-export default theme({ settings, Product: VoltProduct })
+/** The theme "volt". Its frame and home page still stand in src/components/designs, until the contract takes those over. */
+export default theme({ settings, List: VoltList, Product: VoltProduct })
