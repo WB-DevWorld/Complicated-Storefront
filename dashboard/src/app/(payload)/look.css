@@ -104,6 +104,11 @@ label.field-label:not(.unstyled), legend.field-label { font-size: 13.5px; font-w
 .designs__one input { float: right; width: 19px; height: 19px; accent-color: var(--brand); margin: 2px 0 6px 8px; }
 .designs__shot { display: block; aspect-ratio: 4 / 3; overflow: hidden; background: var(--theme-elevation-100); border-bottom: 1px solid var(--theme-elevation-150); } .designs__shot img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
 .designs__words { padding: 10px 14px 12px; line-height: 1.4; font-size: 13.5px; } .designs__words b { display: block; font-size: 15px; font-weight: 600; } .designs__words span { color: var(--theme-elevation-500); }
+.looks { border: 0; padding: 0; margin: 0 0 24px; min-width: 0; } .looks legend { padding: 0; } .looks > [role=status] { margin: 12px 0; } .looks > [role=status]:empty { margin: 0; }
+.looks__all { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 16px; margin-top: 12px; }
+.looks__one { display: flex; flex-direction: column; padding: 0 0 12px; border: 1px solid var(--theme-elevation-200); border-radius: 10px; overflow: hidden; background: var(--sheet); color: inherit; font: inherit; font-size: 13.5px; line-height: 1.4; text-align: left; cursor: pointer; }
+.looks__one:hover { border-color: var(--theme-elevation-450); } .looks__one[aria-pressed=true] { border-color: var(--brand); box-shadow: 0 0 0 1px var(--brand); } .looks__one:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; } .looks:disabled .looks__one { cursor: default; }
+.looks__one > .desk-front { flex: none; height: 132px; margin-bottom: 10px; } .looks__one > :is(b, span) { display: block; padding-inline: 14px; } .looks__one > b { font-size: 15px; font-weight: 600; } .looks__one > span { color: var(--theme-elevation-500); }
 
 /* ---- The first page ---- */
 .desk { padding: 28px var(--gutter-h) 64px; max-width: 1320px; }
@@ -141,6 +146,7 @@ label.field-label:not(.unstyled), legend.field-label { font-size: 13.5px; font-w
   :root { --nav-width: 100vw; } .desk { padding-top: 16px; } .desk h1, .list-header__title, .doc-header__title { font-size: 23px; }
   .nav .menu .nav__link { padding: 11px 12px; font-size: 16px; } .leave .btn { padding: 11px 12px; }
   .desk-last li { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; } .desk-last__what { display: none; } .desk-last__who { grid-row: 2; } .desk-last time { grid-row: 2; }
+  .looks__all { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .designs__all { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .designs__words { padding: 8px 10px 10px; font-size: 13px; }
   .template-minimal { padding: 20px 16px; align-items: flex-start; } .template-minimal__wrap { padding: 26px 22px; }
   .swatch { bottom: 5px; }

@@ -33,7 +33,13 @@
 - **Folio's checkout** (`src/themes/folio/checkout.tsx`). What is settled stands above the step at hand as ruled rows with a way back, and what is to come below it as a numbered name. The choices of a step are joined in one ruled box, and the one taken is framed in black. The box for a bus station shows once that way is chosen. The order is a ruled box beside the steps, with the number of each on its cover; on a phone it is one line that opens.
 - **Theme settings.** Under a shop's "Look and contact", the dashboard draws the settings of the design that is chosen, from that theme's own schema. Another design shows other ones, and one without settings shows none. The shop's record keeps only what staff changed, for each theme apart (`themeSettings`), so changing the design and going back loses nothing, and an untouched setting follows the theme. A value that a newer theme no longer accepts gives way to its default; it never closes a shop.
 
-A setting is a choice, a number, yes or no, a colour or a short text. Pictures, and texts in two languages, stand in the shop's record instead, where every design can use them. The dashboard shows the designs as pictures to choose from and the draft beside the form ([its guide](../../dashboard/README.md)). There are no ready-made starting looks yet.
+A setting is a choice, a number, yes or no, a colour or a short text. Pictures, and texts in two languages, stand in the shop's record instead, where every design can use them. The dashboard shows the designs as pictures to choose from and the draft beside the form ([its guide](../../dashboard/README.md)).
+
+**Starting looks.** Each design has three: colours, a pair of fonts and settings that go together (`src/themes/looks.ts`). In the dashboard they stand under the designs. A tap fills the boxes of the form, and nothing is public before staff publish. The shop's record doesn't keep which look it was, so changing a look later changes no shop.
+
+- A look names only the settings in which it differs from the theme. `tests/unit/looks.test.ts` finds a setting or a choice that no longer exists.
+- After a change, see whether its words are readable on real pages: build the shop, then `LOOKS=1 PICTURES=<folder> pnpm vitest run --dir tests/access looks`. It takes two minutes and isn't part of GitHub's checks.
+- Studio, Volt, Folio and Clay have a header of their own and don't use the shop's header colour. The dashboard says so; its list is `HEAD` in `dashboard/src/components/front.tsx`, which changes when such a header does.
 
 ### To make a theme
 

@@ -355,7 +355,7 @@ it("shows staff the visits and baskets the shop counted", async () => {
 }, 90_000)
 
 it("takes a theme's own setting from its form to the customer's page", async () => {
-  back.state.facts = { cetech_specifications: Array.from({ length: 14 }, (_, n) => ({ name: `Detail ${n + 1}`, value: `Value ${n + 1}` })) }
+  back.state.facts = { cetech_specifications: Array.from({ length: 20 }, (_, n) => ({ name: `Detail ${n + 1}`, value: `Value ${n + 1}` })) }
   await page.goto(`${ORIGIN}/admin`)
   await page.locator("a[href*='/collections/shops/']", { hasText: "South Garden" }).first().click()
   await page.getByRole("button", { name: "Look and contact" }).click()
@@ -371,7 +371,13 @@ it("takes a theme's own setting from its form to the customer's page", async () 
     }
     return n
   }
+  // A ready-made look fills the boxes, one tap brings the old ones back, and customers get what was published.
+  const main = page.locator("#field-look__primary"), before = await main.inputValue(), counter = page.getByRole("button", { name: /^Counter/ })
+  await counter.click(); expect(await main.inputValue()).toBe("#166534"); expect(await page.getByLabel(/^Specifications shown/).inputValue()).toBe("12"); expect(await counter.getAttribute("aria-pressed")).toBe("true")
+  await look("18-looks")
+  await page.getByRole("button", { name: "Back to what I had" }).click(); expect(await main.inputValue()).toBe(before); expect(await page.getByLabel(/^Specifications shown/).inputValue()).toBe("8")
   await publish(); expect(await shown(8)).toBe(8)
+  await counter.click(); await publish(); expect(await shown(12)).toBe(12); expect((await customer("/gh/en/products/paint")).body).toContain("--primary:#166534")
   await page.getByLabel(/^Specifications shown/).fill("5")
   await look("18-theme-settings")
   await publish(); expect(await shown(5)).toBe(5)
