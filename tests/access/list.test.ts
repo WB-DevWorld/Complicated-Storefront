@@ -26,7 +26,7 @@ async function unfold(page: Page, field: string) {
 }
 const asked = (page: Page) => new URL(page.url()).search
 
-describe.each(process.env.LIST_DESIGN ? [process.env.LIST_DESIGN] : ["market", "atlas", "volt", "studio", "folio"])("in the design %s", (design) => {
+describe.each(process.env.LIST_DESIGN ? [process.env.LIST_DESIGN] : ["market", "atlas", "volt", "studio", "folio", "clay"])("in the design %s", (design) => {
 beforeAll(async () => {
   cpSync(".next/static", ".next/standalone/.next/static", { recursive: true }) // As the Dockerfile does.
   shop = await startShop({ design: design })
@@ -47,8 +47,11 @@ it("filters from a sheet on a phone, sorts at once, and goes back", async () => 
   await sheet.locator(".go button").click(); await said(page, "14 results")
   expect(asked(page)).toBe("?brand=Even"); expect(await sheet.isVisible()).toBe(false)
   await page.selectOption('.tools select[name="sort"]', "price-asc"); await page.waitForURL(/sort=price-asc/); await said(page, "14 results")
-  expect(await page.locator(".list .card h3").first().textContent()).toContain("Tin 2")
-  await page.goBack(); await page.waitForURL((u) => u.search === "?brand=Even"); expect(await page.locator('.tools select[name="sort"]').inputValue()).toBe("newest")
+  // The newest is Tin 28, so the whole name counts.
+  await expect.poll(async () => (await page.locator(".list .card h3").first().textContent())?.trim()).toBe("Tin 2")
+  await page.goBack(); await page.waitForURL((u) => u.search === "?brand=Even")
+  // The browser changes the address before the page is drawn, and both lists have 14 products, so only the menu says when it is.
+  await expect.poll(() => page.locator('.tools select[name="sort"]').inputValue()).toBe("newest")
   await page.goBack(); await page.waitForURL((u) => u.search === ""); await said(page, "28 results"); expect(await brand.isChecked()).toBe(false)
   expect(errors).toEqual([])
 })
@@ -94,6 +97,17 @@ it.runIf(design === "volt")("chooses by the main specification in one tap, and l
   const { violations } = await page.evaluate((values) => (window as unknown as { axe: typeof axe }).axe.run("main", { preload: false, runOnly: { type: "tag", values } }), ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
   expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html.slice(0, 120)).join(" | ")}`)).toEqual([])
   await picks.locator('a:text-is("All")').click(); await said(page, "28 results"); expect(asked(page)).toBe("?sort=name")
+  expect(errors).toEqual([])
+})
+it.runIf(design === "clay")("opens one filter at a time over the products, marks those in use, and says which part of the list this is", async () => {
+  const { page, errors } = await open(1440, 900, false), parts = page.locator("#filters .part"), top = async () => (await page.locator(".card").first().boundingBox())!.y, before = await top()
+  await parts.nth(1).locator("summary").click(); await parts.nth(0).locator("summary").click()
+  expect(await page.locator("#filters .part[open]").count()).toBe(1); expect(await top()).toBe(before)
+  await page.evaluate(axe.source)
+  const { violations } = await page.evaluate((values) => (window as unknown as { axe: typeof axe }).axe.run("main", { preload: false, runOnly: { type: "tag", values } }), ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+  expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html.slice(0, 120)).join(" | ")}`)).toEqual([])
+  await page.goto(`${site}/shop/gh/en/categories/paint?page=2`); expect(await page.textContent(".onto > p")).toBe("25–28 of 28")
+  await page.goto(`${site}/shop/gh/en/categories/paint?brand=Even`); expect(await parts.filter({ has: page.locator("summary b") }).locator("summary").allInnerTexts()).toEqual(["Brand1"])
   expect(errors).toEqual([])
 })
 it.runIf(["volt", "studio"].includes(design))("keeps the filters in sight beside a long list", async () => {
