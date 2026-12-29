@@ -9,7 +9,7 @@ const sheets: Partial<Record<Design, ReturnType<typeof dynamic>>> = {
   bloom: dynamic(() => import("@/themes/bloom/style")),
   volt: dynamic(() => import("@/themes/volt/style")),
   folio: dynamic(() => import("./folio.style")),
-  clay: dynamic(() => import("./clay.style")),
+  clay: dynamic(() => import("@/themes/clay/style")),
   atlas: dynamic(() => import("@/themes/atlas/style")),
 }
 export function DesignStyles({ design }: { design: Design }) {

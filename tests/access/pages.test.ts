@@ -464,7 +464,7 @@ it("shows the checkout's form first on a phone, with the order in one line that 
     if (javaScriptEnabled) await openWithHelper("/products/paint"); else await open("/products/paint")
     await page.locator('form.buy .go button:not([name="now"]):visible').first().click()
     if (javaScriptEnabled) await page.waitForSelector("dialog.tray li"); else await page.waitForURL("**/basket")
-    const line = page.locator(".inshort > summary"), order = page.locator(".inshort + section")
+    const line = page.locator(".inshort > summary"), order = page.locator(".inshort + *")
     const first = async (path: string, box: string) => {
       await open(path); expect(await order.isVisible(), path).toBe(false)
       expect(await line.innerText(), path).toContain("GH₵")
@@ -486,6 +486,10 @@ it("shows the checkout's form first on a phone, with the order in one line that 
     // Beside the form there is room for all of it.
     await page.setViewportSize(SCREENS.desktop); await open("/checkout/pay"); expect(await line.isVisible()).toBe(false); expect(await order.isVisible()).toBe(true)
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${process.env.DESIGN ?? "default"}-wide.png` })
+    // What is wrong with one box moves nothing in the box beside it.
+    await open("/checkout"); await page.fill("main [name=phone]", "12"); await send("/checkout/save-address", "/checkout?error=details"); await page.locator("#wrong-phone").waitFor()
+    const [wrong, beside] = [(await page.locator("main [name=phone]").boundingBox())!, (await page.locator("main [name=email]").boundingBox())!]
+    if (beside.x !== wrong.x) { expect(Math.abs(beside.y - wrong.y)).toBeLessThan(2); expect(Math.abs(beside.height - wrong.height)).toBeLessThan(2) }
     await page.locator(".calm a").first().click(); await page.waitForURL("**/basket"); expect(await page.locator(".top").isVisible()).toBe(true)
     await context.close()
   }
