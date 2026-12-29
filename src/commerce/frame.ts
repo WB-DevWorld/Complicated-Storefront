@@ -5,6 +5,10 @@ import { countryName, languagesFor, listOfCountries } from "@/lib/countries"
 import type { place } from "@/lib/page"
 import { openHoursOf, placeOf } from "@/lib/signals"
 
+/** Pages people follow, by the name they know. Other addresses in the shop's record are for search engines only. */
+const NETWORKS: Record<string, string> = { "facebook.com": "Facebook", "instagram.com": "Instagram", "threads.net": "Threads", "threads.com": "Threads", "youtube.com": "YouTube", "tiktok.com": "TikTok", "x.com": "X", "twitter.com": "X", "linkedin.com": "LinkedIn", "pinterest.com": "Pinterest" }
+const networkOf = (href: string) => { const { hostname } = new URL(href); return Object.entries(NETWORKS).find(([host]) => hostname === host || hostname.endsWith(`.${host}`))?.[1] }
+
 /**
  * Everything the header, the menus, the footer and the bar at the thumb of a country's pages can say. They are on every
  * page and the same for everybody, so nothing here knows who is signed in or what is in a basket: the counts come later,
@@ -33,6 +37,8 @@ export function frameFacts(w: ReturnType<typeof place>, categories: Branch[]) {
     },
     /** The ways to reach the shop, or null when it gave none. Print the email address only with `<Email>`. */
     contact: phone || whatsapp || email ? { phone: phone ? { text: phone, href: `tel:${phone.replace(/\s/g, "")}` } : null, whatsapp: whatsapp ? { number: whatsapp, href: `https://wa.me/${whatsapp}` } : null, email: email ?? null } : null,
+    /** The shop's own pages elsewhere, in the order of its record. Link to them with `rel="noopener"`. */
+    follow: (shop.brand.sameAs ?? []).flatMap((href) => { const name = networkOf(href); return name ? [{ name, href }] : [] }),
     /** What the shop says about itself in a line, only in the page's language. */
     tagline: tagline[lang],
     /** The shop's address and opening hours, or null; with the names of the days in full, or `short`. */
