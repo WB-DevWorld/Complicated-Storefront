@@ -102,7 +102,7 @@ services:
     depends_on:
       database: {condition: service_healthy}
     environment:
-      RELEASE: "7f3828a3649e84fc6040ac9dbccb564c7ddb7eeb-1798531658570"
+      RELEASE: "08b3bb2c0aab8aedbd5c6034102000c79a89fccb-1798547827002"
       PGHOST: database
       PGUSER: dashboard
       PGDATABASE: dashboard
@@ -248,7 +248,7 @@ services:
     cap_drop: [ALL]
     mem_limit: 256m
     environment:
-      RELEASE: "7f3828a3649e84fc6040ac9dbccb564c7ddb7eeb-1798531658570"
+      RELEASE: "08b3bb2c0aab8aedbd5c6034102000c79a89fccb-1798547827002"
       PGHOST: database
       PGUSER: dashboard
       PGPASSWORD: ${DATABASE_PASSWORD}
