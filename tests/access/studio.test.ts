@@ -155,6 +155,15 @@ it("draws its own card wherever products stand, with the arrows of a row that sl
   await page.close()
 })
 
+it("stands the heart and the two icons of a narrow card right under each other, each on a light plate", async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 900 } })
+  await page.goto(`${site}/shop/gh/en/products`)
+  const icons = await page.locator("main .piece").first().locator(".peek :is(a, button)").evaluateAll((all) => all.map((e) => { const r = e.getBoundingClientRect(); return { middle: r.x + r.width / 2, plate: getComputedStyle(e).backgroundImage.startsWith("radial-gradient") } }))
+  expect(icons).toHaveLength(3); expect(icons.every((i) => i.plate)).toBe(true)
+  for (const i of icons) expect(Math.abs(i.middle - icons[0]!.middle)).toBeLessThan(0.6)
+  await page.close()
+})
+
 it("keeps the button of a card in one line, in English and French, however narrow the card is", async () => {
   const page = await browser.newPage()
   for (const path of ["", "/products", "/products/stool-1"]) for (const words of ["", "Ajouter au panier"]) {
