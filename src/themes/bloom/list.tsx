@@ -42,7 +42,7 @@ export function BloomList({ facts }: { facts: ListFacts }) {
           </ul>}
           {found.empty && <Nothing icon="filter" say={t.noneFiltered}><Link className="button" {...found.clear} prefetch={false}>{t.clearAll}</Link></Nothing>}
           <h2 className="unseen">{t.products}</h2>
-          <Wares list={found.products} versions={found.versions} {...found.selling} />
+          <Wares first list={found.products} versions={found.versions} {...found.selling} />
           {pages.length > 0 && <nav className="pages" aria-label={t.pages}>
             {prev && <a {...prev}>{t.prev}</a>}
             {pages.map((p, i) => !p ? <span key={`gap${i}`} aria-hidden>…</span>
