@@ -26,7 +26,7 @@ async function unfold(page: Page, field: string) {
 }
 const asked = (page: Page) => new URL(page.url()).search
 
-describe.each(process.env.LIST_DESIGN ? [process.env.LIST_DESIGN] : ["market", "atlas", "volt", "folio"])("in the design %s", (design) => {
+describe.each(process.env.LIST_DESIGN ? [process.env.LIST_DESIGN] : ["market", "atlas", "volt", "studio", "folio"])("in the design %s", (design) => {
 beforeAll(async () => {
   cpSync(".next/static", ".next/standalone/.next/static", { recursive: true }) // As the Dockerfile does.
   shop = await startShop({ design: design })
@@ -96,11 +96,22 @@ it.runIf(design === "volt")("chooses by the main specification in one tap, and l
   await picks.locator('a:text-is("All")').click(); await said(page, "28 results"); expect(asked(page)).toBe("?sort=name")
   expect(errors).toEqual([])
 })
-it.runIf(design === "volt")("keeps the filters in sight beside a long list", async () => {
+it.runIf(["volt", "studio"].includes(design))("keeps the filters in sight beside a long list", async () => {
   const { page, errors } = await open(1440, 900, false)
   await page.mouse.wheel(0, 1200); await page.waitForTimeout(400)
   const box = (await page.locator("#filters").boundingBox())!, head = (await page.locator(".top").boundingBox())!
   expect(box.y).toBeGreaterThanOrEqual(head.y + head.height); expect(box.y + box.height).toBeLessThanOrEqual(900)
+  expect(errors).toEqual([])
+})
+it.runIf(design === "studio")("keeps the way to the filters under the header on a phone, and says which products are shown", async () => {
+  const { page, errors } = await open(390, 844, true)
+  expect(await page.textContent('.tools [role="status"]')).toBe("1–24 of 28 results")
+  await page.evaluate(() => scrollTo(0, 1500)); await page.waitForTimeout(300)
+  const button = (await page.locator('.tools [popovertarget="filters"]').boundingBox())!, head = (await page.locator(".finder").boundingBox())!
+  expect(button.y).toBeGreaterThanOrEqual(head.y + head.height); expect(button.y + button.height).toBeLessThan(200)
+  await page.evaluate(axe.source)
+  const { violations } = await page.evaluate((values) => (window as unknown as { axe: typeof axe }).axe.run("main", { preload: false, runOnly: { type: "tag", values } }), ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+  expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html.slice(0, 120)).join(" | ")}`)).toEqual([])
   expect(errors).toEqual([])
 })
 it.runIf(design !== "market")("filters, sorts and turns pages without scripts", async () => {

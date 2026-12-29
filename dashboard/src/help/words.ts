@@ -41,7 +41,4 @@ export const WITHOUT: Record<string, string> = {
   "/admin/plans": "Only the platform's owner", "/admin/privacy": "Only the platform's owner", "/admin/access": "It only shows what the reader may do", "/admin/collections/history": "The platform's owner. A store's own history is a part of People and shops",
   "/admin/collections/shop-access": "The platform's own shops", "/admin/collections/shop-accounts": "Only the platform's owner", "/admin/collections/brands": "The platform's owner", "/admin/collections/staff": "Only the platform's owner", "/admin/collections/keys": "Only the platform's owner",
   "/business": "A list. The link leads to all pages", "/business/compared": "Only the platform's staff", "/business/invitation": "One button, and it says what happens",
-  // For the pages of sellers, which another change brings.
-  "/business/[id]/account": "For sellers: to be written", "/business/[id]/disputes": "For sellers: to be written",
-  "/selling": "For sellers: to be written", "/selling/invitation": "For sellers: to be written", "/selling/[id]": "For sellers: to be written",
 }

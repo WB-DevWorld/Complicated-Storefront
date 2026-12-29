@@ -7,6 +7,7 @@ const en = {
   sending: "Delivery and returns", questions: "Questions and answers", need: "Goes with it",
   about: "About the brand", also: (brand: string) => `Also from ${brand}`,
   stars: (n: number) => (n === 1 ? "1 star" : `${n} stars`), share: "Share", email: "Email", per: "per",
+  aboutList: "About this list", products: (n: number) => `${n} ${n === 1 ? "product" : "products"}`, range: (from: number, to: number) => `${from}–${to} of`,
 }
 // Written by a machine. A French speaker checks it before a French-speaking country can pay.
 const fr: typeof en = {
@@ -15,6 +16,7 @@ const fr: typeof en = {
   sending: "Livraison et retours", questions: "Questions et réponses", need: "Va bien avec",
   about: "À propos de la marque", also: (brand) => `Aussi de ${brand}`,
   stars: (n) => (n === 1 ? "1 étoile" : `${n} étoiles`), share: "Partager", email: "E-mail", per: "par",
+  aboutList: "À propos de cette liste", products: (n) => `${n} ${n < 2 ? "produit" : "produits"}`, range: (from, to) => `${from}–${to} sur`,
 }
 const all: Record<Language, typeof en> = { en, fr }
 export const studioText = (language: Language) => all[language]

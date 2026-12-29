@@ -150,7 +150,7 @@ function Refunds({ p, at, may }: Of) {
   return (p.refunds.length > 0 || left) && <div className="no-print"><Box title="Money back">
     {p.refunds.length > 0 && <ul className="plain money">{p.refunds.map((r) => <li key={r.id}><span><Badge tone={REFUND_TONE[r.state]}>{REFUND[r.state]}</Badge><br /><small>{dayOf(r.at)}: {whyOf(r.why)}{r.lines.length > 0 && <>, <What p={p} lines={r.lines} /></>}</small>{r.problem && <><br /><span className="desk-bad">{r.problem}</span></>}</span><span className="sum">{amountOf(r.goods + r.delivery, p.currency)}</span></li>)}</ul>}
     {over && <p>This order is closed. If the customer should still get money back, ask the store to pay it.</p>}
-    {open && <details><summary>Pay back part of the price</summary><p>For when the customer keeps the goods, such as after a small fault. For goods that come back or can’t be sent, use the return or “Cancel” instead.</p><RefundForm key={p.refunds.length} at={at} part={p.id} currency={p.currency} goods={amountOf(goods, p.currency)} delivery={delivery > 0 ? amountOf(delivery, p.currency) : null} /></details>}</Box></div>
+    {open && <details><summary>Pay back part of the price</summary><p>For when the customer keeps the goods, such as after a small fault. For goods that come back or can’t be sent, use the return or “Cancel” instead.</p><RefundForm at={at} part={p.id} currency={p.currency} goods={amountOf(goods, p.currency)} delivery={delivery > 0 ? amountOf(delivery, p.currency) : null} /></details>}</Box></div>
 }
 
 function Cancel({ p, at, may }: Of) {
