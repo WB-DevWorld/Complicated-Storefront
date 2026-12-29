@@ -121,6 +121,8 @@ function ByKind(props: ByKindProps) {
   const { title, newest, rows, selling } = props, { t, path } = selling.w
   // Few products and no categories: a row that slides has no holes at any width. Decided before anything is drawn, so the page doesn't jump.
   if (!rows.length && newest.length < ROWS) return <section className="section" aria-labelledby="newest"><header><h2 id="newest">{title}</h2><Link href={`${path}/products`} prefetch={false}>{t.allProducts}<Pending /></Link></header><Products list={newest} rail {...selling} /></section>
+  // Without categories there are no tabs to wait for or to keep room for, and two full rows leave no card alone in a third.
+  if (!rows.length) return <section className="section bykind" aria-labelledby="newest"><h2 id="newest">{title}</h2><div><Products list={newest.slice(0, ROWS)} {...selling} /></div><p className="on"><Link href={`${path}/products`} prefetch={false}>{t.allProducts}<Pending /></Link></p></section>
   return <Suspense fallback={<section className="section bykind"><h2>{title}</h2><div className="pills" /><div><Products list={newest} {...selling} /></div></section>}><Tabbed {...props} /></Suspense>
 }
 async function Tabbed({ title, newest, rows, selling }: ByKindProps) {

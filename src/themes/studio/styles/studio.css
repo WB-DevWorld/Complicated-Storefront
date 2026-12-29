@@ -491,6 +491,15 @@
     .peek .beside { right: 48px; }
   }
 }
+/* Four narrow cards beside each other have no room for these two next to the button, so they stand on the picture, under the heart. */
+@media (min-width: 640px) and (max-width: 899px) and (hover: hover) {
+  [data-design="studio"] :is(.bykind .grid, .rail) {
+    .act { padding-right: 15px; }
+    .peek .beside, .peek a { right: 4px; bottom: auto; }
+    .peek .beside { top: 42px; }
+    .peek a { top: 80px; }
+  }
+}
 [data-design="studio"] {
   @media (min-width: 900px) {
     --gap: 1.25rem;
@@ -632,6 +641,8 @@
     &:is(:hover, :focus-within) :is(.act, .peek a, .peek .beside) { opacity: 1; pointer-events: auto; }
     &:is(:hover, :focus-within) .act { box-shadow: var(--lift); clip-path: inset(0 -9px -9px); }
   }
+  /* Below what comes out of the last row. */
+  [data-design="studio"] .bykind .on { margin-top: 2.25rem; }
 }
 [data-design="studio"] {
   /* An article without a picture of its own shows what it is about. */
