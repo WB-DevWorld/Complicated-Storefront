@@ -33,7 +33,8 @@ const WIDE = 80
 
 export async function FolioHome({ facts }: { facts: HomeFacts }) {
   const { w, region, canPay, selling, top } = facts, { shop, t, path } = w, kinds = top.slice(0, KINDS)
-  const [newest, { examples }] = await Promise.all([facts.newest(top.length ? ROW : POOL), facts.faces(kinds)]), rows = facts.rows(ROW)
+  // One after the other: the pictures are often of products that the newest row has just read.
+  const newest = await facts.newest(top.length ? ROW : POOL), { examples } = await facts.faces(kinds), rows = facts.rows(ROW)
   const full = selling && region && rows && newest && newest.count > 0 ? { selling, region, rows, newest: newest.products } : null
   const arranged = shop.content.home, start = arranged[0]
   // Banners at the very top belong to the opening.
