@@ -111,13 +111,13 @@
   & .card .was { font-size: 0.875rem; }
   & .card .off { left: 10px; top: 10px; border-radius: 35px; font-weight: 600; line-height: 24px; padding: 0 10px; }
   & .card :is(.gone, .fresh) ~ .off { top: 39px; }
-  /* In a card one star says enough: the number in front of it is the average, and the product page has the rest. */
+  /* In a card one star says enough, with the average before it and how many people gave one after it. */
   & .card .rating { order: 2; padding-top: 4px; flex-wrap: nowrap; gap: 3px; color: var(--soft); line-height: 1.4; }
-  & .card .rating .soft { display: none; }
+  & .card .rating .soft { order: 2; font-size: 0.8125rem; }
   & .card .rating .stars { order: 1; width: 1.15em; overflow: hidden; font-size: 1rem; letter-spacing: 0; background-image: linear-gradient(var(--star), var(--star)); }
   @media (min-width: 640px) {
     & .card > a > .rating { order: 0; z-index: 1; align-self: flex-end; height: 38px; margin-bottom: -38px; padding-top: 15px; padding-left: 0; background: none; font-size: 0.875rem; }
-    & .card:has(.rating) h3 { padding-right: 66px; }
+    & .card:has(.rating) h3 { padding-right: 92px; }
   }
   & .card .dots { order: 3; padding-top: 6px; }
   & .card .cost { order: 4; margin-top: auto; padding-top: 6px; line-height: 1.4; }
@@ -318,33 +318,8 @@
   & .breadcrumbs a:hover { color: var(--ink); }
   & .subs { margin-inline: calc(-1 * var(--side)); padding-inline: var(--side); gap: 10px; }
   & :is(.subs, .used) a { border-color: transparent; font-weight: 500; }
-  /* What the list holds in words, its prices and its makers come after the products. */
-  & .said-after { display: flex; flex-wrap: wrap; align-items: center; gap: 15px 10px; margin-top: 40px; }
-  & .said-after > * { max-width: 100%; margin: 0; }
-  & .said-after > .soft { flex: 1 0 100%; }
-  & .said-after .subs { margin-block: 0; }
-  & .said-after > p:not(.soft) a { position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 4px 20px; border-radius: 35px; background: var(--card); color: var(--ink); text-decoration: none; font-weight: 500; }
-  & .said-after > p:not(.soft) a:hover { color: var(--link); }
-  & .tools { padding-top: 15px; border-top: 1px solid var(--line); margin-bottom: 20px; }
-  & .tools select { background-color: transparent; }
-  & :is(.part, .near) { padding-block: 15px; }
-  & :is(.part summary, .near h2) { font: 500 1.25rem/1.4 var(--heading); color: var(--ink); }
-  & .near a { color: var(--soft); font-weight: 500; min-height: 36px; }
-  & .near :is(a:hover, [aria-current]) { color: var(--ink); font-weight: 500; }
-  & .narrow { margin-block: 5px 10px; }
-  & .filters .tick span:not(.soft) { color: var(--soft); }
-  & .filters .tick:hover span:not(.soft) { color: var(--ink); }
-  & .filters :is(.tick, .near a) .soft { min-width: 30px; padding: 0 8px; border: 1px solid var(--line); border-radius: 35px; font-size: 0.75rem; line-height: 18px; text-align: center; }
-  & .filters .go button { background: var(--ink); color: #fff; }
-  & .filters .sheethead button::before { content: ""; width: 16px; height: 16px; background: linear-gradient(currentcolor 0 0) center / 100% 1.5px no-repeat, linear-gradient(currentcolor 0 0) center / 1.5px 100% no-repeat; rotate: 45deg; }
-  @media (max-width: 899px) {
-    & .filters[popover] { width: min(330px, 88vw); border: 0; border-radius: 0; padding: 0; }
-    & .filters :is(form, .near) { padding-inline: 20px; }
-    & .tools select { border-color: transparent; padding-inline: 0; }
-    & .tools .open { padding-inline: 0; border-color: transparent; background: none; }
-  }
   & .pages { gap: 5px; margin-top: 40px; }
-  & :is(.pages a, .pages > span) { min-width: 40px; min-height: 40px; font-weight: 600; color: var(--ink); }
+  & :is(.pages a, .pages > span) { min-width: 40px; min-height: 40px; border-radius: 35px; font-weight: 600; color: var(--ink); }
   & .pages [aria-current] { color: var(--on-primary); }
 
   /* All categories: one quiet card each, filling the columns whatever their length. */
@@ -443,9 +418,7 @@
   & .way li > :is(a, span) { border-bottom: 2px solid transparent; text-decoration: none; color: inherit; }
   & .way [aria-current] > span { color: var(--ink); border-color: var(--primary); }
   & .way + h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  & .phase { border-color: transparent; }
-  & .bag h2 { font-size: 1rem; }
-  & .bag .pic, & .sum .pic { border-radius: var(--radius); }
+  & .sum .pic { border-radius: var(--radius); }
   & .sum h2 { font-size: 1.375rem; }
   & .sum .all, & .sum .all .price { font-weight: 600; }
   & .nothing > .icon { width: 110px; height: 110px; stroke-width: 0.6; color: #b5b8bb; }
@@ -630,13 +603,6 @@
       & .faces a:is(:hover, :focus-visible) .many { max-height: 1.6rem; opacity: 1; }
     }
 
-    & .list.with { grid-template-columns: 279px minmax(0, 1fr); gap: 30px; }
-    & .filters[popover] { border: 0; padding: 0 20px 10px; }
-    & .tools { border: 0; padding: 0; min-height: 42px; }
-    /* On a list's own page the count and the order of the products stand beside its name. */
-    & main:has(> .breadcrumbs ~ h1) { position: relative; }
-    & main > .breadcrumbs:has(~ h1) { padding-right: 620px; }
-    & main:has(> .breadcrumbs ~ h1) > .list .tools { position: absolute; top: 40px; right: var(--side); gap: 20px; margin: 0; }
 
     & .product { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
     & #reviews { padding: 40px; }
@@ -672,7 +638,6 @@
 
     & .till { grid-template-columns: minmax(0, 1fr) 434px; gap: 30px; }
     & .till .panel { padding: 40px; }
-    & .bag.panel { padding-block: 20px; }
     & .sum h2 { font-size: 1.75rem; }
   }
   @media (min-width: 1100px) {
