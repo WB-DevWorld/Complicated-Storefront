@@ -20,9 +20,9 @@ const MORE = 5
 export function StudioBasket({ facts }: { facts: BasketFacts }) {
   const { w, basket, error } = facts, { t, lang } = w, first = basket?.lines.find((i) => i.picture)
   return <>
-    <header className="band"><div className="wrap">
+    <header className="band low"><div className="wrap">
       <div><Steps w={w} at={0} /><h1>{t.basket}</h1>{basket && <p>{studioText(lang).pieces(basket.lines.reduce((n, i) => n + i.quantity, 0))}</p>}</div>
-      {first && <span className="blob"><Picture picture={first.picture} alt="" sizes="(min-width: 900px) 20rem, 6rem" /></span>}
+      {first && <span className="blob"><Picture picture={first.picture} alt="" sizes="(min-width: 900px) 12rem, 6rem" /></span>}
     </div></header>
     <Notice t={t} code={error} />
     {basket ? <Full facts={facts} basket={basket} /> : <Empty w={w} />}

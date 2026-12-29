@@ -6,6 +6,9 @@
   .walk [aria-current] { font-weight: 700; }
   .walk .icon { width: 14px; height: 14px; }
 
+  /* Lower than on a list, so that the products and the way on stand higher. */
+  .band.low h1 { font-size: clamp(1.75rem, 1.2rem + 2.4vw, 3rem); }
+
   .bagpage { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; margin-top: 1.25rem; }
   .bagpage .besides { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 1.25rem; }
   .bagpage .besides > * { margin: 0; }
@@ -75,6 +78,9 @@
     .tote .price { padding-right: 0.5rem; font-size: 1.25rem; }
   }
   @media (min-width: 900px) {
+    .band.low .wrap { min-height: 9rem; }
+    .band.low .wrap::after { right: 16rem; bottom: 12%; }
+    .band.low .blob { width: 13rem; margin-block: -2rem; }
     .bagpage { grid-template: auto 1fr / minmax(0, 1fr) 437px; }
     .bagpage > :not(.reckon) { grid-column: 1; }
     .reckon { grid-area: 1 / 2 / 3 / 3; position: sticky; top: 8rem; padding: 1.875rem; }
