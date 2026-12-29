@@ -33,7 +33,7 @@ export type Product = {
 export type Category = { id: string; name: string; handle: string; description?: string | null; parent_category_id?: string | null; rank?: number; metadata?: Record<string, unknown> | null }
 export type Collection = { id: string; title: string; handle: string }
 export type Address = { first_name: string; last_name: string; phone: string; address_1: string; address_2: string; city: string; province: string; postal_code: string; country_code: string }
-export type Line = { id: string; variant_id: string; product_id: string; metadata?: Record<string, unknown> | null; product_title: string; variant_title: string; product_handle: string; thumbnail: string | null; quantity: number; unit_price: number; total: number; /** Only in Medusa's answer about a basket. */ tax_lines?: { code: string | null }[]; /** Before any discount. */ original_total?: number; /** On a placed order: how many are packed, sent, and handed over. */ detail?: { fulfilled_quantity?: number; shipped_quantity?: number; delivered_quantity?: number } | null }
+export type Line = { id: string; variant_id: string; product_id: string; metadata?: Record<string, unknown> | null; product_title: string; variant_title: string; product_handle: string; thumbnail: string | null; quantity: number; unit_price: number; total: number; /** Only in Medusa's answer about a basket. */ created_at?: string; tax_lines?: { code: string | null }[]; /** Before any discount. */ original_total?: number; /** On a placed order: how many are packed, sent, and handed over. */ detail?: { fulfilled_quantity?: number; shipped_quantity?: number; delivered_quantity?: number } | null }
 /** Which size or kind a line is. A product sold in one kind only often gives it the product's own name, and nobody needs that twice. */
 export const kindOf = (i: Pick<Line, "product_title" | "variant_title">) => i.variant_title?.trim().toLowerCase() === i.product_title.trim().toLowerCase() ? "" : i.variant_title
 export type Cart = {
@@ -167,7 +167,9 @@ export async function handles(s: Storefront, limit: number, offset: number) {
 }
 
 const CART = "+items.total,+items.original_total,+items.variant_id,*shipping_methods,+completed_at"
-export const cart = async (s: Storefront, id: string) => (await orNull(call<{ cart: Cart }>(s, `/store/carts/${encodeURIComponent(id)}?fields=${CART}`)))?.cart ?? null
+/** Medusa sends the lines in another order each time it is asked. Here they stand as they were added; those added at once always the same way. */
+export const asAdded = <C extends Pick<Cart, "items">>(c: C): C => ({ ...c, items: c.items.toSorted((a, b) => (a.created_at ?? "").localeCompare(b.created_at ?? "") || a.id.localeCompare(b.id)) })
+export const cart = async (s: Storefront, id: string) => { const c = (await orNull(call<{ cart: Cart }>(s, `/store/carts/${encodeURIComponent(id)}?fields=${CART}`)))?.cart; return c ? asAdded(c) : null }
 export const makeCart = async (s: Storefront, regionId: string, country: string, customer?: string, province?: string) =>
   (await call<{ cart: Cart }>(s, "/store/carts", { method: "POST", customer, body: { region_id: regionId, shipping_address: { country_code: country, province }, metadata: { storefront: s.id } } })).cart
 /** Medusa keeps the price a line was added at. Naming the region again makes it look up today's, for the customer as they are now. */
@@ -229,7 +231,7 @@ export const setLine = (s: Storefront, id: string, line: string, quantity: numbe
 export const setAddress = (s: Storefront, id: string, email: string, a: Address, lang: string, buyer?: Buyer, marks: Record<string, string> = {}) =>
   post(s, `/store/carts/${id}`, { email, shipping_address: a, billing_address: a, metadata: { ...marks, storefront: s.id, locale: lang, ...buyerNote(s, buyer) } })
 /** The basket as it is with this code. Medusa counts the whole basket again. */
-export const useCode = async (s: Storefront, id: string, code: string) => (await post<{ cart: Cart }>(s, `/store/carts/${encodeURIComponent(id)}/promotions?fields=${CART}`, { promo_codes: [code] })).cart
+export const useCode = async (s: Storefront, id: string, code: string) => asAdded((await post<{ cart: Cart }>(s, `/store/carts/${encodeURIComponent(id)}/promotions?fields=${CART}`, { promo_codes: [code] })).cart)
 export const dropCodes = (s: Storefront, id: string, codes: string[]) => call(s, `/store/carts/${encodeURIComponent(id)}/promotions`, { method: "DELETE", body: { promo_codes: codes } })
 /** Only the second address line changes. The email stays as it is. */
 export const setSecondLine = (s: Storefront, c: Cart, id: string, country: string, address_2: string) => {
