@@ -9,7 +9,7 @@ import type { Section } from "@/settings/content"
 import { themePartsOf } from "@/themes/parts"
 import { HomeArticles } from "./articles"
 import { Banner, Banners, HomeWords, Promises } from "./content"
-import { Shelf } from "./designs/home"
+import { Shelf } from "./catalogue/shelf"
 import { Icon } from "./icons"
 import { Pending } from "./pending"
 
