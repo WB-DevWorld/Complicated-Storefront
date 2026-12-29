@@ -1,8 +1,9 @@
 // What only the bloom design does: its own product page (src/themes/bloom), and a product's picture on a banner without a photo.
-import { cpSync } from "node:fs"
+import { cpSync, readFileSync } from "node:fs"
 import { type Browser, chromium } from "playwright-core"
+import axe from "axe-core"
 import { afterAll, beforeAll, expect, it } from "vitest"
-import { site, startShop } from "../web/start"
+import { shopsFile, site, startShop } from "../web/start"
 
 let shop: Awaited<ReturnType<typeof startShop>>, browser: Browser
 
@@ -56,4 +57,21 @@ it("leads from the menu to the search, without scripts", async () => {
   await page.keyboard.press("Enter")
   await page.waitForURL(/search\?q=paint/)
   await page.close()
+})
+it("says at the bottom of every page where the shop is, when it is open and where else to follow it, once staff gave that", async () => {
+  await shop.stop()
+  const place = { address: "1 Test Road, Accra", hours: [{ days: ["mon", "tue", "wed", "thu", "fri"], from: "08:00", to: "17:30" }] }
+  const { brand } = JSON.parse(readFileSync(shopsFile({ design: "bloom" }), "utf8"))[0]
+  shop = await startShop({ design: "bloom", record: { signals: { place }, brand: { ...brand, sameAs: ["https://www.facebook.com/north", "https://x.com/north"] } } })
+  for (const viewport of [{ width: 320, height: 640 }, { width: 1440, height: 900 }]) {
+    const page = await browser.newPage({ viewport })
+    await page.goto(`${site}/shop/gh/en/basket`)
+    const words = await page.locator("footer.foot .comeby").innerText()
+    expect(words).toMatch(/Visit us\s+1 Test Road, Accra\s+Mon – Fri: 8:00 AM – 5:30 PM\s+Sat, Sun: Closed\s+Get directions/)
+    expect(await page.locator("footer.foot .others a").allInnerTexts()).toEqual(["Facebook", "X"])
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+    await page.evaluate(axe.source)
+    expect(await page.evaluate(async () => (await (window as unknown as { axe: typeof axe }).axe.run("footer.foot")).violations.map((v) => v.id))).toEqual([])
+    await page.close()
+  }
 })

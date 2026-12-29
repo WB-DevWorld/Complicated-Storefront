@@ -17,6 +17,10 @@ const themes: Partial<Record<Design, () => Promise<{ default: Theme }>>> = {
 const frames: Partial<Record<Design, () => Promise<{ default: Frame }>>> = {
   atlas: () => import("./atlas/frame"),
   volt: () => import("./volt/frame"),
+  folio: () => import("./folio/frame"),
+  bloom: () => import("./bloom/frame"),
+  studio: () => import("./studio/frame"),
+  clay: () => import("./clay/frame"),
 }
 
 /** The shop's theme with its settings, or null while its design is only a stylesheet and a few parts (src/components/designs). */

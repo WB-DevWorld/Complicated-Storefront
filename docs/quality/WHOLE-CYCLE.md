@@ -2,7 +2,7 @@
 
 One product, from a customer who asks for it to the parcel and back, through every system. The owner asked for this on 26 December 2026. Shopping journeys inside the shop alone are in [JOURNEYS.md](JOURNEYS.md).
 
-**Answer on 26 December 2026:** the systems can carry one simple product through the whole cycle. We did it on a practice system with their real code, with staff steps pressed by a script. The first step, a customer's request that becomes a purchase by itself, was walked too; it is on in one test shop on staging, and off in every other. **Nothing here proves staging or production.** Staging holds everything the walk needs since 26 December, and the walk there is planned with the ERPNext team for Sunday 27 December, 16:00 UTC, the first sale first. Production runs older versions.
+**Answer on 29 December 2026:** the systems can carry one simple product through the whole cycle. We did it on a practice system with their real code, with staff steps pressed by a script. The first step, a customer's request that becomes a purchase by itself, was walked too; it is on in one test shop on staging, and off in every other. **Nothing here proves staging or production.** On staging a test product was found and ordered up to the "Pay" button on 27 December. The rest needs a person who pays with a test card, and is proposed for Monday 4 January 2027, 10:00 UTC.
 
 ## The words used here
 
@@ -12,7 +12,7 @@ One product, from a customer who asks for it to the parcel and back, through eve
 | **Built** | The code is there. We read it, and did not walk it |
 | **Missing** | We found no code for it |
 
-"Walked" was with the real code of every system and a pretend Paystack. It was repeated after each change of the other teams. The last time, on 27 December at 09:46 UTC, all twelve parts passed with ERPNext 16.60, PIM 0.43.0 (`d0db1d8`), Bridge 0.37.0 (`3e5e8ef`), CETECH Medusa `80c54d5` and this shop (`78eb1a1`), and by 09:50 UTC the three walks of customers' requests. By the ERPNext team's word, this PIM and Bridge are its candidate for production.
+"Walked" was with the real code of every system and a pretend Paystack. It was repeated after each change of the other teams. The last time, on 29 December, all twelve parts passed with ERPNext 16.60, PIM 0.43.0 (`d0db1d8`), Bridge 0.37.3 (`63cfbc6`), CETECH Medusa's January release (`c72c2a7`) and this shop (`7aa197e`), and by 09:15 UTC the three walks of customers' requests.
 
 ## Stage by stage
 
@@ -35,7 +35,7 @@ One product, from a customer who asks for it to the parcel and back, through eve
 | The order in the books | Bridge | **Walked** | One draft Sales Order for what was paid, and a draft payment. A person submits them |
 | Packing, sending, delivered | ERPNext, Medusa | **Walked in part** | Packed goes back to the shop by itself, with the Bridge's switch "Tell the Store When an Order Is Delivered". "Sent" and "delivered" were pressed in Medusa. They belong to another switch, "Tell the Store When an Order Ships and Arrives", which is off, and Medusa's main version refuses its message |
 | The customer follows it | This shop | **Walked** | The private page said "Paid", later "Delivered" |
-| Collecting in a shop | ERPNext, Medusa, this shop | **Walked in part** | Staff press "Ready to Collect" in ERPNext, and the customer's order page says "Ready to collect" and until when the goods are kept. All behind switches, off. Two things are missing. Medusa's main version refuses the Bridge's message that the goods were taken, so our test pressed that in Medusa. And **the email that calls the customer is built, but nothing sets it off yet**: Medusa's notice for it comes after the opening ([how](../architecture/ORDER-EMAILS.md#ready-to-collect)). Our test signed that notice itself. Until then they see it on the page, or staff tell them |
+| Collecting in a shop | ERPNext, Medusa, this shop | **Walked** | Staff press "Ready to Collect" in ERPNext, and the customer's order page says "Ready to collect" and until when the goods are kept. Medusa tells our shop, and the customer gets one email with the way to the store ([how](../architecture/ORDER-EMAILS.md#ready-to-collect)). When the goods are handed over, ERPNext tells Medusa, and the page says "Collected". Since Medusa's January release all of this happens by itself. All behind switches; the email is off in every shop |
 | One basket, two companies | This shop, Medusa, Bridge | **Walked** | Goods of Consolidated Businesses and CETECH Ghana, one payment: an order in each company's books, together what was paid. A person divides the payment. Not walked: a company that sells another's goods, where the Bridge had [a fault](https://github.com/WB-DevWorld/cetech_commerce_bridge/issues/143): repaired on its main, on no server yet |
 | One product, two versions | PIM, Bridge, this shop | **Walked** | A glove in two colours, each with its own code, price and stock. The colour that is sold out can't be bought, and the books get the colour that was chosen |
 | Cancelled after paying | This shop, Medusa, ERPNext | **Walked** | Staff cancel in Medusa: the money is given back there, the piece is on offer again, and a person in ERPNext is told while the order is still a draft. **Was a fault, repaired:** the customer's page didn't say that the order was cancelled, and showed a total of 0.00 |
@@ -51,7 +51,7 @@ The ERPNext, PIM and Bridge team answered on 26 December at 03:49 UTC ([CETECH-E
 |---|---|---|
 | A customer's request becomes a purchase | The shop sends each line to one address of the Bridge, without names, and asks there how it stands | Walked on 26 December |
 | Where wholesale begins | `cetech_wholesale_from` on the variant; the last price step then comes without an end | Walked |
-| Ready to collect | A person presses it in ERPNext. That makes the fulfilment at Medusa, with the last day as `cetech_collect_by`; it is marked delivered at the counter | Medusa's: let the Bridge's key say "delivered", and send `order.ready_to_collect`. Both built, for after the opening |
+| Ready to collect | A person presses it in ERPNext. That makes the fulfilment at Medusa, with the last day as `cetech_collect_by`; it is marked delivered at the counter | Nothing: Medusa's January release lets the Bridge's key say "delivered" and sends `order.ready_to_collect`. Walked on 29 December |
 | Delivery of one product | `cetech_delivery_wish` on the product | Walked: one word for all shops of a Medusa, or a word by sales channel |
 | A code for each company | `sku` in `cetech_sellers` | Theirs and Medusa's. The shop shows the shared code |
 

@@ -101,6 +101,7 @@ The project in one sentence: one installable web shop that serves many brands, w
 | [Buying as a business](docs/architecture/BUYING-AS-A-BUSINESS.md) | Trade accounts and prices, asking for a price, invoices, credit: what is built, who decides, what is missing |
 | [Mobile Money sent by hand](docs/architecture/MOBILE-MONEY-BY-HAND.md) | Orders that are made first and paid after, what the customer sees until staff confirm, and what must be decided before it is switched on |
 | [Order emails](docs/architecture/ORDER-EMAILS.md) | The emails about an order: placed, ready, paid, sent, cancelled, paid back; and the private link that lets a guest follow it: what they promise, switching them on, taking it out |
+| [Job lists](docs/architecture/JOB-LISTS.md) | "Paint a room" and everything it takes as one list: how it counts, what it assumes and from where, how a shop switches it on, how to add another job |
 | [What we reuse](docs/architecture/REUSE.md) | What came from Medusa's starters and other teams, and what was left out |
 | [Visitor statistics](docs/architecture/VISITORS.md) | What the shared Umami is told about a visit, and switching it on |
 | [The dashboard](dashboard/README.md) | Staff roles, publishing, adding a shop, running it |

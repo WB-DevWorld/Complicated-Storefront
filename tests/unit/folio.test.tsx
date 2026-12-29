@@ -15,12 +15,20 @@ const made = vi.hoisted(() => ({ products: [] as unknown[] }))
 vi.mock("@/lib/catalogue", async (load) => ({ ...(await load<object>()), brands: async () => ({ brands: [{ name: "Row", handle: "row", names: ["Row"], count: 3 }], inCategory: new Map() }), listing: async () => made }))
 vi.mock("next/navigation", () => ({ useRouter: () => ({}), usePathname: () => "/", useSearchParams: () => new URLSearchParams() }))
 vi.mock("@/lib/rates", () => ({ ratesFor: async () => null }))
-const { FolioCategories, FolioClosing, FolioFooter, FolioHeader, FolioLead, FolioShelves } = await import("@/components/designs/folio")
+const { FolioCategories, FolioLead, FolioShelves } = await import("@/components/designs/folio")
+const { frameFacts } = await import("@/commerce/frame")
+const { default: frame } = await import("@/themes/folio/frame")
+const { valuesOf } = await import("@/themes/settings")
 const { Maker, onePerson } = await import("@/themes/folio/maker")
 const { Feedback } = await import("@/themes/folio/feedback")
 
 const raw = JSON.parse(readFileSync("config/test.json", "utf8"))
 const w = place(parseStorefronts(raw)[0]!, "gh", "en")
+/** A part of what stands around every page, with the shop's own settings. */
+function around(name: "Header" | "Footer" | "Closing", at: typeof w, categories: Parameters<typeof frameFacts>[1] = []) {
+  const Part = frame[name]!
+  return <Part facts={frameFacts(at, categories)} settings={valuesOf(frame.settings, at.shop.themeSettings.folio)} />
+}
 const book = (n: number, picture = true) => ({ id: `p${n}`, title: `Book ${n}`, handle: `book-${n}`, thumbnail: picture ? `http://127.0.0.1/${n}.jpg` : null, images: [], variants: [] }) as unknown as Product
 const top = [{ id: "c1", name: "Fiction", handle: "fiction", parent_category_id: null, rank: 0, children: [] }] as unknown as Parameters<typeof FolioLead>[0]["top"]
 const drawn = (newest: Product[], banner?: Section) => renderToStaticMarkup(<FolioLead examples={new Map()} counts={new Map()} w={w} top={top} banner={banner as Parameters<typeof FolioLead>[0]["banner"]} newest={newest} brands={[]} selling={null} />)
@@ -95,15 +103,15 @@ it("adds up what buyers gave, and shows no sums before anybody has", () => {
 it("shows the newest articles above the footer unless staff turn them off, and says when names stand under the covers", () => {
   const article = (n: number) => ({ name: `a${n}`, title: { en: `Article ${n}` }, description: {}, date: `2026-01-0${n}T08:00:00Z`, body: { en: [{ kind: "paragraph", text: [{ text: "Words." }] }] } })
   const with_ = (themeSettings: object) => ({ ...w, shop: { ...w.shop, content: { ...w.shop.content, articles: [1, 2, 3, 4, 5].map(article) }, themeSettings } }) as unknown as typeof w
-  const html = renderToStaticMarkup(<>{FolioClosing({ w: with_({}) })}</>)
+  const html = renderToStaticMarkup(around("Closing", with_({})))
   expect([...html.matchAll(/>(Article \d)</g)].map((m) => m[1])).toEqual(["Article 5", "Article 4", "Article 3", "Article 2"])
-  expect(renderToStaticMarkup(<>{FolioClosing({ w: with_({ folio: { articles: false } }) })}</>)).toBe("")
-  expect(renderToStaticMarkup(<>{FolioClosing({ w })}</>)).toBe("")
-  expect(renderToStaticMarkup(<FolioHeader w={with_({ folio: { names: "always" } })} categories={[]} />)).toContain('data-names="always"')
+  expect(renderToStaticMarkup(around("Closing", with_({ folio: { articles: false } })))).toBe("")
+  expect(renderToStaticMarkup(around("Closing", w))).toBe("")
+  expect(renderToStaticMarkup(around("Header", with_({ folio: { names: "always" } })))).toContain('data-names="always"')
 })
 it("names the shop's pages elsewhere in the footer, and only those people know", async () => {
   const own = { ...w, shop: { ...w.shop, brand: { ...w.shop.brand, sameAs: ["https://www.facebook.com/shop", "https://notfacebook.com/shop", "https://www.wikidata.org/wiki/Q1", "https://x.com/shop"] } } }
-  const html = await new Response((await prerender(<FolioFooter w={own} categories={[]} />)).prelude).text()
+  const html = await new Response((await prerender(around("Footer", own))).prelude).text()
   expect([...html.matchAll(/rel="noopener">([^<]+)</g)].map((m) => m[1])).toEqual(["Facebook", "X"])
 })
 it("fills a staff banner without a picture with covers, and no cover twice", () => {
@@ -123,10 +131,10 @@ it("links an author, but not several names in one text", async () => {
 it("lists a page of the shop once in the menu, also when staff put it there themselves", () => {
   const link = { label: { en: "Everything we sell" }, to: "/products" }
   const own = { ...w, shop: { ...w.shop, content: { ...w.shop.content, menu: [link] } } }
-  const html = renderToStaticMarkup(<FolioHeader w={own} categories={[]} />)
+  const html = renderToStaticMarkup(around("Header", own))
   expect(count(html, /href="[^"]*\/products"/g)).toBe(1)
   expect(html).toContain("Everything we sell")
-  expect(count(renderToStaticMarkup(<FolioHeader w={w} categories={[]} />), /href="[^"]*\/products"/g)).toBe(1)
+  expect(count(renderToStaticMarkup(around("Header", w)), /href="[^"]*\/products"/g)).toBe(1)
 })
 it("lets its own words and its brands pass by in a shop without categories", async () => {
   const said = { ...w, shop: { ...w.shop, brand: { ...w.shop.brand, tagline: { en: "Books by the sea" } } } }
@@ -137,7 +145,7 @@ it("lets its own words and its brands pass by in a shop without categories", asy
 it("names a tab after the categories only where the menu has some", () => {
   const menus = contentSettings.parse({ menus: [{ place: "header", items: [{ label: { en: "Quick order" }, to: "/quick-order" }] }] }).menus
   const staffs = { ...w, shop: { ...w.shop, content: { ...w.shop.content, menus } } }, some = [{ id: "c1", name: "Fiction", handle: "fiction", children: [] }]
-  const header = (at: typeof w, list: typeof some) => renderToStaticMarkup(<FolioHeader w={at} categories={list as unknown as Parameters<typeof FolioHeader>[0]["categories"]} />)
+  const header = (at: typeof w, list: typeof some) => renderToStaticMarkup(around("Header", at, list as unknown as Parameters<typeof frameFacts>[1]))
   expect(count(header(w, some), /role="tab"/g)).toBe(2)
   const plain = header(staffs as typeof w, [])
   expect(count(plain, /role="tab"/g)).toBe(0)
