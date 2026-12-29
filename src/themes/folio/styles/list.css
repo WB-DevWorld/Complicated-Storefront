@@ -41,9 +41,6 @@
   .leaves .icon { width: 16px; height: 16px; }
   .leaves [rel~="prev"] .icon { rotate: 180deg; }
 
-  /* Sold out and cheaper: one label under the other */
-  .card .gone ~ .off { top: 47px; }
-
   /* A search without an answer: its words on a drawn cover */
   .unfound { display: grid; gap: 30px; margin-bottom: 60px; }
   .unfound .blank { container-type: inline-size; justify-self: center; width: min(100%, 11rem); aspect-ratio: 2 / 3; padding: 16px; background: linear-gradient(var(--one) 56%, transparent 56%), repeating-linear-gradient(transparent 0 14px, var(--two) 14px 20px), var(--one); filter: drop-shadow(0 14px 12px rgb(0 0 0 / 0.22)); }
