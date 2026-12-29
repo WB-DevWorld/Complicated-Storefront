@@ -4,7 +4,6 @@ import type { Design } from "@/settings/brand"
 import type { Section } from "@/settings/content"
 import { ArticleCards } from "../articles"
 import { Dock, Footer, Header } from "../header"
-import { BloomDock, BloomFooter, BloomHeader } from "./bloom-header"
 import { BloomHome } from "./bloom-home"
 import { ClayCategories, ClayCategoryTop, ClayDock, ClayFooter, ClayHeader, ClayLead, ClayShelf, ClayStories } from "./clay"
 import { FolioCategories, FolioLead, FolioShelves } from "./folio"
@@ -56,7 +55,8 @@ const usual: Parts = { Header, Footer, Dock, Title, Lead, Shelves, Stories: Arti
 const own: Record<Design, Partial<Parts>> = {
   market: { Header: MarketHeader, Footer: MarketFooter, Dock: MarketDock, Lead: MarketLead, Categories: MarketCategories, Newest: MarketNewest, Shelves: MarketShelves, Scene: MarketScene, many: 10, kinds: 12 },
   studio: { Header: StudioHeader, Footer: StudioFooter, CategoryTop: StudioCategoryTop, Stories: StudioStories, many: 10 },
-  bloom: { Header: BloomHeader, Footer: BloomFooter, Dock: BloomDock },
+  // Its frame stands in src/themes/bloom.
+  bloom: {},
   volt: { Title: VoltTitle, Written: VoltWritten, Lead: VoltLead, Categories: VoltCategories, Shelves: VoltShelves, order: [{ kind: "shelves" }, { kind: "newest" }], many: 14, kinds: 8, rails: 6, stories: 4 },
   // Its frame stands in src/themes/folio.
   folio: { Lead: FolioLead, Categories: FolioCategories, Shelves: FolioShelves, order: [{ kind: "newest" }, { kind: "shelves" }], many: 10, rails: 9 },
