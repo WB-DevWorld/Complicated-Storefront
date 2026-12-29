@@ -6,7 +6,7 @@ import { Description } from "@/components/catalogue/description"
 import { FilterForm, ListFrame } from "@/components/catalogue/filter-form"
 import { NewRow } from "@/components/catalogue/new-row"
 import { Products } from "@/components/catalogue/product-card"
-import { type Query, writeQuery } from "@/components/catalogue/query"
+import { writeQuery } from "@/components/catalogue/query"
 import { Range } from "@/components/catalogue/range"
 import { StillNot } from "@/components/catalogue/still-not"
 import { Swatch } from "@/components/catalogue/swatch"
@@ -38,7 +38,7 @@ export function FolioList({ facts, settings }: { facts: ListFacts; settings: Fol
     <Colophon facts={facts} index={settings.index} />
   </>
 }
-const Names = ({ list }: { list: Below[] }) => list.map((x) => <li key={x.id}><Link href={x.href} prefetch={false}>{x.name}<Pending /></Link></li>)
+const Names = ({ list }: { list: Pick<Below, "name" | "href">[] }) => list.map((x) => <li key={x.href}><Link href={x.href} prefetch={false}>{x.name}<Pending /></Link></li>)
 
 /** A search that found nothing: the words on the cover of a book that isn't here, and beside it what may have been meant and where to look. */
 function Unfound({ w, found, q }: { w: Where; found: Found; q: string }) {
@@ -118,31 +118,31 @@ function Answers({ t, group: g }: { t: Where["t"]; group: Group }) {
   </div>
 }
 
-/** The last pages of a book: what staff wrote, what is true of the list today, and an index. */
+/** The last pages of a book: what staff wrote, what is true of the list today, an index of authors, and the brands. */
 function Colophon({ facts, index }: { facts: ListFacts; index: boolean }) {
-  const { w, description, about, name } = facts, words = folioText(w.lang), names = index ? indexOf(facts) : null
-  const told = description || about?.words || about?.prices
-  if (!told && !names) return null
+  const { w, description, about, name } = facts, words = folioText(w.lang), authors = index ? authorsOf(facts) : null
+  const told = description || about?.words || about?.prices, brands = about?.brands.links ?? []
+  if (!told && !authors && !brands.length) return null
   return <div className="colophon">
     {told && <section aria-labelledby="about-list"><h2 id="about-list">{words.about(name)}</h2><div>
       {description && <Description source={description} />}
       {about?.words && <p>{about.words}</p>}
       {about?.prices && <p><Link href={about.prices.href} prefetch={false}>{about.prices.name}<Pending /></Link></p>}
     </div></section>}
-    {names && <section aria-labelledby="index"><h2 id="index">{names.title}</h2>
-      <dl className="index">{letters(names.list, w.lang).map(([letter, list]) => <div key={letter}><dt aria-hidden>{letter}</dt>{list.map(({ name, href, rel }) => <dd key={href}><Link href={href} rel={rel} prefetch={false}>{name}<Pending /></Link></dd>)}</div>)}</dl></section>}
+    {authors && <section aria-labelledby="index"><h2 id="index">{words.authors}</h2><Index list={authors} lang={w.lang} /></section>}
+    {/* Always, because search engines find a category's brand pages through these links. */}
+    {brands.length > 0 && <section aria-labelledby="index-brands"><h2 id="index-brands">{about!.brands.name}</h2>
+      {authors || !index ? <ul className="inrow"><Names list={brands} /></ul> : <Index list={brands} lang={w.lang} />}</section>}
   </div>
 }
 type Entry = { name: string; href: string; rel?: string }
-/** Who wrote what is here, each a list of their own. Where nothing has an author: the brands, which have pages. Only under the plain list, as `about` is. */
-function indexOf({ w, query, about, found, below, kind }: ListFacts): { title: string; list: Entry[] } | null {
-  if (!about) return null
-  const words = folioText(w.lang), group = found.filters?.groups.find((g) => g.key === AUTHOR), brands = about.brands.links
-  const add = (q: Partial<Query>) => found.filters!.action + writeQuery({ ...query, page: 1, ...q })
+const Index = ({ list, lang }: { list: Entry[]; lang: string }) =>
+  <dl className="index">{letters(list, lang).map(([letter, list]) => <div key={letter}><dt aria-hidden>{letter}</dt>{list.map(({ name, href, rel }) => <dd key={href}><Link href={href} rel={rel} prefetch={false}>{name}<Pending /></Link></dd>)}</div>)}</dl>
+/** Who wrote what is here, each a list of their own. Null when nothing has an author, and under a list with filters, as `about` is. */
+function authorsOf({ w, query, about, found }: ListFacts): Entry[] | null {
+  const group = about && found.filters?.groups.find((g) => g.key === AUTHOR)
   const authors = group?.kind === "choices" ? group.values.filter((v) => onePerson(v.name)) : []
-  if (authors.length >= LEAST) return { title: words.authors, list: authors.slice(0, MOST).map((v) => ({ name: v.name, href: add({ specs: { author: [v.value] } }), rel: "nofollow" })) }
-  // On a brand's own page the links above the covers say it already.
-  return brands.length >= (kind === "category" && below.length ? 1 : 2) ? { title: about.brands.name, list: brands.slice(0, MOST).map(({ name, href }) => ({ name, href })) } : null
+  return authors.length < LEAST ? null : authors.slice(0, MOST).map((v) => ({ name: v.name, href: found.filters!.action + writeQuery({ ...query, page: 1, specs: { author: [v.value] } }), rel: "nofollow" }))
 }
 /** By first letter, as an index is. What begins with no letter stands first. */
 function letters(list: Entry[], lang: string): [string, Entry[]][] {

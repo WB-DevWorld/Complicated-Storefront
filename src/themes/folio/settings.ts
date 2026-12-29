@@ -7,7 +7,7 @@ const settings = z.object({
   open: z.boolean().default(false).meta({ title: "Start with the description open", ui: { group: "Product page" } }),
   delivery: z.boolean().default(false).meta({ title: "Start with the delivery choices open", description: "Closed, one line shows the lowest price.", ui: { group: "Product page" } }),
   filters: z.boolean().default(false).meta({ title: "Start with the filters open", description: "Closed, only their names stand beside the products.", ui: { group: "Lists of products" } }),
-  index: z.boolean().default(true).meta({ title: "End a category with an index", description: "Its authors from A to Z, or its brands where nothing has an author.", ui: { group: "Lists of products" } }),
+  index: z.boolean().default(true).meta({ title: "End a category with an index", description: "Its authors from A to Z, or its brands where nothing has an author. Without the index the brands stand in a row.", ui: { group: "Lists of products" } }),
   share: z.boolean().default(true).meta({ title: "Show links to share a product", ui: { group: "Product page" } }),
 })
 export default settings

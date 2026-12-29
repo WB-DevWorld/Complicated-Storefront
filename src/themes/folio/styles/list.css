@@ -67,6 +67,10 @@
   .index a { position: relative; display: block; padding-block: 6px; color: var(--words); text-decoration: none; overflow-wrap: anywhere; }
   .index a:hover { color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.25em; }
 
+  .inrow { display: flex; flex-wrap: wrap; gap: 0 25px; margin: 0; padding: 0; list-style: none; }
+  .inrow a { position: relative; display: flex; align-items: center; min-height: 44px; color: var(--words); text-decoration: none; overflow-wrap: anywhere; }
+  .inrow a:hover { color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.25em; }
+
   @media (min-width: 640px) {
     .index { columns: 3; }
     .unfound { grid-template-columns: 11rem minmax(0, 1fr); gap: 50px; }

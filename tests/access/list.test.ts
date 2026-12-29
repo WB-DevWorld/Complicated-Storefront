@@ -30,7 +30,7 @@ describe.each(process.env.LIST_DESIGN ? [process.env.LIST_DESIGN] : ["market", "
 beforeAll(async () => {
   cpSync(".next/static", ".next/standalone/.next/static", { recursive: true }) // As the Dockerfile does.
   shop = await startShop({ design: design })
-  Object.assign(shop.back.state, { own: true, categories: [{ id: "c_1", name: "Paint", handle: "paint", parent_category_id: null, rank: 0 }], more: Array.from({ length: 28 }, (_, i) => thing(i + 1)) })
+  Object.assign(shop.back.state, { own: true, categories: [{ id: "c_1", name: "Paint", handle: "paint", parent_category_id: null, rank: 0 }], more: [...Array.from({ length: 28 }, (_, i) => thing(i + 1)), ...[29, 30].map((n) => ({ ...thing(n), categories: [] }))] }) // A brand has a page in a category only when it sells elsewhere too.
   browser = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: "chrome" }), args: ["--no-sandbox"] })
 })
 afterAll(async () => { await browser?.close(); await shop?.stop() })
@@ -76,6 +76,8 @@ it.runIf(design === "folio")("ends a category with an index of its authors, each
   expect(await page.locator(".index dt").allTextContents()).toEqual(["A", "E", "K"])
   // Two people in one text are nobody's name, so that text has no entry.
   expect(await page.locator(".index dd").allTextContents()).toEqual(["Ama Boateng", "Efua Sarpong", "Émile Faure", "Kofi Mensah"])
+  // The category's brand pages keep their links here, which search engines follow.
+  expect(await page.locator(".inrow a:not([rel])").evaluateAll((all) => all.map((a) => a.getAttribute("href")))).toEqual(["even", "odd"].map((x) => expect.stringMatching(new RegExp(`/categories/paint/${x}$`))))
   await page.click('.index a:text-is("Émile Faure")'); await said(page, "7 results"); expect(asked(page)).toBe("?s.author=%C3%89mile+Faure")
   // Under a list with filters there is no index: it would name people whose books aren't here.
   expect(await page.locator(".index").count()).toBe(0); expect(await page.locator('#filters input[name="s.author"][value="Émile Faure"]').isChecked()).toBe(true)
