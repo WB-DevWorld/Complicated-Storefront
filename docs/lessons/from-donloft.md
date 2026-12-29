@@ -122,6 +122,24 @@ DonLoft can now start closing an account because another system says that the pe
 DonLoft used the username when a name was missing. Then AccessLobby's username became the email address ([PR 140](https://github.com/WB-DevWorld/DonLoft/pull/140)).
 **For the storefront:** look for every "name, or else …" on pages other people see, such as reviews, referral partners and staff lists.
 
+## Added on 29 December
+
+### 23. A connection inside a transaction needs its own listener
+Our server program ended when PostgreSQL restarted. Listening for errors on the pool covers only connections that nobody uses at that moment ([lesson 57](https://github.com/WB-DevWorld/DonLoft/blob/main/docs/knowledge/LESSONS_LEARNED.md#57-an-unused-database-connection-can-end-the-whole-program)). Matlao and AccessLobby found the same.
+**For the storefront:** `backend/src/platform/database.ts` listens on the pool, and we saw no listener on the connection that `whole()` borrows. We read it and did not try it. On a practice database, end one connection by hand in the middle of a transaction, and look whether the back end is still there.
+
+### 24. A time limit doesn't make an answer true
+To open faster, we asked for a list ahead of time and allowed the answer for 15 seconds. A file added in those seconds was missing from the list ([PR 161](https://github.com/WB-DevWorld/DonLoft/pull/161)).
+**For the storefront:** where a basket, price or stock is kept or fetched early, let every change by the customer empty it. Test with a change in the first second.
+
+### 25. "Never replace" must accept the same copy twice
+Our copies off the server may not be replaced, so sending an unchanged one again stopped the whole copy ([PR 159](https://github.com/WB-DevWorld/DonLoft/pull/159)).
+**For the storefront:** run your copies to a second provider twice in a row with nothing changed in between.
+
+### 26. Two steps at once in a test hide what lies between them
+A window opened behind another one. The test pressed Back twice, found both closed, and passed ([PR 156](https://github.com/WB-DevWorld/DonLoft/pull/156)).
+**For the storefront:** in the journeys through basket, sign-in and payment, look at the page after every step, and check which window is in front.
+
 The reasons and more lessons, also about working with other teams and with the owner, are in [DonLoft's lessons](https://github.com/WB-DevWorld/DonLoft/blob/main/docs/knowledge/LESSONS_LEARNED.md). All teams share news in [POII issue 446](https://github.com/WB-DevWorld/POII/issues/446).
 
 ## If we started again
@@ -157,3 +175,4 @@ Real customers, payments, search engines, more than one brand, and AccessLobby a
 | 23 December 2026 | First version, from DonLoft at [`b077e7a`](https://github.com/WB-DevWorld/DonLoft/commit/b077e7a) |
 | 25 December 2026 | 13 to 18, from DonLoft at [`b017a5f`](https://github.com/WB-DevWorld/DonLoft/commit/b017a5f). Older facts brought up to date |
 | 26 December 2026 | 19 to 22, from DonLoft at [`4c8fdae`](https://github.com/WB-DevWorld/DonLoft/commit/4c8fdae) |
+| 29 December 2026 | 23 to 26, from DonLoft at [`73c3235`](https://github.com/WB-DevWorld/DonLoft/commit/73c3235) |
