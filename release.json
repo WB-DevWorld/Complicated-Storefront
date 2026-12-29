@@ -2,12 +2,12 @@
   "a": {
     "commit": "4f45faeab8b9be57cf2533c82b71a78fd0acd206",
     "image": "ghcr.io/wb-devworld/complicated-storefront@sha256:3dee8abcb660cd5db2793467c6a65d7d58fd242a12c8d2856c4f9b43827cafff",
-    "order": 71,
-    "mark": "7f3828a3649e84fc6040ac9dbccb564c7ddb7eeb-1798531658570"
+    "order": 71
   },
   "b": {
-    "commit": "c2d1088be5ad87d2ced6b5e8dc18976ec6b98e43",
-    "image": "ghcr.io/wb-devworld/complicated-storefront@sha256:3d1515d7563d9be68e3af5659a874be9459bfcdf4a2b3a64d0adf78a83ea0876",
-    "order": 70
+    "commit": "7f3828a3649e84fc6040ac9dbccb564c7ddb7eeb",
+    "image": "ghcr.io/wb-devworld/complicated-storefront@sha256:1858e9a3a13abb95aa303ee61acda7da8159c5244e2617e16e28947ef2e65946",
+    "order": 72,
+    "mark": "7f3828a3649e84fc6040ac9dbccb564c7ddb7eeb-1798531658570"
   }
 }

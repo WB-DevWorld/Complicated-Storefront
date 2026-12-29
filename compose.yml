@@ -10,7 +10,7 @@ x-safe: &safe
 services:
   storefront-dashboard:
     <<: *safe
-    image: ghcr.io/wb-devworld/complicated-storefront@sha256:3dee8abcb660cd5db2793467c6a65d7d58fd242a12c8d2856c4f9b43827cafff
+    image: ghcr.io/wb-devworld/complicated-storefront@sha256:1858e9a3a13abb95aa303ee61acda7da8159c5244e2617e16e28947ef2e65946
     init: true
     read_only: true
     tmpfs: ["/tmp", "/app/dashboard/.next/cache:uid=1000,gid=1000"]
@@ -62,10 +62,17 @@ services:
       # Off until both are set: then the back end keeps the day totals. docs/architecture/BACK-END.md. The key is secret.
       BACKEND_URL: ${BACKEND_URL:-}
       BACKEND_KEY: ${BACKEND_KEY:-}
-      # With a space between: "service" (what customers ask), "partners" (referral partners), "profit" (the page Sales and profit), "registry" (it learns which brands and shops there are). Not before BACK-END.md says so.
+      # With a space between: "service" (what customers ask), "partners" (referral partners), "profit" (the page Sales and profit), "orders" (staff's orders are asked through it), "mail" (order emails that a shop hands over), "trade" (requests for a trade account), "joining" (businesses ask to join), "registry" (it learns which brands and shops there are). Not before BACK-END.md says so.
       BACKEND_PARTS: ${BACKEND_PARTS:-}
+      OPENING_LIKE: ${OPENING_LIKE:-}
+      # Asks AccessLobby for customer accounts of new shops: docs/architecture/SIGN-IN.md. The key is secret.
+      SHOP_ACCOUNTS: ${SHOP_ACCOUNTS:-}
+      SHOP_ACCOUNTS_KEY: ${SHOP_ACCOUNTS_KEY:-}
       # Keys of shops can't be kept here until this is set, the same as on the shop's server: 32 characters or more.
       VAULT_KEY: ${VAULT_KEY:-}
+      # Where faults are collected (docs/operations/OPERATIONS.md). Off when empty.
+      ERRORS_DSN: ${ERRORS_DSN:-}
+      ERRORS_ENVIRONMENT: staging
 
   database:
     <<: *safe
@@ -124,7 +131,7 @@ services:
   storefront-backend:
     <<: *safe
     profiles: [backend]
-    image: ghcr.io/wb-devworld/complicated-storefront@sha256:3dee8abcb660cd5db2793467c6a65d7d58fd242a12c8d2856c4f9b43827cafff
+    image: ghcr.io/wb-devworld/complicated-storefront@sha256:1858e9a3a13abb95aa303ee61acda7da8159c5244e2617e16e28947ef2e65946
     init: true
     read_only: true
     tmpfs: ["/tmp"]
@@ -138,6 +145,8 @@ services:
       PGPASSWORD: ${BACKEND_DATABASE_PASSWORD:-}
       PORT: "3300"
       WORKER: inside
+      # Jobs side by side, 16 when empty: docs/architecture/BACK-END.md.
+      JOBS_AT_ONCE: ${JOBS_AT_ONCE:-}
       BACKEND_KEY: ${BACKEND_KEY:-}
       # The same person as the dashboard's first owner. They may do everything there. Not a secret.
       OWNER_PERSON_ID: ${OWNER_PERSON_ID:-}
@@ -147,15 +156,50 @@ services:
       MEDUSA_SECONDS: ${MEDUSA_SECONDS:-}
       # With seconds, such as 3600, it reads what each shop has in stock. Off when empty.
       STOCK_SECONDS: ${STOCK_SECONDS:-}
+      # With seconds, such as 300, it keeps each seller's part of an order: docs/architecture/ORDER-PARTS.md. Off when empty.
+      PARTS_SECONDS: ${PARTS_SECONDS:-}
+      # How old a store's goods may be in the search over all stores. 600 when empty.
+      SEARCH_SECONDS: ${SEARCH_SECONDS:-}
+      # Accounts that businesses are paid into, with Paystack's test key. Secret. Nobody can add one without it. RECEIVING_LIVE,
+      # which allows a real key, is left out on purpose: docs/architecture/RECEIVING-ACCOUNTS.md.
+      RECEIVING_KEY: ${RECEIVING_KEY:-}
+      RECEIVING_WAIT_DAYS: ${RECEIVING_WAIT_DAYS:-}
+      # Signs who gets the money of a sale in stores that businesses opened. Secret. Medusa has the public half:
+      # docs/architecture/OPENING-A-STORE.md. Without it nobody can pay in these stores.
+      CORE_SIGN_KEY: ${CORE_SIGN_KEY:-}
+      # What stores owe for their plan. "test" only tries it. Off when empty: docs/architecture/PLANS.md.
+      PLANS_CHARGING: ${PLANS_CHARGING:-}
+      # How many stores a business opens by itself. 5 when empty.
+      OPENING_STORES: ${OPENING_STORES:-}
+      # Sellers' money compared with Paystack each night, "yes" or off. The key is a test key, and secret. LEDGER_LIVE, which
+      # allows a real one, is left out on purpose: docs/architecture/SELLER-LEDGER.md.
+      LEDGER_COMPARE: ${LEDGER_COMPARE:-}
+      LEDGER_SOURCES: ${LEDGER_SOURCES:-}
+      PAYSTACK_SECRET_KEY: ${PAYSTACK_SECRET_KEY:-}
+      # Goods that the Delivery Engine carries, off without seconds: docs/architecture/DELIVERIES.md. The keys are secret.
+      DELIVERY_SECONDS: ${DELIVERY_SECONDS:-}
+      DELIVERY_HQ_URL: ${DELIVERY_HQ_URL:-}
+      DELIVERY_HQ_SHOP_KEY: ${DELIVERY_HQ_SHOP_KEY:-}
+      DELIVERY_HQ_SHOP_SECRET: ${DELIVERY_HQ_SHOP_SECRET:-}
+      DELIVERY_HQ_BRIDGE_KEY: ${DELIVERY_HQ_BRIDGE_KEY:-}
+      DELIVERY_HQ_BRIDGE_SECRET: ${DELIVERY_HQ_BRIDGE_SECRET:-}
       # Used only for wishes that are kept here (BACKEND_PARTS).
       ERPNEXT_URL: ${ERPNEXT_URL:-}
       ERPNEXT_LOGINS: ${ERPNEXT_LOGINS:-}
       ERPNEXT_SECONDS: ${ERPNEXT_SECONDS:-}
+      # The login of each shop's own server for requests for a trade account, "<shop>=<key>:<secret>". Secret. docs/architecture/SIGN-IN.md.
+      TRADE_LOGINS: ${TRADE_LOGINS:-}
       # Off until all three are set: then answers to customers are emailed from here, and no longer by the shop's
-      # server. docs/architecture/CUSTOMER-SUPPORT.md. The passwords and the key are secret.
+      # server. docs/architecture/CUSTOMER-SUPPORT.md. Order emails that a shop hands over need the first two:
+      # docs/architecture/ORDER-EMAILS.md. The passwords and the key are secret.
       MAIL_SENDERS: ${MAIL_SENDERS:-}
       MAIL_PASSWORDS: ${MAIL_PASSWORDS:-}
       HELP_LINK_KEY: ${HELP_LINK_KEY:-}
+      # The same as the dashboard's.
+      ERRORS_DSN: ${ERRORS_DSN:-}
+      ERRORS_ENVIRONMENT: staging
+      # For the link in a seller's email about a dispute. Not a secret.
+      DASHBOARD_ORIGIN: ${DASHBOARD_ORIGIN:-https://staging-shops.cetechbpa.com}
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3300/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
       interval: 15s
@@ -227,6 +271,93 @@ services:
       test: ["CMD", "sh", "-c", "test -n \"$$(find /tmp/copied -mmin -1500)\""]
       interval: 10s
       retries: 24
+
+  # Locked copies of both databases, the roles and the settings below, sent to another provider every 15 minutes
+  # (docs/operations/RECOVERY.md). Not there unless COMPOSE_PROFILES has "elsewhere"; with the back end it is
+  # "backend,elsewhere". Nothing waits for it, and it touches neither `backups` nor `copied`.
+  elsewhere:
+    <<: *safe
+    profiles: [elsewhere]
+    image: ghcr.io/wb-devworld/complicated-storefront@sha256:dbd0e006efb2428e3917d0ee26ce5cce3efdb692c3abc0abd550b469fec8ca44
+    init: true
+    cap_drop: [ALL]
+    mem_limit: 384m
+    networks: [default]
+    environment:
+      # The back end's may not be made yet. Any other that is missing is a fault.
+      DATABASES: dashboard backend?
+      PGHOST: database
+      PGUSER: dashboard
+      PGDATABASE: dashboard
+      PGPASSWORD: ${DATABASE_PASSWORD}
+      COPIES_NAME: staging/dashboard
+      # The public keys that the copies are locked for, and a bucket's key that may only write.
+      COPIES_TO: ${COPIES_TO:-}
+      COPIES_ENDPOINT: ${COPIES_ENDPOINT:-}
+      COPIES_BUCKET: ${COPIES_BUCKET:-}
+      COPIES_REGION: ${COPIES_REGION:-}
+      COPIES_KEY_ID: ${COPIES_KEY_ID:-}
+      COPIES_KEY: ${COPIES_KEY:-}
+      COPIES_PING: ${COPIES_PING:-}
+      COPIES_MINUTES: ${COPIES_MINUTES:-}
+      # How many MB of this server's disk a copy may take while it is made. It stops before it would take more.
+      COPIES_SPACE: ${COPIES_SPACE:-2000}
+      # Every setting that this file asks for, so that a new server can have them all. deploy/render.mjs writes the list.
+      KEEP_ACCESSLOBBY_API: ${ACCESSLOBBY_API:-}
+      KEEP_ACCESSLOBBY_CLIENT_ID: ${ACCESSLOBBY_CLIENT_ID:-}
+      KEEP_ACCESSLOBBY_ISSUER: ${ACCESSLOBBY_ISSUER:-}
+      KEEP_ACCESSLOBBY_PRIVATE_KEY: ${ACCESSLOBBY_PRIVATE_KEY:-}
+      KEEP_BACKEND_DATABASE_PASSWORD: ${BACKEND_DATABASE_PASSWORD:-}
+      KEEP_BACKEND_KEY: ${BACKEND_KEY:-}
+      KEEP_BACKEND_PARTS: ${BACKEND_PARTS:-}
+      KEEP_BACKEND_URL: ${BACKEND_URL:-}
+      KEEP_CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:-}
+      KEEP_CLOUDFLARE_ZONE_ID: ${CLOUDFLARE_ZONE_ID:-}
+      KEEP_COMPOSE_PROFILES: ${COMPOSE_PROFILES:-}
+      KEEP_CORE_SIGN_KEY: ${CORE_SIGN_KEY:-}
+      KEEP_DASHBOARD_ORIGIN: ${DASHBOARD_ORIGIN:-}
+      KEEP_DASHBOARD_SECRET: ${DASHBOARD_SECRET:-}
+      KEEP_DASHBOARD_SUBNET: ${DASHBOARD_SUBNET:-}
+      KEEP_DATABASE_PASSWORD: ${DATABASE_PASSWORD:-}
+      KEEP_DELIVERY_HQ_BRIDGE_KEY: ${DELIVERY_HQ_BRIDGE_KEY:-}
+      KEEP_DELIVERY_HQ_BRIDGE_SECRET: ${DELIVERY_HQ_BRIDGE_SECRET:-}
+      KEEP_DELIVERY_HQ_SHOP_KEY: ${DELIVERY_HQ_SHOP_KEY:-}
+      KEEP_DELIVERY_HQ_SHOP_SECRET: ${DELIVERY_HQ_SHOP_SECRET:-}
+      KEEP_DELIVERY_HQ_URL: ${DELIVERY_HQ_URL:-}
+      KEEP_DELIVERY_SECONDS: ${DELIVERY_SECONDS:-}
+      KEEP_DNS_SERVERS: ${DNS_SERVERS:-}
+      KEEP_DOMAIN_SECONDS: ${DOMAIN_SECONDS:-}
+      KEEP_ERPNEXT_LOGINS: ${ERPNEXT_LOGINS:-}
+      KEEP_ERPNEXT_SECONDS: ${ERPNEXT_SECONDS:-}
+      KEEP_ERPNEXT_URL: ${ERPNEXT_URL:-}
+      KEEP_ERRORS_DSN: ${ERRORS_DSN:-}
+      KEEP_HELP_LINK_KEY: ${HELP_LINK_KEY:-}
+      KEEP_JOBS_AT_ONCE: ${JOBS_AT_ONCE:-}
+      KEEP_LEDGER_COMPARE: ${LEDGER_COMPARE:-}
+      KEEP_LEDGER_SOURCES: ${LEDGER_SOURCES:-}
+      KEEP_MAIL_PASSWORDS: ${MAIL_PASSWORDS:-}
+      KEEP_MAIL_SENDERS: ${MAIL_SENDERS:-}
+      KEEP_MEDUSA_ADMIN_KEY: ${MEDUSA_ADMIN_KEY:-}
+      KEEP_MEDUSA_SECONDS: ${MEDUSA_SECONDS:-}
+      KEEP_MEDUSA_URL: ${MEDUSA_URL:-}
+      KEEP_OPENING_LIKE: ${OPENING_LIKE:-}
+      KEEP_OPENING_STORES: ${OPENING_STORES:-}
+      KEEP_OWNER_PERSON_ID: ${OWNER_PERSON_ID:-}
+      KEEP_PARTS_SECONDS: ${PARTS_SECONDS:-}
+      KEEP_PAYSTACK_SECRET_KEY: ${PAYSTACK_SECRET_KEY:-}
+      KEEP_PLANS_CHARGING: ${PLANS_CHARGING:-}
+      KEEP_PLATFORM_DOMAIN: ${PLATFORM_DOMAIN:-}
+      KEEP_PLATFORM_TARGET: ${PLATFORM_TARGET:-}
+      KEEP_PREVIEW_ORIGIN: ${PREVIEW_ORIGIN:-}
+      KEEP_RECEIVING_KEY: ${RECEIVING_KEY:-}
+      KEEP_RECEIVING_WAIT_DAYS: ${RECEIVING_WAIT_DAYS:-}
+      KEEP_SEARCH_SECONDS: ${SEARCH_SECONDS:-}
+      KEEP_SETTINGS_KEY: ${SETTINGS_KEY:-}
+      KEEP_SHOP_ACCOUNTS: ${SHOP_ACCOUNTS:-}
+      KEEP_SHOP_ACCOUNTS_KEY: ${SHOP_ACCOUNTS_KEY:-}
+      KEEP_STOCK_SECONDS: ${STOCK_SECONDS:-}
+      KEEP_TRADE_LOGINS: ${TRADE_LOGINS:-}
+      KEEP_VAULT_KEY: ${VAULT_KEY:-}
 
 volumes:
   database:
