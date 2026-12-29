@@ -421,14 +421,6 @@
   @media (min-width: 640px) { .list .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
   @media (min-width: 760px) and (max-width: 899px) { .list .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
   @media (min-width: 900px) {
-    /* The filters begin beside the title. So the page itself is the grid: ten lines for what stands above the products, and one that takes the rest. */
-    main:has(> .list.with) { display: grid; grid-template: repeat(10, auto) 1fr / clamp(15rem, 24.500vw, 22.5rem) minmax(0, 1fr); column-gap: 2.5rem; align-items: start; }
-    main:has(> .list.with) > * { grid-column: 1 / -1; min-width: 0; }
-    main > :has(~ .list.with):not(.breadcrumbs) { grid-column: 2; }
-    main > .list.with { display: contents; }
-    main > .list.with > .filters { grid-column: 1; grid-row: 2 / 12; }
-    main > .list.with > :last-child { grid-column: 2; grid-row: 11; min-width: 0; }
-    .list.with { grid-template-columns: clamp(15rem, 24.500vw, 22.5rem) minmax(0, 1fr); gap: 2.5rem; }
     .filters[popover] { background: var(--surface); border: 0; padding: 0.625rem 1.875rem; }
     .filters form > :nth-last-child(2) { border-bottom: 0; }
     .filters .go { background: none; padding-top: 0; }
