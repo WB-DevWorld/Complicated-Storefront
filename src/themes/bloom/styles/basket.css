@@ -19,7 +19,8 @@
   & .trolley tbody th a:hover { color: var(--link); }
   & .trolley tbody th p:not(.notice) { margin: 0; color: var(--soft); font-size: 0.9375rem; }
   & .trolley tbody th :is(.heed, .notice) { margin: 8px 0 0; }
-  & .trolley td .pic { display: block; width: 80px; height: 92px; border-radius: var(--radius); }
+  /* No greatest width: a photo would shrink to nothing in a column that is as narrow as what is in it. */
+  & .trolley td .pic { display: block; width: 80px; max-width: none; height: 92px; border-radius: var(--radius); }
   & .trolley .count { flex: none; overflow: hidden; border: 1px solid var(--edge); border-radius: 35px; }
   & .trolley .count :is(button, input) { border: 0; border-radius: 0; background: none; }
   & .trolley .count :focus-visible { outline-offset: -3px; border-radius: 35px; }
