@@ -11,7 +11,8 @@ import { contentSettings, type Section } from "@/settings/content"
 process.env.SESSION_SECRET = "test-only"
 vi.mock("next/font/google", () => { const font = () => ({ variable: "f" }); return { Albert_Sans: font, Inter: font, Cabin: font, Figtree: font, IBM_Plex_Sans: font, Instrument_Sans: font, Mulish: font, Urbanist: font, Work_Sans: font } })
 vi.mock("next/link", () => ({ default: ({ href, prefetch: _, ...rest }: { href: string; prefetch?: boolean }) => <a href={href} {...rest} />, useLinkStatus: () => ({ pending: false }) }))
-vi.mock("@/components/catalogue/product-card", () => ({ Products: ({ list }: { list: Product[] }) => <ul>{list.map((p) => <li key={p.id}>{p.title}</li>)}</ul>, WaitingRail: () => null }))
+vi.mock("@/themes/folio/card", () => ({ Covers: ({ list }: { list: Product[] }) => <ul>{list.map((p) => <li key={p.id}>{p.title}</li>)}</ul> }))
+vi.mock("@/components/catalogue/product-card", () => ({ WaitingRail: () => null }))
 const made = vi.hoisted(() => ({ products: [] as unknown[] }))
 vi.mock("@/lib/catalogue", async (load) => ({ ...(await load<object>()), brands: async () => ({ brands: [{ name: "Row", handle: "row", names: ["Row"], count: 3 }], inCategory: new Map() }), listing: async () => made }))
 vi.mock("next/navigation", () => ({ useRouter: () => ({}), usePathname: () => "/", useSearchParams: () => new URLSearchParams() }))

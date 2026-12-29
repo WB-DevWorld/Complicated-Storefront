@@ -123,3 +123,19 @@ it("brings out the buying button of a card on the home page for a mouse and for 
   expect(await seen(phone, 0)).toBe("1")
   await phone.close()
 })
+
+it("leaves no product alone in a row on the front page of a shop without categories", async () => {
+  await shop.stop(); shop = await startShop({ design: "studio" })
+  shop.back.state.categories = []
+  shop.back.state.more = Array.from({ length: 11 }, (_, i) => ({ id: `stool_${i}`, title: `Stool ${i}`, handle: `stool-${i}`, description: null, thumbnail: null, images: [], categories: [], created_at: "2026-12-01T00:00:00Z",
+    variants: [{ id: `s_${i}`, title: "Default", sku: `S-${i}`, manage_inventory: false, allow_backorder: false, inventory_quantity: 0, calculated_price: { calculated_amount: 80, original_amount: 80, currency_code: "ghs" }, prices: [] }] })) as unknown as typeof shop.back.state.more
+  const page = await browser.newPage(), cards = page.locator(".bykind .card")
+  await page.goto(`${site}/shop/gh/en`)
+  expect(await cards.count()).toBe(10)
+  for (const [width, across] of [[1440, 5], [800, 4], [390, 2]] as const) {
+    await page.setViewportSize({ width, height: 900 })
+    const tops = await cards.evaluateAll((all) => all.filter((x) => x.getClientRects().length).map((x) => Math.round(x.getBoundingClientRect().top)))
+    expect([...new Set(tops)].map((y) => tops.filter((t) => t === y).length % across), `${width} wide`).toEqual(Array(new Set(tops).size).fill(0))
+  }
+  await page.close()
+})

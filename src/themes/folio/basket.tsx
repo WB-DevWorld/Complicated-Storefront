@@ -5,12 +5,12 @@ import { Icon, Notice, Pending } from "@/components"
 import { LineQuantity, LineRemove } from "@/components/basket/lines"
 import { ShareBasket } from "@/components/basket/share"
 import { Heed } from "@/components/catalogue/heed"
-import { Products } from "@/components/catalogue/product-card"
 import { SendingBasket } from "@/components/catalogue/sending"
 import { Code, DeliveryLine, Off } from "@/components/checkout"
 import { PageLinks } from "@/components/page-links"
 import { Picture } from "@/media/picture"
 import { Breadcrumbs } from "@/seo/structured"
+import { Covers } from "./card"
 import { folioText } from "./text"
 
 const MORE = 8
@@ -82,5 +82,5 @@ function Reckoning({ facts: { w, next, error }, basket: b }: { facts: BasketFact
 const Kindred = ({ facts }: { facts: BasketFacts }) => <Suspense><Others facts={facts} /></Suspense>
 async function Others({ facts }: { facts: BasketFacts }) {
   const found = await facts.alike(MORE), { t } = facts.w
-  return found && <section className={facts.basket ? "by" : "section"}><header><h2>{facts.basket ? t.alsoLike : t.newest}</h2></header><Products list={found.products} rail {...found.selling} /></section>
+  return found && <section className={facts.basket ? "by" : "section"}><header><h2>{facts.basket ? t.alsoLike : t.newest}</h2></header><Covers list={found.products} rail {...found.selling} /></section>
 }

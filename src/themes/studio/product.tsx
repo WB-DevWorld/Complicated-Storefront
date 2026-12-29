@@ -19,6 +19,7 @@ import { Recent } from "@/components/catalogue/recent"
 import { Sending } from "@/components/catalogue/sending"
 import { Counts, Customers, Nearby } from "@/components/catalogue/signals"
 import { Values } from "@/components/catalogue/values"
+import { AsWritten } from "@/components/email"
 import { PageLinks } from "@/components/page-links"
 import { Reviews, Stars } from "@/components/reviews"
 import { byCode } from "@/lib/catalogue"
@@ -168,7 +169,7 @@ function Share({ title, url, words }: { title: string; url: string; words: Retur
     { name: "X", href: to("https://x.com/intent/post", { text: title, url }) },
   ]
   return <div className="spread-word"><span id="share">{words.share}:</span><ul aria-labelledby="share">{all.map((s) => <li key={s.name}><a href={s.href} rel="nofollow noopener" target="_blank">{s.name}</a></li>)}
-    <li><a href={`mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(url)}`}>{words.email}</a></li></ul></div>
+    <li><AsWritten><a href={`mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(url)}`}>{words.email}</a></AsWritten></li></ul></div>
 }
 async function Needs({ facts: { w, region, selling }, codes, title }: { facts: ProductFacts; codes: string[]; title: string }) {
   const list = await byCode(w.shop, region, codes, NEEDS)

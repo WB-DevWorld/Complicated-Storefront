@@ -13,10 +13,11 @@ import { Gallery } from "@/components/catalogue/gallery"
 import { Keep } from "@/components/catalogue/keep"
 import { keepWords } from "@/components/catalogue/keep-words"
 import { NewRow } from "@/components/catalogue/new-row"
-import { Products, WaitingRail } from "@/components/catalogue/product-card"
+import { WaitingRail } from "@/components/catalogue/product-card"
 import { Recent } from "@/components/catalogue/recent"
 import { Counts, Customers, Nearby } from "@/components/catalogue/signals"
 import { Values } from "@/components/catalogue/values"
+import { AsWritten } from "@/components/email"
 import { PageLinks } from "@/components/page-links"
 import { Stars } from "@/components/reviews"
 import { SoldBy } from "@/components/sold-by"
@@ -24,6 +25,7 @@ import { placeOf } from "@/lib/signals"
 import { authorsOf, byCode } from "@/lib/catalogue"
 import { Picture } from "@/media/picture"
 import { Breadcrumbs } from "@/seo/structured"
+import { Covers } from "./card"
 import { DeliveryFold } from "./delivery"
 import { Feedback } from "./feedback"
 import { authorLink, Maker, onePerson } from "./maker"
@@ -132,15 +134,15 @@ function known(x: ProductFacts, extra: ReturnType<typeof extrasOf>, words: Retur
 function Share({ title, url, words }: { title: string; url: string; words: ReturnType<typeof folioText> }) {
   const to = (address: string, values: Record<string, string>) => `${address}?${new URLSearchParams(values).toString().replaceAll("+", "%20")}`
   const all = [["WhatsApp", to("https://wa.me/", { text: `${title} ${url}` })], ["Facebook", to("https://www.facebook.com/sharer/sharer.php", { u: url })], ["X", to("https://x.com/intent/post", { text: title, url })], [words.byEmail, to("mailto:", { subject: title, body: url })]] as const
-  return <div className="share"><strong id="share">{words.share}:</strong><ul aria-labelledby="share">{all.map(([name, href]) => <li key={name}><a href={href} rel="nofollow noopener" target={href.startsWith("mailto") ? undefined : "_blank"}>{name}</a></li>)}</ul></div>
+  return <div className="share"><strong id="share">{words.share}:</strong><ul aria-labelledby="share">{all.map(([name, href]) => <li key={name}>{href.startsWith("mailto:") ? <AsWritten><a href={href}>{name}</a></AsWritten> : <a href={href} rel="nofollow noopener" target="_blank">{name}</a>}</li>)}</ul></div>
 }
 
 /** What people who know the product say goes with it. */
 async function Needed({ facts: x, codes, title }: { facts: ProductFacts; codes: string[]; title: string }) {
   const list = await byCode(x.w.shop, x.region, codes, NEEDS).catch(() => [])
-  return list.length ? <section className="section"><h2>{title}</h2><Products list={list} rail {...x.selling} /></section> : null
+  return list.length ? <section className="section"><h2>{title}</h2><Covers list={list} rail {...x.selling} /></section> : null
 }
 async function Alike({ facts: { related, selling, id } }: { facts: ProductFacts }) {
   const list = (await related?.(ROW)) ?? []
-  return list.length ? <section className="section"><h2>{selling.w.t.related}</h2><Products list={list} rail {...selling} /></section> : <NewRow w={selling.w} but={id} />
+  return list.length ? <section className="section"><h2>{selling.w.t.related}</h2><Covers list={list} rail {...selling} /></section> : <NewRow w={selling.w} but={id} />
 }

@@ -8,6 +8,7 @@ import type { Section } from "@/settings/content"
 import { contentText } from "@/text/content"
 import { pageNumbers } from "./catalogue/query"
 import { foreign, openingOf, OwnPicture, said, sharing } from "./content"
+import { AsWritten } from "./email"
 import { Pending } from "./pending"
 
 /** The articles a shop's own staff write: the cards, the row on the home page, and one article's words. */
@@ -93,5 +94,5 @@ export function ShareLinks({ w, title, tail }: { w: Where; title: string; tail: 
   const url = w.url + tail, t = contentText(w.lang), to = (base: string, ask: Record<string, string>) => `${base}?${new URLSearchParams(ask).toString().replaceAll("+", "%20")}`
   return <div className="sharing"><p id="sharing">{t.share}</p><ul aria-labelledby="sharing">{[
     ["WhatsApp", to("https://wa.me/", { text: `${title} ${url}` })], ["Facebook", to("https://www.facebook.com/sharer/sharer.php", { u: url })], ["LinkedIn", to("https://www.linkedin.com/sharing/share-offsite/", { url })], ["X", to("https://x.com/intent/post", { text: title, url })], [t.email, to("mailto:", { subject: title, body: url })],
-  ].map(([name, href]) => <li key={name}><a href={href} rel="nofollow noopener">{name}</a></li>)}</ul></div>
+  ].map(([name, href]) => <li key={name}>{href?.startsWith("mailto:") ? <AsWritten><a href={href}>{name}</a></AsWritten> : <a href={href} rel="nofollow noopener">{name}</a>}</li>)}</ul></div>
 }
