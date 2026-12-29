@@ -5,7 +5,7 @@ import { Icon } from "../icons"
 import { Pending } from "../pending"
 import type { CategoryTopProps } from "./home"
 
-/** The parts of the studio design on a category's page. Its home page is in studio-home.tsx, its frame in studio-frame.tsx, its product page in src/themes/studio. */
+/** The parts of the studio design on a category's page. Its home page is in studio-home.tsx, the rest in src/themes/studio. */
 /** A category's name on a band across the page, with one of its products and the way back up. */
 export function StudioCategoryTop({ w, handle, title, example, up }: CategoryTopProps) {
   const picture = pictureFor(w.shop, w.lang, "category", handle, example)
