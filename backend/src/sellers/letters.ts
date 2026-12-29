@@ -1,7 +1,7 @@
 import { Inject, Injectable, type OnModuleInit } from "@nestjs/common"
 import { type MailState, mails, sendersNow } from "../messages/index.js"
 import { Parts } from "../parts/index.js"
-import { Database, historyOf, type PlaceId, refuse, Rounds, type StoreId, type Tx } from "../platform/index.js"
+import { Database, historyOf, type PlaceId, reasonOf, refuse, Rounds, type StoreId, type Tx } from "../platform/index.js"
 import { Registry } from "../registry/index.js"
 import type { Staff } from "./shapes.js"
 import { type Where, Whose } from "./whose.js"
@@ -58,7 +58,7 @@ export class Letters implements OnModuleInit {
 
   /** Every minute: asks for the customers' addresses, and looks which letters went out. When Medusa is away, the next round tries again. */
   async due() {
-    for (const { key, part, ...where } of await this.whose.openLetters()) await this.one(where, key, part).catch((error: Error) => console.error(JSON.stringify({ event: "dispute_letter_waits", letter: key, reason: error.message })))
+    for (const { key, part, ...where } of await this.whose.openLetters()) await this.one(where, key, part).catch((error: Error) => console.error(JSON.stringify({ event: "dispute_letter_waits", letter: key, reason: reasonOf(error) })))
   }
   private async one(where: Where, key: string, part: string) {
     const work = <T>(does: (tx: Tx, l: Letter) => Promise<T>) => this.db.within(where, "sellers", async (tx) => does(tx, await letterOf(tx, key)))

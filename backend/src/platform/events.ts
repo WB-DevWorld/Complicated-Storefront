@@ -1,7 +1,7 @@
 import { Inject, Injectable } from "@nestjs/common"
 import type pg from "pg"
 import { type Area, become, Database, PLATFORM, type Tx, txOf } from "./database.js"
-import { sayFault } from "./faults.js"
+import { reasonOf, sayFault } from "./faults.js"
 import { type Lane, LANES } from "./lanes.js"
 
 /** Something that happened, for other areas to act on. Exported by the area that says it, from its index.ts. */
@@ -132,8 +132,8 @@ export class Events {
   private async failed(client: pg.PoolClient, job: Job, error: Error) {
     const attempts = job.attempts + 1, over = attempts >= MOST
     await client.query("update platform.jobs set attempts = $2, problem = $3, run_after = now() + make_interval(secs => $4), gave_up_at = case when $5 then now() end where id = $1",
-      [job.id, attempts, error.message.slice(0, 500), waitOf(attempts), over])
-    console.error(JSON.stringify({ event: over ? "job_gave_up" : "job_failed", job: job.id, handler: job.handler, attempts, reason: error.message }))
+      [job.id, attempts, reasonOf(error).slice(0, 500), waitOf(attempts), over])
+    console.error(JSON.stringify({ event: over ? "job_gave_up" : "job_failed", job: job.id, handler: job.handler, attempts, reason: reasonOf(error) }))
     if (over) sayFault("job_gave_up", error, { handler: job.handler })
   }
 

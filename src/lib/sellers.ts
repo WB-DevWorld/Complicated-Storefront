@@ -1,6 +1,7 @@
 import type { Storefront } from "./config"
 import type { PastOrder } from "./medusa"
 import { pictureSchema, type SellersAsk, type SellersOrder, sellersOrderSchema } from "@/settings/sellers"
+import { minorFrom } from "./typed-money"
 
 /**
  * The sellers in a customer's own order, where other businesses sell in this shop too. The dashboard passes each
@@ -40,4 +41,4 @@ export async function disputePicture(shop: Storefront, o: Pick<PastOrder, "email
 /** How many places a currency has after the point. */
 export const placesOf = (currency: string) => new Intl.NumberFormat("en", { style: "currency", currency }).resolvedOptions().maximumFractionDigits ?? 2
 /** Money as people type it, in whole minor units. Null for what is no amount. */
-export function minorOf(typed: string, currency: string): number | null { const n = Number(typed.trim().replace(",", ".")); return typed.trim() && Number.isFinite(n) && n >= 0 ? Math.round(n * 10 ** placesOf(currency)) : null }
+export const minorOf = (typed: string, currency: string) => minorFrom(typed, placesOf(currency))
