@@ -244,6 +244,15 @@
   /* Lists */
   .kinds { align-items: stretch; }
   .kinds .panel { padding: 1rem; }
+  /* What a list is about closes its page in a band: the words, then the ways on in one row. */
+  .said-after { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 0.625rem; padding: 1.5rem 1.25rem; background: var(--wash); }
+  .said-after:empty { display: none; }
+  .said-after > * { min-width: 0; max-width: 100%; margin: 0; }
+  .said-after > :is(.intro, .soft) { flex: 1 0 100%; padding-right: max(0px, 100% - 80ch); }
+  .said-after .subs { margin: 0; padding: 0; gap: 0.625rem; }
+  .said-after :is(.subs a, p:not(.soft, .intro p) > a) { display: inline-flex; align-items: center; min-height: 44px; padding: 0.25rem 1.25rem; border: 0; background: var(--card); color: var(--ink); font-size: 0.875rem; font-weight: 600; text-decoration: none; }
+  .said-after :is(.subs a, p:not(.soft, .intro p) > a):hover { color: var(--link); }
+  @media (min-width: 900px) { .said-after { padding: 2.5rem; } }
   .kinds h2 { font-size: 1.125rem; }
   :is(.breadcrumbs ~, .tools) h1 { font-size: 1.5rem; font-weight: 700; color: var(--link); }
   .breadcrumbs { border-bottom: 1px solid var(--line); margin-bottom: 1.25rem; padding-bottom: 0.625rem; }
