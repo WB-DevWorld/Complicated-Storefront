@@ -165,6 +165,9 @@ services:
       # which allows a real key, is left out on purpose: docs/architecture/RECEIVING-ACCOUNTS.md.
       RECEIVING_KEY: ${RECEIVING_KEY:-}
       RECEIVING_WAIT_DAYS: ${RECEIVING_WAIT_DAYS:-}
+      # Signs who gets the money of a sale in stores that businesses opened. Secret. Medusa has the public half:
+      # docs/architecture/OPENING-A-STORE.md. Without it nobody can pay in these stores.
+      CORE_SIGN_KEY: ${CORE_SIGN_KEY:-}
       # What stores owe for their plan. "test" only tries it. Off when empty: docs/architecture/PLANS.md.
       PLANS_CHARGING: ${PLANS_CHARGING:-}
       # How many stores a business opens by itself. 5 when empty.

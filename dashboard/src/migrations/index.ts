@@ -27,7 +27,8 @@ import * as migration_20261228_093000_shop_changes from './20261228_093000_shop_
 import * as migration_20261228_101122_opening_shops from './20261228_101122_opening_shops';
 import * as migration_20261228_163630_shop_accounts from './20261228_163630_shop_accounts';
 import * as migration_20261228_172617_order_news from './20261228_172617_order_news';
-import * as migration_20261228_215624_wanted_from_outside from './20261228_215624_wanted_from_outside';
+import * as migration_20261228_193229_marketplace from './20261228_193229_marketplace';
+import * as migration_20261229_001544_wanted_from_outside from './20261229_001544_wanted_from_outside';
 
 export const migrations = [
   {
@@ -176,8 +177,13 @@ export const migrations = [
     name: '20261228_172617_order_news',
   },
   {
-    up: migration_20261228_215624_wanted_from_outside.up,
-    down: migration_20261228_215624_wanted_from_outside.down,
-    name: '20261228_215624_wanted_from_outside'
+    up: migration_20261228_193229_marketplace.up,
+    down: migration_20261228_193229_marketplace.down,
+    name: '20261228_193229_marketplace',
+  },
+  {
+    up: migration_20261229_001544_wanted_from_outside.up,
+    down: migration_20261229_001544_wanted_from_outside.down,
+    name: '20261229_001544_wanted_from_outside'
   },
 ];

@@ -4848,6 +4848,13 @@
           "primaryKey": false,
           "notNull": false
         },
+        "connection_marketplace": {
+          "name": "connection_marketplace",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
         "connection_index_now_key": {
           "name": "connection_index_now_key",
           "type": "varchar",
@@ -10314,6 +10321,13 @@
           "type": "varchar",
           "primaryKey": false,
           "notNull": false
+        },
+        "version_connection_marketplace": {
+          "name": "version_connection_marketplace",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
         },
         "version_connection_index_now_key": {
           "name": "version_connection_index_now_key",
@@ -28611,6 +28625,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "f45fd217-0a01-45d1-a7d9-5530c872140c",
+  "id": "c75ec268-1f69-4ef8-b141-7f75d0df955e",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }
