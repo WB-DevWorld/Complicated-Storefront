@@ -15,7 +15,7 @@ import { writeQuery } from "../catalogue/query"
 import { Banner, said } from "../content"
 import { type CategoriesProps, type LeadProps, type Row, Shelf, type ShelvesProps, type TitleProps } from "./home"
 import { Slides } from "./slides"
-import { Tabs } from "./tabs"
+import { Tabs } from "../tabs"
 
 /** The front page of "Volt", a shop for machines and electronics: rounded panels, and a start with everything at hand. Its header and footer are in src/themes/volt/frame.tsx. */
 
