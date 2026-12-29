@@ -159,3 +159,7 @@ it("names a tab after the categories only where the menu has some", () => {
   expect(count(plain, /role="tab"/g)).toBe(0)
   expect(plain).toMatch(/class="chart".*Quick order.*Compare/)
 })
+it("puts its own card wherever products stand", async () => {
+  const [{ ownPartsOf }, { Covers }] = await Promise.all([import("@/themes/own-parts"), import("@/themes/folio/card")])
+  expect((await ownPartsOf({ brand: { design: "folio" } })).Products).toBe(Covers)
+})

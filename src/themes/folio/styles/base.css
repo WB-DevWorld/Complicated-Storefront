@@ -202,14 +202,12 @@
   .card > a > * { order: 3; }
   .card > a > h3 { order: 1; padding-top: 15px !important; font: 500 1rem/1.4 var(--heading); color: var(--words); -webkit-line-clamp: 2; }
   .card .pics { order: 0; }
-  .card .maker { order: 2; margin-top: 8px !important; font: 400 1rem/1.4 var(--body); }
-  .card .rating { margin-top: 6px !important; }
   .card .cost { margin-top: 8px !important; padding-bottom: 15px; }
   .card:hover h3 { text-decoration: none; }
   .act { padding: 0 15px 15px; }
   .act .button, .act button { background: none; color: var(--ink); border: 1px solid var(--ink); }
   .act .button:hover, .act button:hover { background: var(--ink); color: #fff; }
-  .gone, .card .off { top: 15px; left: 15px; border-radius: 0; background: #fff; color: var(--ink); border: 1px solid var(--ink); font: 400 0.875rem/1 var(--body); padding: 4px 8px; }
+  .gone { top: 15px; left: 15px; border-radius: 0; background: #fff; color: var(--ink); border: 1px solid var(--ink); font: 400 0.875rem/1 var(--body); padding: 4px 8px; }
   .peek a, .peek button { background: none; border: 0; min-height: 44px; }
   /* The heart may lie on a dark cover. */
   .peek button:not([aria-pressed="true"]) .icon { fill: #fff; }
@@ -217,36 +215,6 @@
   @media (min-width: 1100px) {
     .grid.rail > li { --seen: 5; }
     .card > a > h3 { font-size: 1.25rem; }
-    .card > a:has(.maker) { grid-template-columns: minmax(0, 1fr) auto; }
-    .card > a:has(.maker) > * { grid-column: 1 / -1; }
-    .card > a:has(.maker) > .maker { grid-column: 1; }
-    .card > a:has(.maker) > .cost { grid-column: 2; text-align: right; padding-left: 0; }
-    /* Two prices leave a card no room for a name beside them. */
-    .card > a:has(.maker):has(.was) > :is(.maker, .cost) { grid-column: 1 / -1; text-align: left; padding-left: 15px; }
-  }
-  /*
-   * With a mouse the row shows covers alone. The name, the maker, the price and the button come up over the
-   * cover's foot, for a mouse and for the keyboard. A product without a picture always shows its words, and
-   * so does every product under the basket, and where staff ask for it (`names` in src/themes/folio/settings.ts).
-   */
-  @media (min-width: 1100px) and (hover: hover) {
-    body:not(:has(> .top[data-names="always"], .ledger)) .card:has(> a img.pic) {
-      height: auto; aspect-ratio: 278 / 319;
-      > a { position: static; display: grid; align-content: end; min-height: 0; }
-      .pics { position: absolute; inset: 0; }
-      .pic { height: 100%; aspect-ratio: auto; border: 0; }
-      > a > :not(.pics, .gone, .off, .rating, .pending), .act { position: relative; max-height: 0; overflow: hidden; padding-block: 0 !important; margin-block: 0 !important; background: rgb(255 255 255 / 0.95); }
-      > a > .cost { align-self: stretch; }
-      &:hover, &:focus-within {
-        .pic { translate: 0 -8%; }
-        > a > :not(.pics, .gone, .off, .rating, .pending), .act { max-height: 6rem; }
-        h3 { padding-top: 14px !important; border-top: 1px solid var(--line); }
-        .maker, .cost { padding-top: 8px !important; }
-        .cost, .maker { padding-bottom: 12px !important; }
-        .act { padding-bottom: 14px !important; }
-      }
-    }
-    @media (prefers-reduced-motion: no-preference) { .card .pic { transition: translate 0.25s; } }
   }
 
   /* Home */
@@ -580,12 +548,6 @@
     .promises { grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); margin-block: 100px; padding-block: 80px; }
     .promises li { grid-template-columns: minmax(0, 1fr); align-content: start; }
     .promises strong { font-size: 1.375rem; }
-  }
-
-  /* Stars: in the corner of a cover on a wide screen, beside the maker on the product page */
-  @media (min-width: 1100px) and (hover: hover) {
-    body:not(:has(> .top[data-names="always"], .ledger)) .card:has(> a img.pic) .rating { position: absolute; right: 15px; bottom: 15px; margin: 0; padding: 3px 7px; border: 1px solid var(--line); background: #fff; }
-    body:not(:has(> .top[data-names="always"], .ledger)) .card:has(> a img.pic):is(:hover, :focus-within) .rating { visibility: hidden; }
   }
 
   /* What buyers think: the sums at the left, their words in boxes at the right. The headings stand across both. */

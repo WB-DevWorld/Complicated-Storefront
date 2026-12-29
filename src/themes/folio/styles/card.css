@@ -1,4 +1,4 @@
-/* A cover on a shelf, and its words on one slip of paper (../card.tsx). The shared card, on pages that all themes share, has its lines in base.css. */
+/* A cover on a shelf, and its words on one slip of paper (../card.tsx). What waits for products, and the search through several shops, take their shape from .card in base.css. */
 [data-design="folio"] {
   .tome figure { position: relative; margin: 0; border-bottom: 1px solid var(--line); }
   /* The line belongs to the shelf, so that the cover's shadow has none of it. */
@@ -42,6 +42,6 @@
       h3 { padding-right: 34px; }
       &:is(:hover, :focus-within) { > .slip { opacity: 1; } .pic { translate: 0 -8%; } }
     }
-    @media (prefers-reduced-motion: no-preference) { .slip { transition: opacity 0.2s; } }
+    @media (prefers-reduced-motion: no-preference) { .slip { transition: opacity 0.2s; } .tome .pic { transition: translate 0.25s; } }
   }
 }
