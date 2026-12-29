@@ -160,6 +160,8 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
     found.push(...await faults("basket"))
     await tabTo('main button[aria-label^="One less"]'); await page.keyboard.press("Enter")
     await page.waitForFunction(() => document.querySelector('a[href$="/basket"] .badge')?.textContent?.startsWith("1"))
+    // Folio folds the box for a code until somebody needs it.
+    if (await page.locator("details:not([open]) > .code").count()) { await tabTo("details:has(> .code) > summary"); await page.keyboard.press("Enter") }
     await tabTo('[name="code"]'); await page.keyboard.type("ten"); await press(".code button", "**/basket")
     await page.waitForSelector(".cut"); found.push(...await faults("basket with a code"))
     await press('a[href$="/checkout"]', "**/checkout")
@@ -479,7 +481,7 @@ it("shows the checkout's form first on a phone, with the order in one line that 
     await page.selectOption("main [name=province]", { label: "Greater Accra" }); await send("/checkout/save-address", "/checkout/delivery")
     await first("/checkout/delivery", "main [name=option]"); expect(await line.innerText()).toContain("Not chosen yet")
     await page.check('[value="so_1"]'); await send("/checkout/save-delivery", "/checkout/pay")
-    await first("/checkout/pay", ".phase[data-at=now] h1"); expect(await line.innerText()).toMatch(/Delivery: GH₵50\.00\s+GH₵170\.00/)
+    await first("/checkout/pay", ".phases h1"); expect(await line.innerText()).toMatch(/Delivery: GH₵50\.00\s+GH₵170\.00/)
     await line.click(); await order.waitFor(); expect(await order.innerText()).toContain("Subtotal")
     if (javaScriptEnabled) expect(await faults("the order, opened")).toEqual([])
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${process.env.DESIGN ?? "default"}-open.png` })

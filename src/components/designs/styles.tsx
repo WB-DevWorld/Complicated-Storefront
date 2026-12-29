@@ -8,7 +8,7 @@ const sheets: Partial<Record<Design, ReturnType<typeof dynamic>>> = {
   studio: dynamic(() => import("@/themes/studio/style")),
   bloom: dynamic(() => import("@/themes/bloom/style")),
   volt: dynamic(() => import("@/themes/volt/style")),
-  folio: dynamic(() => import("./folio.style")),
+  folio: dynamic(() => import("@/themes/folio/style")),
   clay: dynamic(() => import("@/themes/clay/style")),
   atlas: dynamic(() => import("@/themes/atlas/style")),
 }

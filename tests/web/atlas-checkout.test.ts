@@ -6,7 +6,7 @@ import { site, startShop, visitor } from "./start"
 const at = "/shop/gh/en", CUSTOMER = { name: "Ama Mensah", phone: "+233 20 000 0000", email: "ama@example.test", address_1: "1 Test Street", city: "Tema", province: "Greater Accra" }
 let shop: Awaited<ReturnType<typeof startShop>>
 /** Each theme, and what only its basket has. */
-describe.each([["atlas", 'class="cart-line"'], ["clay", 'class="inbasket"'], ["studio", 'class="tote"'], ["volt", 'class="bill"']] as const)("in the design %s", (design, own) => {
+describe.each([["atlas", 'class="cart-line"'], ["clay", 'class="inbasket"'], ["studio", 'class="tote"'], ["volt", 'class="bill"'], ["folio", 'class="volumes"']] as const)("in the design %s", (design, own) => {
 beforeAll(async () => { shop = await startShop({ design, record: { discountCodes: true, buyerDetails: true, shareBasket: true } }) })
 afterAll(() => shop?.stop())
 
@@ -43,7 +43,7 @@ it("takes a customer without scripts from the basket to the payment page", async
 
   // 1. Who and where.
   const first = await open("/checkout"), who = formOf(first, "/checkout/save-address")
-  expect(first).toMatch(/class="phase" data-at="now"/); expect(Object.keys(who.sent).sort()).toEqual(["address_1", "business", "city", "email", "name", "phone", "province", "tin"])
+  expect(first).toMatch(/class="(?:phase" data-at="now|folios)"/); expect(Object.keys(who.sent).sort()).toEqual(["address_1", "business", "city", "email", "name", "phone", "province", "tin"])
   // Something wrong comes back in words beside its box, with what was typed.
   const back = await go(`${at}/checkout/save-address`, { ...who.sent, ...CUSTOMER, email: "ama@" }); expect(back.to).toContain("error=details")
   const again = (await go(back.to!)).body; expect(again).toContain('id="wrong-email"'); expect(formOf(again, "/checkout/save-address").sent).toMatchObject({ ...CUSTOMER, email: "ama@" })
@@ -71,5 +71,8 @@ it("opens the order in short, with its box, when a discount code is refused", as
   const code = formOf((await go(`${at}/checkout/pay`)).body, "/basket/code"); expect(code.sent).toMatchObject({ at: "pay" })
   const back = await go(`${at}/basket/code`, { ...code.sent, code: "NONE" }), { body } = await go(back.to!)
   expect(body).toMatch(/<details class="inshort" open/); expect(body).toContain('role="alert"')
+  // The same in the basket: its box is never folded away then.
+  const there = formOf((await go(`${at}/basket`)).body, "/basket/code"), refused = await go(`${at}/basket/code`, { ...there.sent, code: "NONE" }), page = (await go(refused.to!)).body
+  expect(page).toContain('role="alert"'); expect(page.slice(0, page.indexOf('class="code"'))).not.toMatch(/<details(?![^>]*\sopen)[^>]*>(?:(?!<\/details>).)*$/s)
 })
 })
