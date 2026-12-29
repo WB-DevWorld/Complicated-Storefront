@@ -10,14 +10,12 @@ import { Breadcrumbs } from "@/seo/structured"
 import { designText } from "@/text/designs"
 import { Icon, Notice } from ".."
 import { ShopPromises } from "../content"
-import { pageOf, slides } from "../designs/shared"
 import { PageLinks } from "../page-links"
 import { Reviews, Stars } from "../reviews"
 import { SoldBy } from "../sold-by"
 import { AskPrice } from "./ask-price"
 import { Buy } from "./buy"
 import { Description } from "./description"
-import { Fold } from "./fold"
 import { Gallery } from "./gallery"
 import { Fact } from "./fact"
 import { Heed } from "./heed"
@@ -30,40 +28,43 @@ import { Sending } from "./sending"
 import { Counts, Customers, Nearby } from "./signals"
 import { Values } from "./values"
 
-/** Up to so many specifications fit under the picture (`tucked` in designs/shared.ts). */
+/** Up to so many specifications fit under the picture. A longer table keeps the width of the page. */
 const FEW = 8
 /** One row of what goes with a product. */
 const NEEDS = 5
+/** So many others like it are asked for: one row. */
+const ALIKE = 6
 
-/** The product page of every design that doesn't draw its own. */
+/**
+ * The usual product page, for every design whose theme doesn't draw its own. What is told about the product stands under
+ * its picture, beside the long column with delivery and opening hours, and the rest below both.
+ */
 export function ProductView({ facts: x }: { facts: ProductFacts }) {
   const { w, price, stock, files, videos, pictures: shown } = x, { shop, lang, t, path } = w, words = designText(lang)
   const extra = extrasOf(x.product, w.country, lang), kind = kindOf(x.product.variants.find((v) => v.id === x.variant), lang), specs = specsOf(x, extra, words)
   // What people who know the product say goes with it. Never the product itself, and not again among the others like it.
   const needs = extra.needs.length ? byCode(shop, x.region, extra.needs, NEEDS + 1).then((all) => all.filter((p) => p.id !== x.id).slice(0, NEEDS)) : Promise.resolve([])
-  const look = pageOf(shop.brand.design)
   const links = (list: typeof files) => <ul className="files">{list.map((f) => <li key={f.url}><a href={f.url} rel="noopener" target="_blank"><Icon name="file" />{f.title}</a></li>)}</ul>
   const parts = [
     extra.features.length > 0 && { id: "features", title: words.highlights, inside: <ul className="highlights">{extra.features.map((f, i) => <li key={i}>{f}</li>)}</ul> },
-    x.description && { id: "description", title: t.description, inside: <Description source={x.description} more={look.folded ? undefined : t.readAll} /> },
+    x.description && { id: "description", title: t.description, inside: <Description source={x.description} more={t.readAll} /> },
     specs.length > 0 && { id: "specs", title: t.specs, inside: specs.map((g) => <table key={g.group}>{g.group && <caption>{g.group}</caption>}
       <tbody>{g.specs.map((s, i) => <Fact key={i} {...s} all={t.seeAll} />)}</tbody></table>) },
     files.length > 0 && { id: "files", title: t.files, inside: links(files) },
     videos.length > 0 && { id: "videos", title: t.videos, inside: links(videos) },
     extra.questions.length > 0 && { id: "questions", title: words.questions, inside: <dl className="asks">{extra.questions.map((q) => <div key={q.question}><dt>{q.question}</dt><dd>{q.answer}</dd></div>)}</dl> },
   ].filter((part) => !!part)
-  const facts = parts.map((part) => <Fold key={part.id} shop={shop} id={part.id} title={part.title} open={part.id === "description" || part.id === "features"} close={t.close}>{part.inside}</Fold>)
-  // The points, the description, which folds when it is long, and a short table of facts. A long table keeps the width of the page.
-  const tucked = look.tucked ? facts.filter((_, i) => ["features", "description"].includes(parts[i]!.id) || (parts[i]!.id === "specs" && specs.reduce((n, g) => n + g.specs.length, 0) <= FEW)) : []
+  const facts = parts.map((part) => <section key={part.id} className="facts" id={part.id}><h2>{part.title}</h2>{part.inside}</section>)
+  // The points, the description, which folds when it is long, and a short table of facts.
+  const tucked = facts.filter((_, i) => ["features", "description"].includes(parts[i]!.id) || (parts[i]!.id === "specs" && specs.reduce((n, g) => n + g.specs.length, 0) <= FEW))
   const under = facts.filter((f) => !tucked.includes(f))
   const after = <>
     <Nearby w={w} buy={!!x.buy && !x.collect} />
     <Customers w={w} />
-    {look.promises && <ShopPromises w={w} />}
+    <ShopPromises w={w} />
   </>
   return <>
     <Breadcrumbs where={w} items={[...x.way.map((c) => ({ name: c.name, tail: `/categories/${encodeURIComponent(c.handle)}` })), { name: x.title, tail: `/products/${encodeURIComponent(x.handle)}` }]} />
-    {look.jump && parts.length > 1 && <nav className="jump" aria-label={t.onThisPage}><ul>{parts.map((part) => <li key={part.id}><a href={`#${part.id}`}>{part.title}</a></li>)}</ul></nav>}
     <article className={tucked.length ? "product tucked" : "product"}>
       <Gallery key={shown[0]?.src} words={{ pictures: t.pictures, picture: t.picture, zoom: t.zoom, close: t.close, prev: t.prev, next: t.nextPage }}
         slides={shown.length ? shown.map((one, i) => <Picture key={one.src} picture={one} alt={one.alt ?? (i ? `${x.title}, ${t.picture.toLowerCase()} ${i + 1}` : x.title)} sizes="(min-width: 900px) 40rem, 100vw" priority={i === 0} />) : [<Picture key="none" alt="" />]}
@@ -90,7 +91,6 @@ export function ProductView({ facts: x }: { facts: ProductFacts }) {
           <h2>{g.title}{g.chosen && <span>: {g.chosen}</span>}</h2>
           <Values group={g} t={t} />
         </div>)}
-        {look.folded === "panels" && facts.length > 0 && <div className="openers">{facts}</div>}
         <Heed notices={x.notices} title={t.heed} />
         <Buy key={x.variant} steps={x.steps} form={x.buy ? { ...x.buy, words: { quantity: t.quantity, add: t.add, buyNow: t.buyNow, fewer: t.fewer, more: t.more } } : undefined}
           bar={price && { title: x.title, price: price.now, picture: shown[0] }}
@@ -111,11 +111,10 @@ export function ProductView({ facts: x }: { facts: ProductFacts }) {
         {x.ask && <p className="ask"><a className="button quiet" href={x.ask} rel="nofollow noopener" target="_blank">{t.askWhatsApp}</a></p>}
         <PageLinks w={w} of={["delivery", "returns"]} />
         {!tucked.length && after}
-        {!look.below && look.folded !== "panels" && facts}
       </div>
       {tucked.length > 0 && <><div className="told">{tucked}</div><div>{after}</div></>}
     </article>
-    {look.below && under.length > 0 && <div className="under">{under}</div>}
+    {under.length > 0 && <div className="under">{under}</div>}
     {extra.needs.length > 0 && <Suspense><Needs list={needs} title={words.needs} selling={x.selling} /></Suspense>}
     <Reviews w={w} product={x.id} write={`${x.here}/review`} />
     {x.related && <Suspense fallback={<section className="section"><h2>{t.related}</h2><WaitingRail /></section>}>
@@ -139,6 +138,6 @@ async function Needs({ list, title, selling }: { list: Promise<Product[]>; title
   return all.length ? <section className="section goes-with"><h2>{title}</h2><Products list={all} rail {...selling} /></section> : null
 }
 async function Related({ facts: { related, selling, id }, needs }: { facts: ProductFacts; needs: Promise<Product[]> }) {
-  const { t, shop } = selling.w, [all = [], above] = await Promise.all([related?.(slides(shop.brand.design) ? 12 : 6), needs]), shown = new Set(above.map((p) => p.id)), list = all.filter((p) => !shown.has(p.id))
-  return list.length ? <section className="section"><h2>{t.related}</h2><Products list={list} rail {...selling} /></section> : <NewRow w={selling.w} but={id} above={needs} />
+  const [all = [], above] = await Promise.all([related?.(ALIKE), needs]), shown = new Set(above.map((p) => p.id)), list = all.filter((p) => !shown.has(p.id))
+  return list.length ? <section className="section"><h2>{selling.w.t.related}</h2><Products list={list} rail {...selling} /></section> : <NewRow w={selling.w} but={id} above={needs} />
 }

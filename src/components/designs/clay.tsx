@@ -9,9 +9,9 @@ import { clayText } from "@/themes/clay/text"
 import { Pending } from ".."
 import { type ArticleCards, Day, wordsOf } from "../articles"
 import { Subs } from "../catalogue/near"
-import { menuCategories, trail, tree } from "../catalogue/tree"
+import { menuCategories, tree } from "../catalogue/tree"
 import { Banner, OwnPicture, said } from "../content"
-import type { CategoriesProps, CategoryTopProps, LeadProps } from "./home"
+import type { CategoriesProps, LeadProps } from "./home"
 import { Slides } from "./slides"
 
 type Where = ReturnType<typeof place>
@@ -64,13 +64,7 @@ export function ClayStories({ w, list, first, level: Title = "h2" }: Parameters<
   })}</ul>
 }
 
-/** The main categories above a list, in the same ruled row as on the home page. */
+/** The main categories on the search page, in the same ruled row as on the home page. */
 export async function ClayShelf({ w }: { w: Where }) {
   return <Subs w={w} below={tree(await menuCategories(w.shop))} />
-}
-/** The name of the category, and those beside it when none are below it: the page shows the ones below. */
-export async function ClayCategoryTop({ w, handle, title }: CategoryTopProps) {
-  const top = tree(await menuCategories(w.shop)), way = trail(top, handle)
-  const beside = way.at(-1)?.children.length ? [] : way.at(-2)?.children ?? top
-  return <><h1>{title}</h1>{beside.length > 1 && <Subs w={w} below={beside} />}</>
 }

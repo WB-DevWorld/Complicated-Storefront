@@ -10,7 +10,6 @@ import { Icon, Notice } from "@/components"
 import { AskPrice } from "@/components/catalogue/ask-price"
 import { Buy } from "@/components/catalogue/buy"
 import { Description } from "@/components/catalogue/description"
-import { Fold } from "@/components/catalogue/fold"
 import { Gallery } from "@/components/catalogue/gallery"
 import { Keep } from "@/components/catalogue/keep"
 import { keepWords } from "@/components/catalogue/keep-words"
@@ -26,6 +25,7 @@ import { SoldBy } from "@/components/sold-by"
 import { byCode } from "@/lib/catalogue"
 import { Picture } from "@/media/picture"
 import { Breadcrumbs } from "@/seo/structured"
+import { Opens } from "./opens"
 import type { BloomSettings } from "./settings"
 import { bloomText } from "./text"
 
@@ -87,7 +87,7 @@ export function BloomProduct({ facts: x, settings }: { facts: ProductFacts; sett
           <h2>{g.title}{g.chosen && <span>: {g.chosen}</span>}</h2>
           <Values group={g} t={t} />
         </div>)}
-        {panels.length > 0 && <div className="openers">{panels.map((p) => <Fold key={p.id} shop={shop} id={p.id} title={p.title} close={t.close}>{p.inside}</Fold>)}</div>}
+        {panels.length > 0 && <div className="openers">{panels.map((p) => <Opens key={p.id} id={p.id} title={p.title} close={t.close}>{p.inside}</Opens>)}</div>}
         <Heed notices={x.notices} title={t.heed} />
         <Buy key={x.variant} steps={x.steps} form={x.buy ? { ...x.buy, words: { quantity: t.quantity, add: t.add, buyNow: t.buyNow, fewer: t.fewer, more: t.more } } : undefined}
           bar={price && { title, price: price.now, picture: shown[0] }}
