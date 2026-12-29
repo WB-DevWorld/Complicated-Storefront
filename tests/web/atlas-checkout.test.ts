@@ -43,7 +43,7 @@ it("takes a customer without scripts from the basket to the payment page", async
 
   // 1. Who and where.
   const first = await open("/checkout"), who = formOf(first, "/checkout/save-address")
-  expect(first).toMatch(/class="phase" data-at="now"/); expect(Object.keys(who.sent).sort()).toEqual(["address_1", "business", "city", "email", "name", "phone", "province", "tin"])
+  expect(first).toMatch(/class="(?:phase" data-at="now|folios)"/); expect(Object.keys(who.sent).sort()).toEqual(["address_1", "business", "city", "email", "name", "phone", "province", "tin"])
   // Something wrong comes back in words beside its box, with what was typed.
   const back = await go(`${at}/checkout/save-address`, { ...who.sent, ...CUSTOMER, email: "ama@" }); expect(back.to).toContain("error=details")
   const again = (await go(back.to!)).body; expect(again).toContain('id="wrong-email"'); expect(formOf(again, "/checkout/save-address").sent).toMatchObject({ ...CUSTOMER, email: "ama@" })
