@@ -63,10 +63,21 @@ it("applies each choice at once on a computer, also in a specification named lik
   await page.goBack(); await said(page, "13 results"); expect(await own.isChecked()).toBe(true)
   expect(errors).toEqual([])
 })
+it.runIf(design === "atlas")("opens a product from anywhere on its card, and lets its own buttons be pressed", async () => {
+  const { page, errors } = await open(1440, 900, false), card = page.locator(".boxed:has(form[data-add])").first(), to = await card.locator("h3 a").getAttribute("href")
+  // The name is the only link to the product, so a screen reader hears it once.
+  expect(await card.locator(`a[href="${to}"]:not([data-quick])`).count()).toBe(1)
+  await card.hover()
+  const hit = (what: string) => card.locator(what).first().evaluate((el) => { const b = el.getBoundingClientRect(); return el.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)) })
+  expect(await hit(".act button")).toBe(true); expect(await hit(".peek button")).toBe(true); expect(await hit(".peek a")).toBe(true)
+  const top = (await card.locator(".boxed-top").boundingBox())!
+  await page.mouse.click(top.x + 30, top.y + 120); await page.waitForURL(`**${to}`)
+  expect(errors).toEqual([]); await page.context().close()
+})
 it.runIf(design === "atlas")("shows products in rows for somebody who chose that, also on their next page, and offers a brand in one tap", async () => {
   const { page, errors } = await open(1440, 900, false), goods = page.locator(".goods")
-  expect(await goods.getAttribute("data-view")).toBe("grid"); expect(await page.locator(".few:visible").count()).toBe(0)
-  await page.click('.layouts button[aria-pressed="false"]'); await page.locator('.goods[data-view="rows"]').waitFor(); await page.locator(".card .few").first().waitFor()
+  expect(await goods.getAttribute("data-view")).toBe("grid"); expect(await page.locator(".boxed-facts:visible").count()).toBe(0)
+  await page.click('.layouts button[aria-pressed="false"]'); await page.locator('.goods[data-view="rows"]').waitFor(); await page.locator(".boxed .boxed-facts").first().waitFor()
   await page.click('.quickly a:text-is("Odd")'); await said(page, "14 results"); expect(asked(page)).toBe("?brand=Odd"); expect(await goods.getAttribute("data-view")).toBe("rows")
   await page.evaluate(axe.source)
   const { violations } = await page.evaluate((values) => (window as unknown as { axe: typeof axe }).axe.run("main", { preload: false, runOnly: { type: "tag", values } }), ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
