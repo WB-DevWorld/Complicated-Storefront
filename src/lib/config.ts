@@ -5,6 +5,7 @@ import { accessSettings } from "@/settings/access"
 import { authSettings } from "@/settings/auth"
 import { brandSettings } from "@/settings/brand"
 import { contentSettings } from "@/settings/content"
+import { jobSettings } from "@/settings/jobs"
 import { mediaSettings } from "@/settings/media"
 import { newsletterSettings } from "@/settings/newsletter"
 import { orderEmailSettings } from "@/settings/order-email"
@@ -124,6 +125,8 @@ export const storefrontSchema = z.object({
   content: contentSettings,
   /** Sold, viewing now, customers, delivery the same day, opening times. All off until staff fill them in. */
   signals: signalSettings,
+  /** "Paint a room" and everything it takes. No such page while it is empty. Only the server's file sets it, until the dashboard has a form for it. */
+  jobs: jobSettings,
   /** Customers may review what they bought here, and approved reviews show. They need the operator dashboard. */
   reviews: z.boolean().default(false),
   /** Counts the way from a visit to an order, as totals of a day without anybody's data. The dashboard keeps them. */

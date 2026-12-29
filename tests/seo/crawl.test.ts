@@ -1,5 +1,6 @@
 // The built app read the way a search engine reads it. Build first, as for tests/web.
 import { afterAll, beforeAll, expect, it } from "vitest"
+import { jobs } from "../web/jobs.mjs"
 import { audit, ofType, read } from "../../scripts/seo-audit"
 import { APP, site, someTexts, startShop, visitor } from "../web/start"
 
@@ -16,7 +17,7 @@ const thing = (i: number, more = {}) => ({ id: `prod_x${i}`, title: `Thing ${i}`
 const MADE = ["Ace", "Ace", "Ace", "Bolt", "ACE", "Bolt"]
 
 beforeAll(async () => {
-  shop = await startShop({ content: await someTexts(), second: { seo: { indexedCountries: ["gh"], catalogueLanguage: "en" }, content: {
+  shop = await startShop({ content: { ...await someTexts(), menu: [{ label: { en: "Paint a room" }, to: "/jobs/paint-a-room" }] }, record: { jobs: jobs.slice(0, 1) }, second: { seo: { indexedCountries: ["gh"], catalogueLanguage: "en" }, content: {
     topics: [{ name: "painting", title: { en: "Southern painting" }, hidden: true }],
     articles: ["choose-a-brush", "southern"].map((name) => ({ name, title: { en: `Southern ${name}` }, date: "2026-05-01T09:00:00.000Z", topics: ["painting"], hidden: name === "choose-a-brush", former: name === "southern" ? ["wash-a-wall"] : [], body: { en: [{ kind: "paragraph", text: [{ text: "Written by the South." }] }] } })),
     pages: [{ name: "spring", title: { en: "Southern spring" }, body: { en: [{ kind: "paragraph", text: [{ text: "Another spring." }] }] } }],
@@ -43,8 +44,8 @@ it("finds nothing wrong in the whole shop", async () => {
   expect(result.wrong).toEqual([])
   // Two English versions with 61 products, one French version with the one product written in French, and for each
   // of the three a home page, all products, all categories and all brands. Two categories, a collection, a brand and
-  // that brand's hammers, in English only. Paint with its price list and one for each size, in English only, and all price lists in each. Four articles, their list, a topic and a landing page in English twice, one article and the list in French.
-  expect(result).toMatchObject({ sitemaps: 3, listed: 192, read: 192 })
+  // that brand's hammers, in English only. Paint with its price list and one for each size, in English only, and all price lists in each. Four articles, their list, a topic and a landing page in English twice, one article and the list in French. "Paint a room" in each.
+  expect(result).toMatchObject({ sitemaps: 3, listed: 195, read: 195 })
   // Advice for people, which fails nothing: the pretend products have no pictures.
   expect(result.weak["Product without a picture"]!.length).toBeGreaterThan(100)
   expect(result.weak["Page no other page links to"]).toBeUndefined()

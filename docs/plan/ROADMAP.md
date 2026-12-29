@@ -40,6 +40,7 @@ The [open pull requests](https://github.com/WB-DevWorld/Complicated-Storefront/p
 | Customer support | Built and switched off ([how](../architecture/CUSTOMER-SUPPORT.md)): a help page, one list of questions and returns for each shop, answers by email and a private page. The dashboard online, a mailbox that sends, somebody who answers every working day, a privacy page, and the owner's word on how long messages are kept |
 | Asking for what a shop doesn't have, and hearing when it is back | Built and switched off ([how](../architecture/ASKED-FOR.md)). The same as customer support, and somebody who looks at "Asked for" every working day. A Material Request that makes itself is built on both sides and off; it needs Bridge 0.31.0 and a login: E8 in [the requests](REQUESTS-TO-TEAMS.md) |
 | The newsletter | Built and hidden. The list software online, and a privacy page ([how](../architecture/NEWSLETTER.md)) |
+| Job lists, such as painting a room | Built and off ([how](../architecture/JOB-LISTS.md)). Paint, primer and tools sorted into categories, coverage and contents from the PIM, then a form in the dashboard |
 | Visitor statistics | Working on staging since 24 December, off for live shops ([how](../architecture/VISITORS.md)). A live shop needs its privacy page |
 | Menus for each shop | Built. The dashboard online |
 | Articles | Built. The dashboard online, and articles the owner approved |

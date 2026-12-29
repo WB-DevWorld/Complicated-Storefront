@@ -5,6 +5,7 @@ import { countryName, languagesFor } from "@/lib/countries"
 import type { ListFacts } from "@/lib/catalogue"
 import type { Product } from "@/lib/medusa"
 import { outside } from "@/media/address"
+import type { Job } from "@/settings/jobs"
 import { contentText } from "@/text/content"
 import { fill, seoText } from "@/text/seo"
 import { hreflang, isListed, listedVersions, productTail, productVersions, versionUrl, type Where } from "./addresses"
@@ -99,6 +100,11 @@ export function writtenMeta(w: Where, o: { tail: string; title: string; descript
     languages: o.languages.includes(w.lang) && !o.hidden ? hreflang(w.shop, listedVersions(w.shop).filter((v) => o.languages.includes(v.lang)), o.tail) : undefined,
   })
   return o.share?.description ? { ...meta, openGraph: { ...meta.openGraph, description: o.share.description } } : meta
+}
+/** A job, such as painting a room. The page itself is for search engines; what comes out for one room is not. */
+export function jobMeta(w: Where, job: Job, counted: boolean): Metadata {
+  const usual = w.shop.defaultLanguage
+  return writtenMeta(w, { tail: `/jobs/${job.name}`, title: job.title[w.lang] ?? job.title[usual] ?? job.name, description: job.description[w.lang] ?? job.description[usual] ?? "", languages: w.shop.languages.filter((l) => job.title[l]), hidden: counted })
 }
 /** One article. It follows the rule for a page staff wrote, and a preview shows its picture and dates. */
 export function articleMeta(w: Where, a: Article, words: { title: string; description: string; searchTitle?: string; share?: Shared }): Metadata {
