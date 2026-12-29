@@ -1,0 +1,42 @@
+/* Volt's own product card (ware.tsx). What isn't named here, such as the second picture and the buttons over it, is the shared card's. */
+[data-design="volt"] {
+  .wares > li { container-type: inline-size; }
+  .ware { display: grid; grid-template: auto auto auto auto auto 1fr / minmax(0, 1fr); padding: 0.625rem; background: #fff; }
+  .ware :is(h3, .dots) { margin-inline: 0; }
+  .ware .pics { grid-area: 1 / 1; border-radius: calc(var(--radius) - 0.25rem); background: var(--surface); overflow: hidden; }
+  .ware .pic { aspect-ratio: 1; padding: 0.75rem; background: none; mix-blend-mode: multiply; }
+  .ware.card h3 { grid-row: 2; display: block; margin: 0.75rem 0 0; overflow-wrap: anywhere; font: 600 1rem/1.35 var(--body); overflow: visible; }
+  .ware h3 small { display: block; margin-bottom: 0.125rem; overflow: hidden; color: #5f5f5f; font-size: 0.8125rem; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
+  .ware h3 a { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; color: var(--ink); text-decoration: none; }
+  .ware h3 a::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius); }
+  .ware h3 a:focus-visible { outline: 0; }
+  .ware h3 a:focus-visible::after { outline: 2px solid var(--ink); outline-offset: -3px; }
+  .ware .stars { grid-row: 3; margin-top: 0.375rem; }
+
+  .ware dl { grid-row: 4; margin: 0.625rem 0 0; font-size: 0.8125rem; line-height: 1.35; }
+  .ware dl > div { display: flex; justify-content: space-between; gap: 0.75rem; padding-block: 0.3125rem; border-top: 1px solid var(--line); }
+  .ware dt { flex: none; max-width: 55%; overflow: hidden; color: #5f5f5f; text-overflow: ellipsis; white-space: nowrap; }
+  .ware dd { min-width: 0; margin: 0; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+  .ware .dots { grid-row: 5; flex-wrap: wrap; margin: 0.625rem 0 0; }
+
+  .ware footer { grid-row: 6; align-self: end; margin-top: 0.75rem; font-size: 0.8125rem; line-height: 1.35; }
+  .ware footer > * { display: block; }
+  .ware footer :is(small, s) { color: #5f5f5f; font-size: 0.8125rem; }
+  .ware .price { font-size: clamp(0.9375rem, 12.5cqi, 1.25rem); line-height: 1.3; overflow-wrap: anywhere; }
+  .ware footer .bymore { color: var(--ink); font-weight: 600; }
+  .ware .act { position: relative; inset: auto; grid-area: 1 / 1; place-self: end; margin: 0 0.25rem 0.25rem 0; }
+  .ware .act :is(button, .button) { background: var(--primary); color: var(--on-primary); }
+  .ware .act :is(button, .button):hover { color: var(--on-primary); filter: brightness(0.92); }
+  .ware .act button[aria-busy="true"] { background: var(--primary); opacity: 0.7; }
+
+  .ware .flags { position: relative; grid-area: 1 / 1; place-self: start; display: grid; justify-items: start; gap: 0.25rem; margin: 0.5rem; pointer-events: none; }
+  .ware .flags b { padding: 0.125rem 0.625rem; border-radius: var(--pill); background: #fff; color: var(--ink); font-size: 0.75rem; }
+  .ware .flags [data-off] { background: var(--bad); color: #fff; }
+  .ware .flags [data-gone] { background: var(--dark); color: #fff; }
+  .ware .peek { top: 0.75rem; right: 0.75rem; }
+  @media (min-width: 640px) { .ware { padding: 0.75rem; } }
+  /* Two beside each other on a small phone leave too little room for a name and a value on one line. */
+  @container (max-width: 11rem) { .ware dl > div:nth-child(3) { display: none; } .ware dl > div { display: block; } .ware dt { max-width: none; } }
+  /* Beside the heart there is no room for a label. Where one is as wide as "Out of stock", no button stands in the other corner. */
+  @container (max-width: 8.5rem) { .ware .flags { align-self: end; margin: 0.25rem; } }
+}

@@ -6,13 +6,13 @@ import { LineQuantity, LineRemove } from "@/components/basket/lines"
 import { ShareBasket } from "@/components/basket/share"
 import { Heed } from "@/components/catalogue/heed"
 import { PayMarks } from "@/components/catalogue/pay-marks"
-import { Products } from "@/components/catalogue/product-card"
 import { SendingBasket } from "@/components/catalogue/sending"
 import { Code, DeliveryLine, Off } from "@/components/checkout"
 import { PageLinks } from "@/components/page-links"
 import { Picture } from "@/media/picture"
 import { Stages } from "./stages"
 import { voltText } from "./text"
+import { Wares } from "./ware"
 
 const MORE = 6
 
@@ -68,5 +68,5 @@ function Total({ facts: { w, next }, basket: b }: { facts: BasketFacts; basket: 
 /** Others of the same kind, or the newest under an empty basket. It comes after the page, and never costs it. */
 async function More({ facts }: { facts: BasketFacts }) {
   const found = await facts.alike(MORE), { t } = facts.w
-  return found && <section className="section"><header><h2>{facts.basket ? t.alsoLike : t.newest}</h2></header><Products list={found.products} rail {...found.selling} /></section>
+  return found && <section className="section"><header><h2>{facts.basket ? t.alsoLike : t.newest}</h2></header><Wares list={found.products} rail {...found.selling} /></section>
 }

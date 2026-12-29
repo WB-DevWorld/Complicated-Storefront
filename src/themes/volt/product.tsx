@@ -30,6 +30,7 @@ import { glanceOf, saysNothing } from "./glance"
 import { Mark, markOf } from "./marks"
 import type { VoltSettings } from "./settings"
 import { voltText } from "./text"
+import { Wares } from "./ware"
 
 type Product = ProductFacts["product"]
 /** As many as one sliding row takes, and as many as the box in the product's own panel. */
@@ -147,5 +148,5 @@ async function Needs({ list, title, selling }: { list: Promise<Product[]>; title
 async function Alike({ facts: { related, newest, selling }, needs }: { facts: ProductFacts; needs: Promise<Product[]> }) {
   const [all = [], above] = await Promise.all([related?.(ROW), needs]), shown = new Set(above.map((p) => p.id)), left = (list: Product[]) => list.filter((p) => !shown.has(p.id))
   const alike = left(all), rest = alike.length ? [] : left(await newest(ROW)), list = rest.length >= OTHERS ? rest : alike, { t } = selling.w
-  return list.length ? <section className="section"><h2>{alike.length ? t.related : t.newest}</h2><Products list={list} rail {...selling} /></section> : null
+  return list.length ? <section className="section"><h2>{alike.length ? t.related : t.newest}</h2><Wares list={list} rail {...selling} /></section> : null
 }
