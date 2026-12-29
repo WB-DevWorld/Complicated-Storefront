@@ -60,6 +60,8 @@ it.each(designNames)("%s shows a shop's own menus on every screen", async (desig
         expect(await matt.isVisible(), `${design} closes`).toBe(false)
         expect(await button.evaluate((el) => el === document.activeElement)).toBe(true)
       } else {
+        // The bar is gone here, and leaves no empty row behind.
+        expect(await page.locator("header .wrap").evaluateAll((rows) => rows.filter((r) => r.getBoundingClientRect().height > 0 && ![...r.querySelectorAll("a, button, input")].some((x) => x.checkVisibility())).map((r) => r.className)), `${design} empty row`).toEqual([])
         await page.locator('button[popovertarget="menu"]:visible').first().tap()
         const menu = page.locator("#menu")
         expect(await menu.getByText("Phone paint", { exact: true }).first().isVisible(), `${design} phone`).toBe(true)
