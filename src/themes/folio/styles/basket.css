@@ -1,0 +1,83 @@
+/* Folio's basket: two ruled columns, the covers and what they come to. */
+[data-design="folio"] {
+  .ledger { display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px; align-items: start; }
+  .ledger > * { min-width: 0; }
+  .ledger > .by { margin: 0; padding: 0; border: 0; }
+  main:has(> .ledger, > .unfound) > h1 { margin-bottom: 25px; }
+  .runner { display: flex; justify-content: space-between; gap: 20px; margin: 0; padding-bottom: 12px; border-bottom: 1px solid var(--line); color: #242424; font: 500 1.125rem/1.3 var(--heading); }
+
+  .volumes > ol { list-style: none; margin: 0; padding: 0; }
+  .volumes li { display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; gap: 15px; padding-block: 20px; border-bottom: 1px solid var(--line); }
+  .volumes .cover .pic { width: 100%; height: 100px; background: none; aspect-ratio: auto; object-fit: contain; object-position: top; }
+  .volumes .cover img.pic { filter: drop-shadow(0 5px 4px rgb(0 0 0 / 0.22)); }
+  .volumes h2 { margin: 0 0 4px; font-size: 1.0625rem; line-height: 1.35; overflow-wrap: anywhere; }
+  .volumes h2 a { color: inherit; text-decoration: none; }
+  .volumes h2 a:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+  .volumes div > p { margin: 0 0 4px; }
+  .volumes div > p.price { color: var(--words); font-weight: 400; }
+  .volumes div > .notice { margin-block: 8px; }
+  .volumes li > p { margin: 0; font-variant-numeric: tabular-nums; }
+  .hands { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 15px; margin-top: 10px; }
+  .hands .count button { width: 44px; min-height: 44px; font-size: 1rem; }
+  .hands .count input[type="number"] { width: 44px; min-height: 44px; }
+  .hands .line-remove button { width: 44px; min-height: 44px; display: grid; place-content: center; }
+  .hands .line-remove button:hover { background: var(--mist); }
+
+  /* To pass these goods on, or ask for a price for them */
+  .margins { border-bottom: 1px solid var(--line); }
+  .margins > :is(a, details) { margin: 0; border: 0; }
+  .margins > a, .margins summary { position: relative; display: flex; align-items: center; justify-content: space-between; min-height: 52px; color: var(--ink); font: 500 1rem/1.3 var(--heading); text-decoration: none; }
+  .margins > a:hover { text-decoration: underline; text-decoration-thickness: 1px; }
+  .margins > * + * { border-top: 1px solid var(--line); }
+  .margins .icon { flex: none; width: 16px; height: 16px; }
+
+  .reckoning > h2 { margin: 0; padding-bottom: 12px; border-bottom: 1px solid var(--line); font-size: 1.125rem; line-height: 1.3; }
+  .has-code { border-bottom: 1px solid var(--line); }
+  .has-code summary { display: flex; align-items: center; justify-content: space-between; min-height: 56px; cursor: pointer; list-style: none; }
+  .has-code summary::-webkit-details-marker { display: none; }
+  .has-code summary .icon { width: 16px; height: 16px; rotate: 90deg; }
+  .has-code[open] summary .icon { rotate: -90deg; }
+  .has-code .code { padding: 0 0 20px; }
+  .has-code .code label { max-width: none; }
+  .reckoning dl { margin: 0 0 20px; }
+  .reckoning dl > div { display: flex; justify-content: space-between; align-items: baseline; gap: 20px; padding-block: 14px; border-bottom: 1px solid var(--line); }
+  .reckoning dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+  .reckoning .all { padding-block: 20px; }
+  .reckoning .all dt { font: 500 1.375rem/1.2 var(--heading); }
+  .reckoning .all .price { font-size: 1.375rem; line-height: 1.2; }
+  .reckoning .all small { display: block; margin-top: 4px; color: var(--soft); font-size: 0.875rem; font-weight: 400; }
+  .reckoning .forth { margin: 0 0 20px; }
+  .forth .button { position: relative; display: flex; justify-content: center; gap: 12px; width: 100%; min-height: 50px; font-size: 1rem; }
+  .forth b { display: none; font: 600 1rem/1 var(--body); font-variant-numeric: tabular-nums; }
+  .reckoning > .soft { font-size: 0.875rem; }
+  .reckoning > .soft p { margin: 0 0 8px; }
+  .reckoning .sending { margin: 25px 0 0; padding: 0; border: 0; }
+  .reckoning .sending h3 { margin: 0 0 10px; font-size: 1.125rem; }
+  .reckoning .pagelinks { margin-top: 15px; }
+
+  /* The way on stays in sight under a small screen, and nothing hides behind it. */
+  @media (max-width: 899px) {
+    .reckoning .forth { position: fixed; z-index: 20; inset: auto 0 var(--bottom-bar); margin: 0; padding: 10px 15px; border-top: 1px solid var(--line); background: #fff; }
+    .forth .button { justify-content: space-between; }
+    .forth b { display: block; }
+    &:has(.forth) { padding-bottom: calc(var(--bottom-bar) + 71px); scroll-padding-bottom: calc(var(--bottom-bar) + 71px); }
+    &:has(.forth) .app-bars { bottom: calc(var(--bottom-bar) + 71px); }
+    &:has(.forth) .said { bottom: calc(var(--bottom-bar) + 71px + 1rem); }
+  }
+  @media (max-width: 639px) {
+    .hands { column-gap: 5px; }
+    .hands .count button { width: 40px; }
+    .hands .count input[type="number"] { width: 40px; }
+  }
+  @media (max-width: 359px) { .volumes li { grid-template-columns: 52px minmax(0, 1fr) auto; gap: 12px; } .volumes .cover .pic { height: 76px; } }
+  @media (min-width: 640px) {
+    .volumes li { grid-template-columns: 90px minmax(0, 1fr) auto; gap: 25px; }
+    .volumes .cover .pic { height: 124px; }
+    .volumes h2 { font-size: 1.125rem; }
+  }
+  @media (min-width: 900px) {
+    .ledger { grid-template-columns: minmax(0, 1fr) 300px; grid-template-rows: auto 1fr; gap: 45px; }
+    .reckoning { grid-area: 1 / 2 / 3; position: sticky; top: 90px; }
+  }
+  @media (min-width: 1200px) { .ledger { grid-template-columns: minmax(0, 1fr) 330px; gap: 77px; } }
+}

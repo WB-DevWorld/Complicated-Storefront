@@ -160,6 +160,8 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
     found.push(...await faults("basket"))
     await tabTo('main button[aria-label^="One less"]'); await page.keyboard.press("Enter")
     await page.waitForFunction(() => document.querySelector('a[href$="/basket"] .badge')?.textContent?.startsWith("1"))
+    // Folio folds the box for a code until somebody needs it.
+    if (await page.locator("details:not([open]) > .code").count()) { await tabTo("details:has(> .code) > summary"); await page.keyboard.press("Enter") }
     await tabTo('[name="code"]'); await page.keyboard.type("ten"); await press(".code button", "**/basket")
     await page.waitForSelector(".cut"); found.push(...await faults("basket with a code"))
     await press('a[href$="/checkout"]', "**/checkout")

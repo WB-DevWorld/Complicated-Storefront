@@ -18,6 +18,8 @@ const en = {
   about: (name: string) => `About ${name}`,
   authors: "Index of authors",
   pageOf: (page: number, last: number) => `Page ${page} of ${last}`,
+  pieces: (n: number) => (n === 1 ? "1 item" : `${n} items`),
+  unwritten: "This page is still blank. Browse the shelves, or go back to what you saved.",
 }
 const fr: typeof en = {
   more: "Informations complémentaires",
@@ -36,6 +38,8 @@ const fr: typeof en = {
   about: (name) => `À propos de ${name}`,
   authors: "Index des auteurs",
   pageOf: (page, last) => `Page ${page} sur ${last}`,
+  pieces: (n) => (n === 1 ? "1 article" : `${n} articles`),
+  unwritten: "Cette page est encore blanche. Parcourez les rayons, ou retrouvez vos favoris.",
 }
 const all: Record<Language, typeof en> = { en, fr }
 export const folioText = (language: Language) => all[language]
