@@ -6,8 +6,9 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import { site, startShop } from "../web/start"
 
 let browser: Browser, shop: Awaited<ReturnType<typeof startShop>>
+const AUTHORS = ["Ama Boateng", "Efua Sarpong", "Émile Faure", "Kofi Mensah"]
 const thing = (n: number) => ({ id: `prod_t${n}`, title: `Tin ${n}`, handle: `tin-${n}`, description: "", thumbnail: null, images: [], created_at: `2026-01-${String(n).padStart(2, "0")}`, options: [], categories: [{ id: "c_1", name: "Paint", handle: "paint" }],
-  metadata: { cetech_brand: n % 2 ? "Odd" : "Even", cetech_specifications: [{ name: "Brand", value: n > 15 ? "Own" : "Other" }] },
+  metadata: { cetech_brand: n % 2 ? "Odd" : "Even", cetech_specifications: [{ name: "Brand", value: n > 15 ? "Own" : "Other" }, { code: "author", name: "Author", value: n === 1 ? "Ama Boateng and Kofi Mensah" : AUTHORS[n % 4] }] },
   variants: [{ id: `v_${n}`, title: "One", sku: `T${n}`, manage_inventory: true, allow_backorder: false, inventory_quantity: 5, options: [], prices: [], calculated_price: { calculated_amount: 10 + n, currency_code: "ghs" } }] })
 
 async function open(width: number, height: number, mobile: boolean) {
@@ -25,7 +26,7 @@ async function unfold(page: Page, field: string) {
 }
 const asked = (page: Page) => new URL(page.url()).search
 
-describe.each(process.env.LIST_DESIGN ? [process.env.LIST_DESIGN] : ["market", "atlas"])("in the design %s", (design) => {
+describe.each(process.env.LIST_DESIGN ? [process.env.LIST_DESIGN] : ["market", "atlas", "folio"])("in the design %s", (design) => {
 beforeAll(async () => {
   cpSync(".next/static", ".next/standalone/.next/static", { recursive: true }) // As the Dockerfile does.
   shop = await startShop({ design: design })
@@ -70,12 +71,24 @@ it.runIf(design === "atlas")("shows products in rows for somebody who chose that
   await page.goto(`${site}/shop/gh/en/products`, { waitUntil: "networkidle" }); await page.locator('.goods[data-view="rows"]').waitFor()
   expect(errors).toEqual([])
 })
-it.runIf(design === "atlas")("filters, sorts and turns pages without scripts", async () => {
+it.runIf(design === "folio")("ends a category with an index of its authors, each with a list of what they wrote", async () => {
+  const { page, errors } = await open(1440, 900, false)
+  expect(await page.locator(".index dt").allTextContents()).toEqual(["A", "E", "K"])
+  // Two people in one text are nobody's name, so that text has no entry.
+  expect(await page.locator(".index dd").allTextContents()).toEqual(["Ama Boateng", "Efua Sarpong", "Émile Faure", "Kofi Mensah"])
+  await page.click('.index a:text-is("Émile Faure")'); await said(page, "7 results"); expect(asked(page)).toBe("?s.author=%C3%89mile+Faure")
+  // Under a list with filters there is no index: it would name people whose books aren't here.
+  expect(await page.locator(".index").count()).toBe(0); expect(await page.locator('#filters input[name="s.author"][value="Émile Faure"]').isChecked()).toBe(true)
+  expect(errors).toEqual([])
+})
+it.runIf(design !== "market")("filters, sorts and turns pages without scripts", async () => {
   const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, javaScriptEnabled: false })).newPage()
   await page.goto(`${site}/shop/gh/en/categories/paint`)
-  await page.click('.pages a:text-is("Next")'); expect(asked(page)).toBe("?page=2"); expect(await page.textContent(".onward > p")).toBe("25–28 of 28")
+  await page.getByRole("link", { name: "Next", exact: true }).click(); expect(asked(page)).toBe("?page=2")
+  expect(await page.locator("main").innerText()).toContain(design === "atlas" ? "25–28 of 28" : "Page 2 of 2")
+  await unfold(page, 'input[name="brand"]')
   await page.locator('#filters input[name="brand"][value="Even"]').check(); await page.click("#filters .go button"); await said(page, "14 results")
   await page.selectOption('.tools select[name="sort"]', "price-asc"); await page.click(".tools form button"); await page.waitForURL(/sort=price-asc/); expect(await page.locator(".card h3").first().textContent()).toContain("Tin 2")
-  expect(new URL(page.url()).searchParams.get("brand")).toBe("Even"); expect(await page.isVisible(".layouts")).toBe(false)
+  expect(new URL(page.url()).searchParams.get("brand")).toBe("Even"); if (design === "atlas") expect(await page.isVisible(".layouts")).toBe(false)
 })
 })

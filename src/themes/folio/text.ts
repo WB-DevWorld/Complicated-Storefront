@@ -16,6 +16,8 @@ const en = {
   moreBy: (name: string) => `More by ${name}`,
   moreFrom: (name: string) => `More from ${name}`,
   about: (name: string) => `About ${name}`,
+  authors: "Index of authors",
+  pageOf: (page: number, last: number) => `Page ${page} of ${last}`,
 }
 const fr: typeof en = {
   more: "Informations complémentaires",
@@ -32,6 +34,8 @@ const fr: typeof en = {
   moreBy: (name) => `Du même auteur : ${name}`,
   moreFrom: (name) => `Plus de produits ${name}`,
   about: (name) => `À propos de ${name}`,
+  authors: "Index des auteurs",
+  pageOf: (page, last) => `Page ${page} sur ${last}`,
 }
 const all: Record<Language, typeof en> = { en, fr }
 export const folioText = (language: Language) => all[language]

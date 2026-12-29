@@ -1,0 +1,86 @@
+/* Folio's lists: ruled rows of covers with the filters joined to them, and an index at the end. */
+[data-design="folio"] {
+  .foreword { max-width: 46rem; margin-bottom: 25px; color: var(--words); }
+  .foreword p { margin: 0 0 10px; }
+
+  /* Narrower lists, as words in a row that a finger moves */
+  .branches { margin: 0 -15px 20px; overflow-x: auto; scrollbar-width: none; }
+  .branches ul { display: flex; list-style: none; margin: 0; padding: 0 15px; }
+  .branches li { flex: none; display: flex; align-items: center; }
+  .branches li:not(:last-child)::after { content: "/" / ""; padding-inline: 12px; color: var(--soft); }
+  .branches a { position: relative; display: flex; align-items: center; min-height: 44px; color: var(--ink); font: 500 1.0625rem/1.3 var(--heading); text-decoration: none; }
+  .branches a:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.25em; }
+
+  /* The filters: a name in each ruled line, which opens */
+  .stacks .part summary h2 { margin: 0; font: inherit; }
+  .stacks .many { list-style: none; margin: 0; padding: 0 2px; }
+  .stacks :is(.near, .many) data { flex: none; color: var(--soft); font-size: 0.875rem; }
+  .stacks .sheethead .plain { width: 44px; height: 44px; margin-right: -10px; padding: 0; display: grid; place-content: center; }
+
+  /* Above the covers */
+  .stacks > section { min-width: 0; }
+  .stacks .tools { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0; margin-bottom: 15px; }
+  .stacks .tools > p[role="status"] { position: static; grid-column: 1 / -1; width: auto; height: auto; clip-path: none; margin-bottom: 12px; color: var(--soft); font-size: 0.9375rem; }
+  .stacks .tools [role="status"] span::before { content: "·" / ""; padding-inline: 8px; }
+  .stacks .tools > form { margin: 0; }
+  .stacks .tools form > label { position: relative; display: block; }
+  .stacks .tools form > label > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .stacks .tools select { width: 100%; height: 46px; padding: 0 10px; border: 1px solid var(--ink); background-color: #fff; text-align: left; }
+  .stacks .tools > .open { justify-content: center; height: 46px; border: 1px solid var(--ink); }
+  .stacks .tools > .open + form, .stacks .tools > .open ~ form select { border-left: 0; }
+  .stacks .tools > .open b { display: grid; place-content: center; min-width: 20px; height: 20px; padding-inline: 5px; background: var(--ink); color: #fff; font: 600 0.75rem/1 var(--body); }
+  .stacks .tools > .open:hover b { background: #fff; color: var(--ink); }
+  .stacks .tools > p[role="status"]:nth-last-child(-n + 3) ~ form { grid-column: 1 / -1; }
+
+  /* Page numbers in a row, the one at hand on black */
+  .leaves { margin-top: 30px; }
+  .leaves ol { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; list-style: none; margin: 0; padding: 0; font: 500 1rem/1 var(--heading); }
+  .leaves :is(a, strong, li > span) { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 44px; padding-inline: 10px; font-weight: inherit; color: var(--ink); text-decoration: none; }
+  .leaves a:hover { background: var(--mist); }
+  .leaves li > strong { background: var(--ink); color: #fff; }
+  .leaves .icon { width: 16px; height: 16px; }
+  .leaves [rel~="prev"] .icon { rotate: 180deg; }
+
+  /* Sold out and cheaper: one label under the other */
+  .card .gone ~ .off { top: 47px; }
+
+  /* A search without an answer: its words on a drawn cover */
+  .unfound { display: grid; gap: 30px; margin-bottom: 60px; }
+  .unfound .blank { container-type: inline-size; justify-self: center; width: min(100%, 11rem); aspect-ratio: 2 / 3; padding: 16px; background: linear-gradient(var(--one) 56%, transparent 56%), repeating-linear-gradient(transparent 0 14px, var(--two) 14px 20px), var(--one); filter: drop-shadow(0 14px 12px rgb(0 0 0 / 0.22)); }
+  .unfound .blank span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; color: var(--on-one); font: 600 1.375rem/1.15 var(--heading); overflow-wrap: anywhere; }
+  .unfound h2 { margin-bottom: 15px; overflow-wrap: anywhere; }
+  .unfound .meant a { display: inline-flex; align-items: center; min-height: 44px; margin-right: 12px; font-weight: 600; }
+  .unfound .branches { margin: 0 0 15px; overflow: visible; }
+  .unfound .branches ul { flex-wrap: wrap; padding: 0; }
+
+  /* At the end: the heading at the left, what it is about at the right */
+  .colophon { margin-top: 50px; border-top: 1px solid var(--line); }
+  .colophon > section { display: grid; gap: 15px; padding-block: 30px; }
+  .colophon > section + section { border-top: 1px solid var(--line); }
+  .colophon h2 { margin: 0; overflow-wrap: anywhere; }
+  .colophon > section > div { max-width: 46rem; color: var(--words); }
+  .colophon > section > div > :first-child { margin-top: 0; }
+  .index { margin: 0; columns: 2; column-gap: 25px; }
+  .index > div { break-inside: avoid; padding-bottom: 15px; }
+  .index dt { font: 500 1.375rem/1.4 var(--heading); }
+  .index dd { margin: 0; }
+  .index a { position: relative; display: block; padding-block: 6px; color: var(--words); text-decoration: none; overflow-wrap: anywhere; }
+  .index a:hover { color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.25em; }
+
+  @media (min-width: 640px) {
+    .index { columns: 3; }
+    .unfound { grid-template-columns: 11rem minmax(0, 1fr); gap: 50px; }
+  }
+  @media (min-width: 900px) {
+    /* Above the phone's rules in the shared styles, which hide the button. */
+    .stacks .tools { display: flex; align-items: center; gap: 20px; min-height: 60px; }
+    .stacks .tools > p[role="status"] { flex: 1; margin: 0; }
+    .stacks .tools > .open { display: none; }
+    .stacks .tools > .open ~ form select { width: auto; height: 42px; border-left: 1px solid var(--ink); }
+    /* The categories stand beside the covers, with a number each. */
+    .branches.beside { display: none; }
+    .stacks:not(.with) .tools { margin-bottom: 0; }
+    .colophon > section { grid-template-columns: 279px minmax(0, 1fr); gap: 40px; }
+  }
+  @media (min-width: 1200px) { .index { columns: 4; } }
+}
