@@ -17,6 +17,7 @@ import { Products, WaitingRail } from "@/components/catalogue/product-card"
 import { Recent } from "@/components/catalogue/recent"
 import { Counts, Customers, Nearby } from "@/components/catalogue/signals"
 import { Values } from "@/components/catalogue/values"
+import { AsWritten } from "@/components/email"
 import { PageLinks } from "@/components/page-links"
 import { Stars } from "@/components/reviews"
 import { SoldBy } from "@/components/sold-by"
@@ -132,7 +133,7 @@ function known(x: ProductFacts, extra: ReturnType<typeof extrasOf>, words: Retur
 function Share({ title, url, words }: { title: string; url: string; words: ReturnType<typeof folioText> }) {
   const to = (address: string, values: Record<string, string>) => `${address}?${new URLSearchParams(values).toString().replaceAll("+", "%20")}`
   const all = [["WhatsApp", to("https://wa.me/", { text: `${title} ${url}` })], ["Facebook", to("https://www.facebook.com/sharer/sharer.php", { u: url })], ["X", to("https://x.com/intent/post", { text: title, url })], [words.byEmail, to("mailto:", { subject: title, body: url })]] as const
-  return <div className="share"><strong id="share">{words.share}:</strong><ul aria-labelledby="share">{all.map(([name, href]) => <li key={name}><a href={href} rel="nofollow noopener" target={href.startsWith("mailto") ? undefined : "_blank"}>{name}</a></li>)}</ul></div>
+  return <div className="share"><strong id="share">{words.share}:</strong><ul aria-labelledby="share">{all.map(([name, href]) => <li key={name}>{href.startsWith("mailto:") ? <AsWritten><a href={href}>{name}</a></AsWritten> : <a href={href} rel="nofollow noopener" target="_blank">{name}</a>}</li>)}</ul></div>
 }
 
 /** What people who know the product say goes with it. */
