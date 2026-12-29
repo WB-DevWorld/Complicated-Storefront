@@ -126,6 +126,8 @@ The types are `platform.business_id`, `platform.store_id` and `platform.place_id
 ```ts
 // Rows of this business, or that others share with it. Narrower with { business, store } or { business, place }.
 await this.db.within({ business }, "parts", (tx) => tx.query("select … from parts.parts where store = $1", [store]))
+// Only looking, and put together from several questions: all of them see the same moment, so a change in between never shows half of itself.
+await this.db.looking({ business }, "parts", async (tx) => { …the part, then its parcels, returns and refunds… })
 // Together with the caller's own change, or not at all: every function of the registry takes the open transaction last.
 await this.db.within({ business }, "sellers", async (tx) => { …; await this.registry.changePlace(place, { status: "paused", by }, tx) })
 ```

@@ -36,7 +36,9 @@ export function PiecesForm({ path, body, lines, label, start, fixed, ask, main, 
 /** Part of the price, while the customer keeps the goods. */
 export function RefundForm({ at, part, currency, goods, delivery }: { at: string; part: string; currency: string; /** What can go back still, in words. */ goods: string; delivery: string | null }) {
   const { go, busy, bad } = useOnce("/sold/refund")
-  return <form className="people-form" onSubmit={(e) => { e.preventDefault(); const x = typed(e.currentTarget), of = [x.goods && `${currency} ${x.goods} of the price`, x.delivery && `${currency} ${x.delivery} of the delivery`].filter(Boolean).join(" and "); if (!of || confirm(`Pay back ${of}? It can’t be undone.`)) void go({ at, part, currency, ...x }) }}>
+  // Emptied when it is paid, and never because the page looked again: by then somebody may be typing the next amount.
+  const pay = async (form: HTMLFormElement, x: object) => { if (await go({ at, part, currency, ...x })) form.reset() }
+  return <form className="people-form" onSubmit={(e) => { e.preventDefault(); const x = typed(e.currentTarget), of = [x.goods && `${currency} ${x.goods} of the price`, x.delivery && `${currency} ${x.delivery} of the delivery`].filter(Boolean).join(" and "); if (!of || confirm(`Pay back ${of}? It can’t be undone.`)) void pay(e.currentTarget, x) }}>
     <label>Of the price, in {currency} <input name="goods" inputMode="decimal" autoComplete="off" maxLength={14} /><small>{goods} at most.</small></label>
     {delivery && <label>Of the delivery, in {currency} <input name="delivery" inputMode="decimal" autoComplete="off" maxLength={14} /><small>{delivery} at most.</small></label>}
     <span className="people-do"><button className="btn btn--size-small" disabled={busy}>Pay it back</button></span>{bad}</form>

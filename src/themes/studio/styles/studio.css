@@ -555,7 +555,7 @@
     main > h1:not(.unseen) { min-height: 190px; margin-bottom: 1rem; }
     main > h1:not(.unseen)::after { content: ""; position: absolute; z-index: -1; right: max(3%, 50vw - 660px); bottom: 12%; width: 11rem; aspect-ratio: 200 / 130; background: color-mix(in srgb, var(--ink) 16%, var(--calm)); mask: var(--pebbles) center / contain no-repeat; }
     .band { margin-bottom: 1rem; }
-    .band .wrap { height: 294px; gap: 1rem; }
+    .band .wrap { min-height: 294px; gap: 1rem; }
     .band h1 { flex: 0 1 auto; font-size: clamp(3rem, 5.4vw, 4.875rem); }
     .band .up .icon { width: 32px; height: 32px; }
     .band .wrap::after { display: block; right: 430px; bottom: 16px; width: 130px; aspect-ratio: 200 / 130; }
