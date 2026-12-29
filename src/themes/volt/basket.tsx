@@ -20,7 +20,7 @@ const MORE = 6
 export function VoltBasket({ facts }: { facts: BasketFacts }) {
   const { w, basket, error } = facts, { t, path } = w
   return <>
-    <Stages w={w} at={0} title={basket ? "h1" : "b"} />
+    <Stages label={t.way} at={0} title={basket ? "h1" : "b"} steps={[t.basket, t.checkout, t.placed].map((name) => ({ name }))} />
     <Notice t={t} code={error} />
     {basket ? <div className="cartpage"><Bill facts={facts} basket={basket} /><Total facts={facts} basket={basket} />{basket.sending && <SendingBasket w={w} sending={basket.sending} />}</div>
       : <section className="hollow"><Icon name="basket" /><h1>{t.basketEmpty}</h1>
