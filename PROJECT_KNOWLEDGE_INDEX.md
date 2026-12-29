@@ -57,6 +57,7 @@ The project in one sentence: one installable web shop that serves many brands, w
 | [Receiving accounts](docs/architecture/RECEIVING-ACCOUNTS.md) | Where a store's and a seller's money goes: how an account is added and changed, what stops a thief, what must be tried first |
 | [Plans](docs/architecture/PLANS.md) | What a store may use and pays for: terms, free days, limits, monthly charges, how charging is switched on |
 | [Opening a store](docs/architecture/OPENING-A-STORE.md) | How an approved business opens a store without us: the steps, the rules, what is still missing |
+| [A business asks to join](docs/architecture/ASKING-TO-JOIN.md) | The public page where a business asks to sell in a shop or to open its own store: who answers, limits, how long it is kept, switching it on |
 | [Each seller's part of an order](docs/architecture/ORDER-PARTS.md) | Orders of several sellers: parcels, returns and refunds of each, how one payment is divided, the pages where sellers and a store's people send, take back and pay back, and what was tried on a real Medusa |
 | [Buying from several sellers at once](docs/architecture/BUYING-FROM-SEVERAL-SELLERS.md) | What the customer sees: a delivery for each seller, one payment, an order seller by seller, and returns |
 | [Deliveries](docs/architecture/DELIVERIES.md) | The ways of delivery each seller offers, booking and following a trip, and the contract with the Delivery Engine |

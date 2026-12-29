@@ -111,6 +111,7 @@ Some lessons stand in the file under another subject than here.
 
 **[Working in parallel, people and AI agents](#working-in-parallel-people-and-ai-agents)**
 
+- [Two changes that fitted together and opened a door](#two-changes-that-fitted-together-and-opened-a-door)
 - ["200" from a place that kept nothing](#200-from-a-place-that-kept-nothing)
 - [Fair turns that made one store wait for itself](#fair-turns-that-made-one-store-wait-for-itself)
 - [A checking script that started itself without end](#a-checking-script-that-started-itself-without-end)
@@ -212,6 +213,8 @@ Some lessons stand in the file under another subject than here.
 5. **Outcome.** With the styles held back by 0.4 seconds, the old test fails every time and the new one passes.
 6. **What we learned.** What a script can measure isn't always what a person can see.
 7. **Do.** A test that watches a page while it loads waits for the styles first. To find out about a failure that comes and goes, slow down the part that you suspect.
+
+The same day it came back in another dress. A check of colours failed now and then, and a first repair, guessed from the message, didn't help. With the computer kept busy it failed every second time, and a list of what the page looked like at each moment showed why: a dashboard page is light for everybody, and its buttons are pale and asleep, until its script runs. The test now waits until the page is awake. In the same run another test gave up after one second, which is what `expect.poll` does unless told otherwise; `dashboard/vitest.config.ts` now says ten.
 
 ### Every part passed, and five steps had no page
 
@@ -830,6 +833,16 @@ Some lessons stand in the file under another subject than here.
 7. **Do.** Look at each finding first. If it is false, change the shape of the line, never the scanner. If it is real, replace the key: removing the line is not enough.
 
 ## Working in parallel, people and AI agents
+
+### Two changes that fitted together and opened a door
+
+1. **Context.** On 28 December 2026 one branch built the page where staff answer businesses that ask to join, and another gave judging disputes a right of its own.
+2. **Challenge.** Git joined the two without a conflict in that page. Joined, somebody who only judges disputes would have seen the names and email addresses of those who asked.
+3. **Root cause.** The page took its shops from `marketsOf()`, which meant "the sellers' staff". The other branch made it mean "or who judges disputes". The words stayed, and the meaning grew.
+4. **Action.** The page now asks for its own right (`sellers.manage`) for each shop. A test signs in as somebody who may only judge.
+5. **Outcome.** Found before the merge, by reading what main had changed. All the older tests would have passed.
+6. **What we learned.** A merge without a conflict says that the lines fit, not that the meaning does.
+7. **Do.** After joining main, look up every function you call that main has changed. A page that shows personal data checks the right itself, and doesn't lean on a list made for another page.
 
 ### A checking script that started itself without end
 

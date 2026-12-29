@@ -155,6 +155,7 @@ erDiagram
 | `…/quote?p=<goods>`, `…/quote/send` | The form that asks for a price, with goods written as for `basket/shared`, and where it goes. 404 while `quoteRequests` is off |
 | `…/account` and below, `/account/sign-in`, `/account/callback`, `/account/sign-out`, `/account/signed-out` | Accounts |
 | `…/account/trade` | A business asks for trade prices |
+| `…/sell-with-us` | [A business asks to join](ASKING-TO-JOIN.md). 404 unless the platform’s owner has it on for this shop |
 | `…/account/join`, `…/account/leave` | A customer of another shop starts or stops using their account here |
 | `…/shops` | Other shops that chose to be found. 404 where the shop shows none |
 | `…/shops/search`, `…/shops/offers` | [One search over all of them](SEARCH-ALL-STORES.md), and what each asks for the same product. 404 while it is off |
@@ -236,6 +237,7 @@ The dashboard asks Medusa's **admin** API for a brand's [orders, products and st
 | `GET SETTINGS_URL/sold` with the key | [Pieces sold](TRUST-AND-SERVICE.md#how-sold-is-counted) of each product, for the shops that show them |
 | `POST SETTINGS_URL/all-stores/<turn, goods, done, search, compare, markets or seller>` with the key | [The search over all stores](SEARCH-ALL-STORES.md): which stores to read, their goods, and questions. `markets` and `seller`: which stores have several sellers, and who one is. Shapes in `src/settings/all-stores.ts`. 404 while it is off, 409 when another server reads that store |
 | `POST SETTINGS_URL/order-parts/<look or return>` with the key | [An order seller by seller](BUYING-FROM-SEVERAL-SELLERS.md#the-orders-page), and a request to send goods back. Shapes in `src/settings/order-parts.ts`. 404 until `BACKEND_PARTS` names `parts`, 409 with the reason when it is refused, 502 when the back end doesn't answer |
+| `POST SETTINGS_URL/joining` with the key | [A business asks to join](ASKING-TO-JOIN.md): what this shop takes now (`look`), or keep one request (`keep`). Shapes in `src/settings/joining.ts`. 404 until `BACKEND_PARTS` names `joining`, 429 when too many came |
 | `POST SETTINGS_URL/requests` with the key | Begins a [customer's request](CUSTOMER-SUPPORT.md), shows it, adds to it, or takes an answer to email it |
 | `GET SETTINGS_URL/requests` with the key | The answers that still have to go out by email, and in `awaited` what customers wait for, to be looked up in Medusa. With `do: "back"` the shop says that it is there again |
 | `GET SETTINGS_URL/requests` with the key | The answers that still have to go out by email |
@@ -317,6 +319,7 @@ One JSON line each, with an `event`. What to do about them: [operations](../oper
 | `orders_away` | From the dashboard: the back end didn't answer about staff's orders |
 | `return_request_sent`, `return_request_failed` | A customer's request to return something went to staff, or did not. The order's number in Medusa and the mail service's code only |
 | `help_message_sent`, `help_message_failed` | A customer's message went to staff, or did not. The topic or the mail service's code, never who wrote or what |
+| `joining_asked`, `joining_failed` | [A business asked to join](ASKING-TO-JOIN.md), and which of the two it wants; or the dashboard didn’t answer or refused. From the shop and the dashboard, never who asked |
 | `request_not_kept`, `requests_unavailable`, `answer_not_sent` | The dashboard did not take a customer's message, can't be asked for answers, or an answer's email didn't go out. Never who or what |
 | `request_failed` | In the dashboard: a request of a shop's server could not be saved |
 | `wanted_sent`, `wanted_failed` | A customer's [request for a missing product](ASKED-FOR.md) went to staff, or did not. What kind of request only |

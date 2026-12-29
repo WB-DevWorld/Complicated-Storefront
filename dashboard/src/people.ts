@@ -64,16 +64,19 @@ async function openerOf(req: PayloadRequest, token: unknown) {
   const by = await req.payload.findByID({ ...all, collection: "staff", id: idOf(found.by) as number, disableErrors: true }), brand = await req.payload.findByID({ ...all, collection: "brands", id: idOf(found.brand) as number, disableErrors: true })
   return by?.platform && brand?.opens && brand.status === "active" ? { id: found.id, by: by.name, brand } : refuse(GONE, 410)
 }
+/** A link for the person who opens a company's shops. Only inside `together`, which gives `user`; joining.ts makes one with its yes. */
+export async function linkToOpen(req: PayloadRequest, user: unknown, brand: unknown, name: unknown) {
+  if (!isOwner(user)) refuse("Only the platform owner approves who opens shops")
+  const token = randomBytes(32).toString("base64url"), expiresAt = new Date(Date.now() + DAYS * 86_400_000).toISOString()
+  const of = Number.isSafeInteger(brand) ? await req.payload.findByID({ collection: "brands", id: brand as number, depth: 0, overrideAccess: true, disableErrors: true, req }) : null
+  if (!of?.opens || of.status !== "active") return refuse("This company isn't approved to open shops", 400)
+  await req.payload.create({ collection: "invitations", data: { tokenHash: hashOf(token), role: "owner", shops: [], brand: of.id, note: typeof name === "string" ? name.trim().slice(0, 80) || null : null, by: req.user!.id as number, expiresAt }, overrideAccess: true, req })
+  await note(req, { brand: of.id, what: "invited", words: `Invited somebody to open shops of ${of.name}` })
+  return { link: `${process.env.DASHBOARD_ORIGIN}/invitation#${token}`, expiresAt }
+}
 const inviteOpener: Endpoint = { path: "/people/invite-opener", method: "post", handler: async (req) => {
-  const { brand, note: name } = await sent(req), token = randomBytes(32).toString("base64url"), expiresAt = new Date(Date.now() + DAYS * 86_400_000).toISOString()
-  await together(req, async (user) => {
-    if (!isOwner(user)) refuse("Only the platform owner approves who opens shops")
-    const of = Number.isSafeInteger(brand) ? await req.payload.findByID({ collection: "brands", id: brand as number, depth: 0, overrideAccess: true, disableErrors: true, req }) : null
-    if (!of?.opens || of.status !== "active") return refuse("This company isn't approved to open shops", 400)
-    await req.payload.create({ collection: "invitations", data: { tokenHash: hashOf(token), role: "owner", shops: [], brand: of.id, note: typeof name === "string" ? name.trim().slice(0, 80) || null : null, by: req.user!.id as number, expiresAt }, overrideAccess: true, req })
-    await note(req, { brand: of.id, what: "invited", words: `Invited somebody to open shops of ${of.name}` })
-  })
-  return answer({ link: `${process.env.DASHBOARD_ORIGIN}/invitation#${token}`, expiresAt })
+  const { brand, note: name } = await sent(req)
+  return answer(await together(req, (user) => linkToOpen(req, user, brand, name)))
 } }
 
 /** The invitation of this link, if it can still be used. Whoever wrote it must still be allowed to give this role in every shop of it, as the role is now. */
