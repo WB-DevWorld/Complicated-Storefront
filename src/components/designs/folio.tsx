@@ -26,7 +26,7 @@ import { Account, SearchForm } from "../header"
 import { Menu } from "../menu"
 import { Pending } from "../pending"
 import type { CategoriesProps, LeadProps, Row, ShelvesProps } from "./home"
-import { Tabs } from "./tabs"
+import { Tabs } from "../tabs"
 import { Email } from "../email"
 import { Deeper, type Foot, FootWays, navOf, type Side, type Way, WayBar, WayLink } from "../ways"
 

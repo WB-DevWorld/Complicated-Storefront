@@ -24,7 +24,7 @@ import { Fold, Menu } from "../menu"
 import type { CategoriesProps, LeadProps, NewestProps, SceneProps, ShelvesProps } from "./home"
 import { OpenNow } from "../open-now"
 import { Slides } from "./slides"
-import { Tabs } from "./tabs"
+import { Tabs } from "../tabs"
 import { Email } from "../email"
 import { FootColumns, navOf, WayBar, WayLink } from "../ways"
 

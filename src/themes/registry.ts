@@ -16,6 +16,7 @@ const themes: Partial<Record<Design, () => Promise<{ default: Theme }>>> = {
 /** The themes that draw what stands around every page. Apart from the pages, so that a page about something else doesn't bring those along. */
 const frames: Partial<Record<Design, () => Promise<{ default: Frame }>>> = {
   atlas: () => import("./atlas/frame"),
+  studio: () => import("./studio/frame"),
 }
 
 /** The shop's theme with its settings, or null while its design is only a stylesheet and a few parts (src/components/designs). */
