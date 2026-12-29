@@ -1,80 +1,79 @@
 import Link from "next/link"
+import type { FrameFacts } from "@/commerce/frame"
 import { Brand, Icon, Pending } from "@/components"
 import { BasketCount } from "@/components/basket-count"
 import { KeptCount } from "@/components/catalogue/keep"
-import { Email } from "@/components/email"
-import type { Branch } from "@/components/catalogue/tree"
+import { PayMarks } from "@/components/catalogue/pay-marks"
 import { FooterLinks, ShopLinks, ShopNotice } from "@/components/content"
+import { Email } from "@/components/email"
 import { SearchForm } from "@/components/header"
 import { Fold, Menu } from "@/components/menu"
-import { countryName, languagesFor, listOfCountries } from "@/lib/countries"
+import { Deeper, FootColumns, WayBar, WayLink } from "@/components/ways"
 import type { place } from "@/lib/page"
-import { PayMarks } from "@/components/catalogue/pay-marks"
-import { placeOf } from "@/lib/signals"
+import { frame } from "../contract"
 import { Mark, markOfLink } from "./marks"
-import { Deeper, FootColumns, navOf, WayBar, WayLink } from "@/components/ways"
+import settings from "./settings"
 import { atlasText } from "./text"
 
 /** "Atlas": white cards with thin lines, one strong bar in the shop's colour, and every fact beside the thing it is about. */
-type Where = ReturnType<typeof place>
-type Props = { w: Where; categories: Branch[] }
+type Props = { facts: FrameFacts }
 const UNDER = 6, LISTED = 7
 
-function Mine({ w: { shop, t, path }, className }: { w: Where; className?: string }) {
+function Mine({ facts: { w: { shop, t }, to, counted }, className }: Props & { className?: string }) {
   return <>
-    <Link className={className} href={`${path}/saved`} prefetch={false}><Icon name="heart" /><span>{t.saved}</span><KeptCount shop={shop.id} list="saved" words={[t.countOne, t.countMany]} /><Pending /></Link>
-    <Link className={className} href={`${path}/basket`} prefetch={false}><Mark name="cart" /><span>{t.basket}</span><BasketCount url={`${path}/basket/count`} words={[t.countOne, t.countMany]} /><Pending /></Link>
+    <Link className={className} href={to.saved} prefetch={false}><Icon name="heart" /><span>{t.saved}</span><KeptCount shop={shop.id} list="saved" words={counted.words} /><Pending /></Link>
+    <Link className={className} href={to.basket} prefetch={false}><Mark name="cart" /><span>{t.basket}</span><BasketCount {...counted} /><Pending /></Link>
   </>
 }
 /** A plain link: the account page may go on to another site to sign in. The same for everybody, so a page can be kept for all. */
-function Person({ w: { shop, lang, t, path }, className }: { w: Where; className?: string }) {
-  return shop.signIn ? <a className={className} href={`${path}/account`}><Icon name="person" /><span>{t.account}<small>{atlasText(lang).signInOr}</small></span></a> : null
+function Person({ facts: { w: { lang, t }, to }, className }: Props & { className?: string }) {
+  return to.account ? <a className={className} href={to.account}><Icon name="person" /><span>{t.account}<small>{atlasText(lang).signInOr}</small></span></a> : null
 }
-function Country({ w: { shop, country, lang, t }, short }: { w: Where; /** Only the country's two letters in sight, where a line is full. */ short?: boolean }) {
+function Country({ facts: { w: { country, t }, country: { name, change, languages } }, short }: Props & { /** Only the country's two letters in sight, where a line is full. */ short?: boolean }) {
   return <>
-    <a href={listOfCountries(shop)}><Mark name="globe" /><span className="unseen">{t.changeCountry}: </span>{short ? <><span aria-hidden title={countryName(country, lang)}>{country.toUpperCase()}</span><span className="unseen">{countryName(country, lang)}</span></> : countryName(country, lang)}</a>
-    {languagesFor(shop, country).filter((l) => l !== lang).map((l) => <a key={l} hrefLang={l} lang={l} href={`${shop.publicPath}/${country}/${l}`}>{new Intl.DisplayNames([l], { type: "language" }).of(l)}</a>)}
+    <a href={change}><Mark name="globe" /><span className="unseen">{t.changeCountry}: </span>{short ? <><span aria-hidden title={name}>{country.toUpperCase()}</span><span className="unseen">{name}</span></> : name}</a>
+    {languages.map((l) => <a key={l.code} hrefLang={l.code} lang={l.code} href={l.href}>{l.name}</a>)}
   </>
 }
-export function AtlasHeader({ w, categories }: Props) {
-  const { shop, lang, t, path } = w, { phone, whatsapp } = shop.brand, words = atlasText(lang), spot = placeOf(w), nav = navOf(w, categories)
+function AtlasHeader({ facts }: Props) {
+  const { w, categories, nav, to, contact } = facts, { shop, lang, t } = w, words = atlasText(lang), spot = facts.visit()
   return <>
     <a className="skip" href="#main">{t.skip}</a>
     <ShopNotice w={w} />
     <header className="top">
       <div className="masthead"><div className="wrap">
         <button type="button" className="plain" popoverTarget="menu" aria-label={t.mainMenu}><Icon name="menu" /></button>
-        <Brand shop={shop} href={path} />
-        <div className="places"><Country w={w} /></div>
+        <Brand shop={shop} href={to.home} />
+        <div className="places"><Country facts={facts} /></div>
       </div></div>
       <div className="finder">
         <div className="wrap">
-          <div className="desk"><Brand shop={shop} href={path} /></div>
+          <div className="desk"><Brand shop={shop} href={to.home} /></div>
           <SearchForm w={{ ...w, t: { ...t, searchHint: words.searchHint } }} />
-          <Person w={w} className="desk mine" />
-          <Mine w={w} className="desk mine counted" />
+          <Person facts={facts} className="desk mine" />
+          <Mine facts={facts} className="desk mine counted" />
         </div>
         <div className="bar"><div className="wrap">
           <button type="button" className="all" popoverTarget="menu"><Mark name="dots" />{categories.length ? words.allCategories : words.every}<Icon name="next" /></button>
-          {nav.bar ? <WayBar w={w} ways={nav.bar} drawn={(to) => <Mark name={markOfLink(to)} />} /> : <nav aria-label={t.mainMenu}><ul>
-            <li><Link href={`${path}/products`} prefetch={false}><Mark name="box" />{t.products}<Pending /></Link></li>
-            <ShopLinks w={w} from="menu" mark={(to) => <Mark name={markOfLink(to)} />} />
+          {nav.bar ? <WayBar w={w} ways={nav.bar} drawn={(where) => <Mark name={markOfLink(where)} />} /> : <nav aria-label={t.mainMenu}><ul>
+            <li><Link href={to.products} prefetch={false}><Mark name="box" />{t.products}<Pending /></Link></li>
+            <ShopLinks w={w} from="menu" mark={(where) => <Mark name={markOfLink(where)} />} />
           </ul></nav>}
           <div className="calls">
-            {phone && <a href={`tel:${phone.replace(/\s/g, "")}`}><Mark name="phone" />{phone}</a>}
-            {whatsapp && <a href={`https://wa.me/${whatsapp}`} rel="noopener"><Mark name="whatsapp" />WhatsApp</a>}
+            {contact?.phone && <a href={contact.phone.href}><Mark name="phone" />{contact.phone.text}</a>}
+            {contact?.whatsapp && <a href={contact.whatsapp.href} rel="noopener"><Mark name="whatsapp" />WhatsApp</a>}
             {spot && <a href="#visit"><Icon name="place" />{words.visit}</a>}
-            <Country w={w} short={!!spot} />
+            <Country facts={facts} short={!!spot} />
           </div>
         </div></div>
       </div>
     </header>
-    <AtlasMenu w={w} categories={categories} />
+    <AtlasMenu facts={facts} />
   </>
 }
 /** On a computer every department with what is in it, side by side. On a phone a drawer whose departments fold. */
-function AtlasMenu({ w, categories }: Props) {
-  const { t, path } = w, { side, opens } = navOf(w, categories)
+function AtlasMenu({ facts }: Props) {
+  const { w, categories, nav: { side, opens }, to } = facts, { t } = w
   return <Menu label={t.mainMenu} hover>
     <div className="sheethead"><strong>{categories.length && !side.some((s) => s.own) ? t.allCategories : t.mainMenu}</strong><button type="button" className="plain" popoverTarget="menu" popoverTargetAction="hide"><Icon name="close" />{t.close}</button></div>
     {opens && side.map((s) => <ul key={s.on ?? "all"} className="depts" data-on={s.on}>{s.ways.map((c) => <li key={c.id}>
@@ -85,27 +84,27 @@ function AtlasMenu({ w, categories }: Props) {
       </ul></>}
     </li>)}</ul>)}
     {!side.every((s) => s.own) && <ul className="rest">
-      <li><Link href={`${path}/products`} prefetch={false}>{t.allProducts}</Link></li>
-      <li><Link href={`${path}/brands`} prefetch={false}>{t.brands}</Link></li>
-      <li><Link href={`${path}/quick-order`} prefetch={false}>{t.quickOrder}</Link></li>
-      <li><Link href={`${path}/compare`} prefetch={false}>{t.compare}</Link></li>
+      <li><Link href={to.products} prefetch={false}>{t.allProducts}</Link></li>
+      <li><Link href={to.brands} prefetch={false}>{t.brands}</Link></li>
+      <li><Link href={to.quickOrder} prefetch={false}>{t.quickOrder}</Link></li>
+      <li><Link href={to.compare} prefetch={false}>{t.compare}</Link></li>
       {side.some((s) => s.links) && <ShopLinks w={w} from="menu" />}
     </ul>}
-    <div className="places"><Country w={w} /></div>
+    <div className="places"><Country facts={facts} /></div>
   </Menu>
 }
-export function AtlasDock({ w }: { w: Where }) {
-  const { shop, t, path } = w
+function AtlasDock({ facts }: Props) {
+  const { w: { t }, to } = facts
   return <nav className="dock" aria-label={t.mainMenu}>
-    <Link href={path} prefetch={false}><Icon name="home" />{t.home}<Pending /></Link>
-    <Link href={`${path}/categories`} prefetch={false}><Icon name="grid" />{t.categories}<Pending /></Link>
-    <Mine w={w} />
-    {shop.signIn && <a href={`${path}/account`}><Icon name="person" />{t.account}</a>}
+    <Link href={to.home} prefetch={false}><Icon name="home" />{t.home}<Pending /></Link>
+    <Link href={to.categories} prefetch={false}><Icon name="grid" />{t.categories}<Pending /></Link>
+    <Mine facts={facts} />
+    {to.account && <a href={to.account}><Icon name="person" />{t.account}</a>}
   </nav>
 }
 
 /** The ways to reach the shop, each with its own circle. Nothing for a way the shop doesn't have. */
-export function Reach({ w }: { w: Where }) {
+export function Reach({ w }: { w: ReturnType<typeof place> }) {
   const { phone, whatsapp, email } = w.shop.brand, words = atlasText(w.lang)
   return <ul className="reach">
     {phone && <li><span className="dot"><Icon name="help" /></span><a href={`tel:${phone.replace(/\s/g, "")}`}><small>{words.call}</small>{phone}</a></li>}
@@ -113,24 +112,23 @@ export function Reach({ w }: { w: Where }) {
     {email && <li><span className="dot"><Mark name="mail" /></span><div><small>{words.write}</small><Email to={email} /></div></li>}
   </ul>
 }
-export function AtlasFooter({ w, categories }: Props) {
-  const { shop, country, lang, t, path } = w, { phone, whatsapp, email, tagline } = shop.brand
-  const { foot } = navOf(w, categories), words = atlasText(lang), spot = placeOf(w, "short")
+function AtlasFooter({ facts }: Props) {
+  const { w, categories, nav: { foot }, to, contact, country, tagline } = facts, { shop, lang, t } = w, words = atlasText(lang), spot = facts.visit("short")
   return <footer className="foot">
-    {(phone || whatsapp || email) && <div className="askus"><div className="wrap"><div><h2>{words.ask}</h2><p>{words.askMore}</p></div><Reach w={w} /></div></div>}
+    {contact && <div className="askus"><div className="wrap"><div><h2>{words.ask}</h2><p>{words.askMore}</p></div><Reach w={w} /></div></div>}
     <div className="wrap parts">
-      <div className="about"><Brand shop={shop} href={path} />{tagline[lang] && <p>{tagline[lang]}</p>}
-        <p className="where"><Mark name="globe" /><span>{t.shopIn} {countryName(country, lang)}<br /><a href={listOfCountries(shop)}>{t.changeCountry}</a></span></p></div>
+      <div className="about"><Brand shop={shop} href={to.home} />{tagline && <p>{tagline}</p>}
+        <p className="where"><Mark name="globe" /><span>{t.shopIn} {country.name}<br /><a href={country.change}>{t.changeCountry}</a></span></p></div>
       {foot ? <FootColumns foot={foot} /> : <>{categories.length > 0 && <div><h2>{words.shop}</h2><ul>
-        {categories.slice(0, LISTED).map((c) => <li key={c.id}><Link href={`${path}/categories/${c.handle}`} prefetch={false}>{c.name}</Link></li>)}
-        <li><Link href={`${path}/categories`} prefetch={false}>{t.allCategories}</Link></li>
+        {categories.slice(0, LISTED).map((c) => <li key={c.id}><Link href={facts.toCategory(c)} prefetch={false}>{c.name}</Link></li>)}
+        <li><Link href={to.categories} prefetch={false}>{t.allCategories}</Link></li>
       </ul></div>}
       <div><h2>{words.yours}</h2><ul>
-        {shop.signIn && <li><a href={`${path}/account`}>{t.yourAccount}</a></li>}
-        <li><Link href={`${path}/basket`} prefetch={false}>{t.basket}</Link></li>
-        <li><Link href={`${path}/saved`} prefetch={false}>{t.saved}</Link></li>
-        <li><Link href={`${path}/compare`} prefetch={false}>{t.compare}</Link></li>
-        <li><Link href={`${path}/quick-order`} prefetch={false}>{t.quickOrder}</Link></li>
+        {to.account && <li><a href={to.account}>{t.yourAccount}</a></li>}
+        <li><Link href={to.basket} prefetch={false}>{t.basket}</Link></li>
+        <li><Link href={to.saved} prefetch={false}>{t.saved}</Link></li>
+        <li><Link href={to.compare} prefetch={false}>{t.compare}</Link></li>
+        <li><Link href={to.quickOrder} prefetch={false}>{t.quickOrder}</Link></li>
       </ul></div>
       <FooterLinks w={w} /></>}
       {spot && <div id="visit"><h2>{words.visitUs}</h2><p>{spot.address}</p>
@@ -140,3 +138,5 @@ export function AtlasFooter({ w, categories }: Props) {
     <div className="last"><div className="wrap"><p>© {new Date().getFullYear()} {shop.name}</p><PayMarks w={w} label={words.payments} /></div></div>
   </footer>
 }
+
+export default frame({ settings, Header: AtlasHeader, Footer: AtlasFooter, Dock: AtlasDock })

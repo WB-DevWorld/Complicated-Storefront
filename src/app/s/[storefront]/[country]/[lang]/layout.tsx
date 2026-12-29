@@ -5,7 +5,7 @@ import { Shell } from "@/components"
 import { WaysOn } from "@/components/ways-on"
 import { ShopHelper } from "@/components/catalogue/helper"
 import { menuCategories, tree } from "@/components/catalogue/tree"
-import { partsOf } from "@/components/designs"
+import { frameOf } from "@/components/frame"
 import { PreviewEar } from "@/components/preview-ear"
 import { live } from "@/lib/config"
 import { market } from "@/lib/medusa"
@@ -24,14 +24,14 @@ export default async function Layout({ children, params }: { children: ReactNode
   const shelves = tree(await menuCategories(w.shop))
   // Where nothing is sold, the ways to order go from the menus too (styles/shell.css).
   const away = (await market(w.shop, w.country).catch(() => undefined)) === null
-  const { Header, Footer, Dock, Closing } = partsOf(w.shop)
+  const { header, footer, dock, closing } = await frameOf(w, shelves)
   return <Shell shop={w.shop} lang={`${w.lang}-${w.country.toUpperCase()}`}>
-    <Header w={w} categories={shelves} />
+    {header}
     <main id="main" className="wrap" tabIndex={-1} data-away={away || undefined}>{children}<WaysOn w={w} categories={shelves} /></main>
-    {Closing && <Closing w={w} />}
+    {closing}
     <NewsletterBand w={w} />
-    <Footer w={w} categories={shelves} />
-    <Dock w={w} />
+    {footer}
+    {dock}
     <ShopHelper basket={`${w.path}/basket`} words={{ basket: w.t.basket, close: w.t.close, quickView: w.t.quickView, loading: w.t.loading, failed: w.t.e_no_answer }} />
     <AppShell shop={w.shop} lang={w.lang} />
     {w.shop.preview && live.dashboard && <PreviewEar from={live.dashboard} />}
