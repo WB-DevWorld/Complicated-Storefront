@@ -59,7 +59,7 @@ The code is in `src/lib/abroad.ts` (the rules), `src/lib/regions.ts` (states and
 
 ## The amount on the payment
 
-**A proposal to Medusa's team, [sent on 28 December 2026](https://github.com/WB-DevWorld/CETECH_Medusa/issues/86#issuecomment-8151927009). Not agreed.** When a dollar basket is charged in cedis, the payment session's `data` carries:
+**A proposal to Medusa's team, [sent on 28 December 2026](https://github.com/WB-DevWorld/CETECH_Medusa/issues/86#issuecomment-8151927009). They [accept the names](https://github.com/WB-DevWorld/CETECH_Medusa/issues/86#issuecomment-8152021034) and build nothing until the owner has chosen how dollars are taken.** When a dollar basket is charged in cedis, the payment session's `data` carries:
 
 ```json
 "cetech_charge": { "currency_code": "ghs", "amount": 1234.56, "rate": 12.3456, "rate_date": "2028-01-10" }
@@ -69,10 +69,11 @@ The code is in `src/lib/abroad.ts` (the rules), `src/lib/regions.ts` (states and
 - `rate` is cedis for one dollar, and `rate_date` its day. It is the rate from ERPNext that the books use too (E6 in [the requests](../plan/REQUESTS-TO-TEAMS.md)).
 - `amount` is the basket's total times the rate, rounded once. The shop refuses it when the two are a whole cedi or more apart.
 - When the basket or the day's rate changes, the session is made anew. Medusa accepts no other amount than this one, and refunds at this same rate.
-- **Only Medusa writes it.** Whoever begins a payment can send `data` of their own, also from a browser. Medusa must throw away any `cetech_charge` that comes from outside, and write its own.
+- **Only Medusa writes it.** Whoever begins a payment can send `data` of their own, also from a browser. Medusa throws away any `cetech_charge` that comes from outside. It works out the cedis itself, from the rate that the Bridge sends with its last valid day, and writes its own.
 - A payment divided among several sellers works in the basket's own currency only. A dollar basket charged in cedis can't be divided yet.
+- More has to change in Medusa than this field: captures, refunds and its check for paid baskets without an order count in the basket's currency today.
 
-For the last four the shop relies on Medusa. It can't check them.
+For the last five the shop relies on Medusa. It can't check them.
 
 ## Rates for "about" amounts
 
@@ -89,7 +90,7 @@ Codes are those of [the requests](../plan/REQUESTS-TO-TEAMS.md), where "done" is
 | ERPNext | The dollar company with its price lists, warehouse and tax rule for exports (E4), how its stock works (E5), one daily rate (E6) |
 | PIM | Packed weight and size (P4), a yes or no to travelling abroad (P5) |
 | Bridge | Dollar prices on the same variant, dollar orders for the dollar company, the rate on the region (B5), a seller for each channel and currency (B6) |
-| Medusa | A dollar region with delivery choices (M5), charging in cedis with `cetech_charge` (M6, only if the owner chooses that way) |
+| Medusa | A dollar region with delivery choices (M5): on staging after its January release, with a delivery choice added by hand, because delivery in dollars isn't built. Charging in cedis with `cetech_charge` (M6, only if the owner chooses that way) |
 | Delivery Engine | Countries, carrier, prices and times (D2), goods that can't travel (D3) |
 
 Nothing here may be built on several sellers for one product until the ERPNext team sends the exact fields.
@@ -99,7 +100,7 @@ Nothing here may be built on several sellers for one product until the ERPNext t
 In this order, on staging first:
 
 1. The owner has answered the five questions above for this country.
-2. Medusa has a region with the country, dollar prices and a delivery choice. The products say that they may travel.
+2. Medusa has a region with the country, dollar prices and a delivery choice. The products say that they may travel. **The prices come first, then the region:** Medusa's team makes one region for every country except Ghana. Without a region a visitor abroad reads that we sell only in Ghana. With one, and no prices, they find a shop without prices.
 3. The payment company has said in writing that it takes foreign cards for us, and in which currency.
 4. The delivery, returns and privacy pages say what holds for this country: duty, times, and who pays for sending goods back.
 5. Put the country in `abroad` and `checkoutCountries`, and the currency in `currencies`, with `chargedIn` if it applies.
