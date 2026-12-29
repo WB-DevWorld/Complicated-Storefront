@@ -5,5 +5,5 @@ import { BloomList } from "./list"
 import { BloomProduct } from "./product"
 import settings from "./settings"
 
-/** The theme "bloom". Its frame and home page still stand in src/components/designs, until the contract takes those over. */
+/** The theme "bloom". Its header and footer are in frame.tsx; its home page still stands in src/components/designs. */
 export default theme({ settings, List: BloomList, Product: BloomProduct, Basket: BloomBasket, Checkout: BloomCheckout })
