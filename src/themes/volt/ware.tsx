@@ -4,10 +4,9 @@ import { Icon, Pending } from "@/components"
 import { Arrows } from "@/components/arrows"
 import { Keep } from "@/components/catalogue/keep"
 import { keepWords } from "@/components/catalogue/keep-words"
-import { AddOrChoose } from "@/components/catalogue/product-card"
+import { AddOrChoose, type ProductsProps } from "@/components/catalogue/product-card"
 import { isColour, Swatch } from "@/components/catalogue/swatch"
 import { Stars } from "@/components/reviews"
-import type { Product } from "@/lib/medusa"
 import { Picture } from "@/media/picture"
 import { worthSaying } from "./glance"
 
@@ -17,7 +16,7 @@ const DOTS = 4, SPECS = 3
  * A product as a line of a price list would have it: its picture, what it is, its name, its first specifications in a small
  * table, and at the foot the price. The button stands on the picture's corner, where it has room whatever the price is. Only the name is a link, and its area is the whole card.
  */
-function Ware({ x, first, w }: { x: CardFacts; first?: boolean; w: Selling["w"] }) {
+function Ware({ x, first, fresh, w }: { x: CardFacts; first?: boolean; fresh?: boolean; w: Selling["w"] }) {
   const { t, path, lang, shop } = w, { price, title } = x, [picture, other] = x.pictures, sizes = "(min-width: 1200px) 17rem, (min-width: 640px) 30vw, 50vw"
   const dots = x.colours.plain.length > 1 ? x.colours.plain.slice(0, DOTS) : [], rest = x.colours.all.length - dots.length
   // Not twice what the line above the name, the dots or the label on the picture say already.
@@ -37,13 +36,13 @@ function Ware({ x, first, w }: { x: CardFacts; first?: boolean; w: Selling["w"] 
       {price.step && <small className="bymore">{price.step.price} {t.bulkFrom} {price.step.pieces}</small>}
     </> : <small>{t.noPrice}</small>}</footer>
     <AddOrChoose p={x.product} kinds={x.kinds} title={title} w={w} />
-    {(x.gone || price?.percent || x.condition) && <p className="flags">{x.gone && <b data-gone="">{t.outOfStock}</b>}{price?.percent && <b data-off="">−{price.percent}%</b>}{x.condition && <b className="state">{x.condition}</b>}</p>}
+    {(x.gone || price?.percent || x.condition || fresh) && <p className="flags">{x.gone && <b data-gone="">{t.outOfStock}</b>}{price?.percent && <b data-off="">−{price.percent}%</b>}{x.condition && <b className="state">{x.condition}</b>}{fresh && <b>{t.isNew}</b>}</p>}
     <span className="peek"><Keep small shop={shop.id} path={path} id={x.id} name={title} words={keepWords(t)} /><a href={x.page} data-quick="" aria-label={`${t.quickView}: ${title}`}><Icon name="eye" /></a></span>
   </li>
 }
 
-/** Products in a grid of these cards, or in a row that slides. `first` marks the picture most likely to be the largest on a phone's first screen. */
-export async function Wares({ list, versions, rail, first, ...selling }: Selling & { list: Product[]; versions?: Map<string, string>; rail?: boolean; first?: boolean }) {
+/** Products in a grid of these cards, or in a row that slides. The shared `<Products>` draws them too (parts.tsx). In the panels "feature" and "needs" each is one small line (styles/ware.css). */
+export async function Wares({ list, versions, rail, first, fresh, ...selling }: ProductsProps) {
   const cards = await cardsOf(list, selling, versions), { t } = selling.w
-  return <><ul className={rail ? "grid rail slide wares" : "grid wares"}>{cards.map((x, i) => <Ware key={x.id} x={x} first={first && i === 0} w={selling.w} />)}</ul>{rail && <Arrows words={{ prev: t.prev, next: t.nextPage }} />}</>
+  return <><ul className={rail ? "grid rail slide wares" : "grid wares"}>{cards.map((x, i) => <Ware key={x.id} x={x} first={first && i === 0} fresh={fresh} w={selling.w} />)}</ul>{rail && <Arrows words={{ prev: t.prev, next: t.nextPage }} />}</>
 }
