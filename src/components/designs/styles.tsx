@@ -6,7 +6,7 @@ import type { Design } from "@/settings/brand"
 const sheets: Partial<Record<Design, ReturnType<typeof dynamic>>> = {
   market: dynamic(() => import("./market.style")),
   studio: dynamic(() => import("@/themes/studio/style")),
-  bloom: dynamic(() => import("./bloom.style")),
+  bloom: dynamic(() => import("@/themes/bloom/style")),
   volt: dynamic(() => import("@/themes/volt/style")),
   folio: dynamic(() => import("@/themes/folio/style")),
   clay: dynamic(() => import("@/themes/clay/style")),

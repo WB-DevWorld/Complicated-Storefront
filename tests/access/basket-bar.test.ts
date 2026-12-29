@@ -6,7 +6,7 @@ import { site, startShop, visitor } from "../web/start"
 
 let shop: Awaited<ReturnType<typeof startShop>>, browser: Browser
 /** The theme, and what it calls the bar. */
-describe.each([["atlas", ".goon"], ["volt", ".payon"], ["folio", ".forth"]])("in the design %s", (design, name) => {
+describe.each([["atlas", ".goon"], ["volt", ".payon"], ["studio", ".settle"], ["folio", ".forth"]])("in the design %s", (design, name) => {
 beforeAll(async () => {
   cpSync(".next/static", ".next/standalone/.next/static", { recursive: true }) // As the Dockerfile does.
   shop = await startShop({ design })

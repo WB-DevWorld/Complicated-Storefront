@@ -219,7 +219,7 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
     // With a mouse, nothing may lie over the button for a closer look.
     if (viewport.width >= 900) {
       await open(`${bloom}/products`); const card = page.locator(".card:has(form[data-add])").first()
-      await card.hover(); await card.locator(".peek a").click({ timeout: 5000 }); await page.waitForSelector("dialog.quick h2")
+      await card.hover(); await card.locator(".nearlook").click({ timeout: 5000 }); await page.waitForSelector("dialog.quick h2")
     }
     expect(found).toEqual([])
   })
@@ -466,7 +466,7 @@ it("shows the checkout's form first on a phone, with the order in one line that 
     if (javaScriptEnabled) await openWithHelper("/products/paint"); else await open("/products/paint")
     await page.locator('form.buy .go button:not([name="now"]):visible').first().click()
     if (javaScriptEnabled) await page.waitForSelector("dialog.tray li"); else await page.waitForURL("**/basket")
-    const line = page.locator(".inshort > summary"), order = page.locator(".sum")
+    const line = page.locator(".inshort > summary"), order = page.locator(".inshort + *")
     const first = async (path: string, box: string) => {
       await open(path); expect(await order.isVisible(), path).toBe(false)
       expect(await line.innerText(), path).toContain("GH₵")
