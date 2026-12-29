@@ -11,9 +11,11 @@ export type Item = { name: string; icon: IconName; to: string; /** A list that P
 
 /** The whole menu. Payload's own is empty (`group: false`), because it can't mix lists with pages. On a computer it stays open, unless the person closed it. */
 export function Menu({ groups }: { groups: { name?: string; items: Item[] }[] }) {
-  const at = usePathname(), { setNavOpen } = useNav(), { getPreference } = usePreferences()
+  const at = usePathname(), { navOpen, setNavOpen } = useNav(), { getPreference } = usePreferences()
   // Closing it and opening it again would push the whole page aside twice, under somebody's finger. look.css holds it open as long as this mark stands.
   useLayoutEffect(() => { if (innerWidth > 1024 && document.querySelector(".template-default--nav-open")) document.documentElement.dataset.menu = "stays" }, [])
+  // On anything smaller, look.css keeps the menu away until Payload has closed it once. From then on it is open only when somebody opened it.
+  useEffect(() => { if (!navOpen) document.documentElement.dataset.closedOnce = "" }, [navOpen])
   useEffect(() => {
     let stop = false
     // Payload closes the menu below 1440 pixels when it starts, so this comes after that.

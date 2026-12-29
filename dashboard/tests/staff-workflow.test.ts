@@ -95,6 +95,8 @@ it("nothing moves away under a finger while a page loads", async () => {
   for (const width of [390, 1024, 1280]) {
     const page = await open("packer", width); await (await page.context().newCDPSession(page)).send("Emulation.setCPUThrottlingRate", { rate: 6 }) // As on a cheap phone.
     await page.addInitScript(() => { const seen: number[] = []; Object.assign(window, { seen }); new MutationObserver(() => { if ([...document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')].some((l) => !l.sheet)) return; const link = document.querySelector(".pick a"), x = link && Math.round(link.getBoundingClientRect().x); if (x !== null && x !== seen.at(-1)) seen.push(x) }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ["class"] }) })
+    // On a slow computer Payload's tenth of a second is over before it has measured the screen. Here it always is.
+    await page.addInitScript(() => { const later = window.setTimeout; window.setTimeout = ((f: TimerHandler, ms?: number, ...rest: unknown[]) => later(f, ms === 100 ? 0 : ms, ...rest)) as typeof window.setTimeout })
     // Until its styles are there, the browser paints nothing, so a place measured then is one that nobody saw.
     // Pressed as soon as it can be, which is before the menu has settled.
     for (let i = 0; i < 3; i++) { await page.goto(`${ORIGIN}/admin/orders?shop=north&do=pack`); await page.getByRole("link", { name: "Payment to check (1)" }).click(); await page.getByRole("link", { name: "#1043" }).waitFor({ timeout: 5000 }) }
