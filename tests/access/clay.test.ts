@@ -121,3 +121,20 @@ it.each([390, 820, 1280])("leads from every list to the main categories, %i wide
   }
   await page.close()
 })
+it.each([390, 1280])("keeps the basket a table for everybody, with the way on in sight, %i wide", async (width) => {
+  const context = await browser.newContext({ viewport: { width, height: 844 }, serviceWorkers: "block" }); context.setDefaultTimeout(6000)
+  const page = await context.newPage()
+  for (const id of ["bowl", "mat"]) { await page.goto(`${site}/shop/gh/en/products/${id}`); await page.locator('form.buy .go button:not([name="now"])').first().click(); await page.locator(".tray footer .price").last().waitFor() }
+  await page.goto(`${site}/shop/gh/en/basket`)
+  const table = page.getByRole("table")
+  expect(await table.getByRole("columnheader").count()).toBe(5); expect(await table.getByRole("row").count()).toBe(3); expect(await table.getByRole("cell").count()).toBe(10)
+  const on = await page.getByRole("main").getByRole("link", { name: "Checkout", exact: true }).filter({ visible: true }).first().boundingBox()
+  expect(on!.y + on!.height).toBeLessThanOrEqual(844)
+  await page.evaluate(axe.source)
+  expect(await page.evaluate(async () => (await (window as unknown as { axe: typeof axe }).axe.run("main")).violations.map((v) => v.id))).toEqual([])
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+  const total = page.locator(".reckon .all .price"), before = await total.innerText()
+  await table.getByRole("button", { name: /^Remove/ }).last().click()
+  await expect.poll(() => table.getByRole("row").count()).toBe(2); expect(await total.innerText()).not.toBe(before)
+  await context.close()
+})
