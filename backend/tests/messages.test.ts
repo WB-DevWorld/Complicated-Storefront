@@ -125,6 +125,19 @@ it("a worker that is killed in the middle leaves “nobody knows”, and the nex
   expect((await x.one()).mail).toBe("unsure"); expect(box.north.state.mails.map((m) => m.to[0])).toEqual([x.to, y.to])
 }, 60_000)
 
+it("an answer of ours that got lost on the way is given again to the same server, and to no other", async () => {
+  delete process.env.MAIL_SENDERS; const x = await answered(), print = (w: string) => createHash("sha256").update(w).digest("base64url"), by = print(`try ${x.ref}`), other = print(`other ${x.ref}`), say = async (what: object) => (await ask("ask", { shop: "north", message: x.message, ...what })).body.yes as boolean
+  const lost = async () => (await ask("requests/pulse", { shop: "north", hours: null })).body.lost.includes(x.ref) as boolean
+  expect([await say({ do: "take", by }), await say({ do: "take", by }), await say({ do: "take", by: other }), await say({ do: "take" })]).toEqual([true, true, false, false]); expect(await lost()).toBe(false)
+  await db.pool.query("update service.request_messages set updated_at = now() - interval '11 minutes' where id = $1", [x.message]); expect((await x.one()).mail).toBe("unsure"); expect(await lost()).toBe(true)
+  // Staff send it again, and only then the news comes that it did arrive.
+  expect((await x.act({ do: "again", message: x.message })).status).toBe(200); expect(await say({ do: "mailed", sent: true, by: other })).toBe(false); expect(await offered()).toContain(x.message)
+  expect(await say({ do: "mailed", sent: true, by })).toBe(true); expect(await offered()).not.toContain(x.message); expect((await x.one()).mail).toBe("sent"); expect(await lost()).toBe(false)
+  // One that failed is shown until somebody has written since.
+  const y = await answered(); await ask("ask", { do: "take", shop: "north", message: y.message }); await ask("ask", { do: "mailed", shop: "north", message: y.message, sent: false })
+  const shown = async () => (await ask("requests/pulse", { shop: "north", hours: null })).body.lost.includes(y.ref) as boolean; expect(await shown()).toBe(true); await y.act({ do: "note", words: "Called them." }); expect(await shown()).toBe(false)
+})
+
 it("switched off, the shop's server sends as before, and without one of the settings nothing is switched on", async () => {
   delete process.env.MAIL_SENDERS; const x = await answered(); await answers.handOver(); await send(); expect(await offered()).toEqual([x.message])
   expect((await ask("ask", { do: "take", shop: "north", message: x.message })).body.yes).toBe(true); expect((await ask("ask", { do: "mailed", shop: "north", message: x.message, sent: true })).body.yes).toBe(true); expect((await x.one()).mail).toBe("sent")
