@@ -25,7 +25,7 @@ async function unfold(page: Page, field: string) {
 }
 const asked = (page: Page) => new URL(page.url()).search
 
-describe.each(process.env.LIST_DESIGN ? [process.env.LIST_DESIGN] : ["market", "atlas", "volt", "studio", "clay"])("in the design %s", (design) => {
+describe.each(process.env.LIST_DESIGN ? [process.env.LIST_DESIGN] : ["market", "atlas", "volt", "studio", "clay", "bloom"])("in the design %s", (design) => {
 beforeAll(async () => {
   cpSync(".next/static", ".next/standalone/.next/static", { recursive: true }) // As the Dockerfile does.
   shop = await startShop({ design: design })
@@ -113,6 +113,18 @@ it.runIf(design === "studio")("keeps the way to the filters under the header on 
   await page.evaluate(axe.source)
   const { violations } = await page.evaluate((values) => (window as unknown as { axe: typeof axe }).axe.run("main", { preload: false, runOnly: { type: "tag", values } }), ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
   expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html.slice(0, 120)).join(" | ")}`)).toEqual([])
+  expect(errors).toEqual([])
+})
+it.runIf(design === "bloom")("shows how to buy without a mouse over the card, and a closer look with one", async () => {
+  const { page, errors } = await open(1440, 900, false), card = page.locator(".ware").first()
+  expect(await card.locator(".act button").evaluate((e) => getComputedStyle(e.parentElement!.parentElement!).opacity)).toBe("1")
+  await page.evaluate(axe.source)
+  const { violations } = await page.evaluate((values) => (window as unknown as { axe: typeof axe }).axe.run("main", { preload: false, runOnly: { type: "tag", values } }), ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+  expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html.slice(0, 120)).join(" | ")}`)).toEqual([])
+  await card.locator(".nearlook").click(); await page.locator("dialog.quick[open]").waitFor(); expect(asked(page)).toBe(""); await page.keyboard.press("Escape")
+  await card.locator(".act button").click(); await page.locator("dialog.tray[open]").waitFor(); await page.keyboard.press("Escape")
+  // Anywhere else on the card leads to the product.
+  await card.locator(".cost").click({ force: true }); await page.waitForURL(/\/products\/tin-28$/)
   expect(errors).toEqual([])
 })
 it.runIf(design !== "market")("filters, sorts and turns pages without scripts", async () => {

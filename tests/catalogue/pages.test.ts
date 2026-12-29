@@ -4,7 +4,7 @@ import { startShop, visitor } from "../web/start"
 
 let shop: Awaited<ReturnType<typeof startShop>>
 const get = async (path: string) => visitor()(`/shop/gh/en${path}`)
-const titles = (body: string) => [...body.matchAll(/<h3>([^<]+)<\/h3>/g)].map((m) => m[1])
+const titles = (body: string) => [...body.matchAll(/<h3>(?:<a[^>]*>)?([^<]+)</g)].map((m) => m[1])
 
 // Two have a photo: the front page opens with the newer one, and looks closer at the other.
 const photo = "http://127.0.0.1:4100/tin.jpg"
