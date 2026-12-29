@@ -55,7 +55,6 @@ services:
   storefront-staging-a:
     <<: *shop
     image: ghcr.io/wb-devworld/complicated-storefront@sha256:89d974ad5f822ad7f546cabe7ca89dba048cdfa0809f87e5628ae9be1516be28
-    scale: ${SHOP_COPIES:-1}
     labels:
       - "traefik.enable=true"
       - "traefik.docker.network=dokploy-network"
@@ -80,12 +79,13 @@ services:
       - "${PLATFORM_EDGE_KEY:+${SHOP_COPIES:+traefik.http.routers.storefront-staging-a-domains.middlewares=storefront-staging-a}}"
   storefront-staging-b:
     <<: *shop
-    image: ghcr.io/wb-devworld/complicated-storefront@sha256:b9c5d5b4dd331daa2b8a433b0b1aa9a12b1bbc70090a46581963dc343ad5df2f
+    image: ghcr.io/wb-devworld/complicated-storefront@sha256:00d17cd018e700cd600a991eb910b11470f031001d538a69e7dc02bed67116bd
+    scale: ${SHOP_COPIES:-1}
     labels:
       - "traefik.enable=true"
       - "traefik.docker.network=dokploy-network"
       - "traefik.http.routers.storefront-staging-b.rule=Host(`staging-intl.cetechbpa.com`)"
-      - "traefik.http.routers.storefront-staging-b.priority=1055"
+      - "traefik.http.routers.storefront-staging-b.priority=1057"
       - "traefik.http.routers.storefront-staging-b.entrypoints=websecure"
       - "traefik.http.routers.storefront-staging-b.tls.certresolver=letsencrypt"
       - "traefik.http.routers.storefront-staging-b.service=storefront-staging-b"
@@ -94,9 +94,9 @@ services:
       - "traefik.http.routers.storefront-staging-b-preview.entrypoints=websecure"
       - "traefik.http.routers.storefront-staging-b-preview.tls.certresolver=letsencrypt"
       - "traefik.http.routers.storefront-staging-b-preview.service=storefront-staging-b"
-      - "traefik.http.routers.storefront-staging-b-preview.priority=1055"
+      - "traefik.http.routers.storefront-staging-b-preview.priority=1057"
       - "${PLATFORM_EDGE_KEY:+traefik.http.routers.storefront-staging-b-domains.rule=Header(`x-platform-key`, `${PLATFORM_EDGE_KEY}`)}"
-      - "${PLATFORM_EDGE_KEY:+traefik.http.routers.storefront-staging-b-domains.priority=-999945}"
+      - "${PLATFORM_EDGE_KEY:+traefik.http.routers.storefront-staging-b-domains.priority=-999943}"
       - "${PLATFORM_EDGE_KEY:+traefik.http.routers.storefront-staging-b-domains.entrypoints=websecure}"
       - "${PLATFORM_EDGE_KEY:+traefik.http.routers.storefront-staging-b-domains.tls=true}"
       - "${PLATFORM_EDGE_KEY:+traefik.http.routers.storefront-staging-b-domains.service=storefront-staging-b}"
