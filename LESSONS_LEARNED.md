@@ -198,6 +198,15 @@ Some lessons stand in the file under another subject than here.
 6. **What we learned.** A right that ends must be tested at its end, not only at its start.
 7. **Do.** Look prices up again at the last moment before money moves, and show the customer any change.
 
+### A basket that shuffled its lines
+
+1. **Context.** On 29 December 2026 the seven designs were walked on staging with two products in the basket.
+2. **Problem.** In three of six visits the second product stood first. Within one visit the order stayed, so nobody had noticed.
+3. **Cause.** Medusa sends a basket's lines without an order. The stand-in for Medusa in our tests always sent them as they were added, so every test passed.
+4. **Solution.** `src/lib/medusa.ts` sorts them by `created_at` where it reads a basket, so every page, the side panel and the checkout agree. Lines added at once, such as a basket that was copied, share a moment; they go by their id and at least never change places.
+5. **Outcome.** Three baskets of four products on the staging Medusa came back in three different orders, and in the right one after sorting. The stand-in now sends lines backwards, always.
+6. **Do.** When a list comes from another system without a stated order, sort it where it is read. A stand-in should send what the real one may send, not what is easiest.
+
 ### Packs and single pieces can sell the same stock twice
 
 1. **Context.** A box of 50 and its single piece share one stock count.
