@@ -93,6 +93,7 @@ Some lessons stand in the file under another subject than here.
 
 **[Releasing](#releasing)**
 
+- [The check that found the right number on the old page](#the-check-that-found-the-right-number-on-the-old-page)
 - [A neighbour with the same short name](#a-neighbour-with-the-same-short-name)
 - [Good copies that a new server could not have used](#good-copies-that-a-new-server-could-not-have-used)
 - [A restore that worked, and would have stopped the next release](#a-restore-that-worked-and-would-have-stopped-the-next-release)
@@ -109,6 +110,7 @@ Some lessons stand in the file under another subject than here.
 
 **[Public repository and secrets](#public-repository-and-secrets)**
 
+- [A limit on how many, and none on how much](#a-limit-on-how-many-and-none-on-how-much)
 - [A limit in our code came after the reading](#a-limit-in-our-code-came-after-the-reading)
 - [A database file was committed, and the safety check never looked at it](#a-database-file-was-committed-and-the-safety-check-never-looked-at-it)
 - [A secret scanner stopped sentences and placeholders](#a-secret-scanner-stopped-sentences-and-placeholders)
@@ -195,6 +197,15 @@ Some lessons stand in the file under another subject than here.
 5. **Outcome.** Tested on Medusa's real code. It also protects the public prices.
 6. **What we learned.** A right that ends must be tested at its end, not only at its start.
 7. **Do.** Look prices up again at the last moment before money moves, and show the customer any change.
+
+### A basket that shuffled its lines
+
+1. **Context.** On 29 December 2026 the seven designs were walked on staging with two products in the basket.
+2. **Problem.** In three of six visits the second product stood first. Within one visit the order stayed, so nobody had noticed.
+3. **Cause.** Medusa sends a basket's lines without an order. The stand-in for Medusa in our tests always sent them as they were added, so every test passed.
+4. **Solution.** `src/lib/medusa.ts` sorts them by `created_at` where it reads a basket, so every page, the side panel and the checkout agree. Lines added at once, such as a basket that was copied, share a moment; they go by their id and at least never change places.
+5. **Outcome.** Three baskets of four products on the staging Medusa came back in three different orders, and in the right one after sorting. The stand-in now sends lines backwards, always.
+6. **Do.** When a list comes from another system without a stated order, sort it where it is read. A stand-in should send what the real one may send, not what is easiest.
 
 ### Packs and single pieces can sell the same stock twice
 
@@ -415,7 +426,7 @@ The same day it came back in another dress. A check of colours failed now and th
 1. **Context.** A keyboard test opens the search panel of the bloom design.
 2. **Challenge.** It passed here every time, also on a busy machine, and failed on GitHub ([PR 82](https://github.com/WB-DevWorld/Complicated-Storefront/pull/82)).
 3. **Root cause.** The panel opens without scripts. When the scripts arrived later, their first run closed it again. On a slow phone a customer would have seen the same.
-4. **Action.** The panel now closes only after a step to another page (`src/components/designs/bloom-live.tsx`). A test holds the scripts back on purpose. ([PR 105](https://github.com/WB-DevWorld/Complicated-Storefront/pull/105))
+4. **Action.** The panel now closes only after a step to another page (`src/themes/bloom/live.tsx`). A test holds the scripts back on purpose. ([PR 105](https://github.com/WB-DevWorld/Complicated-Storefront/pull/105))
 5. **Outcome.** A test like it failed before the repair and passed after it.
 6. **What we learned.** Running it again would have hidden a customer's problem.
 7. **Do.** When something works without scripts, test the moment when the scripts arrive.
@@ -587,7 +598,7 @@ The same day it came back in another dress. A check of colours failed now and th
 1. **Context.** The search panel of the bloom design opens without scripts, and closes when a chosen page has come.
 2. **Challenge.** The accessibility test failed once: it opened the panel and found it shut. The change being tested had nothing to do with it.
 3. **Root cause.** The code that closes the panel after a step to another page also ran the first time the scripts started. Whoever opened the search before that saw it shut again, which is easy on a slow phone.
-4. **Action.** It now closes only when the page has really changed (`src/components/designs/bloom-live.tsx`). A test holds the scripts back, opens the panel and lets them come. Two threads met it on the same day and found the same cause. ([PR 101](https://github.com/WB-DevWorld/Complicated-Storefront/pull/101))
+4. **Action.** It now closes only when the page has really changed (`src/themes/bloom/live.tsx`). A test holds the scripts back, opens the panel and lets them come. Two threads met it on the same day and found the same cause. ([PR 101](https://github.com/WB-DevWorld/Complicated-Storefront/pull/101))
 5. **Outcome.** The new test failed before the fix and passes after it.
 6. **What we learned.** The test that failed "by chance" had found a real fault. Running it again would have hidden it.
 7. **Do.** An effect in React also runs at the start. For anything that works before the scripts, test it with the scripts held back.
@@ -704,6 +715,16 @@ The same day it came back in another dress. A check of colours failed now and th
 
 ## Releasing
 
+### The check that found the right number on the old page
+
+1. **Context.** Since 27 December 2026 a dashboard release first copies the databases while the old dashboard runs, and `/healthz` says for which release they were copied. A last step then waits until the new dashboard answers.
+2. **Challenge.** At the first such release on staging, on 29 December, that step said "the dashboard runs 7f3828a" less than a second after the release was sent. The old one was still there.
+3. **Root cause.** The step searched the whole answer of `/healthz` for the commit. The new line about the copies names the same commit, and the old dashboard shows it too.
+4. **Action.** `deploy/check-dashboard.mjs` reads only the field `release`, as the shop's check always did.
+5. **Outcome.** The new dashboard was there, read by hand a few minutes later. `tests/unit/check-copy.test.ts` fails with the old way of looking.
+6. **What we learned.** A search in a whole answer is right until somebody adds a line to it. Our rehearsal didn't see it, because it doesn't use this step.
+7. **Do.** Compare one named field, never look for a word anywhere in the answer. When a check passes faster than the work can be done, don't believe it.
+
 ### A neighbour with the same short name
 
 1. **Context.** The newsletter's program stands on two Docker networks: its own, with its database, and the one that all teams' containers share with the router. It asked for its database by the service's short name, `database`.
@@ -815,6 +836,16 @@ The same day it came back in another dress. A check of colours failed now and th
 7. **Do.** Read each emergency step as somebody alone at 3 in the morning: which login, which yes and which other person does it need?
 
 ## Public repository and secrets
+
+### A limit on how many, and none on how much
+
+1. **Context.** On 28 December 2026 we measured one copy of the shop with 1,000 shops of 500 products each.
+2. **Challenge.** With the image's 256 MB for its own objects it ended after about 138 shops: out of memory.
+3. **Root cause.** The shop kept at most 20,000 answers. One answer can be a list of 500 products, so the limit was right by number and far too high by size. In the same way, one limit for everything that is being sent let a single visitor use it up for all.
+4. **Action.** `src/lib/keep.ts` counts products, uses about half of the memory, and lets go what nobody asked for longest. `src/lib/bodies.ts` gives pictures, and each visitor, a share of their own.
+5. **Outcome.** The same copy showed all 1,000 shops and never took more than 339 MB ([load tests](docs/quality/LOAD-TESTS.md)).
+6. **What we learned.** A limit protects only what it counts, and only against everybody together.
+7. **Do.** Name what runs out (memory, connections, turns) and count that. Then ask whether one visitor can use up all of it.
 
 ### A limit in our code came after the reading
 

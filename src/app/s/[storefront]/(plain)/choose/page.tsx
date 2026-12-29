@@ -27,8 +27,8 @@ export default async function Choose({ params }: Props) {
   const guess = ((await headers()).get("cf-ipcountry") ?? "").toLowerCase()
   const href = (c: string) => `${shop.publicPath}/${c}/${languagesFor(shop, c)[0]}`
   // Not known, or nowhere yet: what the shop's own record says. The visitor's country comes first, but only as one of these.
-  const offered = sells.length ? sells : [...new Set([...shop.checkoutCountries, ...shop.seo.indexedCountries])].slice(0, 6)
-  const first = [...offered.filter((c) => c === guess), ...offered.filter((c) => c !== guess)]
+  const offered = sells.length ? sells : [...new Set([...shop.checkoutCountries, ...shop.seo.indexedCountries])]
+  const first = [...offered.filter((c) => c === guess), ...offered.filter((c) => c !== guess)].slice(0, TILES)
   // Only versions that search engines may list are worth their time.
   const rel = (c: string) => (shop.seo.indexedCountries.includes(c) ? undefined : "nofollow")
   // Every country has its own version, so all of them stay within reach.
@@ -41,10 +41,12 @@ export default async function Choose({ params }: Props) {
     <p>{t.chooseWhy}</p>
     {sells.length > 0 && isCountry(guess) && !sells.includes(guess) && <p>{fill(t.notHere, { country: countryName(guess, lang) })}</p>}
     {first.length > 0 && <ul className="tiles">{first.map((c) => <li key={c}><a href={href(c)} rel={rel(c)}><span><span className="soft">{t.shopIn}</span><br />{countryName(c, lang)}</span><Icon name="next" /></a></li>)}</ul>}
-    {sells.length > 0 ? <details className="elsewhere"><summary>{t.otherCountries}</summary>{every}</details> : every}
+    {sells.length > 0 ? <details className="elsewhere" open={sells.length > TILES}><summary>{t.otherCountries}</summary>{every}</details> : every}
   </>
 }
 
+/** With more countries than this, the box to find one stands open below them. */
+const TILES = 6
 /** Where people can order, by Medusa. Nothing when it doesn't answer soon: this page must not wait for it. */
 const PATIENCE = 2500
 const openForOrders = (shop: Storefront) => Promise.race([sellsIn(shop), new Promise<string[]>((done) => setTimeout(done, PATIENCE, []))]).catch((): string[] => [])

@@ -75,7 +75,9 @@ it.each([["basket", "BasketView", "basket/page.tsx", "src/components/basket/bask
 })
 /** What stands around every page has to lead to the shop's own menus, the basket, another country and the ways to reach the shop. */
 it.each(files("src/themes").filter((f) => f.endsWith("/frame.tsx")))("has %s draw the shop's own menus and everything a customer needs from every page", (f) => {
-  for (const word of ["t.skip", "<ShopNotice", "nav.bar", "side", "foot", "<Menu", "<SearchForm", "to.basket", "to.account", "country", "change", "contact", "ShopLinks", "FooterLinks"]) expect(read(f), `${f} leaves out ${word}`).toContain(word)
+  for (const word of ["t.skip", "<ShopNotice", "nav.bar", "side", "foot", "<Menu", "<SearchForm", "to.basket", "to.account", "country", "change", "contact", "ShopLinks"]) expect(read(f), `${f} leaves out ${word}`).toContain(word)
+  // The links of the shop's form, in the usual column or in one the theme draws.
+  expect(read(f), `${f} leaves out the links at the bottom`).toMatch(/<FooterLinks|<ShopLinks [^>]*from="footer"/)
 })
 it("draws what stands around a page in one place, and loads a theme's apart from its pages", () => {
   expect(files("src").filter((f) => /\bframeOf\(/.test(read(f))).sort()).toEqual(["src/app/s/[storefront]/[country]/[lang]/layout.tsx", "src/components/frame.tsx"])

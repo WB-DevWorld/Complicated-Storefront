@@ -16,6 +16,9 @@ const themes: Partial<Record<Design, () => Promise<{ default: Theme }>>> = {
 /** The themes that draw what stands around every page. Apart from the pages, so that a page about something else doesn't bring those along. */
 const frames: Partial<Record<Design, () => Promise<{ default: Frame }>>> = {
   atlas: () => import("./atlas/frame"),
+  volt: () => import("./volt/frame"),
+  folio: () => import("./folio/frame"),
+  bloom: () => import("./bloom/frame"),
   studio: () => import("./studio/frame"),
 }
 

@@ -252,6 +252,13 @@ it("notices a paid basket before letting anybody change it", async () => {
   expect((await go("/shop/gh/en/order")).body).toContain("GH₵1,150.00")
 })
 
+it("keeps the basket in the order in which things were added", async () => {
+  const go = visitor()
+  for (const variant of ["variant_2", "variant_1", "variant_3"]) await go("/shop/gh/en/basket/add", { variant, handle: "paint", quantity: "1" })
+  // The stand-in for Medusa sends them the other way round.
+  const lines = [...(await go("/shop/gh/en/basket")).body.matchAll(/name="line"[^>]*value="(line_\d)"/g)].map((m) => m[1])
+  expect([...new Set(lines)]).toEqual(["line_1", "line_2", "line_3"])
+})
 it("adds a whole table of sizes at once, and leaves out the empty ones", async () => {
   const go = visitor()
   expect((await go("/shop/gh/en/basket/add", { handle: "paint", "q.variant_1": "3", "q.variant_2": "2", "q.variant_3": "", "q.variant_4": "0" })).to).toBe(`${site}/shop/gh/en/basket`)

@@ -21,6 +21,10 @@ it("says how to reach the shop with what the shop gave, and nothing when it gave
   expect(facts({ ...none, phone: "+233 20 000 0000" }).contact).toEqual({ phone: { text: "+233 20 000 0000", href: "tel:+233200000000" }, whatsapp: null, email: null })
   expect(facts({ ...none, whatsapp: "233200000000" }).contact).toMatchObject({ phone: null, whatsapp: { href: "https://wa.me/233200000000" } })
 })
+it("names the shop's pages elsewhere that people know, and no look-alike", () => {
+  expect(facts({}).follow).toEqual([])
+  expect(facts({ sameAs: ["https://www.facebook.com/north", "https://notx.com/north", "https://en.wikipedia.org/wiki/North", "https://x.com/north"] }).follow).toEqual([{ name: "Facebook", href: "https://www.facebook.com/north" }, { name: "X", href: "https://x.com/north" }])
+})
 it("names the country, its other languages and the shop's line only in the page's language", () => {
   const { country, tagline } = facts({ tagline: { en: "To your door." } }, {}, "sn", "fr")
   expect(country.name).toBe("Sénégal"); expect(tagline).toBeUndefined()

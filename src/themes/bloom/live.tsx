@@ -2,7 +2,7 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { type ReactNode, useEffect, useRef, useSyncExternalStore } from "react"
-import { Pending } from "../pending"
+import { Pending } from "@/components/pending"
 
 const never = () => () => {}
 
