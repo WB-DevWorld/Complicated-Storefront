@@ -232,9 +232,8 @@
     > .breadcrumbs ol { margin-bottom: 0; }
     > .intro { order: -1; max-width: none; padding-bottom: 1.25rem; }
     > .intro > * { max-width: 48rem; margin-bottom: 0; }
-    > .list { margin-top: 1.5rem; }
-    > p.soft:has(~ .list), > p:has(> a:only-child):has(~ .list), > .list ~ p.soft, > nav:not(.breadcrumbs) { order: 1; }
-    > .subs + *, > :not(.breadcrumbs, h1, .intro, .subs, .list) { margin-top: 1.5rem; }
+    > nav:not(.breadcrumbs) { order: 1; }
+    > .subs + *, > :not(.breadcrumbs, h1, .intro, .subs) { margin-top: 1.5rem; }
   }
   .breadcrumbs a { color: var(--soft); text-decoration: none; }
   .breadcrumbs [aria-current] { color: var(--ink); font-weight: 600; }
@@ -249,9 +248,6 @@
   .subs.seen strong { font-weight: inherit; }
   .subs.seen .soft { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .subs a:focus-visible { outline-offset: -4px; }
-  .tools select { border-width: 0 0 1px; padding-left: 2px; font-weight: 600; background-color: transparent; }
-  .tools .open { border-width: 0 0 1px; }
-  .filters :is(summary, .near h2) { font: 600 1rem/1.2 var(--body); }
   .pages a:hover { background: var(--tile); }
 
   /* Quick view: the picture on the same tile. */
@@ -561,17 +557,6 @@
     .subs.seen li { min-width: 287px; }
     .subs.seen a { padding-left: 15px; }
     .subs.seen .pic { width: 64px; height: 64px; }
-
-    /* The names of the filters and the order stand on one line. */
-    .list.above { display: block; position: relative; }
-    .above .tools { position: absolute; z-index: 1; inset: 0 0 auto auto; }
-    .above .tools > p { display: none; }
-    .above > .filters[popover] { margin-bottom: 0.75rem; padding-right: 32rem; }
-    .above > .filters form { gap: 0 1.875rem; }
-    .above .part summary { min-width: 7rem; font-weight: 600; }
-    .above .part summary .icon { width: 12px; height: 12px; color: var(--soft); rotate: 90deg; }
-    .above .part[open] summary .icon { rotate: -90deg; }
-    .above .part > div { left: -15px; padding: 0.9375rem; border: 0; box-shadow: 0 0 6px rgb(0 0 0 / 0.18); }
 
     .product h1 { font-size: 3rem; line-height: 1.2; margin-bottom: 1.75rem; }
     main:has(> .product) { column-gap: 40px; }
