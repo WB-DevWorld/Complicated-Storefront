@@ -172,6 +172,8 @@ it("can be read by everybody where there is little to show: nothing saved, no su
     for (const tail of ["", "/saved", "/compare", "/no-such-page", "/articles", "/articles/choose-a-brush"]) {
       await page.goto(`${site}/shop/gh/en${tail}`, { waitUntil: "networkidle" })
       expect([tail, await wrong(page)]).toEqual([tail, []])
+      // The theme's own card on every page, also on those that all themes share.
+      expect([tail, await page.locator("main .card:not(.ware)").count()]).toEqual([tail, 0])
       expect([tail, await page.evaluate(() => document.documentElement.scrollWidth - innerWidth) > 0]).toEqual([tail, false])
     }
     await page.goto(`${site}/shop/gh/en`, { waitUntil: "networkidle" })
@@ -184,14 +186,18 @@ it("can be read by everybody where there is little to show: nothing saved, no su
 })
 
 it("puts the ways to reach the shop on cards, and the parts of a long page on panels with a list of them", async () => {
-  await shop.stop(); shop = await startShop({ design: "volt", support: "help@example.com", content: { pages: [CONTACT, RETURNS] } })
+  const chosen = { kind: "products", title: "Chosen for you", products: [0, 1, 2, 3].map((i) => `lamp-${i}`) }
+  await shopWith(lowered(["", "", "", ""]), { pages: [{ ...CONTACT, body: { en: [...CONTACT.body.en, chosen] } }, RETURNS] })
   for (const [width, height] of [[1440, 900], [820, 1100], [320, 700]] as const) {
     const page = await open(width, height)
     await page.goto(`${site}/shop/gh/en/pages/contact`)
     await page.locator(".contacts a").first().waitFor()
     // From the shop's own record, so that they are the same as in the footer.
     expect(await page.locator(".contacts a").count()).toBeGreaterThan(0); expect(await page.locator(".contacts a").first().getAttribute("href")).toMatch(/^(tel:|https:\/\/wa\.me\/|mailto:)/)
-    expect(await page.locator(".sheet h2").allTextContents()).toEqual(["Our store", "Opening hours"]); expect(await page.locator(".onpage").count()).toBe(0)
+    // Products in a text stand in a row that slides, which never makes the page itself wider.
+    await page.locator(".sheet .ware").first().waitFor(); expect(await page.locator(".sheet .ware").count()).toBe(4)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+    expect(await page.locator(".sheet h2").allTextContents()).toEqual(["Our store", "Opening hours", "Chosen for you"]); expect(await page.locator(".onpage").count()).toBe(0)
     expect(await wrong(page)).toEqual([])
     await page.goto(`${site}/shop/gh/en/pages/returns`)
     await page.locator(".onpage").waitFor()
