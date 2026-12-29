@@ -6,7 +6,7 @@ import { Glyph, type IconName } from "./icons"
 export const n = (x: number) => x.toLocaleString("en")
 
 export function Work({ props: { initPageResult: { req, permissions, visibleEntities, locale }, params, searchParams }, title, children }: { props: AdminViewServerProps; title: string; children: React.ReactNode }) {
-  return <DefaultTemplate i18n={req.i18n} locale={locale} params={params} payload={req.payload} permissions={permissions} req={req} searchParams={searchParams} user={req.user ?? undefined} visibleEntities={visibleEntities}>
+  return <DefaultTemplate i18n={req.i18n} locale={locale} params={params} payload={req.payload} permissions={permissions} req={req} searchParams={searchParams} user={req.user ?? undefined} viewActions={req.payload.config.admin.components.actions} visibleEntities={visibleEntities}>
     <div className="gutter--left gutter--right work"><h1>{title}</h1>{children}</div></DefaultTemplate>
 }
 

@@ -11,6 +11,7 @@ The rules that keep these documents in step with the code. They hold for everybo
 | How the app fits together: a new part, a new system, another way data flows | [ARCHITECTURE.md](docs/architecture/ARCHITECTURE.md) |
 | A setting of a shop's record, an environment variable, a cookie, a table, a web address, a Medusa call or field, a log event | [DATA-AND-INTERFACES.md](docs/architecture/DATA-AND-INTERFACES.md), and `.env.example` for a variable |
 | Something covered by a page of its own (designs, search, sign-in, pictures, published settings, the dashboard) | That page. Its row in [the index](PROJECT_KNOWLEDGE_INDEX.md) says which it is |
+| What a store owner or a seller sees or does on a screen of the dashboard | The [help page](docs/architecture/HELP-PAGES.md) of that screen. A test finds renamed buttons, and not a step that works differently now |
 | Who owns which files or facts | [AREAS-AND-OWNERS.md](docs/architecture/AREAS-AND-OWNERS.md) |
 | A choice that would be costly to turn back, or that somebody will ask "why?" about | A record in [docs/decisions](docs/decisions/README.md) |
 | How to install, run or test | [DEVELOPMENT.md](docs/engineering/DEVELOPMENT.md) or [TESTING.md](docs/engineering/TESTING.md), and [README.md](README.md) if the first steps change |
