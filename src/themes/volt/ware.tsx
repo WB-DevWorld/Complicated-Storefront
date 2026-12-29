@@ -9,6 +9,7 @@ import { isColour, Swatch } from "@/components/catalogue/swatch"
 import { Stars } from "@/components/reviews"
 import type { Product } from "@/lib/medusa"
 import { Picture } from "@/media/picture"
+import { worthSaying } from "./glance"
 
 const DOTS = 4, SPECS = 3
 
@@ -19,11 +20,11 @@ const DOTS = 4, SPECS = 3
 function Ware({ x, first, w }: { x: CardFacts; first?: boolean; w: Selling["w"] }) {
   const { t, path, lang, shop } = w, { price, title } = x, [picture, other] = x.pictures, sizes = "(min-width: 1200px) 17rem, (min-width: 640px) 30vw, 50vw"
   const dots = x.colours.plain.length > 1 ? x.colours.plain.slice(0, DOTS) : [], rest = x.colours.all.length - dots.length
-  // Not twice what the dots or the label on the picture say already.
-  const specs = x.specs().filter((s) => !(dots.length > 0 && isColour(s.name)) && s.value !== x.condition).slice(0, SPECS)
+  // Not twice what the line above the name, the dots or the label on the picture say already.
+  const above = x.kind ?? x.maker, specs = worthSaying(x.specs(), [above, x.condition]).filter((s) => !(dots.length > 0 && isColour(s.name))).slice(0, SPECS)
   return <li className="card ware">
     <div className="pics"><Picture picture={picture} alt="" sizes={sizes} priority={first} />{other && <Picture picture={other} alt="" sizes={sizes} />}</div>
-    {(x.kind ?? x.maker) && <small className="ofkind">{x.kind ?? x.maker}</small>}
+    {above && <small className="ofkind">{above}</small>}
     <h3><Link href={x.href} prefetch={false}>{title}<Pending /></Link></h3>
     <Stars shop={shop} product={x.id} t={t} lang={lang} />
     {specs.length > 0 && <dl>{specs.map((s, i) => <div key={i}><dt>{s.name}</dt><dd>{s.value}</dd></div>)}</dl>}
