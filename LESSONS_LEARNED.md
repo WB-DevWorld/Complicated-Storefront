@@ -109,6 +109,7 @@ Some lessons stand in the file under another subject than here.
 
 **[Public repository and secrets](#public-repository-and-secrets)**
 
+- [A limit on how many, and none on how much](#a-limit-on-how-many-and-none-on-how-much)
 - [A limit in our code came after the reading](#a-limit-in-our-code-came-after-the-reading)
 - [A database file was committed, and the safety check never looked at it](#a-database-file-was-committed-and-the-safety-check-never-looked-at-it)
 - [A secret scanner stopped sentences and placeholders](#a-secret-scanner-stopped-sentences-and-placeholders)
@@ -815,6 +816,16 @@ The same day it came back in another dress. A check of colours failed now and th
 7. **Do.** Read each emergency step as somebody alone at 3 in the morning: which login, which yes and which other person does it need?
 
 ## Public repository and secrets
+
+### A limit on how many, and none on how much
+
+1. **Context.** On 28 December 2026 we measured one copy of the shop with 1,000 shops of 500 products each.
+2. **Challenge.** With the image's 256 MB for its own objects it ended after about 138 shops: out of memory.
+3. **Root cause.** The shop kept at most 20,000 answers. One answer can be a list of 500 products, so the limit was right by number and far too high by size. In the same way, one limit for everything that is being sent let a single visitor use it up for all.
+4. **Action.** `src/lib/keep.ts` counts products, uses about half of the memory, and lets go what nobody asked for longest. `src/lib/bodies.ts` gives pictures, and each visitor, a share of their own.
+5. **Outcome.** The same copy showed all 1,000 shops and never took more than 339 MB ([load tests](docs/quality/LOAD-TESTS.md)).
+6. **What we learned.** A limit protects only what it counts, and only against everybody together.
+7. **Do.** Name what runs out (memory, connections, turns) and count that. Then ask whether one visitor can use up all of it.
 
 ### A limit in our code came after the reading
 
