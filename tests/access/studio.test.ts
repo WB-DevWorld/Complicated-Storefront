@@ -161,8 +161,9 @@ it("keeps the button of a card in one line, in English and French, however narro
     await page.goto(`${site}/shop/gh/en${path}`)
     const names = page.locator("main .piece .act button > span:not(.unseen)")
     await names.first().waitFor()
-    if (words) await names.evaluateAll((all, w) => all.forEach((e) => { e.textContent = w }), words)
-    for (const width of [320, 390, 640, 900, 1100, 1280]) {
+    // The letters are the system's own, and some systems have much wider ones.
+    if (words) await names.evaluateAll((all, w) => all.forEach((e) => { e.textContent = w; e.parentElement!.style.fontFamily = "DejaVu Sans" }), words)
+    for (const width of [320, 340, 360, 390, 430, 640, 700, 900, 960, 1100, 1280]) {
       await page.setViewportSize({ width, height: 900 })
       const tall = await names.evaluateAll((all) => all.filter((e) => e.getClientRects().length > 1 || e.getBoundingClientRect().height > 30).length)
       expect(tall, `${path} ${words} at ${width}`).toBe(0)

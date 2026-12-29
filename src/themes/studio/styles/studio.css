@@ -495,18 +495,23 @@
 [data-design="studio"] .piece { container-type: inline-size; }
 [data-design="studio"] .pieces .card.piece {
   @media (hover: hover) {
-    @container (max-width: 229px) {
+    @container (max-width: 251px) {
       .act { padding-right: 10px; @media (min-width: 640px) { padding-right: 15px; } }
       .peek .beside, .peek a { right: 4px; bottom: auto; }
       .peek .beside { top: 42px; }
       .peek a { top: 80px; }
     }
   }
-  /* The longest words, in French, still fit in one line on the narrowest card. */
-  @container (max-width: 160px) {
+  /* The longest words, in French, still fit in one line, also in a system's widest letters. */
+  @container (max-width: 175px) {
     .act { padding-inline: 10px; }
     .act :is(form > button, .button) { padding-inline: 0.25rem; }
   }
+  @container (max-width: 155px) {
+    .act { padding-inline: 6px; }
+    .act :is(form > button, .button) { padding-inline: 2px; }
+  }
+  @container (max-width: 145px) { .act :is(form > button, .button) { font-size: 0.75rem; } }
 }
 [data-design="studio"] {
   @media (min-width: 900px) {
