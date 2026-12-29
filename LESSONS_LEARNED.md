@@ -21,6 +21,8 @@ Some lessons stand in the file under another subject than here.
 
 **[Tests that tell the truth](#tests-that-tell-the-truth)**
 
+- [A restart that waited for a connection nobody used](#a-restart-that-waited-for-a-connection-nobody-used)
+- [Half of a change, and a page that waited for nothing](#half-of-a-change-and-a-page-that-waited-for-nothing)
 - [Every part passed, and five steps had no page](#every-part-passed-and-five-steps-had-no-page)
 - [A test that passed only before three in the afternoon](#a-test-that-passed-only-before-three-in-the-afternoon)
 - ["Saved." that nobody had time to read](#saved-that-nobody-had-time-to-read)
@@ -844,6 +846,26 @@ The same day it came back in another dress. A check of colours failed now and th
 7. **Do.** Look at each finding first. If it is false, change the shape of the line, never the scanner. If it is real, replace the key: removing the line is not enough.
 
 ## Working in parallel, people and AI agents
+
+### A restart that waited for a connection nobody used
+
+1. **Context.** On 29 December 2026 the test of the help pages ran into its 30 seconds in at least two checks of other pull requests. It usually takes two seconds.
+2. **Challenge.** The first idea was to give it more time.
+3. **Root cause.** The test restarts the dashboard while a browser is still open. Next waits for every open connection before it ends, also for one that the browser keeps ready and never uses. With one such connection the restart hadn't ended after 200 seconds.
+4. **Action.** The tests end the dashboard after five seconds, the way a server ends a program that doesn't stop by itself.
+5. **Outcome.** The same restart ends, and the tests of the help pages, the orders and the customers' questions pass.
+6. **What we learned.** A test that takes fifteen times as long as usual isn't slow. It waits for something.
+7. **Do.** Before you raise a limit, compare it with the usual time. Whoever stops a server in a test ends it for good after a while.
+
+### Half of a change, and a page that waited for nothing
+
+1. **Context.** On 29 December 2026 the browser test of a seller's order page failed now and then in our checks, twice in one night at two different steps. It held up a pull request that had nothing to do with it.
+2. **Challenge.** It passed alone every time, and the first guess was a slow computer.
+3. **Root cause.** Two mistakes of the page itself. First, the back end read the order and then its parcels, and an arrival that was written down between the two showed the old order with the new parcel: "On its way" above "Arrived". The page looks again only while something is open, and here nothing seemed open, so it stayed wrong. Second, the form for paying back was made anew as soon as the page looked again, and took away an amount that somebody was typing.
+4. **Action.** What is put together from several questions is read at one moment (`Database.looking`). The form is emptied when the money is paid back, not when the page looks again.
+5. **Outcome.** Before: 3 of 24 and 1 of 54 runs failed on a busy computer. After: 84 of 84 passed. A test holds the parcels back until both have changed, and fails without the repair.
+6. **What we learned.** A transaction alone doesn't make several questions see the same moment. Postgres gives each question its own, unless it is told otherwise.
+7. **Do.** Read a page's facts with `looking` when they come from more than one question. When a test fails by chance, print the page and the requests of the failed run before you give it more time.
 
 ### Two changes that fitted together and opened a door
 

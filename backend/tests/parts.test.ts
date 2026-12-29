@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto"
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest"
 import { Ledger, orderPaid, partClosed, partDelivered, partHeld, partRefunded, Payouts } from "../src/ledger/index.js"
 import { Accounts, feesOf } from "../src/parts/accounts.js"
+import { Customers } from "../src/parts/customers.js"
 import { Parts } from "../src/parts/index.js"
 import { amountsOf, chargeOf, shares, slice } from "../src/parts/split.js"
 import { type BusinessId, Database, Events, type PlaceId, Rounds, type StoreId } from "../src/platform/index.js"
@@ -450,4 +451,24 @@ it("names goods once, and their version only when it says more", () => {
   const sent = orderWith("order_names", { channel: "sc", lines: ["Default variant", "Clay pot", "Large"].map((_, i) => ({ id: `i${i}`, variant: "v", pieces: 1, total: 1 })), deliveries: [] })
   sent.items.forEach((x: Record<string, unknown>, i: number) => Object.assign(x, { product_title: "Clay pot", variant_title: ["Default variant", "Clay pot", "Large"][i] }))
   expect(wholeOf(sent)!.lines.map((l) => l.title)).toEqual(["Clay pot", "Clay pot", "Clay pot, Large"])
+})
+
+it("shows an order as it was at one moment, also when it arrives while somebody looks", async () => {
+  const { id, line } = await order(), { ama: a } = await partsOf(id), customers = on.app.get(Customers, { strict: false })
+  await parts.send(of(ama), a.id, person, { lines: [{ line: line("a"), pieces: 2 }], carrier: null, tracking: null }); await work()
+  const seller = async () => { const x = await parts.one(of(ama), a.id); return [x.state, x.parcels[0]?.state] }, customer = async () => { const x = (await customers.look({ shop: "market", order: id })).parts.find((p) => p.id === a.id)!; return [x.state, x.parcels[0]?.state] }
+  for (const look of [seller, customer]) {
+    await db.pool.query("update parts.parts set state = 'sent', delivered_at = null where id = $1", [a.id]); await db.pool.query("update parts.parcels set delivered_at = null where part = $1", [a.id])
+    expect(await look()).toEqual(["sent", "sent"])
+    // It has read the part, and stands before the parcels until both are different.
+    const c = await db.pool.connect()
+    try {
+      await c.query("begin"); await c.query("lock table parts.parcels in access exclusive mode"); const seen = look()
+      await vi.waitFor(async () => expect((await db.pool.query("select 1 from pg_locks where not granted and relation = 'parts.parcels'::regclass")).rowCount).toBe(1))
+      await c.query("update parts.parts set state = 'delivered', delivered_at = now() where id = $1", [a.id]); await c.query("update parts.parcels set delivered_at = now() where part = $1", [a.id]); await c.query("commit")
+      expect(await seen).toEqual(["sent", "sent"])
+    } finally { c.release() }
+    expect(await look()).toEqual(["delivered", "delivered"])
+  }
+  await expect(db.looking(of(ama), "parts", (tx) => tx.query("update parts.parcels set problem = 'x'"))).rejects.toThrow("read-only")
 })

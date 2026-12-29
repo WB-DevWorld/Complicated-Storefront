@@ -1,11 +1,14 @@
-// Themes that draw their own basket and checkout. In each of them a customer without scripts goes through all of it to the payment
+// Some themes draw their own basket and checkout. Here a customer without scripts goes through all of it to the payment
 // page, and sends exactly what the forms on each page hold, as a browser would.
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import { site, startShop, visitor } from "./start"
 
 const at = "/shop/gh/en", CUSTOMER = { name: "Ama Mensah", phone: "+233 20 000 0000", email: "ama@example.test", address_1: "1 Test Street", city: "Tema", province: "Greater Accra" }
-/** A theme, the class of a product's place in its basket, and how its checkout marks the step at hand. */
-const THEMES = [["atlas", "cart-line", 'class="phase" data-at="now"'], ["studio", "tote", '<li data-at="now"']] as const
+let shop: Awaited<ReturnType<typeof startShop>>
+/** Each theme, and what only its basket has. */
+describe.each([["atlas", 'class="cart-line"'], ["clay", 'class="inbasket"'], ["studio", 'class="tote"']] as const)("in the design %s", (design, own) => {
+beforeAll(async () => { shop = await startShop({ design, record: { discountCodes: true, buyerDetails: true, shareBasket: true } }) })
+afterAll(() => shop?.stop())
 
 const plain = (html: string) => html.replaceAll("&amp;", "&").replaceAll("&quot;", '"').replaceAll("&#x27;", "'")
 const attr = (tag: string, name: string) => { const m = tag.match(new RegExp(`\\s${name}="([^"]*)"`)); return m && plain(m[1]!) }
@@ -27,17 +30,12 @@ const words = (html: string) => plain(html.replace(/<script.*?<\/script>/gs, "")
 /** Whole baskets, addresses and products from Medusa have these names in them. None may reach a browser component. */
 const WHOLE = /\\?"(shipping_address|first_name|calculated_price|public_amount|original_total|item_subtotal)\\?":/
 
-describe.each(THEMES)("%s", (design, product, now) => {
-let shop: Awaited<ReturnType<typeof startShop>>
-beforeAll(async () => { shop = await startShop({ design, record: { discountCodes: true, buyerDetails: true, shareBasket: true } }) })
-afterAll(() => shop?.stop())
-
 it("takes a customer without scripts from the basket to the payment page", async () => {
   const go = visitor(), open = async (path: string) => { const r = await go(at + path); expect(r.status, path).toBe(200); expect(r.body, `${path} hands whole data to the browser`).not.toMatch(WHOLE); return r.body }
   expect(words(await open("/basket"))).toContain("Your basket is empty.")
 
   await go(`${at}/basket/add`, { variant: "variant_1", handle: "paint", quantity: "10" })
-  const basket = await open("/basket"); expect(basket).toContain(`class="${product}"`); expect(words(basket)).toMatch(/Subtotal GH₵1,100\.00 Delivery Not chosen yet Total GH₵1,100\.00/)
+  const basket = await open("/basket"); expect(basket).toContain(own); expect(words(basket)).toMatch(/Subtotal GH₵1,100\.00 Delivery Not chosen yet Total GH₵1,100\.00/)
   expect(words(basket)).toContain("Seller Ltd"); expect(basket).toContain(`href="${at}/checkout"`)
   // Another number, with the box and the button that are there without scripts.
   const line = formOf(basket, "/basket/update"); expect(line.sent).toHaveProperty("line"); expect((await go(`${at}/basket/update`, { line: line.sent.line!, quantity: "4" })).to).toContain("/basket")
@@ -45,7 +43,7 @@ it("takes a customer without scripts from the basket to the payment page", async
 
   // 1. Who and where.
   const first = await open("/checkout"), who = formOf(first, "/checkout/save-address")
-  expect(first).toContain(now); expect(Object.keys(who.sent).sort()).toEqual(["address_1", "business", "city", "email", "name", "phone", "province", "tin"])
+  expect(first).toMatch(/class="phase" data-at="now"/); expect(Object.keys(who.sent).sort()).toEqual(["address_1", "business", "city", "email", "name", "phone", "province", "tin"])
   // Something wrong comes back in words beside its box, with what was typed.
   const back = await go(`${at}/checkout/save-address`, { ...who.sent, ...CUSTOMER, email: "ama@" }); expect(back.to).toContain("error=details")
   const again = (await go(back.to!)).body; expect(again).toContain('id="wrong-email"'); expect(formOf(again, "/checkout/save-address").sent).toMatchObject({ ...CUSTOMER, email: "ama@" })
