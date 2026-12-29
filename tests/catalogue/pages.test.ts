@@ -4,7 +4,7 @@ import { startShop, visitor } from "../web/start"
 
 let shop: Awaited<ReturnType<typeof startShop>>
 const get = async (path: string) => visitor()(`/shop/gh/en${path}`)
-const titles = (body: string) => [...body.matchAll(/<h3>([^<]+)<\/h3>/g)].map((m) => m[1])
+const titles = (body: string) => [...body.matchAll(/<h3>(?:<a[^>]*>)?([^<]+)</g)].map((m) => m[1])
 
 // Two have a photo: the front page opens with the newer one, and looks closer at the other.
 const photo = "http://127.0.0.1:4100/tin.jpg"
@@ -164,13 +164,39 @@ it("draws a saved list and a comparison from the address, and leaves out what is
 it("turns a pasted list into an order", async () => {
   const body = (await get(`/quick-order?list=${encodeURIComponent("T12, 2\nT13 3\nT-12 x 1\nb20, 9\nT29, 1\nb4\nbucket 2\nzzzz")}`)).body.replaceAll("<!-- -->", "")
   const rows = [...body.matchAll(/name="q\.([^"]+)"[^>]*?>/g)].map(([tag, id]) => [id, tag.match(/ value="(\d+)"/)?.[1]])
-  // T12 stands on two lines. The bucket has a kind left to choose, without the one that is listed or the one that is gone.
-  expect(rows).toEqual([["v_12", "3"], ["v_13", "3"], ["b20", "9"], ["b50", undefined]])
-  expect(body).toContain("Left in stock:"); expect(body).toMatch(/T29: can&#x27;t be ordered now/); expect(body).toMatch(/b4: can&#x27;t be ordered now/); expect(body).toMatch(/zzzz: we found nothing/)
+  // T12 stands on two lines. The bucket is named and not coded, so it is a question of its own (below).
+  expect(rows).toEqual([["v_12", "3"], ["v_13", "3"], ["b20", "9"]])
+  expect(body).toMatch(/name="pick\.0"[^>]*value="b20"/); expect(body).toMatch(/name="pick\.0"[^>]*value="b50"/); expect(body).not.toMatch(/value="b4"/)
+  expect(body).toContain("Left in stock:"); expect(body).toMatch(/T29: can&#x27;t be ordered now/); expect(body).toMatch(/b4: can&#x27;t be ordered now/); expect(body).toMatch(/zzzz: we did not understand this line/)
   const go = visitor()
   expect((await go("/shop/gh/en/basket/add", { "q.v_13": "21", "q.v_12": "3", "q.b50": "0" })).to).toMatch(/\/basket\?error=stock$/) // The rest still goes in.
   expect(JSON.parse((await go("/shop/gh/en/basket/count")).body).count).toBe(3)
   expect((await visitor()("/shop/tg/fr/quick-order")).body).not.toContain("<textarea")
+})
+it("reads a list as people write it, and puts nothing in the basket before it is confirmed", async () => {
+  const go = visitor(), page = async (list: string) => (await go(`/shop/gh/en/quick-order?list=${encodeURIComponent(list)}`)).body.replaceAll("<!-- -->", "")
+  const lines = (body: string) => [...body.matchAll(/<fieldset.*?<\/fieldset>/gs)].map(([x]) => ({
+    text: x.match(/<legend>“(.*?)”/)![1], many: x.match(/name="many[^>]*value="(\d+)"/)![1], picked: x.match(/<input(?=[^>]*type="radio")(?=[^>]*checked="")[^>]*value="([^"]*)"/)![1], all: x }))
+  const body = await page("2 buckets 50L pls\nbucket 20 L\nbig yellow bucket\n3 bucket 4L\ntin 3\nzzzz"), [fifty, size, close, gone, tin] = lines(body)
+  expect(fifty).toMatchObject({ text: "2 buckets 50L pls", many: "2", picked: "b50" }); expect(fifty!.all).toContain("GH₵200.00"); expect(fifty!.all).toContain("In stock"); expect(fifty!.all).toContain('class="pic"'); expect(fifty!.all).toContain('value="b20"')
+  expect(size).toMatchObject({ many: "1", picked: "b20" }); expect(size!.all).toContain("does not say clearly how many")
+  // Only close, sold out, or a number that belongs to the name: said, and not chosen for them.
+  expect(close).toMatchObject({ picked: "" }); expect(close!.all).toContain("These are the closest")
+  expect(gone).toMatchObject({ many: "3", picked: "" }); expect(gone!.all).toMatch(/Bucket, 4L: can(&#x27;|')t be ordered now/); expect(gone!.all).not.toContain('value="b4"')
+  expect(tin).toMatchObject({ many: "1", picked: "v_3" })
+  expect(body).toContain("zzzz: we did not understand this line"); expect(body).toContain('action="/shop/gh/en/quick-order/add"')
+  expect(JSON.parse((await go("/shop/gh/en/basket/count")).body).count ?? 0).toBe(0)
+  // Two lines for one kind are one, a line with "none of these" is nothing, and a code goes along.
+  const add = "/shop/gh/en/quick-order/add"
+  expect((await go(add, { "pick.0": "b50", "many.0": "2", "pick.1": "b50", "many.1": "1", "pick.2": "", "many.2": "7", "q.v_12": "2" })).to).toMatch(/\/basket$/)
+  expect(JSON.parse((await go("/shop/gh/en/basket/count")).body).count).toBe(5)
+  const nothing = (await go(add, { "pick.0": "", "many.0": "2", list: "big yellow bucket" })).to!; expect(nothing).toContain("list=big+yellow+bucket"); expect((await go(nothing)).body).toContain("Nothing was chosen")
+  expect((await go(add, { "pick.0": "b50", "many.0": "1" }, { origin: "https://elsewhere.test" })).status).toBe(403)
+  expect(await page("5 T12")).toMatch(/name="q\.v_12"[^>]*value="5"/)
+})
+it("reads fifty lines at most, and says when there were more", async () => {
+  const many = (n: number) => get(`/quick-order?list=${encodeURIComponent(Array.from({ length: n }, () => "T12, 1").join("\n"))}`).then((r) => r.body)
+  expect(await many(50)).not.toContain("too long to read at once"); const more = await many(51); expect(more).toContain("too long to read at once"); expect(more).toMatch(/name="q\.v_12"[^>]*value="50"/)
 })
 it("sells from a card what comes in one kind, and leads to the choice for the rest", async () => {
   const { body } = await get("/search?q=bucket"), tin = (await get("/search?q=T12")).body, gone = (await get("/search?q=T29")).body
@@ -256,7 +282,7 @@ it("leads the studio design with a product and shows each category by one of its
 it("opens the studio design's home page with the newest of the whole shop, and of each kind behind it", async () => {
   const { body } = await visitor()("/gh/en", undefined, { port: 3100, host: "south.localhost:3100" }), block = body.split('aria-labelledby="newest"')[1]?.split("</section>")[0] ?? ""
   expect(block).toMatch(/role="tab" aria-selected="true"[^>]*>All</); expect(block.match(/role="tab"/g)!.length).toBeGreaterThan(1)
-  expect(body.match(/class="card"/g)!.length).toBeGreaterThan(1)
+  expect(body.match(/class="card piece"/g)!.length).toBeGreaterThan(1)
   // Everything stands on the page once: the row of newest products isn't there a second time.
   expect(body.match(/id="newest"/g)).toHaveLength(1)
 })

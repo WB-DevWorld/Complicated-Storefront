@@ -121,3 +121,51 @@ it.each([390, 820, 1280])("leads from every list to the main categories, %i wide
   }
   await page.close()
 })
+it.each([390, 1280])("keeps the basket a table for everybody, with the way on in sight, %i wide", async (width) => {
+  const context = await browser.newContext({ viewport: { width, height: 844 }, serviceWorkers: "block" }); context.setDefaultTimeout(6000)
+  const page = await context.newPage()
+  for (const id of ["bowl", "mat"]) { await page.goto(`${site}/shop/gh/en/products/${id}`); await page.locator('form.buy .go button:not([name="now"])').first().click(); await page.locator(".tray footer .price").last().waitFor() }
+  await page.goto(`${site}/shop/gh/en/basket`)
+  const table = page.getByRole("table")
+  expect(await table.getByRole("columnheader").count()).toBe(5); expect(await table.getByRole("row").count()).toBe(3); expect(await table.getByRole("cell").count()).toBe(10)
+  const on = await page.getByRole("main").getByRole("link", { name: "Checkout", exact: true }).filter({ visible: true }).first().boundingBox()
+  expect(on!.y + on!.height).toBeLessThanOrEqual(844)
+  await page.evaluate(axe.source)
+  expect(await page.evaluate(async () => (await (window as unknown as { axe: typeof axe }).axe.run("main")).violations.map((v) => v.id))).toEqual([])
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+  const total = page.locator(".reckon .all .price"), before = await total.innerText()
+  await table.getByRole("button", { name: /^Remove/ }).last().click()
+  await expect.poll(() => table.getByRole("row").count()).toBe(2); expect(await total.innerText()).not.toBe(before)
+  await context.close()
+})
+it.each([[390, true], [1280, false]])("puts every product on a plate of its own: the name is the link, all of the plate leads there, and the handle does the rest, %i wide", async (width, touch) => {
+  const context = await browser.newContext({ viewport: { width, height: 900 }, hasTouch: touch, isMobile: touch }), page = await context.newPage()
+  for (const path of ["", "/products", "/search?q=bowl", "/saved?p=bowl,spoon", "/basket"]) {
+    await page.goto(`${site}/shop/gh/en${path}`); await page.locator("main .plate").first().waitFor()
+    expect(await page.locator("main .card:not(.plate, [aria-hidden] *)").count(), path).toBe(0)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), path).toBeLessThanOrEqual(0)
+  }
+  await page.goto(`${site}/shop/gh/en/products`)
+  const plate = page.locator(".plate").filter({ hasText: "Spoon" }), add = plate.locator(".act button")
+  expect(await plate.getByRole("link", { name: "Spoon", exact: true }).count()).toBe(1)
+  if (!touch) { expect(await add.evaluate((e) => getComputedStyle(e.closest(".act")!).opacity)).toBe("0"); await plate.hover() }
+  await expect.poll(() => add.evaluate((e) => getComputedStyle(e.closest(".act")!).opacity)).toBe("1")
+  const box = (await add.boundingBox())!, name = (await plate.locator("h3").boundingBox())!, price = (await plate.locator(".price").boundingBox())!
+  expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44)
+  expect(name.y).toBeLessThan(price.y); if (touch) expect(price.x + price.width).toBeLessThanOrEqual(box.x)
+  await page.evaluate(axe.source)
+  expect(await page.evaluate(async () => (await (window as unknown as { axe: typeof axe }).axe.run(".plates")).violations.map((v) => v.id))).toEqual([])
+  // A mark, such as "Out of stock", never lies over the name, however long that is, nor under the handle, in any language or font.
+  for (const [said, font] of [["−8%", ""], ["Out of stock", ""], ["Rupture de stock", ""], ["Rupture de stock", "monospace"]] as const) expect(await plate.evaluate((e, [said, font]) => {
+    const mark = Object.assign(document.createElement("strong"), { className: "mark none", textContent: said }), link = e.querySelector("h3 a")!, was = link.textContent
+    mark.style.fontFamily = font; e.append(mark); link.textContent = "Clamping bristle paint brush with a long handle"
+    const words = document.createRange(); words.selectNodeContents(link)
+    const m = mark.getBoundingClientRect(), hits = (r: DOMRect) => r.left < m.right - 1 && r.right > m.left + 1 && r.top < m.bottom - 1 && r.bottom > m.top + 1
+    const found = [...words.getClientRects(), ...[...e.querySelectorAll(".handle, .price")].map((x) => x.getBoundingClientRect())].filter(hits).length
+    mark.remove(); link.textContent = was
+    return found
+  }, [said, font] as const), `${said} ${font}`).toBe(0)
+  const { x, y } = (await plate.locator(".pics").boundingBox())!
+  await page.mouse.click(x + 5, y + 5); await page.waitForURL(/\/products\/spoon$/)
+  await context.close()
+})

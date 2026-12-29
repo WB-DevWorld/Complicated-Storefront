@@ -160,6 +160,8 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
     found.push(...await faults("basket"))
     await tabTo('main button[aria-label^="One less"]'); await page.keyboard.press("Enter")
     await page.waitForFunction(() => document.querySelector('a[href$="/basket"] .badge')?.textContent?.startsWith("1"))
+    // Folio folds the box for a code until somebody needs it.
+    if (await page.locator("details:not([open]) > .code").count()) { await tabTo("details:has(> .code) > summary"); await page.keyboard.press("Enter") }
     await tabTo('[name="code"]'); await page.keyboard.type("ten"); await press(".code button", "**/basket")
     await page.waitForSelector(".cut"); found.push(...await faults("basket with a code"))
     await press('a[href$="/checkout"]', "**/checkout")
@@ -217,7 +219,7 @@ describe.each(Object.entries(SCREENS))("on a %s", (screen, viewport) => {
     // With a mouse, nothing may lie over the button for a closer look.
     if (viewport.width >= 900) {
       await open(`${bloom}/products`); const card = page.locator(".card:has(form[data-add])").first()
-      await card.hover(); await card.locator(".peek a").click({ timeout: 5000 }); await page.waitForSelector("dialog.quick h2")
+      await card.hover(); await card.locator(".nearlook").click({ timeout: 5000 }); await page.waitForSelector("dialog.quick h2")
     }
     expect(found).toEqual([])
   })
@@ -464,7 +466,7 @@ it("shows the checkout's form first on a phone, with the order in one line that 
     if (javaScriptEnabled) await openWithHelper("/products/paint"); else await open("/products/paint")
     await page.locator('form.buy .go button:not([name="now"]):visible').first().click()
     if (javaScriptEnabled) await page.waitForSelector("dialog.tray li"); else await page.waitForURL("**/basket")
-    const line = page.locator(".inshort > summary"), order = page.locator(".sum")
+    const line = page.locator(".inshort > summary"), order = page.locator(".inshort + *")
     const first = async (path: string, box: string) => {
       await open(path); expect(await order.isVisible(), path).toBe(false)
       expect(await line.innerText(), path).toContain("GH₵")
@@ -479,13 +481,17 @@ it("shows the checkout's form first on a phone, with the order in one line that 
     await page.selectOption("main [name=province]", { label: "Greater Accra" }); await send("/checkout/save-address", "/checkout/delivery")
     await first("/checkout/delivery", "main [name=option]"); expect(await line.innerText()).toContain("Not chosen yet")
     await page.check('[value="so_1"]'); await send("/checkout/save-delivery", "/checkout/pay")
-    await first("/checkout/pay", ".phase[data-at=now] h1"); expect(await line.innerText()).toMatch(/Delivery: GH₵50\.00\s+GH₵170\.00/)
+    await first("/checkout/pay", ".phases h1"); expect(await line.innerText()).toMatch(/Delivery: GH₵50\.00\s+GH₵170\.00/)
     await line.click(); await order.waitFor(); expect(await order.innerText()).toContain("Subtotal")
     if (javaScriptEnabled) expect(await faults("the order, opened")).toEqual([])
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${process.env.DESIGN ?? "default"}-open.png` })
     // Beside the form there is room for all of it.
     await page.setViewportSize(SCREENS.desktop); await open("/checkout/pay"); expect(await line.isVisible()).toBe(false); expect(await order.isVisible()).toBe(true)
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${process.env.DESIGN ?? "default"}-wide.png` })
+    // What is wrong with one box moves nothing in the box beside it.
+    await open("/checkout"); await page.fill("main [name=phone]", "12"); await send("/checkout/save-address", "/checkout?error=details"); await page.locator("#wrong-phone").waitFor()
+    const [wrong, beside] = [(await page.locator("main [name=phone]").boundingBox())!, (await page.locator("main [name=email]").boundingBox())!]
+    if (beside.x !== wrong.x) { expect(Math.abs(beside.y - wrong.y)).toBeLessThan(2); expect(Math.abs(beside.height - wrong.height)).toBeLessThan(2) }
     await page.locator(".calm a").first().click(); await page.waitForURL("**/basket"); expect(await page.locator(".top").isVisible()).toBe(true)
     await context.close()
   }

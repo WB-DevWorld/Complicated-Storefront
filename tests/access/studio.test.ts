@@ -123,3 +123,52 @@ it("brings out the buying button of a card on the home page for a mouse and for 
   expect(await seen(phone, 0)).toBe("1")
   await phone.close()
 })
+
+it("leaves no product alone in a row on the front page of a shop without categories", async () => {
+  await shop.stop(); shop = await startShop({ design: "studio" })
+  shop.back.state.categories = []
+  shop.back.state.more = Array.from({ length: 11 }, (_, i) => ({ id: `stool_${i}`, title: `Stool ${i}`, handle: `stool-${i}`, description: null, thumbnail: null, images: [], categories: [], created_at: "2026-12-01T00:00:00Z",
+    variants: [{ id: `s_${i}`, title: "Default", sku: `S-${i}`, manage_inventory: false, allow_backorder: false, inventory_quantity: 0, calculated_price: { calculated_amount: 80, original_amount: 80, currency_code: "ghs" }, prices: [] }] })) as unknown as typeof shop.back.state.more
+  const page = await browser.newPage(), cards = page.locator(".bykind .card")
+  await page.goto(`${site}/shop/gh/en`)
+  expect(await cards.count()).toBe(10)
+  for (const [width, across] of [[1440, 5], [800, 4], [390, 2]] as const) {
+    await page.setViewportSize({ width, height: 900 })
+    const tops = await cards.evaluateAll((all) => all.filter((x) => x.getClientRects().length).map((x) => Math.round(x.getBoundingClientRect().top)))
+    expect([...new Set(tops)].map((y) => tops.filter((t) => t === y).length % across), `${width} wide`).toEqual(Array(new Set(tops).size).fill(0))
+  }
+  await page.close()
+})
+
+it("draws its own card wherever products stand, with the arrows of a row that slides", async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+  for (const path of ["", "/products", "/products/stool-1", "/basket", "/saved?p=stool_1,stool_2"]) {
+    await page.goto(`${site}/shop/gh/en${path}`)
+    const [all, own] = [page.locator("main .card"), page.locator("main .card.piece")]
+    await own.first().waitFor()
+    expect(await own.count(), path).toBe(await all.count())
+  }
+  await page.goto(`${site}/shop/gh/en/products/stool-1`)
+  const row = page.locator("main .pieces.rail").last(), next = row.locator("+ .arrows .on")
+  await next.click()
+  await expect.poll(() => row.evaluate((e) => e.scrollLeft)).toBeGreaterThan(100)
+  await page.close()
+})
+
+it("keeps the button of a card in one line, in English and French, however narrow the card is", async () => {
+  const page = await browser.newPage()
+  for (const path of ["", "/products", "/products/stool-1"]) for (const words of ["", "Ajouter au panier"]) {
+    await page.goto(`${site}/shop/gh/en${path}`)
+    const names = page.locator("main .piece .act button > span:not(.unseen)")
+    await names.first().waitFor()
+    // The letters are the system's own, and some systems have much wider ones.
+    if (words) await names.evaluateAll((all, w) => all.forEach((e) => { e.textContent = w; e.parentElement!.style.fontFamily = "DejaVu Sans" }), words)
+    for (const width of [320, 340, 360, 390, 430, 640, 700, 900, 960, 1100, 1280]) {
+      await page.setViewportSize({ width, height: 900 })
+      const tall = await names.evaluateAll((all) => all.filter((e) => e.getClientRects().length > 1 || e.getBoundingClientRect().height > 30).length)
+      expect(tall, `${path} ${words} at ${width}`).toBe(0)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${path} at ${width}`).toBeLessThanOrEqual(0)
+    }
+  }
+  await page.close()
+})

@@ -22,6 +22,7 @@ const ONLY_IN_THE_SHOP: Record<string, string> = {
   keepOrders: "Needs the shop's own channels in Medusa's settings. Only the server's file may",
   findOrders: "Needs the shop's key in Medusa's settings. Only the server's file may",
   "campaigns.days": "An order then says which campaign brought it, so the privacy page must say so first. Only the server's file may",
+  jobs: "The form for job lists isn't built yet (docs/architecture/JOB-LISTS.md). Until then only the server's file may",
   tryCheckout: "Opens the checkout of a test shop. Only the server's file may",
   "delivery.mixedBy": "A word agreed with Medusa's team. Only the server's file may",
   "delivery.days": "Staff can't promise other days than Medusa and the drivers keep. Only the server's file may",
@@ -53,6 +54,7 @@ const OTHER_LIMITS: Record<string, string> = {
   "content.articles": "The same for articles",
   "content.topics": "The same for topics",
   "content.menus": "The same for menus. How many links fit is counted by src/menu-items.ts, with the shop's own numbers",
+  jobs: "No form yet, as above, so there are no limits to compare",
   "search.synonyms": "One line of the form is a whole group. It asks the shop's own rule (searchSettings)",
 }
 

@@ -18,6 +18,8 @@ jobs:
       - uses: actions/checkout@v7
         with: {persist-credentials: false}
       - run: docker build -t shop:production --build-arg ASSET_ORIGIN=https://intl.cetechbpa.com .
+      # To compare two runs: the packages' layer has to be the same one as long as no package changes.
+      - run: docker history --no-trunc --format '{{.Size}} {{.CreatedBy}}' shop:production | cut -c1-120 && docker image inspect --format '{{range .RootFS.Layers}}{{println .}}{{end}}' shop:production
       - run: corepack enable && pnpm --dir edge install --ignore-workspace --frozen-lockfile
       - run: node tests/release/rehearse.mjs shop:production
       - run: pnpm install --frozen-lockfile --prod --ignore-workspace

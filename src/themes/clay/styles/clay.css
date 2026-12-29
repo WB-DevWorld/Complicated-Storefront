@@ -1,0 +1,595 @@
+/*
+ * Clay: a maker's shop. Thin dark rules divide the page, nothing is rounded, and every product stands
+ * on a warm tile with its name above it and its price below.
+ */
+[data-design="clay"] {
+  --ink: #333;
+  --soft: #666;
+  --line: #e3e3e3;
+  --edge: #333;
+  --page: #fff;
+  --tile: #f0f0f0;
+  --star: #b07c00;
+  --rule: 1px solid var(--ink);
+  --radius: 0px;
+  --gap: 10px;
+  --bar: 57px;
+  /* The shop's colours are made readable on the usual light page, and the tile is a little darker than that. */
+  --on-tile: color-mix(in srgb, var(--link) 92%, #000);
+
+  scroll-padding-top: calc(var(--bar) + 1rem);
+
+  :where(h1, h2, h3, h4) { font-weight: 500; }
+  :where(h1) { font-size: 2.25rem; letter-spacing: 0; line-height: 1.2; }
+  :where(h2) { font-size: 1.375rem; letter-spacing: 0; line-height: 1.4; }
+  .wrap { max-width: 1422px; }
+  .price { font: 600 1rem/1.4 var(--body); color: var(--on-tile); }
+  .wait { background-image: linear-gradient(90deg, #e6e6e6 25%, #f0f0f0 50%, #e6e6e6 75%); border-radius: 0; }
+  :focus-visible { border-radius: 0; }
+  input:not([type="radio"]), select, textarea, button, .button, .notice, .radio, .choices a, .bulk, .gone, .pic, .pages a, .pages span, .subs a, .used a { border-radius: 0; }
+  button, .button { font: 600 0.875rem/1.2 var(--body); }
+  button[type="submit"], .button { padding-inline: 1.25rem; }
+
+  /* Header */
+  .shopnotice .wrap { padding-block: 0.7rem; }
+  .shopnotice { background: #000; color: #fff; font: 500 1rem/1.4 var(--heading); }
+  .top { display: block; position: sticky; top: 0; z-index: 20; background: var(--card); border-bottom: var(--rule); }
+  .top > .wrap { display: grid; grid-template-columns: 1fr auto 1fr; align-items: stretch; min-height: calc(var(--bar) - 1px); padding-inline: 0.25rem; }
+  .top > .wrap > .brand:only-child { grid-column: 2; }
+  .top .brand { color: var(--ink); font-size: clamp(1.25rem, 1.1rem + 0.8vw, 1.75rem); font-weight: 600; text-align: center; line-height: 1.1; overflow-wrap: anywhere; }
+  .ways, .tools-top { display: flex; align-items: stretch; min-width: 0; }
+  .tools-top { justify-content: flex-end; }
+  .ways > *, .tools-top > a, .tools-top > button { position: relative; display: inline-flex; align-items: center; gap: 0.5rem; min-width: 44px; justify-content: center; padding: 0 0.75rem; background: none; color: var(--ink); font: 500 1rem/1.4 var(--heading); text-decoration: none; white-space: nowrap; }
+  .ways a:hover, .tools-top a:hover, .ways button:hover, .tools-top button:hover { color: var(--link); filter: none; }
+  .ways a, .tools-top > .wide, .tools-top > .places { display: none; }
+  /* An icon alone is enough to see. A screen reader still gets the word. */
+  .ways button span, .tools-top button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .find { border: 0; border-bottom: var(--rule); margin: 0; padding: 0; inset: 0 0 auto; width: 100%; max-width: none; background: var(--card); color: var(--ink); }
+  .find::backdrop, .menu::backdrop, .filters::backdrop { background: rgb(0 0 0 / 0.6); }
+  .find { overflow: visible; }
+  .find > .wrap { display: flex; gap: 0.5rem; padding-block: 1rem; }
+  .find form { position: relative; flex: 1; min-width: 0; display: flex; gap: 0.5rem; }
+  .find input { flex: 1; min-width: 0; }
+  .find > .wrap > button { padding-inline: 0.875rem; }
+  .menu { inset: 0 auto 0 0; margin: 0; width: min(340px, 88vw); height: 100dvh; max-height: none; padding: 0 0 1.5rem; border: 0; box-shadow: none; }
+  .menu > form { position: sticky; top: 0; z-index: 2; display: flex; background: var(--card); border-bottom: 1px solid var(--line); }
+  .menu > form input { flex: 1; min-width: 0; height: 70px; border: 0; padding-inline: 1.25rem; }
+  .menu > form button { height: 70px; background: none; color: var(--ink); }
+  .menu ul { columns: auto; margin: 0; padding: 0; }
+  .menu li { margin: 0; padding: 0; break-inside: auto; }
+  .menu li a { display: flex; align-items: center; min-height: 50px; padding: 0.25rem 1.25rem; border-bottom: 1px solid var(--line); color: var(--ink); font: 600 0.9375rem/1.3 var(--body); text-decoration: none; }
+  .menu li li a { min-height: 44px; padding-left: 2.25rem; color: var(--soft); font-weight: 400; }
+  .menu li a:hover { color: var(--link); }
+  .menu .places { flex-wrap: wrap; padding: 1rem 1.25rem; }
+  .menu .places a { display: inline-flex; }
+  .dock { border: 0; box-shadow: 0 0 9px rgb(0 0 0 / 0.12); }
+  .dock button { position: relative; display: grid; place-content: center; justify-items: center; gap: 0.1rem; padding: 0; background: none; color: var(--ink); font: 600 0.75rem/1.5 var(--body); }
+
+  /* Home. The shop's name is large; with a picture first, the picture speaks. */
+  .welcome { position: relative; margin: -1rem calc(50% - 50vw) 0; padding: 3rem max(1rem, calc(50vw - 695px)); background: var(--tile); border-bottom: var(--rule); }
+  .welcome h1 { font-size: 2rem; line-height: 1.3; margin-bottom: 0.625rem; }
+  .welcome p { font-size: 1rem; color: var(--soft); max-width: 37rem; }
+  .welcome:has(> .pic) { display: grid; gap: 1.5rem; padding-block: 2rem; }
+  .welcome > .pic { background: none; mix-blend-mode: multiply; width: 100%; max-width: min(30rem, 62vw); justify-self: center; }
+  .welcome:has(+ .opening) { position: absolute; width: 1px; height: 1px; padding: 0; margin: 0; overflow: hidden; clip-path: inset(50%); }
+  .section { margin-block: 2.5rem; }
+  .section > header { margin-bottom: 1.25rem; }
+  .section > header a { color: var(--ink); font-weight: 600; }
+
+  /* A picture with its words at the foot. The one that opens the page takes the whole width. */
+  .banner { position: relative; grid-template: "all" / 100%; margin-block: 2.5rem; border-radius: 0; background: var(--primary); }
+  .banner:has(> img) { grid-template-columns: 100%; background: var(--ink); color: #fff; }
+  .banner > * { grid-area: all; }
+  .banner img { aspect-ratio: auto; height: clamp(20rem, 56vw, 26rem); }
+  .banner > div { position: relative; align-self: end; padding: 1.25rem 1rem; }
+  /* Dark enough for white words on the lightest picture, and gone where there are none. */
+  .banner:has(> img) > div { padding-top: 7rem; isolation: isolate; }
+  .banner:has(> img) > div::before { content: ""; position: absolute; inset: 0; z-index: -1; background: rgb(20 17 14 / 0.6); mask-image: linear-gradient(transparent, #000 7rem); }
+  .banner h2 { font-size: 2rem; line-height: 1.3; margin-bottom: 0.625rem; }
+  .banner p { font-size: 1rem; line-height: 1.6; max-width: 37rem; margin-bottom: 1.25rem; }
+  .banner .button { min-width: 98px; }
+  .banner:has(> img) .button { background: var(--primary); color: var(--on-primary); }
+  .opening { position: relative; margin: -1rem calc(50% - 50vw) 0; border-bottom: var(--rule); }
+  .opening .banner { margin: 0; min-height: 22rem; }
+  .opening .banner:has(> img) { min-height: 500px; }
+  .opening .frames { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .opening .frames > * { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; }
+  .opening .frames:focus-visible { outline-offset: -4px; }
+  .opening .names { position: absolute; right: max(1rem, calc(50vw - 695px)); bottom: 0.75rem; display: flex; padding-inline: 5px; border-radius: 1rem; background: var(--card); }
+  .opening .names button { display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; min-height: 0; padding: 0; background: none; font-size: 0; line-height: 0; }
+  .opening .names button::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: #8a8a8a; }
+  .opening .names [aria-current]::before { background: var(--ink); }
+  .opening .banner img { position: absolute; height: 100%; }
+  .opening .banner > div { padding-inline: max(1rem, calc(50vw - 695px)); padding-bottom: 4rem; }
+  /* Without a photograph: a product of the shop on the warm ground. */
+  .opening .banner:has(.still) { grid-template: minmax(0, 1fr) auto / 100%; background: var(--tile); color: var(--ink); }
+  .opening .banner:has(.still) > * { grid-area: auto; }
+  .opening .banner .still { display: grid; padding: 1.5rem 1rem 0; min-height: 0; }
+  .opening .banner .still .pic { position: static; width: 100%; height: clamp(12rem, 52vw, 18rem); object-fit: contain; background: none; mix-blend-mode: multiply; }
+  .opening .banner:has(.still) p { color: var(--soft); }
+  .opening .banner:has(.still) .button { background: var(--primary); color: var(--on-primary); }
+
+  /* Several side by side. Those with pictures: a large and a small one, then a small and a large one. */
+  .banners { grid-template-columns: 1fr; gap: 1.25rem; margin-block: 2.5rem; }
+  .banners .banner { margin: 0; align-content: stretch; }
+  .banners .banner img { height: 100%; aspect-ratio: 1; }
+  .banners .banner:not(:has(> img)) > div { padding: 2rem 1.25rem; }
+  .banners .banner h2 { font-size: 1.5rem; }
+
+  /* The categories: one ruled row from edge to edge. More than fit are swiped to. */
+  .section:has(> .tiles) { margin: 0 calc(50% - 50vw); }
+  .section:has(> .tiles) > header { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .tiles { display: flex; gap: 0; overflow-x: auto; scrollbar-width: none; border: var(--rule); }
+  .section > .tiles { border-width: 0 0 1px; }
+  .section:has(> .tiles) + .nothing { margin-top: 2rem; }
+  .tiles > li { flex: 1 0 auto; min-width: 50vw; border-right: var(--rule); }
+  .tiles > li:last-child { border-right: 0; }
+  .tiles a { min-height: 65px; padding: 5px 1.25rem; border: 0; font: 500 1.25rem/1.3 var(--heading); background: none; }
+  .tiles a:focus-visible { outline-offset: -4px; }
+  .tiles .icon { color: inherit; }
+  .tiles .pic { flex: none; width: 55px; background: none; mix-blend-mode: multiply; }
+  .tiles a:has(.pic) { justify-content: flex-start; gap: 15px; padding-left: 5px; }
+
+  /* The newest products take two rows. The others are one row, to swipe on a phone. */
+  .section:has(> header > #newest) .rail.rail { display: grid; grid-auto-rows: auto; row-gap: var(--gap); overflow: visible; margin-inline: 0; padding-inline: 0; }
+
+  /* Words that staff write: the title on one side, the text on the other. */
+  .section.written { max-width: none; }
+  .section.written > h2 { margin-top: 0; }
+  .section.written p { color: var(--soft); }
+  /* A line that is nothing but a link is the button of the text. */
+  .section.written p > a:only-child { display: inline-flex; align-items: center; min-height: 44px; padding: 0.5rem 1.25rem; background: var(--primary); color: var(--on-primary); font: 600 0.875rem/1.2 var(--body); text-decoration: none; }
+  .section.written p > a:only-child:hover { filter: brightness(0.92); }
+
+  /* What the shop promises: a drawing, and the words under it. */
+  .promises { background: none; border: 0; border-block: 1px solid var(--line); padding: 1.5rem 0; margin-block: 2.5rem; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 1.5rem 1.25rem; }
+  .promises li { flex-direction: column; gap: 0.75rem; }
+  .promises .icon { width: 34px; height: 34px; stroke-width: 1.3; }
+  .promises strong { font: 500 1rem/1.4 var(--heading); }
+  .promises p { font-size: 0.9375rem; }
+
+  /* Reviews stand in the column of words: the stars at the end of the line with the name. */
+  #reviews { margin-block: 2.5rem 0; border-top: 1px solid var(--line); padding-top: 1.75rem; }
+  #reviews > header a { color: var(--link); }
+  .reviews .rating { gap: 0.25rem 0.75rem; }
+  .reviews .rating .stars { order: 1; margin-left: auto; }
+  .reviews .words { color: var(--soft); }
+
+  /* A card fills its tile. This is also the shape of a row that is still on its way, and of goods from other shops. */
+  .card { position: relative; display: flex; flex-direction: column; aspect-ratio: 175 / 230; min-width: 0; background: var(--tile); border: 0; }
+  .card > a { position: relative; flex: 1; gap: 0; padding: 1.25rem 0.9375rem 1rem; }
+  .card h3 { -webkit-line-clamp: 2; font: 500 0.9rem/1.4 var(--heading); color: var(--ink); margin: 0; padding: 0; }
+  .card > a > h3 { order: -2; }
+  .card .pics { flex: 1; min-height: 0; margin: 0.5rem 0; mix-blend-mode: multiply; }
+  .card .pics .pic { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; object-fit: contain; margin: 0; padding: 0; background: none; transition: opacity 0.3s, transform 0.3s; }
+  .card .price { font-size: 0.9rem; }
+  .card :is(.gone, .mark) { padding: 5px 10px; border-radius: 0; background: var(--primary); color: var(--on-primary); font: 600 0.75rem/1.2 var(--body); text-transform: uppercase; pointer-events: none; }
+  .card :is(.gone, .none) { background: var(--card); color: var(--ink); }
+  .card .gone { position: absolute; z-index: 1; inset: 7px 7px auto auto; }
+
+  /* A plate: the name above the goods, which take the room that the words leave, the price at the foot, and one handle at the corner. */
+  .plate { padding: 1.25rem 0.9375rem 1rem; }
+  /* A mark stands in line, over the price: whatever its language and font, it covers neither the name nor the handle. */
+  .plate > .mark { order: 1; align-self: flex-start; max-width: calc(100% - 2.25rem); margin-bottom: 0.5rem; }
+  .plate > .base { order: 2; }
+  .plate h3 a { color: inherit; text-decoration: none; }
+  .plate h3 a::after { content: ""; position: absolute; z-index: 1; inset: 0; }
+  .plate h3 a:focus-visible { outline: 0; }
+  .plate h3 a:focus-visible::after { outline: 2px solid var(--link); outline-offset: -3px; }
+  .plate hgroup p { margin: 0.25rem 0 0; font-size: 0.875rem; color: var(--soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .plate .base { padding-right: 2.25rem; }
+  .plate .cost :is(p, ul) { margin: 0; padding: 0; list-style: none; }
+  .plate .cost :is(small, li) { font: 400 0.75rem/1.4 var(--body); color: var(--soft); }
+  .plate .state { font-weight: 700; color: var(--ink); }
+  .plate .dots { margin: 0 0 0.375rem; color: var(--soft); }
+  .handle { position: absolute; z-index: 2; right: 7px; bottom: 7px; border-radius: 22px; background: var(--card); }
+  .handle .act { padding: 0; }
+  .handle .peek { position: static; gap: 0; }
+  .handle .peek :is(a, button) { height: 44px; min-height: 0; border: 0; border-radius: 22px; background: none; }
+  .handle :is(a, button):focus-visible { outline-offset: -3px; }
+
+  .bulk { background: none; padding: 0; color: var(--soft); font: 400 0.75rem/1.3 var(--body); white-space: nowrap; }
+  .beside-each-other .act { opacity: 1; }
+  .act button, .act .button { width: 44px; height: 44px; min-height: 0; padding: 0; display: grid; place-content: center; border: 0; border-radius: 22px; background: var(--card); color: var(--ink); font-size: 0; }
+  .act .icon { display: block; width: 20px; height: 20px; }
+  .act :is(button, .button):hover, .peek :is(a, button):hover { color: var(--link); filter: none; }
+
+  @media (hover: hover) {
+    /* A plain white bar comes up under the mouse, or with the keyboard. A heart that is on stays. */
+    .plate .base { padding-right: 0; }
+    .handle { background: none; }
+    .handle.handle :is(a, button) { width: 50px; height: 45px; border-radius: 0; background: var(--card); }
+    .handle .act { opacity: 0; }
+    .plate:is(:hover, :focus-within) .act { opacity: 1; }
+    .plate:hover .pics:not(:has(> img + img)) .pic { transform: scale(1.03); }
+    .plate:hover .pics[data-ready] > img:first-child { opacity: 0; }
+  }
+
+  /* Articles: the day on the picture, the words under it. On the page of all of them each is a ruled row. */
+  .story { background: none; border: 0; }
+  .story > div { padding: 1.25rem 0 0; }
+  .story .writer { margin: 0 0 0.375rem; color: var(--soft); font-size: 0.875rem; order: -1; }
+  .story > .button { align-self: start; margin-top: 1rem; pointer-events: none; }
+  .story img { aspect-ratio: 3 / 2; }
+  .stories .story :is(h2, h3) { font-size: 1.375rem; }
+  .story:has(> img) .when { position: absolute; top: 15px; left: 15px; margin: 0; padding: 0.375rem 0.75rem; background: var(--card); color: var(--ink); font: 500 0.875rem/1.5 var(--heading); }
+  .stories { grid-template-columns: 1fr; gap: 0; }
+  .stories > li + li { margin-top: 2rem; padding-top: 2rem; border-top: 1px solid var(--line); }
+  main > .stories { margin-bottom: 4rem; }
+  .reading { max-width: 64rem; }
+  main:has(> .reading) { padding-top: 0; }
+  main:has(> .reading) > .breadcrumbs { margin-bottom: 1.75rem; padding-block: 0.75rem; background: var(--tile); box-shadow: 0 0 0 100vmax var(--tile); clip-path: inset(0 -100vmax); }
+  main:has(> .reading) > .breadcrumbs ol { margin-bottom: 0; }
+  .reading > :is(h1, .lede, .byline) { text-align: center; justify-content: center; }
+  .reading > :is(h1, .lede) { max-width: 48rem; margin-inline: auto; }
+  .reading .byline { margin-bottom: 1.75rem; }
+  .reading .written { margin-inline: auto; }
+
+  /* Pages that staff write. */
+  main > article.written h2 { font-size: 1.375rem; margin: 2.25rem 0 0.75rem; }
+  main > article.written :is(p, li) { color: var(--soft); }
+
+  /* Lists: the title on a warm band across the page. */
+  main:has(> h1):not(:has(> .way)) {
+    display: flex; flex-direction: column; padding-top: 0;
+    > * { min-width: 0; }
+    > .breadcrumbs, > h1, > .intro { margin: 0; background: var(--tile); box-shadow: 0 0 0 100vmax var(--tile); clip-path: inset(0 -100vmax); }
+    > h1 { order: -3; padding-top: 1.25rem; }
+    > .breadcrumbs { order: -2; padding-block: 0.25rem 1.25rem; }
+    &:not(:has(> .breadcrumbs)) > h1 { padding-bottom: 1.25rem; }
+    > .breadcrumbs ol { margin-bottom: 0; }
+    > .intro { order: -1; max-width: none; padding-bottom: 1.25rem; }
+    > .intro > * { max-width: 48rem; margin-bottom: 0; }
+    > nav:not(.breadcrumbs) { order: 1; }
+    > .subs + *, > :not(.breadcrumbs, h1, .intro, .subs) { margin-top: 1.5rem; }
+  }
+  .breadcrumbs a { color: var(--soft); text-decoration: none; }
+  .breadcrumbs [aria-current] { color: var(--ink); font-weight: 600; }
+  .subs { gap: 0; padding: 0; margin: 0 calc(50% - 50vw); border-block: var(--rule); }
+  .subs li { flex: 1 0 auto; }
+  .subs li + li { border-left: var(--rule); }
+  .subs.seen { gap: 0; margin-bottom: 0; }
+  .subs.seen li { flex: 1 0 auto; min-width: 50vw; }
+  .subs a, .subs.seen a { display: flex; width: 100%; height: 100%; justify-content: center; align-items: center; min-height: 65px; padding: 5px 1.25rem; border: 0; font: 500 1.25rem/1.3 var(--heading); text-align: left; }
+  .subs.seen a { justify-content: flex-start; gap: 15px; padding-left: 5px; }
+  .subs.seen .pic { flex: none; width: 55px; height: 55px; margin: 0; padding: 0; border-radius: 0; background: none; mix-blend-mode: multiply; }
+  .subs.seen strong { font-weight: inherit; }
+  .subs.seen .soft { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .subs a:focus-visible { outline-offset: -4px; }
+  .pages a:hover { background: var(--tile); }
+
+  /* Quick view: the picture on the same tile. */
+  .quick .seen > * { background: var(--tile); }
+  .quick .seen .pic { background: none; mix-blend-mode: multiply; }
+
+  /* Product */
+  .product h1 { font-size: 1.375rem; font-weight: 600; margin-bottom: 1rem; }
+  .maker { margin-bottom: 0.25rem; color: var(--soft); }
+  .maker a { color: inherit; text-decoration: none; }
+  .maker a:hover { color: var(--link); }
+  /* The price, the stars and the stock on one line, and as many lines as they need on a phone. */
+  .worth { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1.25rem; margin-bottom: 1.25rem; }
+  .worth > * { margin: 0; }
+  /* The name stands right under it, so here it may be cut short. */
+  main:has(> .product) > .breadcrumbs li:last-child { flex: 0 1 auto; min-width: 3rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .told > .soft { font-size: 0.9375rem; }
+  /* How many, the button and the heart on one line. Under them the way straight to the checkout, and the prices. */
+  .order { display: grid; grid-template-columns: minmax(0, 1fr) 88px; column-gap: 0.5rem; align-items: start; margin-bottom: 2rem; }
+  .order > :not(.buy, .hold) { grid-column: 1 / -1; }
+  .order > .buy { margin: 0; min-width: 0; }
+  .order > .hold { min-height: 48px; }
+  .hold .keep { flex-wrap: nowrap; gap: 0; margin: 0; }
+  .hold .keep button { width: 44px; height: 48px; padding: 0; display: grid; place-content: center; border: 0; background: none; }
+  .hold .keep button:hover { color: var(--link); filter: none; }
+  .told > .panel { margin-bottom: 1rem; }
+  .told > .promises { margin-block: 2rem; grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr)); }
+  .told > .sizes { background: none; border-width: 1px 0; padding-inline: 0; }
+  /* The longer facts and how it comes, in two columns under the pictures and the words. */
+  .further { display: grid; gap: 2rem 40px; border-top: var(--rule); margin-top: 2.5rem; padding-top: 2rem; }
+  .further > div:empty { display: none; }
+  .further:not(:has(> div > *)) { display: none; }
+  .further .panel { background: none; border: 0; padding: 0; margin: 0; }
+  .further .sending h2 { font: 500 1.5rem/1.4 var(--heading); }
+  .further .facts { margin: 0; }
+  .further > div > * + :is(.facts, .nearby) { margin-top: 1.75rem; border-top: 1px solid var(--line); padding-top: 1.75rem; }
+  .told > .summary { margin: 0 0 1.25rem; font-size: 1rem; color: var(--soft); }
+  .told > .ends { margin: -0.5rem 0 1rem; font-weight: 600; font-size: 0.9375rem; }
+  .points { list-style: "\2713\2002"; margin: 0; padding-left: 1.25rem; }
+  .points li { padding: 0 0 0.375rem 0.25rem; }
+  .points li::marker { color: var(--link); font-weight: 700; }
+  .facts details { border-top: 1px solid var(--line); }
+  .facts summary { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 48px; color: var(--ink); font-weight: 600; cursor: pointer; list-style: none; }
+  .facts summary .icon { flex: none; width: 14px; height: 14px; rotate: 90deg; }
+  .facts details[open] summary .icon { rotate: -90deg; }
+
+  /* The product, what goes with it, and all of them at once. A plus stands between the pictures. */
+  .together .grid .card { position: relative; overflow: visible; }
+  .together .grid .card + .card::before { content: "+"; position: absolute; z-index: 1; top: 50%; left: calc(var(--gap) / -2); translate: -50% -50%; font: 400 1.5rem/1 var(--body); color: var(--soft); pointer-events: none; }
+  /* The box beside them has the button. */
+  .together .handle { display: none; }
+  .together .take { margin-top: var(--gap); padding: 1.25rem; background: color-mix(in srgb, var(--tile) 50%, var(--card)); display: flex; flex-direction: column; align-items: flex-start; }
+  .take ul { list-style: none; margin: 0 0 1.5rem; padding: 0; width: 100%; }
+  .take li { margin-bottom: 0.5rem; }
+  .take label { display: flex; align-items: flex-start; gap: 0.625rem; min-height: 32px; padding-block: 0.25rem; cursor: pointer; }
+  .take label:has(:disabled) { cursor: default; }
+  .take input[type="checkbox"] { flex: none; width: 20px; height: 20px; margin: 0.125rem 0 0; accent-color: var(--link); }
+  .take select { width: 100%; margin: 0.25rem 0 0.5rem; }
+  .take .price { color: var(--link); white-space: nowrap; }
+  .take .comes { margin: auto 0 1rem; }
+  .take .comes .price { display: block; font-size: 1.5rem; font-weight: 600; line-height: 1.4; }
+  .code { margin-top: 1.25rem; }
+  /* Brands by letter: names on thin lines. */
+  .brandlist a { border-width: 0 0 1px; border-radius: 0; background: none; padding-inline: 0; font-weight: 500; }
+  .brandlist a:hover { border-color: var(--link); color: var(--link); }
+  .ask { margin-top: 1.25rem; }
+  .big .off { margin-left: 0.375rem; padding: 4px 8px; border-radius: 0; background: var(--primary); color: var(--on-primary); font: 600 0.75rem/1.2 var(--body); vertical-align: middle; }
+  .big .price { font-size: 1.55rem; line-height: 1.2; color: var(--link); }
+  .slides { background: none; border: 0; }
+  .slides > * { background: var(--tile); position: relative; aspect-ratio: 675 / 771; padding: 0; }
+  /* However tall a picture is, its tile keeps its shape. */
+  .slides .pic { position: absolute; inset: 8%; width: 84%; height: 84%; background: none; mix-blend-mode: multiply; aspect-ratio: auto; object-fit: contain; }
+  .gallery .look { background: var(--card); border: 0; border-radius: 50% !important; }
+  .gallery .thumbs { display: none; }
+  .option h2 { font: 600 1rem/1.6 var(--body); }
+  .steps { border: 0; padding: 0; margin: 1.5rem 0 0; }
+  .steps h2 { margin-bottom: 0.75rem; }
+  .steps thead th { color: var(--ink); font: 500 1rem/1.4 var(--heading); padding: 0 0.625rem 0.9375rem; border-bottom: 2px solid var(--line); }
+  .steps tbody td { padding: 0.875rem 0.625rem; color: var(--soft); }
+  .steps tbody td:nth-child(2) { color: var(--link); font-weight: 600; }
+  .steps :is(th, td):nth-child(2):last-child, .steps :is(th, td):nth-child(3) { text-align: right; }
+  .steps :is(th, td):nth-child(2) { text-align: left; }
+  .steps :is(th, td) { width: 33%; }
+  .steps tr[data-now] { background: var(--tile); }
+  .steps tr[data-now] td { color: var(--ink); }
+  .count button { border-radius: 0 !important; }
+  .facts { margin-top: 2rem; }
+  .facts + .facts { border-top: 1px solid var(--line); padding-top: 1.75rem; }
+  .facts h2 { font-size: 1.5rem; }
+  .facts, .facts p { color: var(--soft); }
+  .facts :is(h2, h3, th) { color: var(--ink); }
+  .kinds h2 a { color: var(--ink); text-decoration: none; }
+  .kinds { align-items: stretch; }
+  .kinds .panel { background: var(--tile); border: 0; padding: 1.25rem; }
+  .kinds h2 .pic { background: none; mix-blend-mode: multiply; }
+
+  /* Basket and checkout: the steps on the band, and rules in place of boxes. */
+  .way { justify-content: flex-start; gap: 0.875rem; margin: -1rem calc(50% - 50vw) 1.5rem; padding: 1.25rem max(1rem, calc(50vw - 695px)); background: var(--tile); color: var(--soft); font: 500 1.375rem/1.6 var(--heading); }
+  .way li { flex: none; flex-direction: row; font-weight: 500 !important; }
+  .way li + li::before { content: "→"; position: static; width: auto; margin: 0 0.375rem 0 0; border: 0; }
+  .way [aria-current] > span:last-child { color: var(--ink); border-bottom: 2px solid var(--primary); }
+  .till .panel { border: 0; padding-inline: 0; background: none; }
+  .calm + .way { margin-top: 0; }
+  span.pic { background: var(--tile); }
+  .sum h2 { font-size: 1.25rem; padding-bottom: 0.75rem; margin: 0; }
+  .sum .all .price { font: 500 1.375rem/1.4 var(--heading); color: var(--link); }
+  .nothing { background: none; border: 0; padding-block: 3rem; }
+  .nothing h1 { font-size: 1.5rem; }
+  .nothing > .icon { width: 132px; height: 132px; color: #dcdcdc; stroke-width: 1.2; }
+
+  /* Footer: ruled columns, and a last line. */
+  .foot { background: var(--tile); border-top: var(--rule); font: 500 1rem/1.6 var(--heading); }
+  .foot h2 { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+  .foot .columns { gap: 0; padding: 0; max-width: 1440px; }
+  .foot .columns > div { padding: 1.5rem 1rem; }
+  .foot .columns > div + div { border-top: var(--rule); }
+  .foot .columns .brand { color: var(--ink); font: 600 1.5rem/1.2 var(--heading); display: inline-block; margin-bottom: 0.75rem; }
+  .foot .columns p { margin: 0 0 0.5rem; }
+  .foot a { color: var(--ink); text-decoration: none; }
+  .foot a:hover { color: var(--on-tile); }
+  .foot li a { padding: 7px 0; }
+  .foot .last { border-top: var(--rule); font-size: 0.8125rem; }
+  .foot .last .wrap { display: block; padding: 1.25rem 1rem; max-width: 1440px; }
+  .foot .last p { margin: 0; }
+
+  /* The parts of an account stand between thin lines, two beside each other where there is room. */
+  main > .panel, main > .two > .panel { border: 0; padding: 1.5rem 0; margin: 0; }
+  main > .panel ~ .panel, main > .two > .panel + .panel { border-top: 1px solid var(--line); }
+  main > .panel > h1 { font-size: 1.75rem; }
+
+  @media (max-width: 699px) {
+    main:has(> .product) { display: flex; flex-direction: column; }
+    main > .product { display: contents; }
+    main > .product > .gallery { order: -2; margin-bottom: 1rem; }
+    main:has(> .product) > .breadcrumbs { order: -1; }
+  }
+  /* A small tile has room for a name of two lines and nothing under it. */
+  @media (max-width: 639px) {
+    .together .grid { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: calc(50% - 0.8125rem); overflow-x: auto; scroll-snap-type: x proximity; margin-right: -1rem; padding-right: 1rem; }
+    .together .grid .card { scroll-snap-align: start; }
+  }
+  @media (max-width: 639px) {
+    .plate hgroup p { display: none; }
+    /* Beside the buttons there is room for one star, the mark, and how many gave it. */
+    .card .stars { width: 1em; overflow: hidden; background-color: var(--star); background-image: none; }
+  }
+  @media (max-width: 599px) {
+    /* Of four pictures the middle two share a line. */
+    .banners:has(> :nth-child(4)) { grid-template-columns: 1fr 1fr; gap: 10px; }
+    .banners:has(> :nth-child(4)) > :nth-child(3n + 1) { grid-column: 1 / -1; }
+    .banners:has(> :nth-child(4)) > :nth-child(3n + 1) img { aspect-ratio: 4 / 3; }
+    .banners:has(> :nth-child(4)) > :not(:nth-child(3n + 1)) h2 { font-size: 1.125rem; }
+    .banners:has(> :nth-child(4)) .banner > div { padding: 5rem 0.75rem 0.75rem; }
+    .way li:not([aria-current]) { display: none; }
+    .way [aria-current]::before { display: none; }
+    .way [aria-current] > span:last-child { border: 0; }
+  }
+  @media (min-width: 640px) {
+    .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .tiles > li, .subs.seen li { min-width: 200px; }
+    .card { aspect-ratio: 333 / 380; }
+    .card > a, .plate { padding: 1.4375rem 1.5625rem; }
+    .card .pics { margin-block: 0.75rem; }
+    .card .price { font-size: 1rem; }
+    .bulk { font-size: 0.8125rem; }
+    .card h3 { font-size: 1rem; }
+    .plate hgroup p { font-size: 0.95rem; }
+    .banners:has(img) { grid-template-columns: 1fr 1fr; gap: 2rem 1.25rem; align-items: center; }
+  }
+  @media (min-width: 700px) {
+    .section.written:has(> h2:first-child) {
+      display: grid; grid-template-columns: 1fr 1fr; column-gap: 7vw;
+      > * { grid-column: 2; max-width: 530px; }
+      > h2:first-child { grid-area: 1 / 1 / span 30; max-width: none; margin: 0; text-align: right; font-size: clamp(2.25rem, 3.75vw, 3.375rem); line-height: 1.19; }
+    }
+    .opening .banner h2 { font-size: 2.875rem; line-height: 1.22; }
+    --gap: 20px;
+    .opening .banner > div { padding-inline: 3.5rem; }
+    .opening .banner:has(.still) { grid-template: minmax(26rem, 1fr) / minmax(0, 1.15fr) minmax(0, 1fr); align-items: center; }
+    .opening .banner:has(.still) > div { grid-area: 1 / 1; align-self: center; padding-block: 3rem; }
+    .opening .banner .still { grid-area: 1 / 2; height: 100%; padding: 2.5rem 3.5rem 2.5rem 0; }
+    .opening .banner .still .pic { height: 100%; min-height: 0; max-height: 500px; margin-block: auto; }
+    /* Product: the pictures stand under one another, and the way here is above the name. */
+    main:has(> .product) {
+      display: grid; grid-template: auto 1fr / minmax(0, 1fr) minmax(0, 1fr); column-gap: 30px; padding-top: 2.5rem;
+      > * { grid-column: 1 / -1; min-width: 0; }
+      > .breadcrumbs { grid-area: 1 / 2; z-index: 1; margin-bottom: 1.25rem; }
+      > .product { grid-row: 1 / 3; display: grid; grid-template: subgrid / subgrid; gap: 0 30px; }
+      > .product > .gallery { grid-area: 1 / 1 / 3; }
+      > .product > :not(.gallery) { grid-area: 2 / 2; }
+    }
+    .further { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 3.5rem; padding-top: 2.5rem; }
+    /* Facts on the left. How it comes and the shop's address share the right. */
+    .further > :first-child:nth-last-child(3) { grid-row: 1 / 3; }
+    .further:has(> :nth-child(3)) { grid-template-rows: auto 1fr; }
+    /* What others think: how many on the left, and what they write on the right. */
+    main:has(> .product) > #reviews {
+      display: grid; grid-template: auto auto 1fr / repeat(2, minmax(0, 1fr)); column-gap: 40px; border-top: var(--rule); padding-top: 2.5rem; margin-top: 3.5rem;
+      > * { grid-column: 1; }
+      > header { flex-wrap: wrap; }
+      > .reviews { grid-area: 1 / 2 / span 9; max-width: none; }
+      > .reviews > li:first-child { border-top: 0; padding-top: 0; }
+      > details { grid-column: 2; }
+    }
+    /* The pictures stay in sight beside the words. A tall column of them holds on by its last one. */
+    .gallery { top: calc(var(--bar) + 20px); align-self: start; }
+    @media (min-aspect-ratio: 11/10) and (max-height: 1300px) { .product[data-pictures="staggered"] > .gallery:has(.slides > :nth-child(2)) { top: auto; bottom: 20px; align-self: end; } }
+    .slides { display: flex; flex-wrap: wrap; align-items: center; gap: 20px; overflow: visible; }
+    .slides > * { flex: 0 0 100%; }
+    [data-pictures="staggered"] .slides > :nth-child(3n + 2):not(:last-child) { flex-basis: calc(60% - 10px); }
+    [data-pictures="staggered"] .slides > :nth-child(3n) { flex-basis: calc(40% - 10px); }
+    /* Beside the words there is room for the buttons, so none hang at the foot of the screen. */
+    &:has(.buy) { --bottom-bar: calc(60px + env(safe-area-inset-bottom)); }
+    &:has(.buy) .dock { visibility: visible; }
+    .order > .buy { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.625rem; }
+    .buy .go { display: contents; }
+    .buy .go button { font-size: 0.9375rem; padding-inline: 0.25rem; }
+    .buy .go .quiet { grid-column: 1 / -1; }
+    .order > .hold { margin-left: -0.25rem; }
+    .story:has(> img) { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 0 20px; align-content: center; }
+    .story > img { grid-row: 1 / 3; align-self: center; }
+    .story > div { padding: 0; align-self: end; }
+    .story > img ~ .button { justify-self: start; }
+    /* The title on the left, a rule, and the words on the right. */
+    main > article.written {
+      display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); column-gap: 5rem; max-width: none; position: relative; margin-block: 2.5rem 4rem;
+      > * { grid-column: 2; }
+      > h1 { grid-area: 1 / 1 / span 40; margin: 0; align-self: start; position: sticky; top: calc(var(--bar) + 2rem); }
+      > h2:nth-child(2) { margin-top: 0; }
+      &::before { content: ""; position: absolute; inset-block: 0; left: calc((100% - 5rem) * 0.4 + 2.5rem); border-left: var(--rule); }
+    }
+    .foot .columns { grid-template-columns: repeat(2, 1fr); grid-auto-flow: row; }
+    .foot .columns > div { padding: 2.25rem 2.5rem 2rem; }
+    .foot .columns > div:nth-child(even) { border-left: var(--rule); }
+    .foot .columns > div:nth-child(2) { border-top: 0; }
+    .foot .last .wrap { padding-inline: 2.5rem; }
+  }
+  @media (min-width: 900px) {
+    --bar: 91px;
+    &:has(.buy) { --bottom-bar: 0px; }
+    &:has(.follow) { --bottom-bar: 69px; }
+    :where(h1) { font-size: 2.75rem; }
+    :where(h2) { font-size: 1.75rem; }
+    .top > .wrap { padding-inline: 1rem; }
+    .section { margin-block: 5rem; }
+    .story { flex-direction: row; align-items: center; justify-content: space-between; gap: 30px; }
+    .story:has(> img) { grid-template-columns: 320px minmax(0, 1fr) auto; gap: 20px; align-items: center; }
+    .story > img { grid-row: 1; }
+    .story > div { align-self: center; max-width: 900px; }
+    .story > .button.button { align-self: center; margin: 0 0 0 20px; }
+    .stories .story :is(h2, h3) { font-size: 1.625rem; }
+    /* An article, and beside it the others. */
+    main:has(> .reading ~ .section) {
+      display: grid; grid-template-columns: minmax(0, 1fr) 330px; column-gap: 40px; align-items: start;
+      > :not(.reading, .section) { grid-column: 1 / -1; }
+      > .reading { width: 100%; max-width: none; }
+      > .reading > .written { max-width: 46rem; }
+      > .section { margin: 0; padding-top: 0.25rem; }
+      > .section h2 { font-size: 1.125rem; }
+      .story:has(> img) { grid-template-columns: 90px minmax(0, 1fr); gap: 0 15px; align-items: start; }
+      .story > img { aspect-ratio: 1; grid-row: 1; }
+      .story :is(.about, .writer, .button) { display: none; }
+      .story .when { position: static; padding: 0; background: none; color: var(--soft); order: 1; font: 0.875rem/1.5 var(--body); }
+      .story h3 { font-size: 1.0625rem; margin-bottom: 0.25rem; }
+      .stories > li + li { margin-top: 1.25rem; padding-top: 1.25rem; }
+    }
+    .welcome { padding-block: 4rem; padding-inline: max(3.5rem, calc(50vw - 645px)); }
+    .welcome h1, .opening .banner h2 { font-size: clamp(2.75rem, 4.45vw, 4rem); line-height: 1.16; max-width: 700px; }
+    .welcome:has(> .pic) { grid-template-columns: 1.2fr 1fr; align-items: center; min-height: 580px; }
+    .opening .banner { min-height: 26rem; }
+    .opening .banner:has(> img, .still) { min-height: 580px; }
+    .tiles > li { min-width: 287px; }
+    .opening .banner > div { padding-inline: max(3.5rem, calc(50vw - 645px)); }
+    .banner:has(> img) > div::before { mask-image: linear-gradient(transparent, #000 7rem), linear-gradient(90deg, #000 45%, transparent 80%); mask-composite: intersect; }
+    .ways > *, .tools-top > a, .tools-top > button { padding-inline: 0.625rem; }
+    .ways { margin-left: -0.625rem; }
+    .ways > .wayline { justify-content: flex-start; }
+    .tools-top { margin-right: -0.625rem; }
+    .ways a, .tools-top > .wide { display: inline-flex; }
+    .tobasket .name { white-space: nowrap; }
+    .ways button span { all: unset; }
+    .tools-top > .kept { border-left: var(--rule); margin-left: 0.625rem; padding-left: 1.25rem; }
+    .banners { grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
+    .banners:has(img) { gap: 5rem 1.875rem; }
+    main:has(> .panel ~ .panel), main > .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 5rem; align-content: start; }
+    main:has(> .panel ~ .panel) > :not(.panel) { grid-column: 1 / -1; }
+    main > .two { width: 100%; max-width: 1030px; margin-inline: auto; }
+    main > .panel, main > .two > .panel { padding-block: 2rem; position: relative; }
+    main > .panel:nth-child(2 of .panel), main > .two > .panel + .panel { border-top: 0; }
+    main > .panel:nth-child(even of .panel)::before, main > .two > .panel + .panel::before { content: ""; position: absolute; inset: 1.5rem auto 1.5rem -2.5rem; border-left: 1px solid var(--line); }
+    main > form.panel.row:last-child:nth-child(odd of .panel) { grid-column: 1 / -1; }
+    .banners:has(img) .banner:nth-child(4n + 1) img { aspect-ratio: 690 / 747; }
+    .banners:has(img) .banner:nth-child(4n + 4) img { aspect-ratio: 690 / 531; }
+    .banners:has(img) .banner:nth-child(4n + 2), .banners:has(img) .banner:nth-child(4n + 3) { width: 63%; justify-self: center; }
+    .banners .banner:has(> img) > div::before { mask-image: linear-gradient(transparent, #000 7rem); }
+    .tiles a { min-height: 94px; padding: 15px 1.25rem; font-size: 1.5rem; }
+    .tiles a:has(.pic) { padding-left: 15px; }
+    .tiles .pic { width: 64px; }
+    .subs a, .subs.seen a { min-height: 84px; font-size: 1.5rem; }
+    .subs.seen li { min-width: 287px; }
+    .subs.seen a { padding-left: 15px; }
+    .subs.seen .pic { width: 64px; height: 64px; }
+
+    .product h1 { font-size: 3rem; line-height: 1.2; margin-bottom: 1.75rem; }
+    main:has(> .product) { column-gap: 40px; }
+    .product { column-gap: 40px !important; }
+    .grid.rail.slide { --row: 3; }
+    .together { display: grid; grid-template-columns: minmax(0, 3fr) minmax(16rem, 1fr); gap: 0 30px; }
+    .together h2 { grid-column: 1 / -1; }
+    .together .grid { --gap: 30px; gap: 30px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .together .grid .card.card { aspect-ratio: 317 / 340; }
+    .together .take { margin: 0; }
+    main:has(> .product) .grid .card { aspect-ratio: 450 / 514; }
+    main:has(> .product) .section h2 { font-size: 1.5rem; }
+    .till { grid-template-columns: minmax(0, 1fr) 330px; gap: 75px; }
+  }
+  @media (min-width: 1200px) {
+    .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    main:not(:has(> .product)) .grid.rail.slide { --row: 4; }
+    main:has(> .product) .grid.rail.slide { --row: 3; }
+    .foot .columns { grid-template-columns: repeat(4, 1fr); }
+    .foot .columns > div + div { border-top: 0; border-left: var(--rule); }
+    /* Six fill two rows of three. Of seven, or five, the last takes the room of two. */
+    .section:has(> header > #newest) .grid:not(:has(> :nth-child(7))):has(> :nth-child(5)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .section:has(> header > #newest) .grid > :is(:nth-child(5), :nth-child(7)):last-child { grid-column: span 2; aspect-ratio: auto; }
+    .tools-top > .places { display: flex; }
+    .tools-top button span { all: unset; }
+  }
+  @media (min-width: 1200px) {
+    /* The titles keep the edge of the page, the parts stand further in. */
+    main:has(> .panel ~ .panel) { grid-template-columns: minmax(0, 1fr) repeat(2, minmax(0, 475px)) minmax(0, 1fr); }
+    main > .panel:nth-child(odd of .panel) { grid-column: 2; }
+    main > .panel:nth-child(even of .panel) { grid-column: 3; }
+    main > form.panel.row:last-child:nth-child(odd of .panel) { grid-column: 2 / 4; }
+  }
+  @media (max-width: 1199px) { .ways a:nth-of-type(n + 3), .section:has(> header > #newest) .grid > li:nth-child(n + 7) { display: none; } }
+}

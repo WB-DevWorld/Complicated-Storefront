@@ -8,6 +8,9 @@ COPY . .
 ARG ASSET_ORIGIN
 ENV ASSET_ORIGIN=$ASSET_ORIGIN NEXT_TELEMETRY_DISABLED=1
 RUN pnpm build
+# The packages get a layer of their own. They seldom change, but a build gives every file a new time, and
+# the layer would look new. With a fixed time it stays the same one, and the server stores it once.
+RUN mkdir /packages && mv .next/standalone/node_modules /packages/ && find /packages -exec touch -h -d @0 {} +
 
 FROM node:22-bookworm-slim
 WORKDIR /app
@@ -19,6 +22,7 @@ ARG RELEASE=unknown
 # HOSTNAME must be 0.0.0.0. With 127.0.0.1, Next.js 16.5.3 sends its own rewrites out as new
 # requests with another host name, and every page answers 404.
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3000 RELEASE=$RELEASE NODE_OPTIONS=--max-old-space-size=256 MALLOC_ARENA_MAX=2
+COPY --from=build --chown=node:node /packages ./
 COPY --from=build --chown=node:node /app/.next/standalone ./
 COPY --from=build --chown=node:node /app/.next/static ./.next/static
 COPY --from=build --chown=node:node /app/config ./config

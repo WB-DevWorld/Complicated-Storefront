@@ -615,11 +615,8 @@ def collected(say):
     order = medusa.staff(f"orders/{say['collected']}", fields="id,fulfillment_status,*fulfillments")["order"]
     check(len(order["fulfillments"]) == 1, "nothing is sent twice", len(order["fulfillments"]))
     change = frappe.get_all("Bridge Outgoing Change", {"operation": "order.pickup.collected"}, ["status", "last_error"], order_by="creation desc", limit=1)
-    # Medusa's main refuses the Bridge's key here (CETECH-ERPNext issue 204). Staff press it in the shop's administration.
-    say["marked"] = order["fulfillment_status"] == "delivered"
-    print(f"  note  marked as collected by itself: {say['marked']}   {change}")
-    if not say["marked"]:
-        medusa.staff(f"orders/{order['id']}/fulfillments/{order['fulfillments'][0]['id']}/mark-as-delivered", "POST")
+    # Since Medusa's January release the Bridge's key may say so (CETECH-ERPNext issue 204).
+    check(order["fulfillment_status"] == "delivered", "the shop hears by itself that the goods were taken", change)
 
 
 @stage

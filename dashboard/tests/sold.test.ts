@@ -94,7 +94,7 @@ it("sends a parcel again that came back, and pays some of the price back once", 
   await a.locator("summary", { hasText: "Send it again" }).click(); await a.getByRole("button", { name: "I have sent it again" }).click(); await a.getByText("Everything has gone out").waitFor(); await becomes(o.ama, "sent"); expect(medusa.orders.get(o.id)!.fulfillments).toHaveLength(1)
   // The answer to the first press is lost on the way. The second press asks for the same refund.
   medusa.refunds.length = 0; let lost = 0; await a.route("**/api/sold/refund", async (r) => { if (lost++) return r.continue(); await r.fetch(); await r.abort() })
-  await a.locator("summary", { hasText: "Pay back part of the price" }).click(); await a.getByLabel(/Of the price/).fill("5.50"); const pay = a.getByRole("button", { name: "Pay it back" }); await pay.click(); await a.getByText("No connection").waitFor(); await pay.click(); await a.getByText("Part of the price").waitFor()
+  await a.locator("summary", { hasText: "Pay back part of the price" }).click(); await a.getByLabel(/Of the price/).fill("5.50"); const pay = a.getByRole("button", { name: "Pay it back" }); await pay.click(); await a.getByText("No connection").waitFor(); await pay.click(); await a.getByText(/: Part of the price/).waitFor(); expect(await a.getByLabel(/Of the price/).inputValue()).toBe("")
   await expect.poll(() => medusa.refunds).toEqual([5.5]); expect(sql(`select count(*) from parts.refunds where part = '${o.ama}'`)).toEqual(["1"]); await a.getByLabel(/Of the price/).fill("500"); await pay.click(); await a.getByText("That is more than is left to pay back").waitFor()
 }, 90_000)
 

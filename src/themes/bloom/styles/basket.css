@@ -1,0 +1,85 @@
+[data-design="bloom"]:root {
+  /* All three steps have room on a phone too. */
+  @media (max-width: 599px) {
+    & .way { gap: 5px 10px; font-size: 0.9375rem; }
+    & .way li { gap: 10px; }
+    & .way li:not([aria-current]) { display: flex !important; }
+    & .way li + li::before { display: inline !important; }
+    & .way [aria-current] span { border-bottom: 2px solid var(--primary); }
+  }
+
+  /* The goods, the total and the ways of delivery: three white cards */
+  & .trolley { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  & .trolley > .panel { margin: 0; }
+  & .trolley :is(h1, h2) { margin: 0 0 15px; font-size: 1.375rem; }
+  & .trolley table { width: 100%; border-collapse: collapse; }
+  & .trolley :is(th, td) { padding: 0; border: 0; font-weight: 500; text-align: left; vertical-align: middle; }
+  & .trolley tbody th { overflow-wrap: anywhere; }
+  & .trolley tbody th a { color: var(--ink); text-decoration: none; }
+  & .trolley tbody th a:hover { color: var(--link); }
+  & .trolley tbody th p:not(.notice) { margin: 0; color: var(--soft); font-size: 0.9375rem; }
+  & .trolley tbody th :is(.heed, .notice) { margin: 8px 0 0; }
+  /* No greatest width: a photo would shrink to nothing in a column that is as narrow as what is in it. */
+  & .trolley td .pic { display: block; width: 80px; max-width: none; height: 92px; border-radius: var(--radius); }
+  & .trolley .count { flex: none; overflow: hidden; border: 1px solid var(--edge); border-radius: 35px; }
+  & .trolley .count :is(button, input) { border: 0; border-radius: 0; background: none; }
+  & .trolley .count :focus-visible { outline-offset: -3px; border-radius: 35px; }
+  & .trolley .line-remove button:hover { color: var(--link); }
+  & .trolley .after { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 10px; padding-top: 20px; }
+  & .trolley .code { flex: 1 1 18rem; padding: 0; gap: 8px; margin: 0; }
+  & .trolley .code button { border: 0; background: var(--primary); color: var(--on-primary); }
+  & .trolley .send-on { margin-top: 20px; }
+  & .trolley .send-on summary { font-weight: 500; }
+
+  & .owed dl { margin: 0 0 20px; }
+  & .owed dl > div { display: flex; align-items: center; justify-content: space-between; gap: 15px; padding-block: 15px; border-bottom: 1px solid var(--line); }
+  & .owed dl > div:first-child { padding-top: 0; }
+  & .owed dt { color: var(--ink); }
+  & .owed dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+  & .owed .all .price { font-size: 1.375rem; }
+  & .owed .all small { display: block; color: var(--soft); font-size: 0.875rem; }
+  & .owed > .button { width: 100%; }
+  & .owed > p { margin: 12px 0 0; font-size: 0.9375rem; }
+  & .owed .pagelinks { margin-top: 12px; }
+
+  & .brought .sending { margin: 0; }
+  & .brought .sending h3 { margin: 0 0 10px; font-size: 1.375rem; }
+  & .brought .sending li:first-child { border-top: 0; }
+
+  @media (max-width: 699px) {
+    & .trolley thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    & .trolley :is(table, tbody) { display: block; }
+    & .trolley tr { position: relative; display: grid; grid-template-columns: 80px minmax(0, 1fr) auto; gap: 4px 15px; padding-block: 15px; border-bottom: 1px solid var(--line); }
+    & .trolley tbody tr:first-child { padding-top: 0; }
+    & .trolley tr > td:nth-child(2) { grid-area: 1 / 1 / span 2; }
+    & .trolley tr > th { grid-area: 1 / 2 / auto / span 2; padding-right: 36px; }
+    & .trolley tr > td:nth-child(4) { grid-area: 2 / 2 / auto / span 2; align-self: start; color: var(--soft); }
+    /* The whole width, so that a long amount fits beside the box on the smallest screen. */
+    & .trolley tr > td:nth-child(5) { grid-area: 3 / 1 / auto / span 2; align-self: center; margin-top: 8px; }
+    & .trolley tr > td:nth-child(6) { grid-area: 3 / 3; align-self: center; margin-top: 8px; text-align: right; }
+    & .trolley tr > td:nth-child(1) { position: absolute; top: 6px; right: -8px; }
+    & .trolley tbody tr:first-child > td:nth-child(1) { top: -8px; }
+    & .trolley .line-count .count :is(button, input[type="number"]) { min-height: 42px; }
+    & .trolley .after > .button { flex: 1 1 auto; min-width: 0; max-width: 100%; white-space: normal; text-align: center; }
+  }
+  @media (min-width: 700px) {
+    & .trolley thead :is(th, td) { padding-bottom: 12px; border-bottom: 1px solid var(--line); color: var(--ink); }
+    & .trolley tbody :is(th, td) { padding: 20px 20px 20px 0; border-bottom: 1px solid var(--line); }
+    & .trolley tr > :is(th, td):last-child { padding-right: 0; text-align: right; }
+    & .trolley tr > :is(td:nth-child(1), td:nth-child(2)) { width: 1px; }
+    & .trolley td { white-space: nowrap; }
+  }
+  @media (min-width: 900px) {
+    & .trolley { grid-template: auto 1fr / minmax(0, 1fr) 434px; gap: 20px 30px; align-items: start; }
+    & .trolley > .panel { padding: 40px; }
+    & .trolley :is(h1, h2, .sending h3) { font-size: 1.75rem; }
+    & .trolley > .owed { grid-area: 1 / 2 / span 2; position: sticky; top: 100px; }
+    & .trolley > :not(.owed) { grid-column: 1; }
+    & .owed .all .price { font-size: 1.625rem; }
+  }
+  @media (min-width: 900px) and (max-width: 1199px) {
+    & .trolley { grid-template-columns: minmax(0, 1fr) 330px; gap: 20px; }
+    & .trolley > .panel { padding: 25px; }
+    & .trolley tbody :is(th, td) { padding-right: 12px; }
+  }
+}

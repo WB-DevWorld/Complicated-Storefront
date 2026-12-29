@@ -15,6 +15,7 @@ beforeAll(async () => {
   cpSync(".next/static", ".next/standalone/.next/static", { recursive: true }) // As the Dockerfile does.
   shop = await startShop({ design: "volt" })
   shop.back.state.categories = [
+    { id: "c_0", name: "Offers", handle: "offers", parent_category_id: null, rank: -1 },
     { id: "c_1", name: "Paint", handle: "paint", parent_category_id: null, rank: 0 }, { id: "c_2", name: "Wood paint", handle: "wood-paint", parent_category_id: "c_1", rank: 0 },
     { id: "c_3", name: "Varnish", handle: "varnish", parent_category_id: "c_2", rank: 0 }, { id: "c_4", name: "Tools", handle: "tools", parent_category_id: null, rank: 1 }, { id: "c_5", name: "Hammers", handle: "hammers", parent_category_id: "c_4", rank: 0 },
   ]
@@ -38,12 +39,17 @@ it("opens the menu under the mouse, keeps it open there, and closes it behind th
   await page.hover(".finder .all"); await menu.waitFor({ state: "visible" })
   // A press right after the mouse opened it doesn't close it again.
   await page.click(".finder .all"); expect(await menu.isVisible()).toBe(true)
-  // What is under the first category shows by itself, and under another one once the mouse is on it.
+  // What is under the first category that has something shows by itself, and under another one once the mouse is on it. One with nothing opens no empty panel.
+  expect(await menu.getByRole("link", { name: "Varnish" }).isVisible()).toBe(true)
+  await menu.locator(".first > li > a", { hasText: "Offers" }).hover()
   expect(await menu.getByRole("link", { name: "Varnish" }).isVisible()).toBe(true)
   await menu.locator(".first > li > a", { hasText: "Tools" }).hover()
   await menu.getByRole("link", { name: "Hammers" }).waitFor({ state: "visible" })
   expect(await menu.getByRole("link", { name: "Varnish" }).isVisible()).toBe(false)
   expect(await wrong(page)).toEqual([])
+  // Where none of them has anything below it, the menu is no wider than their names.
+  await menu.evaluate((nav) => { for (const x of nav.querySelectorAll(".below")) x.remove() })
+  expect((await menu.boundingBox())!.width).toBeLessThan(300)
   await page.mouse.move(700, 890); await menu.waitFor({ state: "hidden" })
   await page.context().close()
 })
@@ -166,6 +172,8 @@ it("can be read by everybody where there is little to show: nothing saved, no su
     for (const tail of ["", "/saved", "/compare", "/no-such-page", "/articles", "/articles/choose-a-brush"]) {
       await page.goto(`${site}/shop/gh/en${tail}`, { waitUntil: "networkidle" })
       expect([tail, await wrong(page)]).toEqual([tail, []])
+      // The theme's own card on every page, also on those that all themes share.
+      expect([tail, await page.locator("main .card:not(.ware)").count()]).toEqual([tail, 0])
       expect([tail, await page.evaluate(() => document.documentElement.scrollWidth - innerWidth) > 0]).toEqual([tail, false])
     }
     await page.goto(`${site}/shop/gh/en`, { waitUntil: "networkidle" })
@@ -178,14 +186,18 @@ it("can be read by everybody where there is little to show: nothing saved, no su
 })
 
 it("puts the ways to reach the shop on cards, and the parts of a long page on panels with a list of them", async () => {
-  await shop.stop(); shop = await startShop({ design: "volt", support: "help@example.com", content: { pages: [CONTACT, RETURNS] } })
+  const chosen = { kind: "products", title: "Chosen for you", products: [0, 1, 2, 3].map((i) => `lamp-${i}`) }
+  await shopWith(lowered(["", "", "", ""]), { pages: [{ ...CONTACT, body: { en: [...CONTACT.body.en, chosen] } }, RETURNS] })
   for (const [width, height] of [[1440, 900], [820, 1100], [320, 700]] as const) {
     const page = await open(width, height)
     await page.goto(`${site}/shop/gh/en/pages/contact`)
     await page.locator(".contacts a").first().waitFor()
     // From the shop's own record, so that they are the same as in the footer.
     expect(await page.locator(".contacts a").count()).toBeGreaterThan(0); expect(await page.locator(".contacts a").first().getAttribute("href")).toMatch(/^(tel:|https:\/\/wa\.me\/|mailto:)/)
-    expect(await page.locator(".sheet h2").allTextContents()).toEqual(["Our store", "Opening hours"]); expect(await page.locator(".onpage").count()).toBe(0)
+    // Products in a text stand in a row that slides, which never makes the page itself wider.
+    await page.locator(".sheet .ware").first().waitFor(); expect(await page.locator(".sheet .ware").count()).toBe(4)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+    expect(await page.locator(".sheet h2").allTextContents()).toEqual(["Our store", "Opening hours", "Chosen for you"]); expect(await page.locator(".onpage").count()).toBe(0)
     expect(await wrong(page)).toEqual([])
     await page.goto(`${site}/shop/gh/en/pages/returns`)
     await page.locator(".onpage").waitFor()
@@ -195,4 +207,17 @@ it("puts the ways to reach the shop on cards, and the parts of a long page on pa
     expect(await wrong(page)).toEqual([]); expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
     await page.context().close()
   }
+})
+it("says where the store is and when it is open, at the bottom and beside the phone number, and only to people nearby", async () => {
+  const place = { address: "1 Test Road, Accra", hours: [{ days: ["mon", "tue", "wed", "thu", "fri"], from: "08:00", to: "17:30" }, { days: ["sat"], from: "09:00", to: "14:00" }] }
+  await shop.stop(); shop = await startShop({ design: "volt", record: { signals: { place } } })
+  for (const [width, height] of [[1440, 900], [390, 844], [320, 700]] as const) {
+    const page = await open(width, height), foot = page.locator("footer.foot"), now = page.locator(".masthead .opennow")
+    expect(await foot.innerText()).toMatch(/Visit us\s+1 Test Road, Accra[\s\S]*Sun\s+Closed\s+Get directions/)
+    expect(await now.textContent()).toMatch(/^(Open until .+|Closed now)$/); expect(await now.isVisible()).toBe(width > 900)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0); expect(await wrong(page)).toEqual([])
+    await page.context().close()
+  }
+  const abroad = await (await fetch("http://127.0.0.1:4000/shop/us/en")).text()
+  expect(abroad).toContain('class="foot"'); expect(abroad).not.toContain("1 Test Road")
 })

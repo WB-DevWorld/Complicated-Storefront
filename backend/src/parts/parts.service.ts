@@ -56,7 +56,7 @@ export class Parts {
   }
 
   async one(whom: Whom, id: string): Promise<Full> {
-    const part = await this.db.within(whom, "parts", async (tx) => {
+    const part = await this.db.looking(whom, "parts", async (tx) => {
       const [p] = await tx.query<PartRow & Extra>(`select p.*, ${EXTRA} from parts.parts p where p.id = $1`, [id])
       if (!p) return refuse(NONE, 404)
       const lines = await linesOf(tx, id), left = await this.left(tx, id, lines), by = <T extends object>(table: string) => tx.query<T>(`select * from parts.${table} where part = $1 order by ${table === "holds" ? "since" : "asked_at, id"}`, [id])

@@ -13,3 +13,5 @@ export function glanceOf(specs: ProductFacts["specs"], most: number) {
   const short = specs.flatMap((g) => g.specs).filter((s) => s.name.length <= BRIEF && s.value.length <= BRIEF && !SAID.test(s.name)).slice(0, most)
   return short.length < LEAST ? [] : short
 }
+/** What a card's small table can add: nothing empty, and nothing the card says already in one of `told`. */
+export const worthSaying = <S extends { name: string; value: string }>(specs: S[], told: (string | null | undefined)[]) => specs.filter((s) => !saysNothing(s) && !told.some((x) => x?.trim().toLowerCase() === s.value.trim().toLowerCase()))

@@ -8,6 +8,9 @@ set -euo pipefail
 from=$(cd "${1:?the folder with the four checkouts}" && pwd)
 cd "$(dirname "$0")/../.."
 if ! docker ps --format '{{.Names}}' | grep -qx journeys-bench; then
+  # Medusa tells the shop of the walk about its orders by itself. The secret stands in cycle.test.ts too.
+  export CETECH_ORDER_WEBHOOK_URL=http://127.0.0.1:4000/shop/order-placed CETECH_ORDER_WEBHOOK_SECRET=test-only-order-notice-secret-00000001
+  export CETECH_ORDER_WEBHOOK_TOPICS=order.paid,order.ready_to_collect,order.sent,order.canceled,order.refunded
   "$from/CETECH-ERPNext/sites/journeys/start.sh" "$from/cetech_pim" "$from/cetech_commerce_bridge" "$from/CETECH_Medusa"
   # A second company sells in our shop too, as the opening has it. The walk's last part buys from both.
   (

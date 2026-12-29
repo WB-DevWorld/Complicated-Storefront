@@ -10,7 +10,6 @@ import { Icon, Notice } from "@/components"
 import { AskPrice } from "@/components/catalogue/ask-price"
 import { Buy } from "@/components/catalogue/buy"
 import { Description } from "@/components/catalogue/description"
-import { Fold } from "@/components/catalogue/fold"
 import { Gallery } from "@/components/catalogue/gallery"
 import { Keep } from "@/components/catalogue/keep"
 import { keepWords } from "@/components/catalogue/keep-words"
@@ -20,12 +19,14 @@ import { Recent } from "@/components/catalogue/recent"
 import { Sending } from "@/components/catalogue/sending"
 import { Counts, Customers, Nearby } from "@/components/catalogue/signals"
 import { Values } from "@/components/catalogue/values"
+import { AsWritten } from "@/components/email"
 import { PageLinks } from "@/components/page-links"
 import { Reviews, Stars } from "@/components/reviews"
 import { SoldBy } from "@/components/sold-by"
 import { byCode } from "@/lib/catalogue"
 import { Picture } from "@/media/picture"
 import { Breadcrumbs } from "@/seo/structured"
+import { Opens } from "./opens"
 import type { BloomSettings } from "./settings"
 import { bloomText } from "./text"
 
@@ -87,7 +88,7 @@ export function BloomProduct({ facts: x, settings }: { facts: ProductFacts; sett
           <h2>{g.title}{g.chosen && <span>: {g.chosen}</span>}</h2>
           <Values group={g} t={t} />
         </div>)}
-        {panels.length > 0 && <div className="openers">{panels.map((p) => <Fold key={p.id} shop={shop} id={p.id} title={p.title} close={t.close}>{p.inside}</Fold>)}</div>}
+        {panels.length > 0 && <div className="openers">{panels.map((p) => <Opens key={p.id} id={p.id} title={p.title} close={t.close}>{p.inside}</Opens>)}</div>}
         <Heed notices={x.notices} title={t.heed} />
         <Buy key={x.variant} steps={x.steps} form={x.buy ? { ...x.buy, words: { quantity: t.quantity, add: t.add, buyNow: t.buyNow, fewer: t.fewer, more: t.more } } : undefined}
           bar={price && { title, price: price.now, picture: shown[0] }}
@@ -146,7 +147,7 @@ function Share({ title, url, words }: { title: string; url: string; words: Retur
     { name: "X", mark: "X", href: to("https://x.com/intent/post", { text: title, url }) },
   ]
   return <div className="share"><span id="share">{words.share}:</span><ul aria-labelledby="share">{all.map((s) => <li key={s.name}><a href={s.href} rel="nofollow noopener" target="_blank" title={s.name}><span className="unseen">{s.name}</span><span aria-hidden>{s.mark}</span></a></li>)}
-    <li><a href={`mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(url)}`} title={words.email}><span className="unseen">{words.email}</span><Icon name="mail" /></a></li></ul></div>
+    <li><AsWritten><a href={`mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(url)}`} title={words.email}><span className="unseen">{words.email}</span><Icon name="mail" /></a></AsWritten></li></ul></div>
 }
 async function Needs({ facts: { w, region, selling }, codes, title }: { facts: ProductFacts; codes: string[]; title: string }) {
   const list = await byCode(w.shop, region, codes, NEEDS)

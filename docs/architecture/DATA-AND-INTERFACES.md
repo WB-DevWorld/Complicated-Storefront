@@ -58,6 +58,7 @@ The shop has no database.
 | `campaigns` | `days`: how long after opening a campaign link an order still says which one ([how](CAMPAIGNS.md)). Off when left out; only the server's file sets it | `src/settings/campaigns.ts` |
 | `visitors` | `urlEnv`: name of the variable with Umami's address. The number Umami gave this shop. Off when left out | `src/settings/visitors.ts` |
 | `newsletter` | `urlEnv`, `keyEnv`: names of variables. The number of this shop's list, the sender, emails a day | `src/settings/newsletter.ts` |
+| `jobs` | [Job lists](JOB-LISTS.md), such as painting a room: what to ask, what it takes, which products do it. None when left out; only the server's file sets it | `src/settings/jobs.ts` |
 | `signals` | [Trust and service](TRUST-AND-SERVICE.md): sold, viewing, customers, Google, same-day delivery, the store, payment marks | `src/settings/signals.ts` |
 | `brand` | Design, colours, fonts, logo, icons, contact, and whether the shop says basket or cart. A logo is a picture from the dashboard, a web address, or a small SVG in the record itself (`data:image/svg+xml;base64,…`), which the shop serves at `/icons/logo.svg` | `src/settings/brand.ts` |
 | `content` | Notice, menu, footer, front page, pages, articles (200 at most), topics | `src/settings/content.ts` |
@@ -140,6 +141,8 @@ erDiagram
 | `…/prices`, `…/prices/<category>`, `…/prices/<category>/<brand or size>`, `…/prices/brands/<brand>` | Price lists, made from today's prices. Only those with enough products exist |
 | `…/search`, `…/search/suggest`, `…/search/brief` | Search, and its help while typing |
 | `…/quick-order`, `…/saved`, `…/compare` | Many products at once, and the browser's own lists |
+| `…/quick-order/add` | Takes a pasted list, with what the customer chose for each line that could mean several products, to the basket's own form. Plain lists such as "2x white paint 4L" are read in `src/components/catalogue/said.ts`; what isn't certain is asked, never guessed |
+| `…/jobs/<name>` | A [job list](JOB-LISTS.md). The sizes and what was chosen are in the address. 404 unless the shop's record has that job |
 | `…/basket`, `…/basket/add`, `…/basket/update`, `…/basket/count` | Basket |
 | `…/basket/shared?p=<goods>` | Goods somebody else picked, as `<variant without "variant_">.<quantity>`, joined by `-`. Changes nothing; its form goes to `basket/add`. 404 while `shareBasket` is off |
 | `…/checkout`, `…/checkout/save-address`, `…/checkout/delivery`, `…/checkout/save-delivery`, `…/checkout/pay`, `…/checkout/start`, `…/checkout/amount` | Checkout. `start` goes to the payment page, or first to `amount` when the card is charged in another currency than the basket's |

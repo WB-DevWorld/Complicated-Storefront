@@ -1,0 +1,82 @@
+[data-design="clay"] {
+  /* The band: the name, and the way here under it. What is said about the list stands at its end where there is room. */
+  main:has(> .shelfhead) {
+    display: flex; flex-direction: column; padding-top: 0;
+    > * { min-width: 0; }
+    > .breadcrumbs, > .shelfhead { margin: 0; background: var(--tile); box-shadow: 0 0 0 100vmax var(--tile); clip-path: inset(0 -100vmax); }
+    > .shelfhead { order: -2; padding-top: 1.25rem; }
+    > .breadcrumbs { order: -1; padding-block: 0.25rem 1.25rem; }
+    > .breadcrumbs ol { margin-bottom: 0; }
+    &:not(:has(> .breadcrumbs)) > .shelfhead { padding-bottom: 1.25rem; }
+  }
+  .shelfhead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 1rem; }
+  .shelfhead h1 { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+  .shelfhead p { margin: 0; }
+  .shelfhead .howmany { color: var(--soft); font-size: 0.9375rem; white-space: nowrap; }
+  .shelfhead > div { flex: 1 0 100%; max-width: 48rem; color: var(--soft); }
+  .kindrow [aria-current] strong { text-decoration: underline; text-decoration-color: var(--link); text-decoration-thickness: 2px; text-underline-offset: 0.35em; }
+
+  .shelf { margin-top: 1.5rem; }
+  .shelf > section { min-width: 0; }
+  /* The band says it already. This one is read out when a filter changes it. */
+  .shelf .tools > [role="status"] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .shelf .each { white-space: nowrap; }
+  .shelf .tools select { width: auto; min-width: 0; border-width: 0 0 1px; padding-left: 2px; background-color: transparent; font-weight: 600; }
+  .shelf .open { border-width: 0 0 1px; }
+  .shelf :is(.open, summary) b { display: inline-grid; place-content: center; min-width: 1.25rem; height: 1.25rem; margin-left: 0.375rem; padding-inline: 0.25rem; background: var(--primary); color: var(--on-primary); font: 600 0.75rem/1 var(--body); }
+  .shelf summary { font: 600 1rem/1.2 var(--body); }
+  .shelf fieldset { min-width: 0; margin: 0; padding: 0 0 0.75rem; border: 0; }
+  .shelf .tick small { flex: none; color: var(--soft); font-size: 0.875rem; }
+  .shelf .used { gap: 0.25rem 1.25rem; }
+  .shelf .used a { padding: 0; border: 0; background: none; font-weight: 400; }
+  .shelf .used li:last-child a { text-decoration: underline; text-underline-offset: 0.25em; }
+  .shelf .sheethead { position: sticky; top: -0.5rem; z-index: 1; margin: -0.5rem -1rem 0; padding: 0.5rem 0.25rem 0.5rem 1rem; background: var(--card); border-bottom: 1px solid var(--line); }
+  .shelf .sheethead button { min-width: 44px; min-height: 44px; display: grid; place-content: center; }
+  .shelf .sheethead h2 { font-size: 1.25rem; }
+
+  .onto { margin-top: 2rem; text-align: center; }
+  .onto > p { margin: 0 0 0.75rem; color: var(--soft); font-size: 0.9375rem; }
+  .onto .pages { margin: 0; }
+  .partly { margin-top: 1.5rem; }
+  .partly p { margin-top: 0; }
+
+  .listsaid { margin-top: 3rem; padding-top: 2rem; border-top: var(--rule); }
+  .listsaid :is(p, li) { color: var(--soft); }
+  .listsaid h2 { margin: 0 0 1rem; overflow-wrap: anywhere; }
+  .listsaid h3 { margin: 1.25rem 0 0.25rem; font-size: 1rem; }
+  .listsaid nav ul { display: flex; flex-wrap: wrap; gap: 0 1.5rem; margin: 0 0 1.25rem; padding: 0; list-style: none; }
+  .listsaid nav a { position: relative; display: inline-flex; align-items: center; min-height: 44px; color: var(--ink); font-weight: 600; }
+
+  .unfound { max-width: 40rem; margin: 3rem auto 0; text-align: center; }
+  .unfound h2 { overflow-wrap: anywhere; }
+  .unfound .row { justify-content: center; }
+  .unfound .meant a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
+  .unfound .pagelinks { justify-content: center; }
+
+  @media (min-width: 700px) {
+    .shelfhead:has(> div) { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 28rem); }
+    .shelfhead > div { grid-column: 3; }
+    .listsaid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 7vw; margin-top: 4rem; padding-top: 2.5rem; }
+    .listsaid h2 { font-size: clamp(1.75rem, 3vw, 2.75rem); line-height: 1.2; text-align: right; }
+    .listsaid > div { max-width: 530px; }
+  }
+  @media (min-width: 900px) {
+    .shelf .tools { justify-content: flex-end; gap: 1.5rem; margin-bottom: 0.75rem; }
+    .shelf .each :is(a, [aria-current]) + :is(a, [aria-current])::before { content: "/"; margin-right: 0.5rem; color: var(--soft); font-weight: 400; }
+    .shelf .each :is(a, [aria-current]) { position: relative; }
+    .shelf > .filters form { gap: 0 1.875rem; }
+    .shelf .part summary { gap: 1.25rem; min-width: 5rem; }
+    .shelf .part summary .icon { width: 12px; height: 12px; color: var(--soft); rotate: 90deg; }
+    .shelf .part[open] summary .icon { rotate: -90deg; }
+    .shelf .part > fieldset { position: absolute; z-index: 20; top: 100%; left: -15px; width: 19rem; padding: 0.9375rem; background: var(--card); box-shadow: 0 0 6px rgb(0 0 0 / 0.18); }
+    /* Without scripts the choices wait for this button. */
+    @media (scripting: none) { .shelf > .filters .go { display: block; padding: 0; } }
+  }
+  /* The names of the filters and the order on one line. */
+  @media (min-width: 1200px) {
+    .shelf:has(> .filters) { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 2rem; }
+    .shelf > section { grid-column: 1 / -1; }
+    .shelf > .filters[popover] { margin-bottom: 0.75rem; }
+    .shelf .tools { align-self: start; }
+  }
+}

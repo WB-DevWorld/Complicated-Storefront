@@ -3,8 +3,6 @@ import type { ReactNode } from "react"
 import type { Below, Found, Group, Kept, ListPageFacts } from "@/commerce/list"
 import type { place } from "@/lib/page"
 import { Away } from "../away"
-import { partsOf } from "../designs"
-import { listOf } from "../designs/shared"
 import { Icon } from "../icons"
 import { Pending } from "../pending"
 import { NotHere } from "../wanted"
@@ -23,25 +21,26 @@ type Where = ReturnType<typeof place>
 const MANY = 10
 /** So many of a category's brands stand in the row, and so many categories are offered when a search finds nothing. */
 const BRANDS = 24, KINDS = 8
+/** How many in a row a shopper may choose on a wide screen. */
+const COLUMNS = [2, 3, 4]
 
 /**
  * The usual page with a list of products, for every design whose theme doesn't draw its own: categories, brands,
- * collections, search and all products. In some designs its name is in the bar above the products, and what is
- * said about it comes after them, so that the products begin on the first screen of a phone.
+ * collections, search and all products. In every design it is also the page of a country where the shop sells
+ * nothing. Its name is in the bar above the products, and what is said about it comes after them, so that the
+ * products begin on the first screen of a phone.
  */
 export async function ListView({ facts, children }: { facts: ListPageFacts; /** What else a search found, right after the products. */ children?: ReactNode }) {
-  const { w, kind, name, category, up, found } = facts, look = listOf(w.shop.brand.design), { CategoryTop, Shelf } = partsOf(w.shop)
-  // A seller's page is about the seller first, so its name and words stand above the products in every design.
-  const { titled, after } = kind === "seller" ? { titled: false, after: false } : look
-  const top = category && CategoryTop ? <CategoryTop w={w} handle={category.handle} title={name} example={await category.example()} up={up} /> : <h1>{name}</h1>
+  const { w, kind, name, found } = facts
+  // A seller's page is about the seller first, so its name and words stand above the products.
+  const first = kind === "seller"
   const intro = facts.intro ? <div className="intro"><p>{facts.intro}</p></div> : facts.description && <div className="intro"><Description source={facts.description} /></div>
-  const about = <About facts={facts} />, heading = titled ? <h1>{name}</h1> : null
+  const about = <About facts={facts} />, heading = first ? null : <h1>{name}</h1>
   return <>
-    {!titled && <>{top}{facts.note && <p className="soft">{facts.note}</p>}{intro}</>}
+    {first && <><h1>{name}</h1>{facts.note && <p className="soft">{facts.note}</p>}{intro}</>}
     {kind === "category" ? <KindsBelow w={w} links={facts.below} seen={facts.belowSeen} />
-      : (kind === "all" || kind === "search") && Shelf ? <Shelf w={w} />
       : facts.below.length > 0 && <ul className="subs"><Links list={facts.below} /></ul>}
-    {!after && about}
+    {first && about}
     {!found ? <>{heading}<Away w={w} tail={facts.tail} /></>
       : found.empty === "words" ? <>{heading}<div className="nothing">
         <h2>{w.t.noneFor} “{facts.query.q}”</h2>
@@ -51,7 +50,7 @@ export async function ListView({ facts, children }: { facts: ListPageFacts; /** 
       : found.empty === "list" ? <>{heading}<div className="nothing"><p>{w.t.empty}</p></div></>
       : <List w={w} found={found} near={facts.near} heading={heading} q={facts.query.q} />}
     {children}
-    {(titled || after) && <div className="said-after">{titled && intro}{after && about}</div>}
+    {!first && <div className="said-after">{intro}{about}</div>}
   </>
 }
 
@@ -73,17 +72,17 @@ function About({ facts: { about } }: { facts: ListPageFacts }) {
 }
 
 function List({ w, found, near, heading, q }: { w: Where; q?: string; found: Found; near: ListPageFacts["near"]; heading: ReactNode }) {
-  const { t, shop } = w, { products, filters, used, clear, pages, prev, next, show } = found, look = listOf(shop.brand.design)
+  const { t, shop } = w, { products, filters, used, clear, pages, prev, next, show } = found
   return <>
     {found.partly && <><p>{t.closest}</p><NotHere w={w} what={q} /></>}
-    <ListFrame className={filters ? `list with${look.above ? " above" : ""}` : "list"}>
-    {filters && <Filters w={w} filters={filters} near={near} folded={look.folded} />}
+    <ListFrame className={filters ? "list with" : "list"}>
+    {filters && <Filters w={w} filters={filters} near={near} />}
     <div>
       <div className="tools">
         {heading}<p className="soft" role="status">{found.counted}</p>
         <div className="row">
           {show.length > 0 && <p className="each"><span>{t.show}: </span>{show.map(({ n, here, ...to }) => here ? <span key={n} aria-current="true">{n}</span> : <Link key={n} {...to} prefetch={false} scroll={false}>{n}<Pending /></Link>)}</p>}
-          <Columns shop={shop.id} offer={look.columns} words={t.inRow} />
+          <Columns shop={shop.id} offer={COLUMNS} words={t.inRow} />
           {filters && <button type="button" className="quiet open" popoverTarget="filters"><Icon name="filter" />{t.filters}{used.length > 0 && ` (${used.length})`}</button>}
           <Sorting w={w} sort={found.sort} />
         </div>
@@ -119,14 +118,14 @@ function Sorting({ w: { t }, sort }: { w: Where; sort: Found["sort"] }) {
   </FilterForm>
 }
 
-function Filters({ w: { t }, filters, near, folded }: { w: Where; filters: NonNullable<Found["filters"]>; near: ListPageFacts["near"]; folded?: boolean }) {
+function Filters({ w: { t }, filters, near }: { w: Where; filters: NonNullable<Found["filters"]>; near: ListPageFacts["near"] }) {
   return <div id="filters" className="filters" popover="auto" role="region" aria-label={t.filters}>
     <div className="sheethead"><h2>{t.filters}</h2><button type="button" className="plain" popoverTarget="filters" popoverTargetAction="hide">{t.close}</button></div>
     {near.length > 0 && <nav className="near" aria-label={t.categories}><h2>{t.categories}</h2><ul>{near.map((k) => <li key={k.id}><Link href={k.href} prefetch={false} aria-current={k.here ? "page" : undefined}>{k.name}<span className="soft">{k.count}</span><Pending /></Link></li>)}</ul></nav>}
     {/* The key draws the boxes afresh when the address changes, so they always show what is applied. */}
     <FilterForm key={filters.key} action={filters.action}>
       <Hidden keep={filters.keep} />
-      {filters.groups.map((g) => <details key={g.key} className="part" open={!folded || g.on}><summary>{g.name}<Icon name="next" /></summary><div role="group" aria-label={g.name}><Answers t={t} group={g} /></div></details>)}
+      {filters.groups.map((g) => <details key={g.key} className="part" open><summary>{g.name}<Icon name="next" /></summary><div role="group" aria-label={g.name}><Answers t={t} group={g} /></div></details>)}
       <div className="go"><button>{t.apply}</button></div>
     </FilterForm>
   </div>

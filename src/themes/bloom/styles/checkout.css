@@ -1,0 +1,87 @@
+[data-design="bloom"]:root {
+  /* The step at hand on a white card, and the bill on another beside it */
+  & main > .calm { margin-bottom: 10px; }
+  & main > .panel:has(~ .counter) { margin-bottom: 20px; padding: 15px 20px; }
+  & .counter { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }
+  & .counter :is(h1, h2) { margin: 0; font-size: 1.375rem; }
+  & .counter .phase { border: 0; padding: 20px; }
+  & .counter .phase + .phase { margin-top: 15px; }
+  & .counter .phase h1 { margin-bottom: 20px; }
+  & .counter .phase[data-at="done"] { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 15px; align-items: baseline; }
+  & .counter .phase[data-at="done"] h2 { display: flex; align-items: center; gap: 8px; font-size: 1.125rem; }
+  /* A tick before what is done. */
+  & .counter .phase[data-at="done"] h2::before { content: ""; width: 7px; height: 12px; margin: -3px 5px 0 4px; border: solid var(--link); border-width: 0 2px 2px 0; rotate: 45deg; }
+  & .counter .phase[data-at="done"] > a { grid-area: 1 / 2; display: inline-flex; align-items: center; min-height: 32px; }
+  & .counter .phase[data-at="done"] > :not(h2, a) { grid-column: 1 / -1; margin: 0; overflow-wrap: anywhere; }
+  & .counter .phase[data-at="done"] p { margin: 0; font-size: 0.9375rem; }
+  /* What is left is only a name. */
+  & .counter .phase[data-at="later"] { padding-block: 5px; background: none; }
+  & .counter .phase[data-at="later"] h2 { font-size: 1.125rem; color: var(--soft); }
+
+  & .counter .form { max-width: none; }
+  & .counter .form > :is(button, p) { margin-block: 0; }
+  & .counter .form > button { width: 100%; min-height: 48px; font-size: 1rem; }
+  & .pairs { display: grid; gap: 18px 15px; align-items: start; }
+  & .counter .for-business summary { font-weight: 500; }
+  & .counter fieldset { margin: 0; padding: 15px 20px 20px; border: 1px solid var(--line); border-radius: var(--radius); }
+  & .counter legend { padding-inline: 6px; margin-left: -6px; color: var(--ink); font-weight: 600; }
+  & .counter .pagelinks { margin-top: 20px; }
+  & .yours { display: grid; gap: 8px; margin: 0 0 20px; padding: 0; list-style: none; }
+  & .yours a { display: flex; align-items: center; min-height: 48px; padding: 8px 20px; border: 1px solid var(--line); border-radius: 24px; color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
+  & .yours a:is(:hover, [aria-current]) { border-color: var(--link); }
+
+  /* Ways of delivery and of paying: lines of one list */
+  & .picks-of { margin: 0; padding: 0; list-style: none; border: 1px solid var(--line); border-radius: var(--radius); }
+  & .picks-of li { padding: 5px 15px; }
+  & .picks-of li + li { border-top: 1px solid var(--line); }
+  & .picks-of li:has(:checked) { background: var(--page); }
+  & .picks-of li:first-child { border-radius: var(--radius) var(--radius) 0 0; }
+  & .picks-of li:last-child { border-radius: 0 0 var(--radius) var(--radius); }
+  & .picks-of li:only-child { border-radius: var(--radius); }
+  & .picks-of label:not(.stop) { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0 12px; min-height: 46px; margin: 0; padding-block: 8px; color: var(--ink); cursor: pointer; }
+  & .picks-of label > input[type="radio"] { width: 20px; height: 20px; min-height: 0; margin: 0; }
+  & .picks-of .note { grid-column: 2 / -1; color: var(--soft); font-size: 0.875rem; }
+  & .picks-of :is(details, .stop) { margin: 0 0 10px 32px; }
+  & .picks-of summary { display: inline-flex; align-items: center; min-height: 32px; color: var(--link); font-size: 0.875rem; text-decoration: underline; cursor: pointer; list-style: none; }
+  & .picks-of summary::-webkit-details-marker { display: none; }
+  & .picks-of details p { margin: 0; color: var(--soft); font-size: 0.875rem; }
+  & .known { display: grid; gap: 6px; padding: 15px 20px; border-radius: var(--radius); background: var(--page); font-size: 0.9375rem; }
+  & .known p { margin: 0; }
+  & .known:empty { display: none; }
+
+  /* The bill */
+  & .counter .inshort { border: 0; }
+  & .counter .inshort > summary { font-weight: 500; }
+  & .billed { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; margin: 0; }
+  & .billed > :not(h2, a) { grid-column: 1 / -1; }
+  & .billed table { width: 100%; margin-top: 15px; border-collapse: collapse; }
+  & .billed :is(th, td) { padding: 12px 0; border: 0; border-bottom: 1px solid var(--line); color: var(--ink); font-weight: 500; text-align: left; vertical-align: middle; }
+  & .billed tr > :last-child { padding-left: 15px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  & .billed tbody th { overflow-wrap: anywhere; }
+  & .billed tbody td:first-child { width: 79px; }
+  & .billed .pic { display: block; width: 64px; height: 74px; border-radius: var(--radius); }
+  & .billed th small { display: block; color: var(--soft); font-size: 0.875rem; }
+  & .billed dl { margin: 0; }
+  & .billed dl > div { display: flex; align-items: center; justify-content: space-between; gap: 15px; padding-block: 15px; border-bottom: 1px solid var(--line); }
+  & .billed dl > div:last-child { border: 0; padding-bottom: 0; }
+  & .billed dt { color: var(--ink); }
+  & .billed dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+  & .billed .all .price { font-size: 1.375rem; }
+  & .billed .code { margin: 15px 0 0; padding: 0; }
+  @media (max-width: 899px) { & .counter > .inshort:not([open]) + .billed { display: none; } & .counter > .inshort { margin-bottom: -5px; } }
+  @media (min-width: 600px) {
+    & .pairs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    /* A name and a street need the width; phone and email, town and region stand side by side. */
+    & .pairs > :is([data-box="name"], [data-box^="address"]) { grid-column: 1 / -1; }
+    & .counter .phase { padding: 30px; }
+  }
+  @media (min-width: 900px) {
+    & .counter { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 30px; }
+    & .counter > .billed { grid-area: 1 / 2; position: sticky; top: 24px; padding: 40px; }
+    & .counter > .phases { grid-area: 1 / 1; }
+    & .counter .phase { padding: 40px; }
+    & .counter .phase[data-at="done"] { padding: 20px 40px; }
+    & .counter .phase[data-at="later"] { padding: 5px 40px; }
+    & .counter :is(h1, #bill) { font-size: 1.75rem; }
+  }
+}

@@ -21,7 +21,10 @@ Some lessons stand in the file under another subject than here.
 
 **[Tests that tell the truth](#tests-that-tell-the-truth)**
 
+- [A restart that waited for a connection nobody used](#a-restart-that-waited-for-a-connection-nobody-used)
+- [Half of a change, and a page that waited for nothing](#half-of-a-change-and-a-page-that-waited-for-nothing)
 - [Every part passed, and five steps had no page](#every-part-passed-and-five-steps-had-no-page)
+- [Five seconds without an answer, and two tests that failed](#five-seconds-without-an-answer-and-two-tests-that-failed)
 - [A test that passed only before three in the afternoon](#a-test-that-passed-only-before-three-in-the-afternoon)
 - ["Saved." that nobody had time to read](#saved-that-nobody-had-time-to-read)
 - [A database step that only worked where everything had run before](#a-database-step-that-only-worked-where-everything-had-run-before)
@@ -62,6 +65,7 @@ Some lessons stand in the file under another subject than here.
 
 **[Building the app](#building-the-app)**
 
+- [A share link that ended at Cloudflare](#a-share-link-that-ended-at-cloudflare)
 - [Our code ran everywhere, and the domain still wasn't ours](#our-code-ran-everywhere-and-the-domain-still-wasnt-ours)
 - [A limit that was tested, and was not the one we need](#a-limit-that-was-tested-and-was-not-the-one-we-need)
 - [A copy that may be kept for ever can't be taken back](#a-copy-that-may-be-kept-for-ever-cant-be-taken-back)
@@ -90,6 +94,7 @@ Some lessons stand in the file under another subject than here.
 
 **[Releasing](#releasing)**
 
+- [The check that found the right number on the old page](#the-check-that-found-the-right-number-on-the-old-page)
 - [A neighbour with the same short name](#a-neighbour-with-the-same-short-name)
 - [Good copies that a new server could not have used](#good-copies-that-a-new-server-could-not-have-used)
 - [A restore that worked, and would have stopped the next release](#a-restore-that-worked-and-would-have-stopped-the-next-release)
@@ -106,6 +111,7 @@ Some lessons stand in the file under another subject than here.
 
 **[Public repository and secrets](#public-repository-and-secrets)**
 
+- [A limit on how many, and none on how much](#a-limit-on-how-many-and-none-on-how-much)
 - [A limit in our code came after the reading](#a-limit-in-our-code-came-after-the-reading)
 - [A database file was committed, and the safety check never looked at it](#a-database-file-was-committed-and-the-safety-check-never-looked-at-it)
 - [A secret scanner stopped sentences and placeholders](#a-secret-scanner-stopped-sentences-and-placeholders)
@@ -192,6 +198,15 @@ Some lessons stand in the file under another subject than here.
 5. **Outcome.** Tested on Medusa's real code. It also protects the public prices.
 6. **What we learned.** A right that ends must be tested at its end, not only at its start.
 7. **Do.** Look prices up again at the last moment before money moves, and show the customer any change.
+
+### A basket that shuffled its lines
+
+1. **Context.** On 29 December 2026 the seven designs were walked on staging with two products in the basket.
+2. **Problem.** In three of six visits the second product stood first. Within one visit the order stayed, so nobody had noticed.
+3. **Cause.** Medusa sends a basket's lines without an order. The stand-in for Medusa in our tests always sent them as they were added, so every test passed.
+4. **Solution.** `src/lib/medusa.ts` sorts them by `created_at` where it reads a basket, so every page, the side panel and the checkout agree. Lines added at once, such as a basket that was copied, share a moment; they go by their id and at least never change places.
+5. **Outcome.** Three baskets of four products on the staging Medusa came back in three different orders, and in the right one after sorting. The stand-in now sends lines backwards, always.
+6. **Do.** When a list comes from another system without a stated order, sort it where it is read. A stand-in should send what the real one may send, not what is easiest.
 
 ### Packs and single pieces can sell the same stock twice
 
@@ -412,7 +427,7 @@ The same day it came back in another dress. A check of colours failed now and th
 1. **Context.** A keyboard test opens the search panel of the bloom design.
 2. **Challenge.** It passed here every time, also on a busy machine, and failed on GitHub ([PR 82](https://github.com/WB-DevWorld/Complicated-Storefront/pull/82)).
 3. **Root cause.** The panel opens without scripts. When the scripts arrived later, their first run closed it again. On a slow phone a customer would have seen the same.
-4. **Action.** The panel now closes only after a step to another page (`src/components/designs/bloom-live.tsx`). A test holds the scripts back on purpose. ([PR 105](https://github.com/WB-DevWorld/Complicated-Storefront/pull/105))
+4. **Action.** The panel now closes only after a step to another page (`src/themes/bloom/live.tsx`). A test holds the scripts back on purpose. ([PR 105](https://github.com/WB-DevWorld/Complicated-Storefront/pull/105))
 5. **Outcome.** A test like it failed before the repair and passed after it.
 6. **What we learned.** Running it again would have hidden a customer's problem.
 7. **Do.** When something works without scripts, test the moment when the scripts arrive.
@@ -489,6 +504,16 @@ The same day it came back in another dress. A check of colours failed now and th
 
 ## Building the app
 
+### A share link that ended at Cloudflare
+
+1. **Context.** Product pages and articles have a link that sends the page to a friend by email. On 29 December 2026 we walked the makeup shop on staging.
+2. **Challenge.** The link led to a page of Cloudflare's, and no email opened. Bloom, Folio and Studio had it, and the articles of every design.
+3. **Root cause.** Cloudflare hides email addresses from collectors. It rewrites every `mailto:` link, also one without an address, and needs a script to put it back that our security rules refuse. Since 24 December we had a part for printing addresses (`Email`), but nobody thought of links that hold none. The page for a closed shop is made without our parts, so it hid the shop's own address.
+4. **Action.** `AsWritten` in `src/components/email.tsx` tells Cloudflare to leave a link alone. A unit test finds a page that writes such a link without it.
+5. **Outcome.** Seen behind Cloudflare on staging the same day (release 380f5b52): the links are whole on product pages and articles. The page for a closed shop was not looked at there.
+6. **What we learned.** What stands in front of the shop changes the pages too, and no test on our own computers can see it. The only sign was one line in the browser's console on staging.
+7. **Do.** After a release, search the pages as customers get them for `/cdn-cgi/l/email-protection`. There should be none.
+
 ### Our code ran everywhere, and the domain still wasn't ours
 
 1. **Context.** Shops on web domains of their own were to share one sign-in, the door. The sign-in is handed to a shop as a pass that only the right browser can use.
@@ -528,6 +553,7 @@ The same day it came back in another dress. A check of colours failed now and th
 5. **Outcome.** The new test fails with the old styles and passes with the new ones. Every page of the dashboard had this.
 6. **What we learned.** Repeating the same test on a slowed-down browser failed 11 times out of 11, where a fast one failed now and then.
 7. **Do.** Slow the browser down before calling a failure a race in the test, and log what the press really landed on.
+8. **It came back once, on 29 December, on a phone's width.** On a slow machine Payload's animation can be switched on before it closes the menu, and then the closing itself slides the page aside for about a fifth of a second. The styles now stand exactly as with a closed menu until Payload has closed it once. The test makes Payload's tenth of a second pass at once, so it meets this every time and not only on a slow machine.
 
 ### Every screen worked, and staff still didn't know what to press
 
@@ -584,7 +610,7 @@ The same day it came back in another dress. A check of colours failed now and th
 1. **Context.** The search panel of the bloom design opens without scripts, and closes when a chosen page has come.
 2. **Challenge.** The accessibility test failed once: it opened the panel and found it shut. The change being tested had nothing to do with it.
 3. **Root cause.** The code that closes the panel after a step to another page also ran the first time the scripts started. Whoever opened the search before that saw it shut again, which is easy on a slow phone.
-4. **Action.** It now closes only when the page has really changed (`src/components/designs/bloom-live.tsx`). A test holds the scripts back, opens the panel and lets them come. Two threads met it on the same day and found the same cause. ([PR 101](https://github.com/WB-DevWorld/Complicated-Storefront/pull/101))
+4. **Action.** It now closes only when the page has really changed (`src/themes/bloom/live.tsx`). A test holds the scripts back, opens the panel and lets them come. Two threads met it on the same day and found the same cause. ([PR 101](https://github.com/WB-DevWorld/Complicated-Storefront/pull/101))
 5. **Outcome.** The new test failed before the fix and passes after it.
 6. **What we learned.** The test that failed "by chance" had found a real fault. Running it again would have hidden it.
 7. **Do.** An effect in React also runs at the start. For anything that works before the scripts, test it with the scripts held back.
@@ -701,6 +727,26 @@ The same day it came back in another dress. A check of colours failed now and th
 
 ## Releasing
 
+### The same packages, stored again with every release
+
+1. **Context.** Nine teams share one staging server. We promised them to measure what each of our releases adds to its disk.
+2. **Challenge.** It was 63 MB for every release, even for one changed sentence. 55 MB of that was packages that had not changed.
+3. **Root cause.** The packages and our own code were one image layer. A copy step of its own was not enough: a build gives every file a new time, the time is part of the layer, and so the layer looked new.
+4. **Action.** The `Dockerfile` copies the packages in a step of their own, after setting all their file times to one fixed date.
+5. **Outcome.** Builds of three commits on two machines, one of them GitHub's, gave the same layer. What it saves on the server is read after the next releases ([storage](docs/operations/STORAGE.md#what-we-measured)).
+6. **What we learned.** "In a layer of its own" and "the same layer as last time" are two different things.
+7. **Do.** Build two commits without a cache and compare the layers' digests. Only then count the saving.
+
+### The check that found the right number on the old page
+
+1. **Context.** Since 27 December 2026 a dashboard release first copies the databases while the old dashboard runs, and `/healthz` says for which release they were copied. A last step then waits until the new dashboard answers.
+2. **Challenge.** At the first such release on staging, on 29 December, that step said "the dashboard runs 7f3828a" less than a second after the release was sent. The old one was still there.
+3. **Root cause.** The step searched the whole answer of `/healthz` for the commit. The new line about the copies names the same commit, and the old dashboard shows it too.
+4. **Action.** `deploy/check-dashboard.mjs` reads only the field `release`, as the shop's check always did.
+5. **Outcome.** The new dashboard was there, read by hand a few minutes later. `tests/unit/check-copy.test.ts` fails with the old way of looking.
+6. **What we learned.** A search in a whole answer is right until somebody adds a line to it. Our rehearsal didn't see it, because it doesn't use this step.
+7. **Do.** Compare one named field, never look for a word anywhere in the answer. When a check passes faster than the work can be done, don't believe it.
+
 ### A neighbour with the same short name
 
 1. **Context.** The newsletter's program stands on two Docker networks: its own, with its database, and the one that all teams' containers share with the router. It asked for its database by the service's short name, `database`.
@@ -813,6 +859,16 @@ The same day it came back in another dress. A check of colours failed now and th
 
 ## Public repository and secrets
 
+### A limit on how many, and none on how much
+
+1. **Context.** On 28 December 2026 we measured one copy of the shop with 1,000 shops of 500 products each.
+2. **Challenge.** With the image's 256 MB for its own objects it ended after about 138 shops: out of memory.
+3. **Root cause.** The shop kept at most 20,000 answers. One answer can be a list of 500 products, so the limit was right by number and far too high by size. In the same way, one limit for everything that is being sent let a single visitor use it up for all.
+4. **Action.** `src/lib/keep.ts` counts products, uses about half of the memory, and lets go what nobody asked for longest. `src/lib/bodies.ts` gives pictures, and each visitor, a share of their own.
+5. **Outcome.** The same copy showed all 1,000 shops and never took more than 339 MB ([load tests](docs/quality/LOAD-TESTS.md)).
+6. **What we learned.** A limit protects only what it counts, and only against everybody together.
+7. **Do.** Name what runs out (memory, connections, turns) and count that. Then ask whether one visitor can use up all of it.
+
 ### A limit in our code came after the reading
 
 1. **Context.** On 28 December 2026 we reviewed the shop and the dashboard before the work for January 2028.
@@ -844,6 +900,26 @@ The same day it came back in another dress. A check of colours failed now and th
 7. **Do.** Look at each finding first. If it is false, change the shape of the line, never the scanner. If it is real, replace the key: removing the line is not enough.
 
 ## Working in parallel, people and AI agents
+
+### A restart that waited for a connection nobody used
+
+1. **Context.** On 29 December 2026 the test of the help pages ran into its 30 seconds in at least two checks of other pull requests. It usually takes two seconds.
+2. **Challenge.** The first idea was to give it more time.
+3. **Root cause.** The test restarts the dashboard while a browser is still open. Next waits for every open connection before it ends, also for one that the browser keeps ready and never uses. With one such connection the restart hadn't ended after 200 seconds.
+4. **Action.** The tests end the dashboard after five seconds, the way a server ends a program that doesn't stop by itself.
+5. **Outcome.** The same restart ends, and the tests of the help pages, the orders and the customers' questions pass.
+6. **What we learned.** A test that takes fifteen times as long as usual isn't slow. It waits for something.
+7. **Do.** Before you raise a limit, compare it with the usual time. Whoever stops a server in a test ends it for good after a while.
+
+### Half of a change, and a page that waited for nothing
+
+1. **Context.** On 29 December 2026 the browser test of a seller's order page failed now and then in our checks, twice in one night at two different steps. It held up a pull request that had nothing to do with it.
+2. **Challenge.** It passed alone every time, and the first guess was a slow computer.
+3. **Root cause.** Two mistakes of the page itself. First, the back end read the order and then its parcels, and an arrival that was written down between the two showed the old order with the new parcel: "On its way" above "Arrived". The page looks again only while something is open, and here nothing seemed open, so it stayed wrong. Second, the form for paying back was made anew as soon as the page looked again, and took away an amount that somebody was typing.
+4. **Action.** What is put together from several questions is read at one moment (`Database.looking`). The form is emptied when the money is paid back, not when the page looks again.
+5. **Outcome.** Before: 3 of 24 and 1 of 54 runs failed on a busy computer. After: 84 of 84 passed. A test holds the parcels back until both have changed, and fails without the repair.
+6. **What we learned.** A transaction alone doesn't make several questions see the same moment. Postgres gives each question its own, unless it is told otherwise.
+7. **Do.** Read a page's facts with `looking` when they come from more than one question. When a test fails by chance, print the page and the requests of the failed run before you give it more time.
 
 ### Two changes that fitted together and opened a door
 
@@ -1144,6 +1220,16 @@ The same day it came back in another dress. A check of colours failed now and th
 5. **Outcome.** The try passes on a new server, and it also checks that a role still sees only its own rows.
 6. **What we learned.** A restore on the same server proves the file, not the recovery.
 7. **Do.** Practise with the old machine gone. Whatever you miss then was not in the copy.
+
+### Five seconds without an answer, and two tests that failed
+
+1. **Context.** On 29 December 2026 two dashboard tests failed once on GitHub, both in the run with the back end beside the dashboard. The change they ran for had nothing to do with either.
+2. **Challenge.** A customer's "yes" to "Did this help you?" was gone, and three emails that should come within 40 seconds didn't.
+3. **Root cause.** The back end gave no answer for about five seconds, and the dashboard waits four. The shop sends such emails in rounds of 15 seconds and simply tries again in the next one, so a lost round made them late and not lost: 44 seconds. The "yes" was said once and never again. **LIKELY** Postgres waited for the disk while many tests wrote at once: every program that uses it was silent, and it still let its own health check in. Not proven.
+4. **Action.** The shop says the "yes" or "no" a second time when no answer comes. The test of the emails waits as long as three rounds need. In that job Postgres no longer waits for the disk, and it writes down every question that takes over a second.
+5. **Outcome.** With the back end stopped for five seconds at the same two moments, both failures came back on our own computer: the first without the change and not with it, and the emails after 44 seconds.
+6. **What we learned.** One of the two was a small fault of the real shop as well. "It fails once in a while" had hidden it.
+7. **Do.** Stop a program with `kill -STOP` for a few seconds at the moment you suspect, and look at what gets lost. Let a test wait for as many rounds as the real thing may need, and one more.
 
 ### A test that passed only before three in the afternoon
 

@@ -1,0 +1,91 @@
+[data-design="clay"] {
+  /* Its short bar stands on the rule of the header. */
+  .calm { min-height: 71px; margin: -1rem calc(50% - 50vw) 0; padding-inline: max(1rem, calc(50vw - 695px)); border-bottom: var(--rule); }
+  .calm .brand { color: var(--ink); font-weight: 600; font-size: clamp(1.25rem, 1.1rem + 0.8vw, 1.75rem); }
+  .calm + .stepsband { margin-top: 0; }
+  main:has(> .topay) > .panel { margin: 0 0 1.5rem; padding: 0 0 1.25rem; border: 0; border-bottom: 1px solid var(--line); background: none; }
+
+  .topay { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; align-items: start; }
+  .phases .phase { display: grid; gap: 1rem; margin: 0; padding: 1.5rem 0; border: 0; border-bottom: var(--rule); background: none; }
+  .phases .phase > :is(header, div) { min-width: 0; }
+  .phases .phase:last-child { border-bottom: 0; }
+  .phases header { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem 1rem; }
+  .phases header :is(h1, h2) { margin: 0; font: 500 1.375rem/1.4 var(--heading); }
+  .phases header a { display: inline-flex; align-items: center; min-height: 44px; margin-block: -0.5rem; color: var(--ink); }
+  .phase[data-at="later"] :is(h1, h2) { color: var(--soft); }
+  .phase[data-at="done"] > div { color: var(--soft); overflow-wrap: anywhere; }
+  .phase[data-at="done"] p { margin: 0; }
+  .topay .form { max-width: none; }
+  .topay .form :is(p, fieldset) { margin: 0; }
+  .topay .go button { width: 100%; min-height: 50px; font-size: 1rem; }
+  .topay fieldset { min-width: 0; padding: 0; border: 0; display: grid; gap: 0.5rem; }
+  .topay fieldset + fieldset { margin-top: 1rem; }
+  .topay legend { padding: 0; margin-bottom: 0.25rem; font: 500 1.125rem/1.4 var(--heading); }
+  .topay .pagelinks { margin-top: 1rem; }
+
+  /* Choices as ruled rows. The one chosen has a line in the shop's colour at its side. */
+  .sendby { display: grid; border-top: 1px solid var(--line); }
+  .sendby > p { padding-block: 0.75rem; }
+  .sendby > div { padding: 0.25rem 0 0.25rem 0.875rem; border-bottom: 1px solid var(--line); box-shadow: inset 0 0 0 var(--link); transition: box-shadow 0.15s; }
+  .sendby > div:has(> label > :checked) { box-shadow: inset 3px 0 0 var(--link); background: color-mix(in srgb, var(--tile) 50%, var(--card)); }
+  .sendby label:not(.station) { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.125rem 0.75rem; min-height: 52px; padding-block: 0.625rem; padding-right: 0.875rem; font-weight: 400; cursor: pointer; }
+  .sendby input[type="radio"] { width: 20px; height: 20px; min-height: 0; margin: 0; accent-color: var(--link); }
+  .sendby small { grid-column: 2 / -1; color: var(--soft); font-size: 0.9375rem; }
+  .sendby details { margin: 0 0.875rem 0 calc(20px + 0.75rem); }
+  .sendby summary { display: flex; align-items: center; gap: 0.5rem; min-height: 44px; font-size: 0.9375rem; cursor: pointer; list-style: none; text-decoration: underline; text-underline-offset: 0.25em; }
+  .sendby summary::-webkit-details-marker { display: none; }
+  .sendby summary .icon { width: 14px; height: 14px; rotate: 90deg; }
+  .sendby [open] summary .icon { rotate: -90deg; }
+  .sendby details p { padding-bottom: 0.75rem; color: var(--soft); }
+  .sendby .station { margin: 0 0.875rem 0.75rem calc(20px + 0.75rem); }
+  .toknow { display: grid; gap: 0.375rem; padding-block: 0.25rem; color: var(--soft); font-size: 0.9375rem; }
+  .sentby { display: grid; gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
+  .sentby li > * { display: block; }
+
+  .knownto { margin-bottom: 1.5rem; }
+  .knownto p { margin: 0 0 0.25rem; font-weight: 600; }
+  .knownto ul { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+  .knownto a { display: flex; align-items: center; min-height: 48px; padding: 0.375rem 0.875rem; border-bottom: 1px solid var(--line); color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
+  .knownto a:hover { color: var(--link); }
+  .knownto [aria-current] { box-shadow: inset 3px 0 0 var(--link); font-weight: 600; }
+  .topay .keepit { display: flex; align-items: center; gap: 0.75rem; min-height: 44px; font-weight: 400; }
+  .keepit input { flex: none; width: 20px; height: 20px; min-height: 0; accent-color: var(--link); }
+
+  .topay > .inshort { border-width: 0 0 1px; border-color: var(--ink); background: none; }
+  .topay > .inshort > summary { padding-inline: 0; font-weight: 500; }
+  .topay .inshort small { color: var(--soft); }
+  .buying > h2 { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+  .buying > h2 a { font: 400 0.9375rem/1.4 var(--body); color: var(--ink); }
+  .buying ul { margin: 0; padding: 0; list-style: none; }
+  .buying li { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 0.875rem; align-items: start; padding-block: 0.875rem; border-bottom: 1px solid var(--line); }
+  .buying .pic { width: 64px; height: 64px; padding: 4px; object-fit: contain; background: var(--tile); }
+  .buying li p { margin: 0; overflow-wrap: anywhere; }
+  .buying li p > * { display: block; }
+  .buying li p span { color: var(--soft); font-size: 0.9375rem; }
+  .buying li strong { font: 500 1rem/1.4 var(--heading); }
+  .buying li .price { color: var(--link); }
+  .buying .code { padding: 0; }
+  .buying .code label { max-width: none; }
+
+  @media (max-width: 899px) {
+    .stepsband + .topay { margin-top: -1.5rem; }
+    .topay > .inshort:not([open]) + .buying { display: none; }
+    .buying { padding: 1.25rem 0 1.5rem; border-bottom: var(--rule); }
+    .buying > h2 { padding-top: 0; }
+  }
+  @media (min-width: 600px) {
+    .topay .boxes { grid-template-columns: 1fr 1fr; align-items: start; }
+    .topay .go button { width: auto; min-width: 14rem; }
+  }
+  @media (min-width: 700px) {
+    .phases .phase { grid-template-columns: 9.5rem minmax(0, 1fr); gap: 0 2rem; padding-block: 2rem; }
+    .phases header { flex-direction: column; justify-content: flex-start; }
+    .phases .phase > div { padding-top: 0.25rem; }
+  }
+  @media (min-width: 900px) {
+    .topay { grid-template-columns: minmax(0, 1fr) 360px; gap: 75px; margin-top: 2.5rem; }
+    .topay > .phases { grid-area: 1 / 1; }
+    .topay > .phases > .phase:first-child { padding-top: 0; }
+    .topay > .buying { grid-area: 1 / 2; top: 1.5rem; padding: 0; }
+  }
+}

@@ -2,12 +2,12 @@
 
 A shop's record names its design in `brand.design`. Changing it changes the whole shop: no code, no release, no restart when the record comes from the dashboard.
 
-**This is how it works today.** The owner decided on 24 December 2026 that each theme becomes its own design system with its own settings: [themes](THEMES.md). Until then, build designs as below, and add no new option to `designs/shared.ts` that a part of the design's own could carry.
+The owner decided on 24 December 2026 that each theme is its own design system with its own settings: [themes](THEMES.md). Six of the seven are. This page says what they share, and what Market, which has the usual pages, draws itself. Add no new option to `designs/shared.ts` that a theme's own part could carry.
 
 | Name | Look |
 |---|---|
 | `market` | A busy shop with many departments: a bar in the shop's colour, round category pictures with counts, and products in one joined table. A shop that names no design gets this one |
-| `studio` | Soft and rounded, with large pictures. In a shop without categories its few products stand in one sliding row, and one of them is shown up close unless staff wrote words for the home page. An article without a picture shows the first product it is about. Its product page and settings are a [theme's](THEMES.md#what-works-now) |
+| `studio` | Soft and rounded, with large pictures. In a shop without categories its few products stand in one sliding row, and one of them is shown up close unless staff wrote words for the home page. An article without a picture shows the first product it is about. Its product page, lists, basket, checkout and settings are a [theme's](THEMES.md#what-works-now) |
 | `bloom` | Light and elegant, for beauty and care |
 | `volt` | For electronics: a grey header with a wide menu that opens under the mouse, rounded panels, the basket as a small cart beside the price, and on a phone a drawer with the search. A banner without a picture shows products instead. Products with a lower price get a place of their own on the front page, once there are four of them, with a last day only when it is the same for all. Its product page is [a theme's own](THEMES.md#what-works-now) |
 | `folio` | Bold colour and square corners, for books. A banner without a picture shows covers of new products instead. On a computer the menu is as wide as the page: the categories, what is in the one under the mouse or the keyboard, and the newest products. On a phone it has two tabs where the menu holds categories, and one list where it holds none, and the way to the checkout stays above the bottom bar. In a shop without categories the passing words name its brands. Its product page and settings are a [theme's](THEMES.md#what-works-now) |
@@ -21,9 +21,12 @@ The colours, fonts, logo, words and links of a shop work with every design.
 ## How it works
 
 1. `Shell` writes the name on the page: `<html data-design="studio">`.
-2. `src/components/designs/<name>.css` holds the design. Every rule starts with `[data-design="<name>"]`, so one design never changes another. A unit test checks this. `atlas` keeps its styles in `src/themes/atlas/styles/`, one file for each kind of page, with one `[data-design="atlas"] { … }` around everything.
+2. A theme keeps its styles in `src/themes/<name>/styles/`, Market in `src/components/designs/market.css`. Every rule stands under `[data-design="<name>"]`, so one design never changes another. A unit test checks this.
 3. `designs/styles.tsx` asks for that one stylesheet, on the server, so it is in the page's head and works without scripts. A shop never downloads another design.
-4. `designs/index.ts` lists the parts a design draws with its own HTML: the header, the footer, the phone's bottom bar, `Title` (the heading of a row), and on the home page `Lead` (the top, with the banners staff put first), `Categories`, `Shelves` (products of the first categories), `Newest` (the newest products, with the categories and collections staff put right behind them, which it may show in the same place), `Scene` (two banners further down, when the first leads to a category), `order` (what follows when staff arranged nothing), `many` (products in a row), `kinds` (categories shown), `rails` (categories `Shelves` gets, none in a shop without categories) and `stories` (articles); `CategoryTop`, the top of a category's page; and `Closing`, what stands between every page and the footer, outside the checkout (Folio: the newest articles). `Written` is a page staff wrote; `contact` says whether it is the one with the ways to reach the shop (Volt: panels and cards). `Shelf` is a row of the main categories above all products and above a search's results, also before anything is searched for. `Stories` is a list of articles, on the home page, on the page of all articles and after an article (Clay: ruled rows with a button). `Slides`, `Tabs` and `Drops` (menu rows that open) are there for every design. A design that draws `Categories` gets `examples` (a product of each, for its picture) and `counts` (how many products each has), in `Lead` too. A part it doesn't list is the usual one. It may also draw the whole home page (`homes`), with the parts staff arranged in `content.home`. Bloom and studio do, and atlas through its theme ([themes](THEMES.md)). Short promises (`.promises`) are the same list in every design; give them another look in the stylesheet.
+4. Every design but Market is a [theme](THEMES.md): it draws its own frame, home page, lists, product page, basket and checkout in `src/themes/<name>`.
+5. Market has the usual pages, and `designs/index.ts` lists the parts of them it draws itself: the header, the footer, the phone's bottom bar, and on the home page `Lead` (the top, with the banners staff put first), `Categories`, `Shelves` (products of the first categories), `Newest` (the newest products, with the categories and collections staff put right behind them, in the same place), `Scene` (two banners further down, when the first leads to a category), `many` (products in a row) and `kinds` (categories shown).
+
+`Slides`, `Tabs` and `Drops` (menu rows that open) are there for every design. Short promises (`.promises`) are the same list in every design; give them another look in the stylesheet.
 
 The header, the menu that opens and the footer take their links from `navOf` (`src/components/ways.tsx`), so that [a shop's own menus](PUBLISHED-SETTINGS.md#menus) work in every design.
 
@@ -38,7 +41,7 @@ A tile or circle of a category, collection or brand takes its picture from `pict
   The step names are `.way`, the two columns `.till`, the basket's table `.bag`, the checkout's numbered parts `.part` (`data-at` says now, done or later), the order in short `.sum`, and the basket at the side `.tray` (`src/components/basket/`, `src/components/checkout.tsx`, `src/components/checkout-view.tsx`, `styles/checkout.css`).
 - Every form still works without scripts, and the speed marks in `docs/plan/PASS-MARKS.md` hold.
 - Our own code and pictures only. A shop we look at for ideas is never copied.
-- Print an email address with `Email`, or `WithEmail` for words that hold one (`src/components/email.tsx`). Cloudflare rewrites a bare address, and the link then opens nothing.
+- Print an email address with `Email`, or `WithEmail` for words that hold one (`src/components/email.tsx`). Cloudflare rewrites a bare address, and the link then opens nothing. Put `AsWritten` around a link that starts an email without an address, such as "send this to a friend".
 
 ## Parts every design has
 
@@ -46,11 +49,11 @@ A tile or circle of a category, collection or brand takes its picture from `pict
 |---|---|---|
 | Basket button on a card | `.act`, under the card's link | A form with `data-add`. `ShopHelper` in the country layout sends it and opens the basket at the side; without scripts it goes to the basket |
 | Card | `.pics` (two pictures), `.kind` (category), `.was` and `.off` (a sale in Medusa), `.act .icon` (hidden), `.stock`, `.act .many`, `.sku` | `designs/shared.ts` says for each design which of these a card has. `.maker` is the author (the specification with the code `author`), or else the brand |
-| Filters | `.filters` with `.near` (categories) and `details.part`; `.ends` (price), `.narrow`, `.tools`, `.each`, `.perrow` | `designs/shared.ts`: beside or above the list, folded or open, how many in a row to choose from, whether the words about the list come after it (`after`), and whether its heading stands in the bar above the products (`titled`). On phones they come in from the side. "On sale" is there only while Medusa has a sale on something in the list |
-| A page with a list | `.said-after` | `<ListView>` (`catalogue/list-view.tsx`) puts heading, words and products in the order the design asks for. Categories, brands, collections, search and all products use it In market these words stand in a band at the end of the page, with the price list and the brands as buttons. |
+| Filters | `.filters` with `.near` (categories) and `details.part`; `.ends` (price), `.narrow`, `.tools`, `.each`, `.perrow` | On the usual page they stand open beside the list, and its heading in the bar above the products. A theme with a list of its own decides for itself. On phones they come in from the side. "On sale" is there only while Medusa has a sale on something in the list |
+| A page with a list | `.said-after` | `<ListView>` (`catalogue/list-view.tsx`) is the usual page for categories, brands, collections, search and all products: Market's, and every design's in a country where the shop sells nothing. What is said about the list comes after the products. In market these words stand in a band at the end of the page, with the price list and the brands as buttons. |
 | All categories, all brands | `.kinds`; `.brandlist`, `.letters` | A category has a picture, a count and its first six subcategories (hidden on phones). From 24 brands on they stand under their first letter, with a box to find one |
 | Products where a page would end empty | `.rail` | `<NewRow>`: the newest products, on an empty saved, compare or search page, under a quick order not yet written, under a short list of brands, and on a product with nothing like it |
-| Short promises under the buying form | `.promises.small` | `designs/shared.ts`, `promises`: the ones staff wrote for the front page. Nothing shows when they wrote none |
+| Short promises under the buying form | `.promises.small` | On the usual product page: the ones staff wrote for the front page. Nothing shows when they wrote none |
 | A banner without a photo | `.still` | `Banner` takes `still`: a picture of a product it leads to. Market gives it one in its opening; a photo from staff always comes first |
 | A product without a photo | `span.pic` | A drawn parcel on a plain ground, from `styles/catalogue.css`. A design with a stand-in of its own switches the parcel off, as folio does |
 | A page that doesn't exist | `.nothing.missing`, `.ways-on` | Next draws `not-found.tsx` with every page and tells it nothing about the shop, so it holds both languages and CSS shows the page's own. `<WaysOn>` in the country layout holds the links and only shows after it |
@@ -59,14 +62,14 @@ A tile or circle of a category, collection or brand takes its picture from `pict
 | What a price is for | `.unit` on a card | "/ pair", from `kindOf` (`commerce/extras.ts`). Nothing for goods sold by the piece |
 | A few facts on a card | `.few` | `designs/shared.ts`, `facts`: the choices and the first specifications, under the card while a mouse or the keyboard is on it. The card needs `overflow: visible` |
 | Rows that slide | `.rail.slide` with `--row`, `.arrows` with `.back` and `.on` | `designs/shared.ts` names the designs. `<Arrows>` works for anything that scrolls sideways: put it right after the row |
-| Product page | `.gallery` with `.slides`, `.thumbs` and `.arrows`; `.facts` with the ids `description`, `specs`, `files` and `videos`; `.under`, `.jump` | `designs/shared.ts`: the facts beside the picture or under it, open, folded or in panels from the side, and a row of links to them. `tucked` (market): the description and up to eight specifications stand under the picture (from 700 pixels up, so on a tablet too), inside `.product.tucked > .told`, and only a longer table goes below in `.under` |
+| Product page | `.gallery` with `.slides`, `.thumbs` and `.arrows`; `.facts` with the ids `description`, `specs`, `files` and `videos`; `.under` | The usual page, which only market uses: the description and up to eight specifications stand under the picture (from 700 pixels up, so on a tablet too), inside `.product.tucked > .told`, and only a longer table goes below in `.under` |
 | What the PIM says beside the words and the table | `.brief`, `.highlights`, `.asks`, `.goes-with` | `extrasOf` (`commerce/extras.ts`) reads the summary, key features, model, uses, questions and what goes with a product. `ProductView` draws them for market, and the other designs on their own pages. Each part stays away until the PIM sends it. What goes with a product isn't repeated in the rows below |
 | Delivery on the product page and in the basket | `.sending`, in the basket inside `.sum` | `<Sending>` and `<SendingBasket>`. The names, prices and times come from Medusa: for a small order on the product page, for what is in it in the basket. Nothing shows where Medusa offers no choice or nobody can order |
-| Categories below a category | `.subs.below`, or `.subs.seen` with a picture and a count | `designs/shared.ts`, `pictured` |
+| Categories below a category | `.subs.seen` with a picture and a count | `<KindsBelow>` (`catalogue/near.tsx`) |
 | Quick view | `.peek` on a card, `.quick` for the window | Any link to a product with `data-quick` opens it. `.seen` holds the pictures to slide through, `.told` the words, `.tags` the code and category |
 | Search while typing | `.hints`, under the search box | `<SearchForm>` from `header.tsx` is the search box. Use it wherever a design puts one. A search sent without a connection waits and runs when it is back (`src/pwa/waiting-search.ts`) |
 | Numbers in the header and the bottom bar | `.badge` | `<BasketCount>` and `<KeptCount>`. Nothing shows for none. Comparing has no place in a bottom bar: it is in the menu, and Market and Volt give its place to WhatsApp in a shop that has it |
-| Quick order | `.lines`, `.sizes` | `/quick-order`: a pasted list of codes or names becomes one form for the basket |
+| Quick order | `.lines`, `.sizes` | `/quick-order`: a pasted list becomes one form for the basket. Lines found by a code are rows; a line found by its words is a `.guess`, a question the customer answers |
 | Buying bar on computers | `.follow` | Comes up when the buying form has scrolled away, with the quantity, save and compare |
 | Save and compare | `.keep`, in `.peek` on a card | `<Keep>`. The lists stay in the browser; `/saved` and `/compare` draw them |
 | Details of a product | `.facts`; in bloom `.openers` and `.drawer` | `<Fold>`. A section below the buying form, or in bloom a panel from the side, opened above it. Either way the words are on the page and need no scripts |
@@ -81,11 +84,11 @@ A tile or circle of a category, collection or brand takes its picture from `pict
 | Buy now | `.buy .go` | A second button in the buying form. On phones `.go` is the bar at the bottom, and the quantity stays on the page |
 | Newsletter sign-up | `.news`, above the footer | Shows only in a shop with a newsletter list |
 
-A design that draws its own card keeps these by using the same two attributes. `offered()` in `catalogue/offer.ts` says what can be ordered: price, stock, seller, and whether it may be sent to the country.
+A design that draws its own card keeps these by using the same two attributes, and takes its prices and facts from `cardsOf()` ([themes](THEMES.md#what-works-now)). `offered()` in `catalogue/offer.ts` says what can be ordered: price, stock, seller, and whether it may be sent to the country.
 
 ## Adding one
 
 1. The name and its label in `DESIGNS`, in `src/settings/brand.ts`.
-2. `designs/<name>.css` and `designs/<name>.style.ts`, copied from another design, and a line in `designs/styles.tsx`.
-3. A line in `designs/index.ts`.
+2. A folder in `src/themes/`, with its lines in `src/themes/registry.ts`, `settings.ts` and `parts.ts` ([how](THEMES.md#to-make-a-theme)). A page it leaves out is the usual one.
+3. Its `style.ts`, with a line in `designs/styles.tsx`.
 4. In the dashboard, a migration (`pnpm payload migrate:create <name>`), because it stores the choice as a fixed list. Its labels come from `DESIGNS`. A font pair works the same way, with `FONTS`.

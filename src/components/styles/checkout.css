@@ -65,7 +65,8 @@
 .inshort[open] .icon { transform: rotate(-90deg); }
 @media (min-width: 900px) { .inshort { display: none; } }
 @media (max-width: 899px) { .till > .inshort:not([open]) + .sum { display: none; } }
-.boxes { display: grid; gap: 1.125rem; }
+/* A long word about one box doesn't stretch the box beside it. */
+.boxes { display: grid; align-items: start; gap: 1.125rem; }
 /* The business an order is for: shut until somebody needs it */
 .for-business { border-block: 1px solid var(--line); }
 .for-business summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; list-style: none; }

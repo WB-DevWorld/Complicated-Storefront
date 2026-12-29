@@ -2,12 +2,12 @@ import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { ArticlePages, pageOfArticles, Topics } from "@/components/articles"
 import { foreign, said } from "@/components/content"
-import { partsOf } from "@/components/designs"
 import { articlesAbout, topicsOf, topicTail } from "@/lib/articles"
 import { one, type Params, type Search, where } from "@/lib/page"
 import { topicMeta } from "@/seo/metadata"
 import { ArticlesData, Breadcrumbs } from "@/seo/structured"
 import { contentText } from "@/text/content"
+import { themePartsOf } from "@/themes/parts"
 
 /** The articles about one topic, newest first. A topic without any article has no page. */
 type Props = { params: Promise<Awaited<Params> & { name: string }>; searchParams: Search }
@@ -22,7 +22,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   return topicMeta(w, topic, title, page)
 }
 export default async function TopicPage(props: Props) {
-  const { w, topics, topic, title, page, last, list } = await read(props), t = contentText(w.lang), tail = topicTail(topic), about = topic.description[title.lang], lang = foreign(w, title.lang), { Stories } = partsOf(w.shop)
+  const { w, topics, topic, title, page, last, list } = await read(props), t = contentText(w.lang), tail = topicTail(topic), about = topic.description[title.lang], lang = foreign(w, title.lang), { Stories } = await themePartsOf(w.shop)
   return <>
     <Breadcrumbs where={w} items={[{ name: t.articles, tail: "/articles" }, { name: title.words, tail }]} />
     <h1 lang={lang}>{title.words}</h1>

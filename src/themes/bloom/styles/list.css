@@ -1,0 +1,126 @@
+[data-design="bloom"]:root {
+  /* The name and the way to it share a line, also on a phone, where a long name sends the way under it. */
+  @media (max-width: 899px) {
+    & main:has(> .petals) { display: flex; flex-wrap: wrap; align-items: center; align-content: start; justify-content: space-between; gap: 0 15px; }
+    & main:has(> .petals) > * { flex: 1 0 100%; min-width: 0; max-width: 100%; }
+    & main:has(> .petals) > :is(.breadcrumbs, h1) { flex: 0 1 auto; margin: 0; }
+    & main:has(> .petals) > h1 { order: -1; padding-block: 6px; }
+    & main:has(> .petals) > .breadcrumbs ol { margin: 0; padding: 0; }
+    /* The page's own name stands right before it. */
+    & main:has(> .petals) > .breadcrumbs li:last-child:not(:only-child) { display: none; }
+  }
+  & .saidfirst { max-width: 56rem; margin-bottom: 15px; color: var(--soft); }
+  & .saidfirst p { margin: 0; }
+
+  /* How the products are shown */
+  & .petals .tools { flex-wrap: nowrap; justify-content: flex-start; gap: 15px; margin: 0; }
+  & .petals .tools form { margin-left: auto; min-width: 0; }
+  & .petals .each { margin: 0; color: var(--soft); }
+  @media (max-width: 899px) {
+    & .petals .tools { min-height: 56px; margin-bottom: 15px; border-block: 1px solid var(--line); }
+    & .tools .open { padding-inline: 0; font-size: 1rem; color: var(--ink); text-decoration: none; }
+    & .tools select { border-color: transparent; padding-inline: 0; background-color: transparent; text-align: right; }
+  }
+
+  /* The filters: one white card beside the products, a sheet over them on a phone */
+  & :is(.part, .near) { padding-block: 15px; }
+  & .petals .part:last-of-type { border: 0; }
+  & :is(.part summary, .near h2) { font: 500 1.25rem/1.4 var(--heading); color: var(--ink); }
+  & .near h2 { min-height: 40px; }
+  & .near ul { max-height: 21rem; }
+  & .near a { color: var(--soft); min-height: 38px; overflow-wrap: anywhere; }
+  & .near :is(a:hover, [aria-current]) { color: var(--ink); font-weight: 500; }
+  & .near .higher { justify-content: flex-start; color: var(--ink); }
+  & .near .higher .icon { flex: none; width: 13px; height: 13px; rotate: 180deg; }
+  & .branch strong { display: block; padding-block: 6px; }
+  & .branch ul { padding-left: 14px; border-left: 1px solid var(--line); }
+  & .filters :is(.tick, .near a) small { flex: none; min-width: 30px; padding: 0 8px; border: 1px solid var(--line); border-radius: 35px; color: var(--soft); font-size: 0.75rem; line-height: 18px; text-align: center; }
+  & .filters .tick { gap: 10px; color: var(--soft); }
+  & .filters .tick:is(:hover, :has(:checked)) { color: var(--ink); }
+  & .narrow { margin-block: 5px 10px; }
+  & .filters .go button { background: var(--ink); color: #fff; }
+  & .filters .sheethead button::before { content: ""; width: 16px; height: 16px; background: linear-gradient(currentcolor 0 0) center / 100% 1.5px no-repeat, linear-gradient(currentcolor 0 0) center / 1.5px 100% no-repeat; rotate: 45deg; }
+  @media (max-width: 899px) {
+    & .filters[popover] { width: min(330px, 88vw); border: 0; border-radius: 0; padding: 0; }
+    & .filters :is(form, .near) { padding-inline: 20px; }
+  }
+
+  /* A product: the picture to the edges, what it is and costs, and under a price always the way into the basket */
+  & .petals .tools ~ .subs { grid-column: 2; }
+  & .ware .pics img { width: 100%; }
+  & .ware .marks { position: absolute; top: 10px; left: 10px; display: grid; justify-items: start; gap: 5px; margin: 0; pointer-events: none; }
+  & .ware .marks b { position: static; border-radius: 35px; padding: 0 10px; font-size: 0.75rem; font-weight: 600; line-height: 24px; }
+  & .ware .tell { display: flex; flex-direction: column; flex: 1; gap: 4px; padding: 15px 15px 0; }
+  & .ware .tell p { margin: 0; }
+  & .ware .called { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  & .card.ware:has(.tell) h3 { order: 0; margin: 0; padding: 0; }
+  & .ware .called:empty { display: none; }
+  & .ware h3 a { color: inherit; text-decoration: none; }
+  /* The whole card leads to the product. The buttons lie above that. */
+  & .ware h3 a::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius); }
+  & .ware h3 a:focus-visible { outline: 0; }
+  & .ware h3 a:focus-visible::after { outline: 3px solid var(--link); outline-offset: -3px; }
+  & .ware:hover h3 { color: var(--link); }
+  & .ware .rating { flex: none; margin: 0; padding: 0; font-size: 0.875rem; }
+  & .ware .called p { overflow: hidden; color: var(--soft); font-size: 0.9375rem; white-space: nowrap; text-overflow: ellipsis; }
+  & .ware .cost { padding-top: 2px; }
+  /* A row that is still on its way keeps the room of the button too, so nothing below it jumps. */
+  & .rail[aria-hidden] .card { padding-bottom: 80px; }
+  & .ware .doing { display: flex; gap: 8px; padding: 12px 15px 15px; }
+  & .ware :is(.doing, .peek) :is(a, button) { z-index: 1; }
+  & .ware .act { position: relative; flex: 1; min-width: 0; padding: 0; }
+  & .ware .act :is(button, .button) { min-height: 40px; padding-inline: 6px; font-size: 0.8125rem; line-height: 1.2; background: var(--page); color: var(--ink); }
+  & .ware .act :is(button, .button):hover { background: var(--primary); color: var(--on-primary); filter: none; }
+  & .nearlook { position: relative; flex: none; display: grid; place-content: center; width: 40px; height: 40px; border-radius: 50%; background: var(--page); color: var(--ink); }
+  & .nearlook:hover { background: var(--primary); color: var(--on-primary); }
+  & .nearlook .icon { width: 18px; height: 18px; }
+  /* Where nobody can order it the closer look stands alone. */
+  & .doing:not(:has(.act)) { justify-content: flex-end; }
+  /* On a narrow card the basket button takes the whole line, and the closer look stands in the lower corner of the picture (7 by 8), clear of the heart and of comparing. */
+  & .ware { container-type: inline-size; }
+  @container (max-width: 200px) {
+    & .nearlook { position: absolute; top: calc(100cqw * 8 / 7 - 48px); right: 8px; }
+    & .doing:not(:has(.act)) { padding-top: 0; }
+  }
+  /* A tap on a phone opens the product itself. */
+  @media (hover: none), (scripting: none) { & .nearlook { display: none; } & .doing:not(:has(.act)) { padding-top: 0; } }
+  @media (max-width: 639px) {
+    & .ware .tell { padding: 10px 10px 0; }
+    & .ware .doing { padding: 10px; }
+    & .ware .act :is(button, .button) { min-height: 44px; }
+  }
+
+  /* After the products */
+  & .told-after { display: grid; gap: 15px; margin-top: 40px; }
+  & .told-after > * { min-width: 0; max-width: 100%; margin: 0; }
+  & .told-after .subs { flex-wrap: wrap; padding: 0; gap: 10px; }
+  & .told-after .more .description { max-width: 80rem; }
+
+  & .unfound { padding: 40px 20px; }
+  & .unfound .subs a { background: var(--page); }
+  & .unfound :is(.meant, .subs) { flex-wrap: wrap; justify-content: center; }
+
+  @media (min-width: 900px) {
+    & .petals.with { grid-template: auto auto 1fr / 279px minmax(0, 1fr); gap: 0 30px; }
+    & .petals.with > .filters { grid-area: 1 / 1 / -1 / 2; }
+    & .petals.with > .flow { grid-column: 2; min-width: 0; }
+    & .petals .tools { justify-content: flex-end; gap: 20px; min-height: 42px; margin-bottom: 20px; }
+    & .petals .tools [role="status"] { margin-right: auto; }
+    & .petals .tools form { margin: 0; }
+    & .tools select { border-color: transparent; background-color: var(--card); }
+    & .filters[popover] { border: 0; padding: 0 20px 10px; }
+    & .petals .grid { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+    /* The price is one line: from, to and the button. */
+    & .petals .range { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; }
+    & .petals .range label { gap: 2px; min-width: 0; }
+    & .petals .range label span { font-size: 0.8125rem; }
+    & .petals .range input { width: 100%; min-height: 36px; padding-inline: 10px; }
+    & .petals .range button { grid-column: auto; align-self: end; min-height: 36px; padding-inline: 14px; border: 0; background: var(--ink); color: #fff; font-size: 0.75rem; }
+  }
+  /* With room for it, how the products are shown stands beside the name. */
+  @media (min-width: 1200px) {
+    & main:has(> .petals) { position: relative; grid-template-columns: fit-content(calc(100% - 760px)) minmax(0, 1fr); }
+    & main:has(> .petals) > .breadcrumbs { padding-right: 600px; }
+    & main > .petals > .tools { position: absolute; top: 40px; right: var(--side); margin: 0; }
+  }
+}

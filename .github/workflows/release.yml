@@ -91,6 +91,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions: {contents: write}
+    outputs:
+      # Only when the live shop was really read and passed: not for a skipped release, nor without an address.
+      healthy: ${{ steps.check.outcome == 'success' && 'yes' || '' }}
     steps:
       - uses: actions/checkout@v7
         with: {ref: "${{ env.COMMIT }}", fetch-depth: 0}
@@ -119,3 +122,23 @@ jobs:
         run: |
           # Both copies then run the same release. Give the new one time to take over before anything replaces the other.
           commit=$(node deploy/release.mjs back staging) && sleep 90 && node deploy/check-live.mjs staging "$commit"
+
+  # A second name for the same image, so anybody can see in the registry which releases were healthy. A
+  # job of its own: if it fails, the release stays as it is.
+  mark:
+    needs: [images, staging]
+    if: needs.staging.outputs.healthy == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {packages: write}
+    steps:
+      - name: Mark the release as healthy
+        env: {TOKEN: "${{ github.token }}", STAGING: "${{ needs.images.outputs.staging }}"}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          # Without --prefer-index=false the mark would get a digest of its own.
+          docker buildx imagetools create --prefer-index=false -t "$IMAGE:healthy-$COMMIT-staging" "$STAGING"
+          marked=$(docker buildx imagetools inspect "$IMAGE:healthy-$COMMIT-staging" --format '{{.Manifest.Digest}}')
+          docker logout ghcr.io
+          [ "$IMAGE@$marked" = "$STAGING" ] || { echo "The mark names $marked, not $STAGING."; exit 1; }
+          echo "healthy-$COMMIT-staging is $marked" >> "$GITHUB_STEP_SUMMARY"

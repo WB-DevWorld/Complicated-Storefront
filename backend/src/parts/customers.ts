@@ -25,7 +25,7 @@ export class Customers {
   async look({ shop, order }: { shop: string; order: string }): Promise<{ parts: Seen[] }> {
     const store = await this.registry.storeByKey(shop)
     if (!store) return { parts: [] }
-    return this.db.within({ business: store.business, store: store.id }, "parts", async (tx) => {
+    return this.db.looking({ business: store.business, store: store.id }, "parts", async (tx) => {
       const parts: Seen[] = []
       for (const p of await this.of(tx, store.id, order)) parts.push(await this.seen(tx, p))
       return { parts }

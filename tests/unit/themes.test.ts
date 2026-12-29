@@ -19,11 +19,7 @@ const themes = readdirSync("src/themes").filter((n) => statSync(join("src/themes
  * (docs/architecture/THEMES.md). A new place, or one more question in an old one, belongs in a theme instead.
  */
 const ASKING: Record<string, number> = {
-  "src/components/catalogue/fold.tsx": 1,
-  "src/components/catalogue/list-view.tsx": 2,
-  "src/components/catalogue/near.tsx": 1,
   "src/components/catalogue/product-card.tsx": 2,
-  "src/components/catalogue/product-view.tsx": 2,
   // The name on the page, and its stylesheet: these stay.
   "src/components/index.tsx": 2,
 }
@@ -72,6 +68,27 @@ const OWED = {
 it.each([["basket", "BasketView", "basket/page.tsx", "src/components/basket/basket-view.tsx"], ["checkout", "CheckoutView", "checkout/step.tsx", "src/components/checkout-view.tsx"]] as const)("chooses the %s page in one place, and has every such page say what the customer must know", (page, view, route, usual) => {
   expect(files("src").filter((f) => new RegExp(`<${view}\\b`).test(read(f)))).toEqual([`src/app/s/[storefront]/[country]/[lang]/${route}`])
   for (const f of [usual, ...files("src/themes").filter((f) => f.endsWith(`/${page}.tsx`))]) for (const word of OWED[page]) expect(read(f), `${f} leaves out ${word}`).toMatch(new RegExp(`\\b${word.replace(".", "\\.")}\\b`))
+})
+/** What stands around every page has to lead to the shop's own menus, the basket, another country and the ways to reach the shop. */
+it.each(files("src/themes").filter((f) => f.endsWith("/frame.tsx")))("has %s draw the shop's own menus and everything a customer needs from every page", (f) => {
+  for (const word of ["t.skip", "<ShopNotice", "nav.bar", "side", "foot", "<Menu", "<SearchForm", "to.basket", "to.account", "country", "change", "contact", "ShopLinks"]) expect(read(f), `${f} leaves out ${word}`).toContain(word)
+  // The links of the shop's form, in the usual column or in one the theme draws.
+  expect(read(f), `${f} leaves out the links at the bottom`).toMatch(/<FooterLinks|<ShopLinks [^>]*from="footer"/)
+})
+it("draws what stands around a page in one place, and loads a theme's apart from its pages", () => {
+  expect(files("src").filter((f) => /\bframeOf\(/.test(read(f))).sort()).toEqual(["src/app/s/[storefront]/[country]/[lang]/layout.tsx", "src/components/frame.tsx"])
+  for (const name of themes) {
+    const file = join("src/themes", name, "frame.tsx")
+    if (!files(join("src/themes", name)).includes(file)) continue
+    expect(read("src/themes/registry.ts")).toContain(`import("./${name}/frame")`)
+    // The pages may load the frame's small parts, never the other way round.
+    expect(imports(file).filter((i) => /^\.\/(index|home|list|product|basket|checkout|page)$/.test(i)), file).toEqual([])
+  }
+})
+it("has every card of a product say what its price needs", () => {
+  const cards = files("src").filter((f) => /\bCardFacts\b/.test(read(f)) && /\bprice\.now\b/.test(read(f)))
+  expect(cards).toContain("src/components/catalogue/product-card.tsx")
+  for (const f of cards) for (const word of ["noPrice", "price.from", "price.was", "price.unit", "price.yours", "price.local", "price.step", "condition", "gone", "href"]) expect(read(f), `${f} leaves out ${word}`).toMatch(new RegExp(`\\b${word.replace(".", "\\.")}\\b`))
 })
 describe("the filters of a list", () => {
   const facets = { brands: [{ value: "Bosch", count: 3 }, { value: "Makita", count: 2 }], price: { min: 10.4, max: 89.2 }, inStock: 4, sale: 0,

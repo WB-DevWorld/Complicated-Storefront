@@ -1,0 +1,101 @@
+/* Folio's checkout: what is settled in ruled rows, the step at hand, and the order in a ruled box. */
+[data-design="folio"] {
+  .folios { display: grid; grid-template-columns: minmax(0, 1fr); gap: 25px; align-items: start; }
+  .phases > h1 { margin: 0 0 20px; font-size: 1.625rem; }
+  .phases > .panel { margin: 0 0 20px; padding: 0 0 15px; border-width: 0 0 1px; }
+  .phases h2 { margin: 0 0 10px; font-size: 1.125rem; }
+  .phases p { margin: 0 0 10px; }
+
+  /* What is done, a row each: which step, its answer, and the way back to it */
+  .settled { margin: 0 0 30px; border: 1px solid var(--line); }
+  .settled > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 20px; padding: 12px 15px; }
+  .settled > div + div { border-top: 1px solid var(--line); }
+  .settled dt { align-self: center; color: var(--soft); }
+  .settled dd { margin: 0; overflow-wrap: anywhere; line-height: 1.5; }
+  .settled dd:last-child { grid-area: 1 / 2; }
+  .settled dd p { margin: 0; }
+  .settled dd p + p { margin-top: 8px; }
+  .settled dd:last-child a { position: relative; display: flex; align-items: center; min-height: 44px; }
+  .settled small { display: block; color: var(--soft); font-size: 0.875rem; }
+
+  .phases .form { max-width: none; gap: 15px; }
+  .phases .form > button { min-height: 50px; font-size: 1rem; }
+  .phases .boxes > p { margin: 0; color: var(--soft); }
+  .phases .boxes strong { color: var(--ink); font-weight: 600; }
+  .phases .boxes :is(input:not([type="checkbox"]), select) { width: 100%; min-height: 48px; }
+  .phases .boxes [aria-invalid] { border-color: var(--bad); box-shadow: inset 0 0 0 1px var(--bad); }
+  .phases .boxes .tick { display: flex; }
+  .phases fieldset { min-width: 0; margin: 0; padding: 20px 0 5px; border: 0; border-top: 1px solid var(--line); }
+  .phases legend { float: left; width: 100%; margin-bottom: 4px; padding: 0; font: 500 1.125rem/1.3 var(--heading); }
+  .phases legend + * { clear: both; }
+
+  /* Choices, joined in one ruled box. The one taken is framed in black. */
+  .offered { list-style: none; margin: 0; padding: 0; }
+  .offered li { position: relative; border: 1px solid var(--line); }
+  .offered li + li { margin-top: -1px; }
+  .offered li:has(> label > input:checked, > [aria-current]) { z-index: 1; border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+  .offered li > a { display: flex; align-items: center; min-height: 48px; padding: 8px 15px; color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
+  .offered li > a:hover { background: var(--mist); }
+  .phases nav .offered { margin-bottom: 25px; }
+  .phases .offered li > label:not(.station) { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: start; gap: 12px; min-height: 52px; padding: 14px 15px; cursor: pointer; }
+  .offered input[type="radio"] { width: 20px; height: 20px; min-height: 20px; margin: 2px 0 0; accent-color: var(--ink); }
+  .offered small { display: block; margin-top: 2px; color: var(--soft); font-size: 0.875rem; line-height: 1.45; }
+  .offered .price { text-align: right; }
+  .offered li > :is(details, .station) { margin: 0 15px 12px 47px; }
+  /* The box for a bus station shows once that way is taken. A browser that doesn't know :has() always shows it. */
+  .offered li:has(> label > input[type="radio"]:not(:checked)) > .station { display: none; }
+  .offered li > label:not(.station):has(+ :is(details, .station)) { padding-bottom: 6px; }
+  .offered summary { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; font-size: 0.875rem; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; cursor: pointer; list-style: none; }
+  .offered summary::-webkit-details-marker { display: none; }
+  .offered summary .icon { width: 13px; height: 13px; rotate: 90deg; }
+  .offered [open] summary .icon { rotate: -90deg; }
+  .offered details p { margin: 4px 0 0; color: var(--soft); font-size: 0.875rem; }
+  .fine { color: var(--soft); font-size: 0.875rem; }
+  .fine:empty { display: none; }
+  .phases .fine p { margin: 0 0 6px; }
+
+  /* What is still to come, by name and number */
+  .tocome { margin: 35px 0 0; padding: 0; list-style-position: inside; color: var(--soft); font: 500 1.25rem/1.3 var(--heading); }
+  .tocome li { padding-block: 16px; border-top: 1px solid var(--line); }
+  .phases .pagelinks { margin: 20px 0 0; }
+
+  /* The order: a box with a line between its parts */
+  .folios > .inshort > summary { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0 8px; padding: 10px 15px; font: 500 1.0625rem/1.3 var(--heading); }
+  .folios > .inshort .icon { justify-self: start; width: 14px; height: 14px; }
+  .folios > .inshort .price { grid-area: 1 / 3 / 3; margin: 0; }
+  .folios > .inshort small { grid-column: 1 / 3; color: var(--soft); font-size: 0.875rem; }
+  .folios > .sum { padding: 0; border: 1px solid var(--line); }
+  .folios > .sum > * { margin: 0; padding: 15px; }
+  .folios > .sum h2 { padding-bottom: 5px; font-size: 1.375rem; }
+  .folios > .sum h2 a { position: relative; font-size: 0.9375rem; }
+  .folios > .sum .goods { max-height: none; overflow: visible; list-style: none; }
+  .folios .goods li { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: start; gap: 15px; padding: 0; border: 0; }
+  .folios .goods li + li { margin-top: 15px; }
+  .goods .cover { position: relative; display: block; }
+  .goods .cover .pic { width: 52px; height: 70px; background: none; aspect-ratio: auto; object-fit: contain; }
+  .goods .cover b { position: absolute; top: -8px; right: -8px; display: grid; place-content: center; min-width: 20px; height: 20px; padding-inline: 5px; border-radius: 10px; background: var(--ink); color: #fff; font: 600 0.75rem/1 var(--body); }
+  .goods p { margin: 0; line-height: 1.4; overflow-wrap: anywhere; }
+  .goods small { display: block; color: var(--soft); font-size: 0.875rem; }
+  .folios .goods li > .price { color: var(--ink); font-size: 0.9375rem; }
+  .folios > .sum .code { border-top: 1px solid var(--line); }
+  .folios > .sum dl { padding: 5px 0 0; border-top: 1px solid var(--line); }
+  .folios > .sum dl > div { padding: 7px 15px; border: 0; }
+  .folios > .sum dt { font: inherit; }
+  .folios > .sum dl > .all { margin-top: 5px; padding-block: 15px; border-top: 1px solid var(--line); }
+  .folios .sum .all :is(dt, .price) { font-size: 1.25rem; }
+
+  @media (max-width: 899px) { .folios > .inshort:not([open]) + .sum { display: none; } }
+  @media (min-width: 600px) {
+    .phases .boxes { grid-template-columns: 1fr 1fr; }
+    .settled > div { grid-template-columns: 7rem minmax(0, 1fr) auto; }
+    .settled dt { align-self: start; }
+    .settled dd:last-child { grid-area: auto; }
+    .settled dd:last-child a { min-height: 24px; }
+  }
+  @media (min-width: 900px) {
+    .folios { grid-template-columns: minmax(0, 1fr) 320px; gap: 45px; }
+    .folios > .sum { grid-area: 1 / 2; position: sticky; top: 25px; }
+    .folios > .phases { grid-area: 1 / 1; }
+  }
+  @media (min-width: 1200px) { .folios { grid-template-columns: minmax(0, 1fr) 330px; gap: 77px; } }
+}
