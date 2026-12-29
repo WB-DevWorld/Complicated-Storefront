@@ -18,6 +18,11 @@ beforeAll(async () => {
     metadata: { cetech_brand: "Harbour Press", cetech_model: "HP-1", cetech_key_features: { en: ["Large print"] }, cetech_questions: [{ question: "Is it a series?", answer: "Yes." }], cetech_specifications: BY.map((value) => ({ code: "author", name: "Author", value })) },
     variants: [{ id: `v_${n}`, title: "Default", sku: n, manage_inventory: false, allow_backorder: false, inventory_quantity: 0, calculated_price: { calculated_amount: 80, currency_code: "ghs" }, prices: [] }],
   })) as unknown as typeof paint)
+  // One with a photo, used and with a price for more pieces.
+  paint.push({ id: "hills", title: "Hills", handle: "hills", description: "", thumbnail: "https://pics.north.test/hills.jpg", images: [], categories: [], created_at: "2026-12-02T00:00:00Z",
+    metadata: { cetech_brand: "Field Notes", cetech_specifications: [{ code: "condition", name: "Condition", value: "Used" }] },
+    variants: [{ id: "v_hills", title: "Default", sku: "hills", manage_inventory: false, allow_backorder: false, inventory_quantity: 0, calculated_price: { calculated_amount: 40, currency_code: "ghs" }, prices: [{ amount: 40, currency_code: "ghs", min_quantity: null, max_quantity: 9 }, { amount: 35, currency_code: "ghs", min_quantity: 10, max_quantity: null }] }],
+  } as unknown as (typeof paint)[number])
   browser = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: "chrome" }), args: ["--no-sandbox"] })
 })
 afterAll(async () => { await browser?.close(); await shop?.stop() })
@@ -96,5 +101,45 @@ it("keeps the categories and the shop's other pages apart in a phone's menu, and
   await page.evaluate(() => scrollTo(0, document.body.scrollHeight))
   const [last, held] = await Promise.all([page.locator(".foot .last").boundingBox(), page.locator(".forth").boundingBox()])
   expect(last!.y + last!.height).toBeLessThanOrEqual(held!.y + 1)
+  await page.close()
+})
+it("shows a photo alone until a mouse or the keyboard is on it, and leads to the product from anywhere on the card", async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" })
+  await page.route(/hills\.jpg/, (r) => r.fulfill({ contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="420"><rect width="300" height="420"/></svg>' }))
+  await page.goto(`${site}/shop/gh/en/products`, { waitUntil: "networkidle" })
+  const card = page.locator(".tome", { hasText: "Hills" }), slip = card.locator(".slip"), seen = () => slip.evaluate((e) => getComputedStyle(e).opacity)
+  await page.mouse.move(0, 0)
+  expect(await seen()).toBe("0")
+  // What a shopper must know stands on the cover itself.
+  expect(await card.locator("figcaption .state").innerText()).toBe("Used")
+  await card.locator("h3 a").focus()
+  await expect.poll(seen).toBe("1")
+  await page.evaluate(() => (document.activeElement as HTMLElement).blur())
+  await card.hover()
+  await expect.poll(seen).toBe("1")
+  for (const said of ["Hills", "Field Notes", "GH₵40.00", "GH₵35.00"]) expect(await slip.innerText()).toContain(said)
+  await page.evaluate(axe.source)
+  const { violations } = await page.evaluate((values) => (window as unknown as { axe: typeof axe }).axe.run(".list", { runOnly: { type: "tag", values } }), RULES)
+  expect(violations.flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.join(" ")}`))).toEqual([])
+  // The button puts it in the basket and stays on the page.
+  await card.locator(".act button").click()
+  await page.locator("dialog.tray[open]").waitFor()
+  await page.keyboard.press("Escape")
+  expect(page.url()).toMatch(/\/products$/)
+  // The rows of cards with and without a photo end on one line.
+  const ends = await page.locator(".list .tome").evaluateAll((all) => all.map((e) => e.getBoundingClientRect()).filter((r, _, l) => Math.abs(r.top - l[0]!.top) < 2).map((r) => Math.round(r.bottom)))
+  expect(new Set(ends).size).toBe(1)
+  // And no card is wider than its place.
+  expect(await page.locator(".list .tome").evaluateAll((all) => new Set(all.map((e) => Math.round(e.getBoundingClientRect().width))).size)).toBe(1)
+  await card.locator("figure").click({ position: { x: 20, y: 200 }, force: true })
+  await page.waitForURL(/\/products\/hills$/)
+  await page.close()
+})
+it("shows the words under a photo on a phone", async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+  await page.goto(`${site}/shop/gh/en/products`, { waitUntil: "networkidle" })
+  const card = page.locator(".tome", { hasText: "Hills" }), [cover, slip] = await Promise.all([card.locator("figure").boundingBox(), card.locator(".slip").boundingBox()])
+  expect(slip!.y).toBeGreaterThanOrEqual(cover!.y + cover!.height - 1)
+  expect(await card.locator(".slip").evaluate((e) => getComputedStyle(e).opacity)).toBe("1")
   await page.close()
 })

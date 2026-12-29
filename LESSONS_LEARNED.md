@@ -65,6 +65,7 @@ Some lessons stand in the file under another subject than here.
 
 **[Building the app](#building-the-app)**
 
+- [A share link that ended at Cloudflare](#a-share-link-that-ended-at-cloudflare)
 - [Our code ran everywhere, and the domain still wasn't ours](#our-code-ran-everywhere-and-the-domain-still-wasnt-ours)
 - [A limit that was tested, and was not the one we need](#a-limit-that-was-tested-and-was-not-the-one-we-need)
 - [A copy that may be kept for ever can't be taken back](#a-copy-that-may-be-kept-for-ever-cant-be-taken-back)
@@ -502,6 +503,16 @@ The same day it came back in another dress. A check of colours failed now and th
 7. **Do.** Look for a single backslash in every query written between backticks, and test each pattern with a value that it must change.
 
 ## Building the app
+
+### A share link that ended at Cloudflare
+
+1. **Context.** Product pages and articles have a link that sends the page to a friend by email. On 29 December 2026 we walked the makeup shop on staging.
+2. **Challenge.** The link led to a page of Cloudflare's, and no email opened. Bloom, Folio and Studio had it, and the articles of every design.
+3. **Root cause.** Cloudflare hides email addresses from collectors. It rewrites every `mailto:` link, also one without an address, and needs a script to put it back that our security rules refuse. Since 24 December we had a part for printing addresses (`Email`), but nobody thought of links that hold none. The page for a closed shop is made without our parts, so it hid the shop's own address.
+4. **Action.** `AsWritten` in `src/components/email.tsx` tells Cloudflare to leave a link alone. A unit test finds a page that writes such a link without it.
+5. **Outcome.** Seen in the built pages. **Not seen behind Cloudflare yet.**
+6. **What we learned.** What stands in front of the shop changes the pages too, and no test on our own computers can see it. The only sign was one line in the browser's console on staging.
+7. **Do.** After a release, search the pages as customers get them for `/cdn-cgi/l/email-protection`. There should be none.
 
 ### Our code ran everywhere, and the domain still wasn't ours
 
