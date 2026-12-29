@@ -60,7 +60,7 @@ function Total({ facts: { w, next }, basket: b }: { facts: BasketFacts; basket: 
       <div className="all"><dt>{t.total}</dt><dd><strong className="price">{b.sum.total}</strong>{b.local && <small>{t.about} {b.local}</small>}</dd></div></dl>
     {b.closed ? <p className="notice" role="status">{t.paymentsClosed}</p> : <Link className="button payon" href={next} prefetch={false}><span>{t.checkout}</span><b aria-hidden>{b.sum.total}</b><Icon name="next" /></Link>}
     {(b.sold || b.told.length > 0) && <p className="small">{[b.sold, ...b.told].filter(Boolean).join(" ")}</p>}
-    <PayMarks w={w} label={voltText(w.lang).payments} />
+    {!b.closed && <PayMarks w={w} label={voltText(w.lang).payments} />}
     <div className="onwards"><PageLinks w={w} of={["delivery", "returns"]} /><Link href={`${path}/products`} prefetch={false}>{t.keepShopping}<Pending /></Link></div>
   </aside>
 }
