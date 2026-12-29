@@ -1,5 +1,6 @@
 import Link from "next/link"
 import { type ReactNode, Suspense } from "react"
+import type { Row } from "@/commerce/home"
 import type { Count } from "@/lib/catalogue"
 import { countryName } from "@/lib/countries"
 import type { Product, Region } from "@/lib/medusa"
@@ -9,6 +10,8 @@ import { Pending } from ".."
 import { Products, type Selling, WaitingRail } from "../catalogue/product-card"
 import type { Branch } from "../catalogue/tree"
 import { Banner, Banners } from "../content"
+
+export type { Row } from "@/commerce/home"
 
 /** The parts of the home page a design may draw in its own way, and the usual ones. */
 type Where = ReturnType<typeof place>
@@ -25,7 +28,6 @@ export type LeadProps = {
 }
 /** `examples` holds one product of each category, for its picture. */
 export type CategoriesProps = { w: Where; top: Branch[]; examples: Map<string, Product>; counts: Map<string, number> }
-export type Row = { name: string; href: string; products: () => Promise<Product[]> }
 export type TitleProps = { id?: string; children: string }
 /** `newest` and `region` are for a design that has something else to show while the shop has no categories. */
 export type ShelvesProps = { rows: Row[]; selling: Selling; newest?: Product[]; region?: Region }

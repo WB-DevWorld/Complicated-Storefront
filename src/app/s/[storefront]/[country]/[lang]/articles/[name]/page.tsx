@@ -3,7 +3,6 @@ import { notFound, permanentRedirect } from "next/navigation"
 import { Byline, ShareLinks, Topics, topicsIn, wordsOf } from "@/components/articles"
 import { ChosenProducts } from "@/components/chosen-products"
 import { LongText, OwnPicture } from "@/components/content"
-import { partsOf } from "@/components/designs"
 import { WithBeside } from "@/components/ways"
 import { articlesOf, articleTail, readNext, renamed } from "@/lib/articles"
 import { byHandle } from "@/lib/catalogue"
@@ -13,6 +12,7 @@ import { countRead } from "@/measure/tally"
 import { articleMeta } from "@/seo/metadata"
 import { ArticleData, Breadcrumbs } from "@/seo/structured"
 import { contentText } from "@/text/content"
+import { themePartsOf } from "@/themes/parts"
 
 const MORE = 3
 type Props = { params: Promise<Awaited<Params> & { name: string }>; searchParams: Search }
@@ -29,7 +29,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return articleMeta(w, article, words)
 }
 export default async function ArticlePage({ params, searchParams }: Props) {
-  const { w, article, words, more } = await read(params), t = contentText(w.lang), topics = topicsIn(w, article), { Stories } = partsOf(w.shop)
+  const { w, article, words, more } = await read(params), t = contentText(w.lang), topics = topicsIn(w, article), { Stories } = await themePartsOf(w.shop)
   const m = article.products.length ? await market(w.shop, w.country) : null, products = m ? await byHandle(w.shop, m.region, article.products) : []
   // Products that stand in the text itself aren't shown a second time under it.
   const told = new Set(words.body.flatMap((b) => (b.kind === "products" ? b.products : []))), others = article.products.filter((h) => !told.has(h))
