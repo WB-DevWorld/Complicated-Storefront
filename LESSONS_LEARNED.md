@@ -93,6 +93,7 @@ Some lessons stand in the file under another subject than here.
 
 **[Releasing](#releasing)**
 
+- [The check that found the right number on the old page](#the-check-that-found-the-right-number-on-the-old-page)
 - [A neighbour with the same short name](#a-neighbour-with-the-same-short-name)
 - [Good copies that a new server could not have used](#good-copies-that-a-new-server-could-not-have-used)
 - [A restore that worked, and would have stopped the next release](#a-restore-that-worked-and-would-have-stopped-the-next-release)
@@ -704,6 +705,16 @@ The same day it came back in another dress. A check of colours failed now and th
 7. **Do.** Put state that a form changes and a page reads on `globalThis` or outside the process, and test it with the built app.
 
 ## Releasing
+
+### The check that found the right number on the old page
+
+1. **Context.** Since 27 December 2026 a dashboard release first copies the databases while the old dashboard runs, and `/healthz` says for which release they were copied. A last step then waits until the new dashboard answers.
+2. **Challenge.** At the first such release on staging, on 29 December, that step said "the dashboard runs 7f3828a" less than a second after the release was sent. The old one was still there.
+3. **Root cause.** The step searched the whole answer of `/healthz` for the commit. The new line about the copies names the same commit, and the old dashboard shows it too.
+4. **Action.** `deploy/check-dashboard.mjs` reads only the field `release`, as the shop's check always did.
+5. **Outcome.** The new dashboard was there, read by hand a few minutes later. `tests/unit/check-copy.test.ts` fails with the old way of looking.
+6. **What we learned.** A search in a whole answer is right until somebody adds a line to it. Our rehearsal didn't see it, because it doesn't use this step.
+7. **Do.** Compare one named field, never look for a word anywhere in the answer. When a check passes faster than the work can be done, don't believe it.
 
 ### A neighbour with the same short name
 
