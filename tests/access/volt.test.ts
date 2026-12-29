@@ -196,3 +196,16 @@ it("puts the ways to reach the shop on cards, and the parts of a long page on pa
     await page.context().close()
   }
 })
+it("says where the store is and when it is open, at the bottom and beside the phone number, and only to people nearby", async () => {
+  const place = { address: "1 Test Road, Accra", hours: [{ days: ["mon", "tue", "wed", "thu", "fri"], from: "08:00", to: "17:30" }, { days: ["sat"], from: "09:00", to: "14:00" }] }
+  await shop.stop(); shop = await startShop({ design: "volt", record: { signals: { place } } })
+  for (const [width, height] of [[1440, 900], [390, 844], [320, 700]] as const) {
+    const page = await open(width, height), foot = page.locator("footer.foot"), now = page.locator(".masthead .opennow")
+    expect(await foot.innerText()).toMatch(/Visit us\s+1 Test Road, Accra[\s\S]*Sun\s+Closed\s+Get directions/)
+    expect(await now.textContent()).toMatch(/^(Open until .+|Closed now)$/); expect(await now.isVisible()).toBe(width > 900)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0); expect(await wrong(page)).toEqual([])
+    await page.context().close()
+  }
+  const abroad = await (await fetch("http://127.0.0.1:4000/shop/us/en")).text()
+  expect(abroad).toContain('class="foot"'); expect(abroad).not.toContain("1 Test Road")
+})

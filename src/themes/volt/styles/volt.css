@@ -77,6 +77,8 @@
     .masthead .places a { font-size: 0.75rem; min-height: 40px; padding-inline: 0; }
     .masthead .places ul { display: flex; list-style: none; margin: 0; padding: 0; }
     .masthead .places { gap: 0; }
+    .opennow { font-size: 0.75rem; white-space: nowrap; }
+    .places a + .opennow { margin-left: 1.25rem; }
     .masthead .places :is(li, a) + :is(li, a), .masthead .places nav + a { position: relative; margin-left: 1.25rem; }
     .masthead .places :is(li, a) + :is(li, a)::before, .masthead .places nav + a::before { content: ""; position: absolute; left: -0.65rem; top: calc(50% - 9px); height: 18px; border-left: 1px solid #d3d3d3; }
     .masthead .calls a { font-weight: 600; }
@@ -725,6 +727,9 @@
   .about p { margin: 0.75rem 0 0; max-width: 24rem; }
   .about p a { color: var(--ink); font-weight: 600; }
   .about p br + a { display: inline-block; padding-block: 0.15rem; }
+  .visit { max-width: 20rem; }
+  .visit p:nth-child(2) { margin-top: 0.15rem; }
+  .visit .hours { margin-top: 0.5rem; font-size: 0.9375rem; }
   .foot li a { display: block; color: var(--ink); font-weight: 600; line-height: 1.3; padding: 0.5rem 0; text-decoration: none; }
   .foot li a:hover { color: var(--link); }
   .fold h2 { position: relative; display: flex; align-items: center; justify-content: space-between; min-height: 52px; }

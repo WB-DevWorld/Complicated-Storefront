@@ -85,5 +85,5 @@
   .unfound .meant { justify-content: center; }
   .unfound .subs { flex-wrap: wrap; justify-content: center; margin-inline: 0; padding-inline: 0; }
   .unfound :is(.subs a, .button.quiet) { background: #fff; }
-  .unfound .row { justify-content: center; }
+  .unfound :is(.row, .pagelinks) { justify-content: center; }
 }

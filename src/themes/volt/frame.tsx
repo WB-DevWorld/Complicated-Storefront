@@ -4,9 +4,11 @@ import { Brand, Icon, Pending } from "@/components"
 import { BasketCount } from "@/components/basket-count"
 import { KeptCount } from "@/components/catalogue/keep"
 import { PayNames } from "@/components/catalogue/pay-marks"
+import { Hours } from "@/components/catalogue/signals"
 import { ShopLinks, ShopNotice } from "@/components/content"
 import { Email } from "@/components/email"
 import { SearchForm } from "@/components/header"
+import { OpenNow } from "@/components/open-now"
 import { FootWays, Named, WayBar, WayLink } from "@/components/ways"
 import { Picture } from "@/media/picture"
 import { pictureFor } from "@/media/pictures"
@@ -34,7 +36,7 @@ function Person({ facts: { w: { t }, to }, className }: Props & { className?: st
 }
 /** On a phone one line with the menu, the name and the search, which opens the menu too. On a computer a thin line, and under it the one that stays. */
 function VoltHeader({ facts }: Props) {
-  const { w, nav, to, contact, counted } = facts, { shop, t } = w
+  const { w, nav, to, contact, counted, openHours } = facts, { shop, lang, t } = w, words = designText(lang)
   return <>
     <a className="skip" href="#main">{t.skip}</a>
     <ShopNotice w={w} />
@@ -45,6 +47,7 @@ function VoltHeader({ facts }: Props) {
         <div className="places calls">
           {contact?.phone && <a href={contact.phone.href}>{contact.phone.text}</a>}
           {contact?.whatsapp && <a href={contact.whatsapp.href}>WhatsApp</a>}
+          {openHours && <OpenNow terms={openHours} words={{ until: words.openUntil, closed: words.closedNow }} />}
         </div>
         <div className="places wide">
           {nav.bar ? <WayBar w={w} ways={nav.bar} /> : shop.content.menu.length > 0 && <nav aria-label={t.mainMenu}><ul><ShopLinks w={w} from="menu" /></ul></nav>}
@@ -108,14 +111,15 @@ function VoltDock({ facts: { w: { shop, lang, t }, to, contact, counted } }: Pro
   </nav>
 }
 
-/** The shop on the left, two lists of links, and a card in the shop's colour with the ways to ask. */
+/** The shop on the left with its address and hours, two lists of links, and a card in the shop's colour with the ways to ask. */
 function VoltFooter({ facts }: Props) {
-  const { w, categories, nav: { foot }, to, contact, country, tagline } = facts, { shop, lang, t } = w, words = designText(lang)
+  const { w, categories, nav: { foot }, to, contact, country, tagline } = facts, { shop, lang, t } = w, words = designText(lang), spot = facts.visit("short")
   return <footer className="foot">
     <div className="wrap">
       <div className="about"><Brand shop={shop} href={to.home} />{tagline && <p>{tagline}</p>}
         <p><strong>{t.shopIn} {country.name}</strong><br /><a href={country.change}>{t.changeCountry}</a></p>
-        {(contact?.phone || contact?.email) && <p><strong>{t.contact}</strong>{contact.phone && <><br /><a href={contact.phone.href}>{contact.phone.text}</a></>}{contact.email && <><br /><Email to={contact.email} /></>}</p>}</div>
+        {(contact?.phone || contact?.email) && <p><strong>{t.contact}</strong>{contact.phone && <><br /><a href={contact.phone.href}>{contact.phone.text}</a></>}{contact.email && <><br /><Email to={contact.email} /></>}</p>}
+        {spot && <div className="visit"><p><strong>{t.visitUs}</strong></p><Hours spot={spot} t={t} /></div>}</div>
       {foot ? foot.map((f) => <Fold key={f.id} name={f.title ?? contentText(lang).information} on={f.on}><ul><FootWays ways={f.ways} /></ul></Fold>) : <>
         <Fold name={contentText(lang).information}><ul><Always facts={facts} from="footer" /><ShopLinks w={w} from="footer" /></ul></Fold>
         {categories.length > 0 && <Fold name={t.categories}><ul>{categories.slice(0, LINKS).map((c) => <li key={c.id}><Link href={facts.toCategory(c)} prefetch={false}>{c.name}</Link></li>)}</ul></Fold>}</>}
