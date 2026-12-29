@@ -68,7 +68,7 @@ A tile or circle of a category, collection or brand takes its picture from `pict
 | Quick view | `.peek` on a card, `.quick` for the window | Any link to a product with `data-quick` opens it. `.seen` holds the pictures to slide through, `.told` the words, `.tags` the code and category |
 | Search while typing | `.hints`, under the search box | `<SearchForm>` from `header.tsx` is the search box. Use it wherever a design puts one. A search sent without a connection waits and runs when it is back (`src/pwa/waiting-search.ts`) |
 | Numbers in the header and the bottom bar | `.badge` | `<BasketCount>` and `<KeptCount>`. Nothing shows for none. Comparing has no place in a bottom bar: it is in the menu, and Market and Volt give its place to WhatsApp in a shop that has it |
-| Quick order | `.lines`, `.sizes` | `/quick-order`: a pasted list of codes or names becomes one form for the basket |
+| Quick order | `.lines`, `.sizes` | `/quick-order`: a pasted list becomes one form for the basket. Lines found by a code are rows; a line found by its words is a `.guess`, a question the customer answers |
 | Buying bar on computers | `.follow` | Comes up when the buying form has scrolled away, with the quantity, save and compare |
 | Save and compare | `.keep`, in `.peek` on a card | `<Keep>`. The lists stay in the browser; `/saved` and `/compare` draw them |
 | Details of a product | `.facts`; in bloom `.openers` and `.drawer` | `<Fold>`. A section below the buying form, or in bloom a panel from the side, opened above it. Either way the words are on the page and need no scripts |

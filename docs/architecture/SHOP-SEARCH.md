@@ -14,7 +14,7 @@ The shop looks through its own list of products (`src/lib/find.ts`), and Medusa 
 | 4 | A word that means the same, from the shop's record | "spanner" finds "Wrench" |
 
 - In the shop's list, products that need number 4 come after all those that don't. Products that Medusa finds only by their description come last.
-- Suggestions while typing use the same search. Quick order doesn't use number 4: there a customer names the exact product.
+- Suggestions while typing use the same search. Quick order reads each line of a pasted list with the same search, without number 4, and the customer confirms what it found.
 - When no product has every word, the shop shows the closest and says so.
 
 "Hamer" and "hammer" both found nothing on staging on 25 December 2026, because none of its products is a hammer or a wrench. The search itself was right.
