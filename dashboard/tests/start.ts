@@ -48,7 +48,9 @@ export async function startDashboard(extra: Record<string, string> = {}, beside 
     await until(`${ORIGIN}/healthz`, "The dashboard")
   }
   await start()
-  const halt = () => new Promise<void>((done) => { app.once("exit", () => done()); app.kill() })
+  // Next waits for every open connection before it ends, also for one that an open browser keeps ready and never uses.
+  // As on a server, it is ended after a while.
+  const halt = () => new Promise<void>((done) => { const end = setTimeout(() => app.kill("SIGKILL"), 5000); app.once("exit", () => { clearTimeout(end); done() }); app.kill() })
 
   /** Signs a person in the way a browser does, and returns how they call the dashboard. */
   async function signIn(person: typeof owner) {

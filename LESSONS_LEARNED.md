@@ -21,6 +21,7 @@ Some lessons stand in the file under another subject than here.
 
 **[Tests that tell the truth](#tests-that-tell-the-truth)**
 
+- [A restart that waited for a connection nobody used](#a-restart-that-waited-for-a-connection-nobody-used)
 - [Half of a change, and a page that waited for nothing](#half-of-a-change-and-a-page-that-waited-for-nothing)
 - [Every part passed, and five steps had no page](#every-part-passed-and-five-steps-had-no-page)
 - [A test that passed only before three in the afternoon](#a-test-that-passed-only-before-three-in-the-afternoon)
@@ -845,6 +846,16 @@ The same day it came back in another dress. A check of colours failed now and th
 7. **Do.** Look at each finding first. If it is false, change the shape of the line, never the scanner. If it is real, replace the key: removing the line is not enough.
 
 ## Working in parallel, people and AI agents
+
+### A restart that waited for a connection nobody used
+
+1. **Context.** On 29 December 2026 the test of the help pages ran into its 30 seconds in at least two checks of other pull requests. It usually takes two seconds.
+2. **Challenge.** The first idea was to give it more time.
+3. **Root cause.** The test restarts the dashboard while a browser is still open. Next waits for every open connection before it ends, also for one that the browser keeps ready and never uses. With one such connection the restart hadn't ended after 200 seconds.
+4. **Action.** The tests end the dashboard after five seconds, the way a server ends a program that doesn't stop by itself.
+5. **Outcome.** The same restart ends, and the tests of the help pages, the orders and the customers' questions pass.
+6. **What we learned.** A test that takes fifteen times as long as usual isn't slow. It waits for something.
+7. **Do.** Before you raise a limit, compare it with the usual time. Whoever stops a server in a test ends it for good after a while.
 
 ### Half of a change, and a page that waited for nothing
 
