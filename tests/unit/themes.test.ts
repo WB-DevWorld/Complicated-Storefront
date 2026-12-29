@@ -73,6 +73,20 @@ it.each([["basket", "BasketView", "basket/page.tsx", "src/components/basket/bask
   expect(files("src").filter((f) => new RegExp(`<${view}\\b`).test(read(f)))).toEqual([`src/app/s/[storefront]/[country]/[lang]/${route}`])
   for (const f of [usual, ...files("src/themes").filter((f) => f.endsWith(`/${page}.tsx`))]) for (const word of OWED[page]) expect(read(f), `${f} leaves out ${word}`).toMatch(new RegExp(`\\b${word.replace(".", "\\.")}\\b`))
 })
+/** What stands around every page has to lead to the shop's own menus, the basket, another country and the ways to reach the shop. */
+it.each(files("src/themes").filter((f) => f.endsWith("/frame.tsx")))("has %s draw the shop's own menus and everything a customer needs from every page", (f) => {
+  for (const word of ["t.skip", "<ShopNotice", "nav.bar", "side", "foot", "<Menu", "<SearchForm", "to.basket", "to.account", "country", "change", "contact", "ShopLinks", "FooterLinks"]) expect(read(f), `${f} leaves out ${word}`).toContain(word)
+})
+it("draws what stands around a page in one place, and loads a theme's apart from its pages", () => {
+  expect(files("src").filter((f) => /\bframeOf\(/.test(read(f))).sort()).toEqual(["src/app/s/[storefront]/[country]/[lang]/layout.tsx", "src/components/frame.tsx"])
+  for (const name of themes) {
+    const file = join("src/themes", name, "frame.tsx")
+    if (!files(join("src/themes", name)).includes(file)) continue
+    expect(read("src/themes/registry.ts")).toContain(`import("./${name}/frame")`)
+    // The pages may load the frame's small parts, never the other way round.
+    expect(imports(file).filter((i) => /^\.\/(index|home|list|product|basket|checkout|page)$/.test(i)), file).toEqual([])
+  }
+})
 it("has every card of a product say what its price needs", () => {
   const cards = files("src").filter((f) => /\bCardFacts\b/.test(read(f)) && /\bprice\.now\b/.test(read(f)))
   expect(cards).toContain("src/components/catalogue/product-card.tsx")

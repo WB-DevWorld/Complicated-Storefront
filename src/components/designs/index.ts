@@ -4,7 +4,6 @@ import type { Design } from "@/settings/brand"
 import type { Section } from "@/settings/content"
 import { ArticleCards } from "../articles"
 import { Dock, Footer, Header } from "../header"
-import { AtlasDock, AtlasFooter, AtlasHeader } from "@/themes/atlas/frame"
 import { BloomDock, BloomFooter, BloomHeader } from "./bloom-header"
 import { BloomHome } from "./bloom-home"
 import { ClayCategories, ClayCategoryTop, ClayDock, ClayFooter, ClayHeader, ClayLead, ClayShelf, ClayStories } from "./clay"
@@ -63,7 +62,8 @@ const own: Record<Design, Partial<Parts>> = {
   volt: { Header: VoltHeader, Footer: VoltFooter, Dock: VoltDock, Title: VoltTitle, Written: VoltWritten, Lead: VoltLead, Categories: VoltCategories, Shelves: VoltShelves, order: [{ kind: "shelves" }, { kind: "newest" }], many: 14, kinds: 8, rails: 6, stories: 4 },
   folio: { Header: FolioHeader, Footer: FolioFooter, Dock: FolioDock, Lead: FolioLead, Categories: FolioCategories, Closing: FolioClosing, Shelves: FolioShelves, order: [{ kind: "newest" }, { kind: "shelves" }], many: 10, rails: 9 },
   clay: { Header: ClayHeader, Footer: ClayFooter, Dock: ClayDock, Lead: ClayLead, Categories: ClayCategories, CategoryTop: ClayCategoryTop, Shelf: ClayShelf, Stories: ClayStories, many: 8 },
-  atlas: { Header: AtlasHeader, Footer: AtlasFooter, Dock: AtlasDock },
+  // Its frame and its pages stand in src/themes/atlas.
+  atlas: {},
 }
 
 export const partsOf = (shop: Storefront): Parts => ({ ...usual, ...own[shop.brand.design] })
