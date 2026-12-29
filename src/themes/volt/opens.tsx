@@ -1,6 +1,6 @@
 "use client"
 import { type ReactNode, useEffect, useId, useRef, useState } from "react"
-import { Icon } from "../icons"
+import { Icon } from "@/components/icons"
 
 /** A list of links that folds under its name on a phone. On a computer, and without scripts, it is always open. */
 export function Fold({ name, on, children }: { name: string; /** Only on this kind of screen. */ on?: "computer" | "phone"; children: ReactNode }) {
@@ -18,7 +18,7 @@ const OPEN = 120, SHUT = 300, JUST = 700
  * The menu under the header. A press opens it, also without scripts (popovertarget); with them, a mouse
  * that rests on a button with the class "all" does too. `sides` names its two halves, of which a phone shows one.
  */
-export function HoverMenu({ label, sides, close, search, children }: { label: string; sides?: [string, string]; close: string; search: ReactNode; children: ReactNode }) {
+export function Menu({ label, sides, close, search, children }: { label: string; sides?: [string, string]; close: string; search: ReactNode; children: ReactNode }) {
   const menu = useRef<HTMLElement>(null)
   const [side, setSide] = useState(0)
   useEffect(() => {

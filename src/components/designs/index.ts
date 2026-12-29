@@ -15,7 +15,7 @@ import { StudioStories } from "./studio-stories"
 import { StudioFooter, StudioHeader } from "./studio-frame"
 import { StudioHome } from "./studio-home"
 import { VoltWritten, type WrittenProps } from "./volt-page"
-import { VoltCategories, VoltDock, VoltFooter, VoltHeader, VoltLead, VoltShelves, VoltTitle } from "./volt"
+import { VoltCategories, VoltLead, VoltShelves, VoltTitle } from "./volt"
 
 /**
  * The parts of the frame and of the home page (home.tsx) a design may draw in its own way. What it leaves out is the usual part, so
@@ -59,7 +59,7 @@ const own: Record<Design, Partial<Parts>> = {
   market: { Header: MarketHeader, Footer: MarketFooter, Dock: MarketDock, Lead: MarketLead, Categories: MarketCategories, Newest: MarketNewest, Shelves: MarketShelves, Scene: MarketScene, many: 10, kinds: 12 },
   studio: { Header: StudioHeader, Footer: StudioFooter, CategoryTop: StudioCategoryTop, Stories: StudioStories, many: 10 },
   bloom: { Header: BloomHeader, Footer: BloomFooter, Dock: BloomDock },
-  volt: { Header: VoltHeader, Footer: VoltFooter, Dock: VoltDock, Title: VoltTitle, Written: VoltWritten, Lead: VoltLead, Categories: VoltCategories, Shelves: VoltShelves, order: [{ kind: "shelves" }, { kind: "newest" }], many: 14, kinds: 8, rails: 6, stories: 4 },
+  volt: { Title: VoltTitle, Written: VoltWritten, Lead: VoltLead, Categories: VoltCategories, Shelves: VoltShelves, order: [{ kind: "shelves" }, { kind: "newest" }], many: 14, kinds: 8, rails: 6, stories: 4 },
   folio: { Header: FolioHeader, Footer: FolioFooter, Dock: FolioDock, Lead: FolioLead, Categories: FolioCategories, Closing: FolioClosing, Shelves: FolioShelves, order: [{ kind: "newest" }, { kind: "shelves" }], many: 10, rails: 9 },
   clay: { Header: ClayHeader, Footer: ClayFooter, Dock: ClayDock, Lead: ClayLead, Categories: ClayCategories, CategoryTop: ClayCategoryTop, Shelf: ClayShelf, Stories: ClayStories, many: 8 },
   // Its frame and its pages stand in src/themes/atlas.
