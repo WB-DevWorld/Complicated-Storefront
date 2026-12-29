@@ -71,6 +71,8 @@
   @media (max-width: 899px) { & .counter > .inshort:not([open]) + .billed { display: none; } & .counter > .inshort { margin-bottom: -5px; } }
   @media (min-width: 600px) {
     & .pairs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    /* A name and a street need the width; phone and email, town and region stand side by side. */
+    & .pairs > :is([data-box="name"], [data-box^="address"]) { grid-column: 1 / -1; }
     & .counter .phase { padding: 30px; }
   }
   @media (min-width: 900px) {
