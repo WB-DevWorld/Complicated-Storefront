@@ -46,8 +46,11 @@ it("filters from a sheet on a phone, sorts at once, and goes back", async () => 
   await sheet.locator(".go button").click(); await said(page, "14 results")
   expect(asked(page)).toBe("?brand=Even"); expect(await sheet.isVisible()).toBe(false)
   await page.selectOption('.tools select[name="sort"]', "price-asc"); await page.waitForURL(/sort=price-asc/); await said(page, "14 results")
-  expect(await page.locator(".list .card h3").first().textContent()).toContain("Tin 2")
-  await page.goBack(); await page.waitForURL((u) => u.search === "?brand=Even"); expect(await page.locator('.tools select[name="sort"]').inputValue()).toBe("newest")
+  // The newest is Tin 28, so the whole name counts.
+  await expect.poll(async () => (await page.locator(".list .card h3").first().textContent())?.trim()).toBe("Tin 2")
+  await page.goBack(); await page.waitForURL((u) => u.search === "?brand=Even")
+  // The browser changes the address before the page is drawn, and both lists have 14 products, so only the menu says when it is.
+  await expect.poll(() => page.locator('.tools select[name="sort"]').inputValue()).toBe("newest")
   await page.goBack(); await page.waitForURL((u) => u.search === ""); await said(page, "28 results"); expect(await brand.isChecked()).toBe(false)
   expect(errors).toEqual([])
 })
