@@ -89,3 +89,14 @@ it.each([390, 1280])("puts products on the design's own card wherever they stand
   expect(await page.locator("main .ware .fresh").first().isVisible()).toBe(true)
   await context.close()
 })
+it.each([360, 390, 1280])("keeps the words on a card's button on one line, also in French, %i wide with a mouse", async (width) => {
+  const page = await browser.newPage({ viewport: { width, height: 900 } })
+  await page.goto(`${site}/shop/gh/en/products`)
+  const card = page.locator("main .ware").first(), words = card.locator(".act button > span").first()
+  const lines = (say: string) => words.evaluate((e, say) => { e.textContent = say; const r = document.createRange(); r.selectNodeContents(e); return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size }, say)
+  for (const say of ["Add to basket", "Ajouter au panier"]) expect(await lines(say), say).toBe(1)
+  // Nothing on the card covers another button of it.
+  await card.hover()
+  for (const button of [".nearlook", ".peek button:not(.beside)", ".peek .beside"]) await card.locator(button).click({ trial: true, timeout: 5000 })
+  await page.close()
+})
