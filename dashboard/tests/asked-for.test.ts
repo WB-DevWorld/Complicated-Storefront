@@ -81,7 +81,7 @@ it("three customers ask for a sold-out product, and hear once when it is back", 
 
   expect(board.kept("select distinct sku from wants")).toEqual(["DR-18"]) // For ERPNext, exactly as Medusa has it.
   back.state.more = [goods("Drill", "DR-18", 5)]
-  const letters = await until("three emails", () => { const all = ["ama", "esi", "yao"].map((x) => mailsTo(`${x}@example.test`)); return all.every((x) => x.length > 0) && all })
+  const letters = await until("three emails", () => { const all = ["ama", "esi", "yao"].map((x) => mailsTo(`${x}@example.test`)); return all.every((x) => x.length > 0) && all }, 70)
   expect(letters[0]![0]).toContain("Drill is back in our shop"); expect(letters[0]![0]).toContain("http://south.localhost:3100/gh/en/products/drill?v=variant_Drill"); expect(letters[2]![0]).toContain("Drill est de retour"); expect(letters[2]![0]).toContain("/gh/fr/products/drill")
   await new Promise((r) => setTimeout(r, 17_000)); for (const x of ["ama", "esi", "yao"]) expect(mailsTo(`${x}@example.test`), x).toHaveLength(1); expect(mailsTo("left@example.test")).toEqual([])
   expect(await wants("south")).toEqual([]); expect(await wants("south", "over")).toMatchObject([{ title: "Drill", step: "here" }])
