@@ -10,6 +10,7 @@ Some lessons stand in the file under another subject than here.
 
 **[Money and orders](#money-and-orders)**
 
+- [A list that brought a suspended company back](#a-list-that-brought-a-suspended-company-back)
 - [A held key that said yes](#a-held-key-that-said-yes)
 - [The one who answers hung up first](#the-one-who-answers-hung-up-first)
 - ["1,250" that became 1.25](#1250-that-became-125)
@@ -152,6 +153,16 @@ Some lessons stand in the file under another subject than here.
 - [Two finished parts that were each right, and together were not](#two-finished-parts-that-were-each-right-and-together-were-not)
 
 ## Money and orders
+
+### A list that brought a suspended company back
+
+1. **Context.** The dashboard tells the back end about a company as soon as it is changed. Once a minute it also sends the whole list, if anything in it changed.
+2. **Challenge.** On 30 December 2026 one check failed: a company that had just been suspended counted as active in the back end. The change in that pull request had nothing to do with it.
+3. **Root cause.** The list was read just before the suspension was saved, and arrived just after the message about it. The older news won, until the next list a minute later.
+4. **Action.** A change waits for a list that is on its way, and no list goes out until three seconds after a change (`beforeLists` in `dashboard/src/listed.ts`).
+5. **Outcome.** With twenty lists a second instead of one a minute, the test failed in both tries before the repair, and passed in three of three after it. The dashboard itself refused the company all the time. No outside company uses it yet.
+6. **What we learned.** Two ways to tell the same thing need an order, or the slower one speaks last.
+7. **Do.** When a check fails "by chance", make the rare moment common and see it fail again before you repair it.
 
 ### A held key that said yes
 

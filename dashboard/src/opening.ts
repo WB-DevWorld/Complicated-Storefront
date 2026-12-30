@@ -6,6 +6,7 @@ import { note } from "./history"
 import { platformDomain } from "./hosts"
 import { vaultOn } from "./sealed"
 import { setupLink } from "./setup"
+import { beforeLists } from "./listed"
 import { atOnce, sent, together } from "./together"
 
 /**
@@ -64,7 +65,7 @@ async function businessOf(req: PayloadRequest, b: Brand) {
 /** After a brand was changed. The shops of a stopped one are closed here already, so nobody waits for the back end. */
 export async function tellBrand(req: PayloadRequest, b: Brand) {
   if (!openingOn() || !b.opens || !b.country || b.status === "draft") return
-  try { await businessOf(req, b) } catch (error) { if (!(error instanceof APIError)) throw error; console.error(JSON.stringify({ event: "brand_not_told", brand: b.id, reason: error.message })) }
+  try { await beforeLists(() => businessOf(req, b)) } catch (error) { if (!(error instanceof APIError)) throw error; console.error(JSON.stringify({ event: "brand_not_told", brand: b.id, reason: error.message })) }
 }
 
 type Shop = { id: number; key: string; name: string; brand?: unknown; connection?: { salesChannelId?: string | null } | null }

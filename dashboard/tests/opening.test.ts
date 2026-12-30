@@ -30,7 +30,7 @@ const shopNamed = async (key: string) => (await platform.call("GET", `/shops?dra
 
 beforeAll(async () => {
   medusa = await pretendAdmin(); bank = await pretendPaystack()
-  Object.assign(settings, { PLATFORM_DOMAIN: "shops.test", VAULT_KEY: "test-only-vault-test-only-vault-1234", OPENING_LIKE: "north", BACKEND_PARTS: "opening delivery registry catalogue", MEDUSA_URL: medusa.url, MEDUSA_ADMIN_KEY: medusa.key, RECEIVING_KEY: PAYSTACK_KEY, RECEIVING_URL: bank.url,
+  Object.assign(settings, { PLATFORM_DOMAIN: "shops.test", VAULT_KEY: "test-only-vault-test-only-vault-1234", OPENING_LIKE: "north", BACKEND_PARTS: "opening delivery registry catalogue", REGISTRY_SECONDS: "0.05", MEDUSA_URL: medusa.url, MEDUSA_ADMIN_KEY: medusa.key, RECEIVING_KEY: PAYSTACK_KEY, RECEIVING_URL: bank.url,
     // Nobody answers at that port. What was to go out is read in the database.
     MAIL_SENDERS: JSON.stringify({ platform: { name: "The platform", address: ORIGIN, host: "localhost", port: 1, from: "help@platform.test" } }), MAIL_PASSWORDS: "platform=test-only" })
   board = await startDashboard(settings, true)
@@ -155,7 +155,17 @@ it("lets in nobody whom the platform didn't approve", async () => {
   const no = await (await board.signIn(second)).call("POST", `/shops/${shop}/opening`, { do: "plan", plan }); expect(no.status).toBe(403); expect(said(no)).toContain("doesn't know you as an owner of this shop yet")
   // A suspended company looks and changes nothing, and the back end knows it at once.
   await platform.call("PATCH", `/brands/${other}`, { status: "suspended" }); expect((await efua.call("POST", "/opening/start", { ...start, brand: other, key: "efua-two" })).status).toBe(403); expect((await efua.call("POST", `/shops/${shop}/opening`, { do: "plan", plan })).status).toBe(403)
-  expect(board.back!.sql("select status from registry.businesses where name = 'Efua Books'").at(-1)).toBe("suspended")
+  const known = () => board.back!.sql("select status from registry.businesses where name = 'Efua Books'").at(-1)
+  expect(known()).toBe("suspended")
+  // The whole list goes out by itself too. One that was read just before may not bring the company back.
+  for (let i = 0; i < 12; i++) {
+    await platform.call("PATCH", `/brands/${other}`, { status: "active" }); expect(known()).toBe("active")
+    const rename = platform.call("PATCH", `/brands/${brand}`, { company: `Ama Clay ${i} Ltd` })
+    await platform.call("PATCH", `/brands/${other}`, { status: "suspended" }); expect(known(), `round ${i}`).toBe("suspended")
+    await rename; await new Promise((r) => setTimeout(r, 150)); expect(known(), `round ${i}, a moment later`).toBe("suspended")
+  }
+  // And the list still goes out, once nobody changes a brand.
+  await expect.poll(() => board.back!.sql("select legal_name from registry.businesses where legal_name like 'Ama Clay % Ltd'"), { timeout: 10_000 }).toEqual(["Ama Clay 11 Ltd"]); expect(known()).toBe("suspended")
 })
 
 it("lets the platform owner write the plans, and shows what waits for them", async () => {
