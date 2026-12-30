@@ -42,7 +42,7 @@ jobs:
     runs-on: ubuntu-latest
     # It took a little over 10 minutes on 24 December, with three rounds in a real browser.
     # It took 18 minutes on 25 December 2026, and two more minutes of tests that day hit a limit of 20.
-    timeout-minutes: 35
+    timeout-minutes: 50 # Usually 27 to 34. On a slow day all steps passed, and the old limit of 35 stopped the job.
     steps:
       - uses: actions/checkout@v7
         with:
@@ -180,7 +180,7 @@ jobs:
   dashboard:
     runs-on: ubuntu-latest
     # It took 10 to 11 minutes on 26 December 2026, and a slower machine that day hit a limit of 12.
-    timeout-minutes: 25
+    timeout-minutes: 40 # Usually 18 to 24, and once over 25.
     services:
       postgres:
         image: postgres:16
