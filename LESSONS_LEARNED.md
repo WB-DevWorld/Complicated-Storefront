@@ -168,10 +168,10 @@ Some lessons stand in the file under another subject than here.
 1. **Context.** The router in front of our servers, Traefik, keeps a quiet connection for 90 seconds, to use it again.
 2. **Challenge.** AccessLobby saw forms lost between Traefik and a Node server: 40 of 4,050 that were sent on purpose at the wrong moment.
 3. **Root cause.** Next.js hangs up after about 6 seconds. We measured it on the shop and the dashboard. A form sent at that moment gets an error 502, and the router doesn't send a form twice.
-4. **Action.** Both images set `KEEP_ALIVE_TIMEOUT=95000`.
-5. **Outcome.** They hold a quiet connection for 96 seconds and still stop within a tenth of a second when told to. Both rehearsals ask the finished image for it. We never saw the error in our own shop, and didn't repeat AccessLobby's trial with Traefik.
+4. **Action.** Both images set `KEEP_ALIVE_TIMEOUT=95000`, and load `src/stopping.mjs`. The number alone had a price that Matlao found the same evening: a server that is busy when it is told to stop then needs 97 seconds, and Docker cuts it off after 10 or 15.
+5. **Outcome.** They hold a quiet connection for 96 seconds. Told to stop while an answer was under way, both gave the answer and ended 1.4 seconds after the signal. The number alone was merged for an hour, because we had only tried to stop a server with nothing to do. We never saw a lost form in our own shop, and didn't repeat AccessLobby's trial with Traefik.
 6. **What we learned.** The normal setting of each part was fine, and the two together were not.
-7. **Do.** Where one server stands before another, the one that answers must be the last to hang up. Ask for both numbers.
+7. **Do.** Where one server stands before another, the one that answers must be the last to hang up. Ask for both numbers. Try every stop while a request is running.
 
 ### "1,250" that became 1.25
 
