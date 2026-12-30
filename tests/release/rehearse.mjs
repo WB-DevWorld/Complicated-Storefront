@@ -95,6 +95,9 @@ try {
 
   const contact = await get(`${base}/gh/en/pages/contact`); assert.equal(contact.status, 200); assert.match(await contact.text(), /Ashaley Botwe/)
 
+  // Longer than the router's 90 seconds, or a form sent just as the shop hangs up is lost.
+  assert.match(compose("exec", "-T", `storefront-production-${byAge(copies)[0][0]}`, "node", "-e", "require('http').get({ port: 3000, path: '/healthz', agent: new (require('http').Agent)({ keepAlive: true }) }, (r) => { console.log(r.headers['keep-alive']); process.exit() })"), /timeout=95/)
+
   step("Only the shop's path reaches the shop")
   for (const path of ["/", "/gh/", "/gh/buy/paint?x=1", "/international", "/intl-old/x"]) {
     const from = seen.length, r = await get(`${shop.publicOrigin}${path}`, { headers: { cookie: "website=1" } })

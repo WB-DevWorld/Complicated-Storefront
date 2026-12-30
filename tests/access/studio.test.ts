@@ -181,3 +181,14 @@ it("keeps the button of a card in one line, in English and French, however narro
   }
   await page.close()
 })
+
+it("adds a product once, however long Enter is held", async () => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: "block" }), page = await context.newPage(); let sent = 0
+  page.on("request", (r) => { if (r.method() === "POST" && r.url().endsWith("/basket/add")) sent++ })
+  await page.goto(`${site}/shop/gh/en/products/paint`, { waitUntil: "networkidle" })
+  await page.locator('form.buy .go button:not([name="now"])').first().focus()
+  for (let i = 0; i < 40; i++) { await page.keyboard.down("Enter"); await page.waitForTimeout(30) }
+  await page.keyboard.up("Enter"); await page.locator(".tray footer .price").last().waitFor(); await page.waitForTimeout(300)
+  expect(sent).toBe(1)
+  await context.close()
+})

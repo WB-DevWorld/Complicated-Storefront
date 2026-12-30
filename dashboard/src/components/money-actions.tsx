@@ -1,4 +1,5 @@
 "use client"
+import { sure } from "./sure"
 import { type ReactNode, useState } from "react"
 import type { Rules } from "../money"
 import { RULES } from "./money-words"
@@ -30,10 +31,10 @@ export function CorrectForm({ store, seller, name, number, currencies }: { store
 export function RulesForm({ store, now }: { store: string; now: Rules }) {
   const { go, busy, bad } = useDo("/money/rules"), [done, setDone] = useState(false), names = Object.keys(RULES) as (keyof typeof RULES)[]
   const box = (name: string, more: ReactNode, value: string | number, max: number) => <label>{name === "feeAtMost" ? "The most that Paystack’s fee can be, in percent" : "The smallest payout"} <input name={name} inputMode="decimal" autoComplete="off" required pattern={name === "feeAtMost" ? "\\d{1,2}([.,]\\d{1,2})?" : "[1-9]\\d*"} maxLength={max} defaultValue={value} /><small>{more}</small></label>
-  return <form className="people-form" onChange={() => setDone(false)} onSubmit={(e) => { e.preventDefault(); const x = typed(e.currentTarget)
+  return <form className="people-form" onChange={() => setDone(false)} onSubmit={async (e) => { e.preventDefault(); const x = typed(e.currentTarget)
     // A choice comes back as its place in the list, because some of them are yes or no.
     const rules = { ...Object.fromEntries(names.map((k) => [k, RULES[k].choices[Number(x[k])]![0]])), feeAtMost: Math.round(Number(x.feeAtMost!.replace(",", ".")) * 100), leastPayout: Number(x.leastPayout) }
-    if (confirm("Change how money is handled in this store? It counts for payments from now on.")) void go({ store, rules, was: now }).then(setDone) }}>
+    if (await sure("Change how money is handled in this store? It counts for payments from now on.")) void go({ store, rules, was: now }).then(setDone) }}>
     {/* New rules give new boxes, and not a new form: that would forget its "Saved." */}
     <div key={JSON.stringify(now)} className="people-form">{names.map((k) => <label key={k}>{RULES[k].ask} <select name={k} defaultValue={RULES[k].choices.findIndex(([v]) => v === now[k])}>{RULES[k].choices.map(([v, words], i) => <option key={String(v)} value={i}>{words}</option>)}</select>{RULES[k].more && <small>{RULES[k].more}</small>}</label>)}
       {box("feeAtMost", "Whoever pays the fee needs at least this much of the payment. Otherwise the platform’s account pays it and keeps that much.", now.feeAtMost / 100, 5)}

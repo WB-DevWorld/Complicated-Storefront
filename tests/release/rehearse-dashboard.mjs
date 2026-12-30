@@ -66,6 +66,7 @@ try {
   must(!run("docker", ["ps", "--filter", `label=com.docker.compose.project=${project}`, "--format", "{{.Ports}}"]).includes("->"), "nothing of it can be reached from outside the server")
   must(ask("fetch('http://storefront-dashboard:3000/published',{headers:{authorization:'Bearer '+process.env.KEY}}).then(r=>console.log(r.status))") === "200", "the shops reach it by its own name")
   must(ask("fetch('http://storefront-dashboard:3000/published').then(r=>console.log(r.status))") !== "200", "nobody reads the settings without the key")
+  must(/timeout=95/.test(ask("require('http').get({host:'storefront-dashboard',port:3000,path:'/healthz',agent:new (require('http').Agent)({keepAlive:true})},(r)=>{console.log(r.headers['keep-alive']);process.exit()})")), "it keeps a quiet connection longer than the router's 90 seconds, or a form could be lost")
   must(ask("require('dns').lookup('storefront-dashboard-database',(e)=>console.log(e?'unknown':'found'))") === "unknown", "the other teams' containers don't see its database")
 
   sql("create table rehearsal (word text); insert into rehearsal values ('before')")

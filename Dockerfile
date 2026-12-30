@@ -21,7 +21,9 @@ ARG RELEASE=unknown
 # and seldom hands it back. With 200 products and 12 readers, one copy grew to 585 MB without it, 402 MB with it.
 # HOSTNAME must be 0.0.0.0. With 127.0.0.1, Next.js 16.5.3 sends its own rewrites out as new
 # requests with another host name, and every page answers 404.
-ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3000 RELEASE=$RELEASE NODE_OPTIONS=--max-old-space-size=256 MALLOC_ARENA_MAX=2
+# The router keeps an idle connection for 90 seconds. Whoever answers must hang up later than whoever asks: Next.js did after
+# 6 seconds by itself, and a form sent at that moment was lost with an error 502 (AccessLobby, 29 December 2026).
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3000 KEEP_ALIVE_TIMEOUT=95000 RELEASE=$RELEASE NODE_OPTIONS=--max-old-space-size=256 MALLOC_ARENA_MAX=2
 COPY --from=build --chown=node:node /packages ./
 COPY --from=build --chown=node:node /app/.next/standalone ./
 COPY --from=build --chown=node:node /app/.next/static ./.next/static

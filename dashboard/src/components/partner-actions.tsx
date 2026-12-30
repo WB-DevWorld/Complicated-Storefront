@@ -1,4 +1,5 @@
 "use client"
+import { sure } from "./sure"
 import { useState } from "react"
 import { useDo } from "./request-actions"
 
@@ -28,7 +29,7 @@ export function TermsForm({ path, code, today }: { path: string; code: string; t
 /** Once staff have written it into ERPNext. */
 export function HandOn({ path, code, pay, said }: { path: string; code: string; pay: { currency: string; amount: number; upTo: string }; /** The amount in words. */ said: string }) {
   const { go, busy, bad } = useDo(path)
-  return <form className="people-form" onSubmit={(e) => { e.preventDefault(); const reference = String(new FormData(e.currentTarget).get("reference") ?? ""); if (confirm(`Hand on ${said} as ${reference}? It then leaves this list and can't be changed here.`)) void go({ do: "hand-on", code, reference, currency: pay.currency, amount: pay.amount, upTo: pay.upTo }) }}>
+  return <form className="people-form" onSubmit={async (e) => { e.preventDefault(); const reference = String(new FormData(e.currentTarget).get("reference") ?? ""); if (await sure(`Hand on ${said} as ${reference}? It then leaves this list and can't be changed here.`)) void go({ do: "hand-on", code, reference, currency: pay.currency, amount: pay.amount, upTo: pay.upTo }) }}>
     <label>{`ERPNext’s number for ${said}`} <input name="reference" maxLength={100} required /></label>
     <span className="people-do"><button className="btn btn--style-primary btn--size-medium" disabled={busy}>Handed on to ERPNext</button></span>{bad}
   </form>

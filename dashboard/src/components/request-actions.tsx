@@ -1,4 +1,5 @@
 "use client"
+import { sure } from "./sure"
 import { useRouter } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
 import { MESSAGE, type Stage as Step, STAGES, type WayBack, WAYS_BACK } from "@/settings/support"
@@ -22,7 +23,7 @@ export function useDo(path: string) {
 }
 export function Button({ path, body, label, ask, to, first }: { path: string; body: object; label: string; /** The one next thing on this page. */ first?: boolean; /** Asked first, before something that can't be undone. */ ask?: string; /** Where to go afterwards. */ to?: string }) {
   const { go, busy, bad } = useDo(path)
-  return <span className="people-do"><button type="button" className={`btn btn--style-${first ? "primary btn--size-medium" : "secondary btn--size-small"}`} disabled={busy} onClick={() => { if (!ask || confirm(ask)) void go(body, to) }}>{label}</button>{bad}</span>
+  return <span className="people-do"><button type="button" className={`btn btn--style-${first ? "primary btn--size-medium" : "secondary btn--size-small"}`} disabled={busy} onClick={async () => { if (!ask || await sure(ask)) void go(body, to) }}>{label}</button>{bad}</span>
 }
 /**
  * What somebody is writing, kept in this tab of the browser until it is sent, so that going to look at the

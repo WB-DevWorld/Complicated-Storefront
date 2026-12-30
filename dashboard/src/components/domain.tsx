@@ -1,4 +1,5 @@
 "use client"
+import { sure } from "./sure"
 import { useDocumentInfo } from "@payloadcms/ui"
 import { useEffect, useState } from "react"
 import type { Next } from "../domains"
@@ -24,7 +25,7 @@ export function DomainSteps() {
   }, [id])
   if (!id || !d) return null
   const press = async (what: string) => {
-    if (SURE[what] && !confirm(SURE[what])) return
+    if (SURE[what] && !(await sure(SURE[what]))) return
     setBusy(what); setWrong("")
     try { const answer = await fetch(`/api/domains/${id}/${what}`, { method: "POST" }); if (answer.ok) setD(await answer.json() as Next); else setWrong(await say(answer)) } catch { setWrong("There is no connection. Try again.") }
     setBusy("")

@@ -10,6 +10,8 @@ Some lessons stand in the file under another subject than here.
 
 **[Money and orders](#money-and-orders)**
 
+- [A held key that said yes](#a-held-key-that-said-yes)
+- [The one who answers hung up first](#the-one-who-answers-hung-up-first)
 - ["1,250" that became 1.25](#1250-that-became-125)
 - [A basket that shuffled its lines](#a-basket-that-shuffled-its-lines)
 - [A basket whose goods cost nothing](#a-basket-whose-goods-cost-nothing)
@@ -150,6 +152,26 @@ Some lessons stand in the file under another subject than here.
 - [Two finished parts that were each right, and together were not](#two-finished-parts-that-were-each-right-and-together-were-not)
 
 ## Money and orders
+
+### A held key that said yes
+
+1. **Context.** The dashboard asks before it erases, pays back or publishes something, with the browser's own question box.
+2. **Challenge.** On 30 December 2026 we tried Matlao's lesson about holding Enter. With a real key held for 0.7 seconds, the box opened and answered itself with yes. In 1.5 seconds it did so eleven times.
+3. **Root cause.** A key that stays down presses again and again, about thirty times a second. The first press opens the box, the next one lands on its OK. In the shop the same key sent "Add to basket" 47 times in two seconds.
+4. **Action.** `sure` in `dashboard/src/components/sure.ts` asks once, and only when the key is up again. In the shop, `helper.tsx` counts a held Enter as one press; the plus and minus buttons still repeat.
+5. **Outcome.** With the same real key the box stays open and waits. `dashboard/tests/sure.test.ts` also refuses a page that calls `confirm` itself. Nobody is known to have been harmed. A screen reader wasn't tried.
+6. **What we learned.** A question protects only somebody who gets the chance to read it.
+7. **Do.** Test each button that costs something by holding Enter for two seconds, and count what was sent.
+
+### The one who answers hung up first
+
+1. **Context.** The router in front of our servers, Traefik, keeps a quiet connection for 90 seconds, to use it again.
+2. **Challenge.** AccessLobby saw forms lost between Traefik and a Node server: 40 of 4,050 that were sent on purpose at the wrong moment.
+3. **Root cause.** Next.js hangs up after about 6 seconds. We measured it on the shop and the dashboard. A form sent at that moment gets an error 502, and the router doesn't send a form twice.
+4. **Action.** Both images set `KEEP_ALIVE_TIMEOUT=95000`.
+5. **Outcome.** They hold a quiet connection for 96 seconds and still stop within a tenth of a second when told to. Both rehearsals ask the finished image for it. We never saw the error in our own shop, and didn't repeat AccessLobby's trial with Traefik.
+6. **What we learned.** The normal setting of each part was fine, and the two together were not.
+7. **Do.** Where one server stands before another, the one that answers must be the last to hang up. Ask for both numbers.
 
 ### "1,250" that became 1.25
 

@@ -278,7 +278,7 @@ Values are typed on the server and never stored here. Examples: `.env.example` a
 | `SETTINGS_ON_DEMAND`, `SETTINGS_CACHE_URL` | `1`: [a shop is loaded when somebody opens it](PUBLISHED-SETTINGS.md), and the cache that several servers share | No |
 | `CATALOGUE_SECONDS` | How long a price is kept; 30 when left out | No |
 | `BACK_SECONDS` | How often, in seconds, the shop looks whether what customers wait for [is back](ASKED-FOR.md); 300 when left out | No |
-| `RELEASE`, `HOSTNAME`, `PORT`, `NODE_OPTIONS` | Set in the `Dockerfile` | Set |
+| `RELEASE`, `HOSTNAME`, `PORT`, `NODE_OPTIONS`, `KEEP_ALIVE_TIMEOUT` | Set in the `Dockerfile` | Set |
 
 | Dashboard | What |
 |---|---|

@@ -26,7 +26,9 @@ RUN CI=true pnpm prune --prod
 FROM node:22-bookworm-slim
 WORKDIR /app/dashboard
 ARG RELEASE=unknown
-ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3000 RELEASE=$RELEASE
+# The router keeps an idle connection for 90 seconds. Whoever answers must hang up later than whoever asks: Next.js did after
+# 6 seconds by itself, and a form sent at that moment was lost with an error 502 (AccessLobby, 29 December 2026).
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3000 KEEP_ALIVE_TIMEOUT=95000 RELEASE=$RELEASE
 COPY --from=build --chown=node:node /app/dashboard/.next/standalone /app
 COPY --from=build --chown=node:node /app/dashboard/.next/static ./.next/static
 COPY --chown=node:node config /app/config

@@ -62,10 +62,12 @@ export function ShopHelper({ basket, words }: { basket: string; words: Words }) 
       const img = (e.target as Element).closest?.(".card")?.querySelector<HTMLImageElement>(".pics > img + img")
       if (img && !img.parentElement!.dataset.ready) { img.onload = () => shown(img); shown(img) }
     }
+    // A key that stays down is one press. Without this, two seconds of Enter on "Add to basket" sent it 47 times.
+    const held = (e: KeyboardEvent) => { if (e.repeat && e.key === "Enter" && (e.target as Element).closest?.("a, button:not([data-step]), input, summary")) e.preventDefault() }
     const told = (e: Event) => say((e as CustomEvent<Said>).detail)
-    addEventListener("said", told); addEventListener("click", toBasket, true)
+    addEventListener("said", told); addEventListener("click", toBasket, true); addEventListener("keydown", held, true)
     document.addEventListener("submit", submitted); document.addEventListener("click", clicked); document.addEventListener("pointerover", over)
-    return () => { removeEventListener("said", told); removeEventListener("click", toBasket, true); document.removeEventListener("submit", submitted); document.removeEventListener("click", clicked); document.removeEventListener("pointerover", over); clearTimeout(timer.current) }
+    return () => { removeEventListener("said", told); removeEventListener("click", toBasket, true); removeEventListener("keydown", held, true); document.removeEventListener("submit", submitted); document.removeEventListener("click", clicked); document.removeEventListener("pointerover", over); clearTimeout(timer.current) }
   }, [basket, words])
   return <>
     <div className="said" role="status">{said && !side && <p data-bad={said.bad || undefined}><span>{said.text}</span>{said.href && <a href={said.href}>{said.link}</a>}
