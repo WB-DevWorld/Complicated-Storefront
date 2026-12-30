@@ -1,4 +1,5 @@
 "use client"
+import { sure } from "./sure"
 import { type FormEvent, type ReactNode, useRef } from "react"
 import { REASON } from "./sold-words"
 import { useDo } from "./request-actions"
@@ -21,10 +22,10 @@ function useOnce(path: string) {
 /** Some pieces of an order's lines. `fixed`: exactly these, as with a parcel that goes out once more. */
 export function PiecesForm({ path, body, lines, label, start, fixed, ask, main, about }: { path: string; body: object; lines: Line[]; label: string; /** Begins with all of them, or with none. */ start: "all" | "none"; fixed?: boolean; ask?: string; /** The one next thing on this page. */ main?: boolean; about?: "parcel" | "return" }) {
   const { go, busy, bad } = useOnce(path)
-  const press = (e: FormEvent<HTMLFormElement>) => {
+  const press = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     const { carrier, tracking, reason, ...rest } = typed(e.currentTarget), pieces = fixed ? Object.fromEntries(lines.map((l) => [l.id, l.most])) : Object.fromEntries(lines.map((l) => [l.id, Number(rest[`pieces ${l.id}`])]))
-    if (!ask || confirm(ask)) void go({ ...body, pieces, ...(about === "parcel" ? { carrier, tracking } : about === "return" ? { reason } : {}) })
+    if (!ask || await sure(ask)) void go({ ...body, pieces, ...(about === "parcel" ? { carrier, tracking } : about === "return" ? { reason } : {}) })
   }
   return <form className="people-form" onSubmit={press}>
     {!fixed && <ul className="plain pieces">{lines.map((l) => <li key={l.id}><label><span>{l.name}</span><input type="number" name={`pieces ${l.id}`} min={0} max={l.most} step={1} required defaultValue={start === "all" ? l.most : 0} /><small>of {l.most}</small></label></li>)}</ul>}
@@ -38,7 +39,7 @@ export function RefundForm({ at, part, currency, goods, delivery }: { at: string
   const { go, busy, bad } = useOnce("/sold/refund")
   // Emptied when it is paid, and never because the page looked again: by then somebody may be typing the next amount.
   const pay = async (form: HTMLFormElement, x: object) => { if (await go({ at, part, currency, ...x })) form.reset() }
-  return <form className="people-form" onSubmit={(e) => { e.preventDefault(); const x = typed(e.currentTarget), of = [x.goods && `${currency} ${x.goods} of the price`, x.delivery && `${currency} ${x.delivery} of the delivery`].filter(Boolean).join(" and "); if (!of || confirm(`Pay back ${of}? It can’t be undone.`)) void pay(e.currentTarget, x) }}>
+  return <form className="people-form" onSubmit={async (e) => { e.preventDefault(); const form = e.currentTarget, x = typed(form), of = [x.goods && `${currency} ${x.goods} of the price`, x.delivery && `${currency} ${x.delivery} of the delivery`].filter(Boolean).join(" and "); if (!of || await sure(`Pay back ${of}? It can’t be undone.`)) void pay(form, x) }}>
     <label>Of the price, in {currency} <input name="goods" inputMode="decimal" autoComplete="off" maxLength={14} /><small>{goods} at most.</small></label>
     {delivery && <label>Of the delivery, in {currency} <input name="delivery" inputMode="decimal" autoComplete="off" maxLength={14} /><small>{delivery} at most.</small></label>}
     <span className="people-do"><button className="btn btn--size-small" disabled={busy}>Pay it back</button></span>{bad}</form>
@@ -47,7 +48,7 @@ export function RefundForm({ at, part, currency, goods, delivery }: { at: string
 /** The goods are here again, so the money goes back. */
 export function ReceivedForm({ at, id, delivery }: { at: string; id: string; delivery: boolean }) {
   const { go, busy, bad } = useDo("/sold/received")
-  return <form className="people-form" onSubmit={(e) => { e.preventDefault(); const all = new FormData(e.currentTarget).has("delivery"); if (confirm(`Are the goods here? Their price${all ? " and the delivery" : ""} goes back to the customer now.`)) void go({ at, return: id, delivery: all }) }}>
+  return <form className="people-form" onSubmit={async (e) => { e.preventDefault(); const all = new FormData(e.currentTarget).has("delivery"); if (await sure(`Are the goods here? Their price${all ? " and the delivery" : ""} goes back to the customer now.`)) void go({ at, return: id, delivery: all }) }}>
     {delivery && <span className="choices"><label><input type="checkbox" name="delivery" /> Also pay back the delivery</label></span>}
     <span className="people-do"><button className="btn btn--size-small" disabled={busy}>They are here, pay back</button></span>{bad}</form>
 }

@@ -1,4 +1,5 @@
 "use client"
+import { sure } from "./sure"
 import { useRouter } from "next/navigation"
 import { type FormEvent, useState } from "react"
 import { ALL, areas, isPermission, type Permission, PERMISSIONS, whole } from "../permissions"
@@ -23,7 +24,7 @@ const Bad = ({ children }: { children: string }) => (children ? <p role="alert" 
 /** A button that asks once more before it does something. */
 export function Do({ path, body, label, ask, to }: { path: string; body: object; label: string; /** Asked first. Left out for something that is undone as easily. */ ask?: string; /** Where to go after it. */ to?: string }) {
   const { bad, busy, go } = useSend()
-  return <span className="people-do"><button type="button" className="btn btn--style-secondary btn--size-small" disabled={busy} onClick={() => { if (!ask || confirm(ask)) void go(path, body, undefined, to) }}>{label}</button>{bad && <span role="alert" className="desk-bad">{bad}</span>}</span>
+  return <span className="people-do"><button type="button" className="btn btn--style-secondary btn--size-small" disabled={busy} onClick={async () => { if (!ask || await sure(ask)) void go(path, body, undefined, to) }}>{label}</button>{bad && <span role="alert" className="desk-bad">{bad}</span>}</span>
 }
 
 const LastDay = ({ value, most, owner }: { value?: string | null; /** The last day of the person who gives it. */ most: string | null; owner: boolean }) => <label>Last day here{most ? "" : ", if there is one"} <input type="date" name="until" defaultValue={value?.slice(0, 10)} min={today()} max={most?.slice(0, 10)} disabled={owner} required={Boolean(most) && !owner} />

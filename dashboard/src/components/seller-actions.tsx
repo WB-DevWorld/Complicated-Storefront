@@ -1,4 +1,5 @@
 "use client"
+import { sure } from "./sure"
 import { useRouter } from "next/navigation"
 import { type FormEvent, Fragment, useState } from "react"
 import type { Settings } from "../sellers"
@@ -66,7 +67,7 @@ export function AddPicture({ path }: { path: string }) {
 /** An amount and why. Staff decide with it, and a seller offers. */
 export function Amount({ path, body, most, digits, currency, name, why, words, label, ask, needed }: Send & { most: number; digits: number; currency: string; name: string; why: string; words: string; label: string; ask: string; needed?: boolean }) {
   const { go, busy, bad } = useDo(path)
-  return <form className="people-form" onSubmit={(e) => { e.preventDefault(); const form = e.currentTarget, amount = typed(form, "amount"), n = minor(amount, digits); /* Said as it was read, so that a slip shows. */ if (confirm(ask.replace("%", `${currency} ${Number.isNaN(n) ? amount : (n / 10 ** digits).toFixed(digits)}`))) void go({ ...body, amount: n, [words]: typed(form, words) }) }}>
+  return <form className="people-form" onSubmit={async (e) => { e.preventDefault(); const form = e.currentTarget, amount = typed(form, "amount"), n = minor(amount, digits); /* Said as it was read, so that a slip shows. */ if (await sure(ask.replace("%", `${currency} ${Number.isNaN(n) ? amount : (n / 10 ** digits).toFixed(digits)}`))) void go({ ...body, amount: n, [words]: typed(form, words) }) }}>
     <label>{name}, in {currency} <input name="amount" inputMode="decimal" autoComplete="off" required /><small className="soft">At most {(most / 10 ** digits).toFixed(digits)}</small></label>
     <label>{why} <textarea name={words} rows={3} maxLength={3000} required={needed} /></label>
     <span className="people-do"><button className="btn btn--style-primary btn--size-medium" disabled={busy}>{label}</button></span>{bad}</form>
@@ -105,8 +106,8 @@ export function InboxForm({ path, which, now, name }: { path: string; which: "st
 }
 export function TermsForm({ path, words, trial, first }: { path: string; words: string; trial: boolean; first: boolean }) {
   const { go, busy, bad } = useDo(path), [lawyer, setLawyer] = useState(false), [done, setDone] = useState(false)
-  return <form className="people-form seller-terms" onChange={() => setDone(false)} onSubmit={(e) => { e.preventDefault(); const form = e.currentTarget
-    if (confirm(first ? "Publish these terms?" : "Publish these terms? Every seller has to agree to them again.")) void go({ words: typed(form, "words"), lawyer, days: Number(typed(form, "days")) }).then(setDone) }}>
+  return <form className="people-form seller-terms" onChange={() => setDone(false)} onSubmit={async (e) => { e.preventDefault(); const form = e.currentTarget
+    if (await sure(first ? "Publish these terms?" : "Publish these terms? Every seller has to agree to them again.")) void go({ words: typed(form, "words"), lawyer, days: Number(typed(form, "days")) }).then(setDone) }}>
     <label>The terms <textarea name="words" rows={16} required defaultValue={words} /></label>
     <fieldset><legend>Checked</legend><label><input type="checkbox" checked={lawyer} onChange={(e) => setLawyer(e.target.checked)} /> <span>A lawyer has checked exactly these words<br /><small className="soft">{trial ? "This store is in a trial, so a draft can be published without it. Sellers then read that it is a draft." : "Without that they can't be published."}</small></span></label></fieldset>
     <label>Days that present sellers have to agree <input name="days" type="number" min={14} max={180} defaultValue={30} /></label>

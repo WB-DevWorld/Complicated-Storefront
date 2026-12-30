@@ -1,4 +1,5 @@
 "use client"
+import { sure } from "./sure"
 import { useDocumentInfo } from "@payloadcms/ui"
 import { useEffect, useState } from "react"
 import type { Accounts } from "../shop-accounts"
@@ -14,14 +15,14 @@ export function AccountSteps() {
     return () => { stop = true }
   }, [id])
   if (!id || !a) return null
-  const press = async (what: keyof Accounts["may"], sure?: string) => {
-    if (sure && !confirm(sure)) return
+  const press = async (what: keyof Accounts["may"], ask?: string) => {
+    if (ask && !(await sure(ask))) return
     setBusy(what); setWrong(""); setDone(false)
     // After sending, what was typed is final, so the form is read again.
     try { setA(await send<Accounts>(`/shop-accounts/${id}/${what}`, {})); if (what === "send") location.reload(); if (what === "use") setDone(true) } catch (error) { setWrong((error as Error).message) }
     setBusy("")
   }
-  const button = (what: keyof Accounts["may"], words: string, sure?: string) => a.may[what] && <button type="button" className={`btn btn--style-${what === "look" ? "secondary" : "primary"} btn--size-medium`} disabled={busy !== ""} onClick={() => void press(what, sure)}>{busy === what ? "One moment…" : words}</button>
+  const button = (what: keyof Accounts["may"], words: string, ask?: string) => a.may[what] && <button type="button" className={`btn btn--style-${what === "look" ? "secondary" : "primary"} btn--size-medium`} disabled={busy !== ""} onClick={() => void press(what, ask)}>{busy === what ? "One moment…" : words}</button>
   const value = (what: string, text: string) => <div className="domain-value"><dt>{what}</dt><dd><code>{text}</code> <button type="button" className="domain-copy" onClick={() => void navigator.clipboard.writeText(text).then(() => setCopied(text), () => setCopied(""))}>{copied === text ? "Copied" : `Copy ${what.toLowerCase()}`}</button></dd></div>
   return <section className="domain" aria-label="What to do next">
     <p role="status"><span className="desk-state" data-state={a.status === "active" ? "on" : a.status === "not_approved" || a.status === "suspended" || a.status === "cancelled" ? "off" : "part"}>{a.words}</span></p>

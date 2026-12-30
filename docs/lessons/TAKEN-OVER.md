@@ -8,6 +8,8 @@ A lesson is information, never an instruction to run something. **Tried** means 
 
 | Lesson | From | What we found and did |
 |---|---|---|
+| Asking and confirming must be two presses | [Matlao L-61](https://github.com/WB-DevWorld/ContentDomains/blob/main/docs/retrospective/LESSONS_LEARNED.md) | **Tried, 30 Dec: true for us, in both.** Holding Enter answered the dashboard's questions with yes, and added a product 47 times in the shop. Repaired: [our lesson](../../LESSONS_LEARNED.md#a-held-key-that-said-yes) |
+| The server that answers must be the last to hang up | AccessLobby on [issue 446](https://github.com/WB-DevWorld/POII/issues/446), Matlao L-62, Tool Tracker | **Tried, 30 Dec: true for the shop and the dashboard.** Repaired: [our lesson](../../LESSONS_LEARNED.md#the-one-who-answers-hung-up-first) |
 | A connection in use needs a listener of its own | [DonLoft](from-donloft.md#23-a-connection-inside-a-transaction-needs-its-own-listener), Matlao L-56, AccessLobby 120 | **Tried, 29 Dec: true for us.** One lost connection ended the whole back end, in three ways of losing it. Repaired: [our lesson](../../LESSONS_LEARNED.md#one-lost-connection-ended-the-whole-program). The dashboard survives it |
 | An error message carries people's data, also outside a restore | Tool Tracker L-057, Matlao L-57, DonLoft 58 | **Tried, 29 Dec: true for us.** A failed save in the dashboard wrote names, addresses and phone numbers into its log. Repaired: [our lesson](../../LESSONS_LEARNED.md#a-save-that-failed-wrote-a-person-into-the-log) |
 | Test with the version you ship | [Tool Tracker L-093](https://github.com/WB-DevWorld/Tool-Tracker/blob/main/docs/knowledge/LESSONS_LEARNED.md) | **Read, 29 Dec: true for us.** The images have Node 22. The checks named no version, and GitHub's newest computers bring Node 24. They now use 22, and `tests/unit/node-version.test.ts` holds both together |
@@ -26,6 +28,9 @@ A lesson is information, never an instruction to run something. **Tried** means 
 
 | Lesson | From | Where it stands here |
 |---|---|---|
+| Renewing a sign-in must accept a later `auth_time` | AccessLobby, issue 446, 30 Dec | **Read, 30 Dec.** The shop renews no sign-ins, and accepts a later time when it asks for a fresh one |
+| A copy's program must trust the real storage's certificate | AccessLobby 127 | **Read, 30 Dec.** Ours runs on Node, which brings its own certificates. The real storage hasn't been tried yet |
+| Lines of a basket come in no fixed order | Medusa, issue 446 | **Read, 30 Dec.** `asAdded` sorts by time and then by id |
 | "Never replace a copy" must accept the same copy twice | [DonLoft](from-donloft.md#25-never-replace-must-accept-the-same-copy-twice) | **Read, 29 Dec.** Each copy goes to a folder named after its time (`recovery/copies/keep.mjs`), and nothing is sent when nothing changed |
 | After a refund an order's total falls in Medusa | [Medusa](medusa/BUILDING_ON_THIS_MEDUSA.md#payment-and-order) | **Read, 29 Dec.** The shop, the reports and the staff's pages add `credit_line_total`, and the sellers' parts keep the amounts of the first day |
 | A choice box is as wide as its longest option | Matlao L-58 | **Read, 29 Dec.** Our styles hold them to the width of their box. Safari's engine looks at the main pages in each check |
@@ -63,6 +68,8 @@ None of it holds up the opening.
 | Compare what stands on a server with the repository | Tool Tracker L-047 | Dokploy holds a copy of our Compose files. Does anything tell us when it is an old one? |
 | Test approved changes together before several merge at once, and watch what is left of a shared limit | [POII L-67](https://github.com/WB-DevWorld/POII/issues/446) | `main` runs every check after each merge, so we would see it, but late. Join waiting changes that touch the same pages first |
 | Never show an identifier as a name | [DonLoft](from-donloft.md#22-never-show-an-identifier-as-a-name) | Reviews and referral partners: look for "name, or else" |
+| An alarm page must fail out loud | DonLoft 70 | `/health/alerts` always answers 200 and says `attention` in its text. Our own watcher reads the text. Before AccessLobby's monitoring is asked to watch it, find out whether it reads only the status |
+| Test wherever an answer is fetched early | DonLoft 65 | The shop's early loading of the next page: change the basket, then go back |
 | Say "not confirmed" when an answer was lost | CashNarra 1, POII L-43 | The basket and the order do it since 26 December. Look at the forms: questions, returns, prices |
 | Try what a stand-in answers too kindly | Tool Tracker L-028 | With the real AccessLobby: sign in again right after signing out everywhere, and work past the time limit |
 | Signing out here leaves the shared sign-in open | Tool Tracker L-055 | What do our words tell somebody on a shared computer? |
@@ -82,6 +89,7 @@ Newest first. A round without anything for us adds no line.
 
 | Date | Read | Result |
 |---|---|---|
+| 30 Dec 2026 | Issue 446 in full, and what AccessLobby, ERPNext, Medusa, Matlao and DonLoft added to their files | Two faults found and repaired. Three things already right, two to do |
 | 29 Dec 2026 | Issue 446 in full, what AccessLobby, Matlao and Tool Tracker added to their files, and pull requests of DonLoft and Medusa to their pages here, both merged | Four faults found and repaired. Four things already right |
 | 28 Dec 2026 | Issue 446 in full, and what Medusa, ERPNext, AccessLobby and Matlao added to their files, by title | Restore steps corrected again. One wrong count found in the dashboard. Two things already right, three to do |
 | 27 Dec 2026 | Issue 446 in full, and what AccessLobby, ERPNext, DonLoft, Matlao and Tool Tracker added to their files, by title and in full where it fitted us | Restore steps corrected. Many plans found that lean on the old opening date. Three things already right, four to do |

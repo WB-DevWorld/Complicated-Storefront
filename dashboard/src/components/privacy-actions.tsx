@@ -1,4 +1,5 @@
 "use client"
+import { sure } from "./sure"
 import { type FormEvent, useState } from "react"
 import type { Erased, Found, Held } from "../privacy"
 import { useAwake } from "./awake"
@@ -30,8 +31,8 @@ export function AskPerson({ shops }: { shops: { key: string; name: string }[] })
     const at = URL.createObjectURL(new Blob([JSON.stringify(file, null, 2)], { type: "application/json" })), link = Object.assign(document.createElement("a"), { href: at, download: "personal-data.json" })
     link.click(); URL.revokeObjectURL(at)
   }
-  const erase = () => {
-    if (!confirm(`Erase ${goes.length === 1 ? "this 1 thing" : `these ${goes.length} things`} for good? Nobody can bring it back.`)) return
+  const erase = async () => {
+    if (!(await sure(`Erase ${goes.length === 1 ? "this 1 thing" : `these ${goes.length} things`} for good? Nobody can bring it back.`))) return
     void run(async () => { const { of, is } = found!; setDone((await send<{ areas: Erased }>("/privacy/erase", { ...of, prints: Object.fromEntries(Object.entries(is.areas).map(([k, a]) => [k, a.print])) })).areas); setFound(null) })
   }
   const parts = Object.values(done ?? {}), gone = parts.reduce((n, p) => n + ("gone" in p ? p.gone : 0), 0), left = parts.flatMap((p) => ("stays" in p ? p.stays : [])), failed = [...new Set(parts.flatMap((p) => ("failed" in p ? [p.failed] : [])))]
