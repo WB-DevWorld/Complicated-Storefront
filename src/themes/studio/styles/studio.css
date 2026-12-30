@@ -257,8 +257,9 @@
   .act { padding: 0 10px 10px; }
   .act :is(form > button, .button) { min-height: 36px; font-size: 0.8125rem; background: var(--primary); color: var(--on-primary); border: 0; }
   .peek { display: contents; }
-  .peek .keep button:first-child { position: absolute; top: 0; right: 0; opacity: 1; }
   .peek :is(a, button) { background: none; border: 0; }
+  /* Photos reach the corner, so the heart has a light plate under it: its lines stay readable on every photo. */
+  .peek .keep button:first-child { position: absolute; top: 0; right: 0; opacity: 1; background: var(--plate); }
   .peek :is(a, button):hover { color: var(--link); }
   .quick { border-radius: var(--radius); }
   .quick .pic { border-radius: var(--radius); }
@@ -492,13 +493,13 @@
   }
 }
 /* A narrow card has no room for these two next to the button, so they stand on the picture, under the heart. */
-[data-design="studio"] .piece { container-type: inline-size; }
+[data-design="studio"] .piece { container-type: inline-size; --plate: radial-gradient(circle, color-mix(in srgb, var(--card) 86%, transparent) 15px, transparent 15.5px); }
 [data-design="studio"] .pieces .card.piece {
   @media (hover: hover) {
     @container (max-width: 251px) {
       .act { padding-right: 10px; @media (min-width: 640px) { padding-right: 15px; } }
-      .peek .beside, .peek a { right: 4px; bottom: auto; }
-      .peek .beside { top: 42px; }
+      .peek .beside, .peek a { right: 4px; bottom: auto; background: var(--plate); }
+      .peek .beside { top: 42px; right: 2px; }
       .peek a { top: 80px; }
     }
   }
