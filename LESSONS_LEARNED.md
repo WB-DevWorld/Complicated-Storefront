@@ -10,6 +10,7 @@ Some lessons stand in the file under another subject than here.
 
 **[Money and orders](#money-and-orders)**
 
+- [A list that brought a suspended company back](#a-list-that-brought-a-suspended-company-back)
 - [A held key that said yes](#a-held-key-that-said-yes)
 - [The one who answers hung up first](#the-one-who-answers-hung-up-first)
 - ["1,250" that became 1.25](#1250-that-became-125)
@@ -153,6 +154,16 @@ Some lessons stand in the file under another subject than here.
 
 ## Money and orders
 
+### A list that brought a suspended company back
+
+1. **Context.** The dashboard tells the back end about a company as soon as it is changed. Once a minute it also sends the whole list, if anything in it changed.
+2. **Challenge.** On 30 December 2026 one check failed: a company that had just been suspended counted as active in the back end. The change in that pull request had nothing to do with it.
+3. **Root cause.** The list was read just before the suspension was saved, and arrived just after the message about it. The older news won, until the next list a minute later.
+4. **Action.** A change waits for a list that is on its way, and no list goes out until three seconds after a change (`beforeLists` in `dashboard/src/listed.ts`).
+5. **Outcome.** With twenty lists a second instead of one a minute, the test failed in both tries before the repair, and passed in three of three after it. The dashboard itself refused the company all the time. No outside company uses it yet.
+6. **What we learned.** Two ways to tell the same thing need an order, or the slower one speaks last.
+7. **Do.** When a check fails "by chance", make the rare moment common and see it fail again before you repair it.
+
 ### A held key that said yes
 
 1. **Context.** The dashboard asks before it erases, pays back or publishes something, with the browser's own question box.
@@ -168,10 +179,10 @@ Some lessons stand in the file under another subject than here.
 1. **Context.** The router in front of our servers, Traefik, keeps a quiet connection for 90 seconds, to use it again.
 2. **Challenge.** AccessLobby saw forms lost between Traefik and a Node server: 40 of 4,050 that were sent on purpose at the wrong moment.
 3. **Root cause.** Next.js hangs up after about 6 seconds. We measured it on the shop and the dashboard. A form sent at that moment gets an error 502, and the router doesn't send a form twice.
-4. **Action.** Both images set `KEEP_ALIVE_TIMEOUT=95000`.
-5. **Outcome.** They hold a quiet connection for 96 seconds and still stop within a tenth of a second when told to. Both rehearsals ask the finished image for it. We never saw the error in our own shop, and didn't repeat AccessLobby's trial with Traefik.
+4. **Action.** Both images set `KEEP_ALIVE_TIMEOUT=95000`, and load `src/stopping.mjs`. The number alone had a price that Matlao found the same evening: a server that is busy when it is told to stop then needs 97 seconds, and Docker cuts it off after 10 or 15.
+5. **Outcome.** They hold a quiet connection for 96 seconds. Told to stop while an answer was under way, both gave the answer and ended 1.4 seconds after the signal. The number alone was merged for an hour, because we had only tried to stop a server with nothing to do. We never saw a lost form in our own shop, and didn't repeat AccessLobby's trial with Traefik.
 6. **What we learned.** The normal setting of each part was fine, and the two together were not.
-7. **Do.** Where one server stands before another, the one that answers must be the last to hang up. Ask for both numbers.
+7. **Do.** Where one server stands before another, the one that answers must be the last to hang up. Ask for both numbers. Try every stop while a request is running.
 
 ### "1,250" that became 1.25
 
