@@ -99,7 +99,7 @@ Measured again on 28 December 2026 on the same kind of computer, after [stores b
 
 - **What limits it is Medusa, not the shop.** One Medusa process works on one processor core, and each change to a basket keeps it busy for 0.1 to 0.2 seconds. More buyers wait in one line. Postgres had nothing to do and the shop used a fifth of a core. A profile of Medusa shows no single slow place.
 - **What our shop could do, it does now:** it asks less. That helps "Add to basket" a lot, and the steps of the checkout only with few buyers: with 25 they are as slow as before.
-- **More Medusa processes help all of it.** With `medusa start --cluster 3` the old shop code also kept to the targets with 25 buyers. That is a setting of Medusa's own team: M20 in [the requests](../plan/REQUESTS-TO-TEAMS.md).
+- **More Medusa processes help all of it.** With three (`medusa start --cluster 3`) the old shop code also kept to the targets with 25 buyers. **Don't use that option on a server:** Medusa's team found that in 2.24.3 a stop never reaches its processes. They built their own way, two processes on each server: M20 in [the requests](../plan/REQUESTS-TO-TEAMS.md).
 - One earlier try with three processes, while the computer was busy with something else, was three to four times slower and had one fault that nobody looked into. It did not come back in three more tries.
 
 **One buyer on a slowed phone** (processor 4 times slower, 1.6 Mbit/s, 150 ms), the middle of five, from pressing the button:
