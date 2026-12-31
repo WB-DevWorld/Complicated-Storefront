@@ -104,6 +104,7 @@ export function MenuTree({ path }: { path: string }) {
       {!begin.length && !rows.some((r) => r.to === "/categories") && <button type="button" className="tree-add" disabled={full} onClick={() => { const { key: _, level: _l, ...has } = allCategories(languages); add(rows.length, 0, has) }}>Add all categories</button>}
       {before.current.length > 0 && <button type="button" className="tree-add" onClick={undo}>Undo</button>}
     </p>}
+    {!disabled && full && <p className="tree-help" role="status">This menu is full: it can have {MENU_LINKS} links. Take one away to add another.</p>}
     {!disabled && places && <Several key={rows.length} groups={placesOf(places)} room={MENU_LINKS - rows.length} add={(chosen) => { redo([...rows, ...chosen.map((c) => newRow(0, { to: c.to, label: named(c.name, c.titles) }))]); setSaid(`${chosen.length} links added at the end`) }} />}
     <p className="hide" aria-live="polite">{said}</p>
   </div>

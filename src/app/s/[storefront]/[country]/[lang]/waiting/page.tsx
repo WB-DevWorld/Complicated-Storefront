@@ -31,5 +31,6 @@ export default async function Waiting({ params, searchParams }: { params: Params
   // Nothing was paid yet: this order comes before its money.
   if (one((await searchParams).for) === "order") return <><Way w={w} at={1} /><div className="panel"><h1>{t.momoMaking}</h1><p>{t.momoMakingBody}</p><p className="row">{again}</p><AskUs shop={shop} /></div></>
   return <><Way w={w} at={1} /><div className="panel"><h1>{t.waiting}</h1><p>{t.waitingBody}</p>
-    <p className="row">{again}<a href={`${path}/checkout/pay`}>{t.backToPay}</a></p><p>{t.waitingLong}</p><AskUs shop={shop} /></div></>
+    <p className="row">{again}<a href={`${path}/checkout/pay`}>{t.backToPay}</a></p><p>{t.waitingLong}</p><AskUs shop={shop} />
+    <p>{t.waitingNot} <a href={`${path}/basket`}>{t.basket}</a></p></div></>
 }

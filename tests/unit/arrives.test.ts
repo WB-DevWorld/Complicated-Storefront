@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { ahead, arrives, arrivesBy, dayPromised, times, zoneOf } from "@/lib/arrives"
+import { ahead, arrives, arrivesBy, dayPromised, momentIn, times, zoneOf } from "@/lib/arrives"
 import type { Storefront } from "@/lib/config"
 import { clockNearby, clockOf, keptNow, shortFor } from "@/lib/delivery"
 import type { Delivery } from "@/lib/medusa"
@@ -137,4 +137,10 @@ it("goes by the days and the verb Medusa sends, before the shop's own setting", 
   const facts = { closed_weekdays: ["thursday", "sunday"], counted_from: "order" }
   expect(at(choice("delivery-same-day", 80, SAME, facts), "24T09:00")).toContain("No delivery today")
   expect(at(choice("delivery-same-day", 80, SAME, { closed_weekdays: ["sunday"], counted_from: "order" }), "24T09:00", shop({}))).toBe("Order before 3:00 PM to get it today.")
+})
+
+it("says the hour of an order in the customer's own time, and only the day where a country has several", () => {
+  expect(momentIn("2026-12-31T23:30:00Z", "gh", "en")).toMatch(/^December 31, 2026 at 11:30\s?PM$/)
+  expect(momentIn("2026-12-31T23:30:00Z", "ng", "en")).toMatch(/^January 1, 2027 at 12:30\s?AM$/)
+  expect(momentIn("2026-12-31T23:30:00Z", "us", "en")).toBe("December 31, 2026")
 })

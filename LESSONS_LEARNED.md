@@ -75,6 +75,7 @@ Some lessons stand in the file under another subject than here.
 
 **[Building the app](#building-the-app)**
 
+- [Everything worked, for whoever already knew why](#everything-worked-for-whoever-already-knew-why)
 - [The question that moved the lists while it was answered](#the-question-that-moved-the-lists-while-it-was-answered)
 - [The name that went back to "Delivery"](#the-name-that-went-back-to-delivery)
 - [The list whose styles reached into the menu](#the-list-whose-styles-reached-into-the-menu)
@@ -568,6 +569,16 @@ The same day it came back in another dress. A check of colours failed now and th
 7. **Do.** Look for a single backslash in every query written between backticks, and test each pattern with a value that it must change.
 
 ## Building the app
+
+### Everything worked, for whoever already knew why
+
+1. **Context.** On 31 December 2026 another team shared what they learned from watching people who had never seen their shop use it without help. We held each finding against our own shop and dashboard.
+2. **Challenge.** All our tests passed. Yet a "+" at the last piece did nothing and gave no reason. A list let its oldest product go without a word. The page of an unfinished payment had no way back to the basket. The offer to install covered the end of a page, and asked while a form was being filled in. In the dashboard, several buttons were grey and didn't say what was missing.
+3. **Root cause.** Our tests know the answer. They press the right button and look for the right result. Nobody had asked what a person sees who presses at the wrong moment, changes their mind, or doesn't know the rule.
+4. **Action.** Each of these says why now, and what to do next, in all seven designs. The page of saved products leads to the comparison, and an order says when it was placed, date and time.
+5. **Outcome.** `tests/access/says-why.test.ts` holds it. Its first five tests all failed on the shop as it was. Looking at the repair in each design found one more: "Not now" was dark blue on a dark band in a design that colours such buttons itself.
+6. **What we learned.** "It refuses correctly" is only half of a rule. The other half is that the person knows why, and has somewhere to go.
+7. **Do.** For each control ask four questions. Does pressing it always do something somebody can see? Does a refusal say why, and what next? Has every waiting step a way out? Is a promise, such as a delivery price, the same on every page? Then **watch somebody who has never seen the shop, without helping.** We have not done that yet.
 
 ### A share link that ended at Cloudflare
 

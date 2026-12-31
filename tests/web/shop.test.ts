@@ -111,10 +111,12 @@ it("takes an order from the basket to the end, at the quantity price", async () 
   expect((await go("/shop/payment/return?reference=anything")).to).toBe(`${site}/shop/gh/en/waiting`)
   const waiting = (await go("/shop/gh/en/waiting")).body
   expect(waiting).toContain("no order has been made yet"); expect(waiting).toContain("https://wa.me/233000000000"); expect(waiting).not.toMatch(/order number|thank you/i)
+  // And there is a way out, for somebody who doesn't want to pay any more.
+  expect(waiting).toMatch(/Your products are still in your basket\.(<!-- -->)? <a href="\/shop\/gh\/en\/basket"/)
   shop.back.state.paid = true
   expect((await go("/shop/payment/return")).to).toBe(`${site}/shop/gh/en/order`)
   const order = (await go("/shop/gh/en/order")).body
-  expect(order).toContain("41"); expect(order).toContain("GH₵1,150.00")
+  expect(order).toContain("41"); expect(order).toContain("GH₵1,150.00"); expect(order.replaceAll("<!-- -->", "")).toMatch(/Placed on \w+ \d+, \d{4} at \d+:\d\d\s[AP]M/)
   expect((await go("/shop/payment/return")).to).toBe(`${site}/shop/gh/en/order`)
   expect((await go("/shop/gh/en/basket")).body).toContain("Your basket is empty")
   // Somebody else sees neither the order nor the basket.

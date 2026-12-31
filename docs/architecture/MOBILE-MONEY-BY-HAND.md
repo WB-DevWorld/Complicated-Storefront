@@ -10,7 +10,7 @@ It is not the same as Mobile Money through Paystack, where Paystack confirms the
 
 | The customer sees | When | What they can do |
 |---|---|---|
-| Now send the money | The time runs | See amount, number and name; send ID and screenshot; ask once for 15 more minutes, in the last 5 |
+| Now send the money | The time runs | See amount, number and name; send ID and screenshot; ask once for 15 more minutes, in the last 5; read that they can simply leave, and the order ends by itself |
 | We are checking your payment | The proof was sent | Look again. The page also asks by itself every 30 seconds |
 | Your payment is confirmed | Staff found the money | Follow the order |
 | The order's page, with "Refunded" | Staff stopped the order after confirming it. Medusa only writes that down: **staff send the money back by hand** | Contact the shop |
@@ -49,4 +49,5 @@ Without that part it is off again. Orders that wait for money keep their page.
 
 - No message tells the customer that staff have confirmed: they look at the page.
 - Medusa knows Sundays but no public holidays, so on a holiday it promises a check that may not happen.
+- A customer can't cancel a waiting order at once. It holds its goods until the time is over. Ask Medusa's team before switching this on.
 - The French words were written by a machine.

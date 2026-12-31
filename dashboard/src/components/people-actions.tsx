@@ -99,6 +99,6 @@ export function RoleForm({ shop, able, role, below, users, back, start, without 
           return <label key={p} data-why={why ? "" : undefined}><input type="checkbox" checked={all.includes(p)} disabled={Boolean(why)} onChange={(e) => set([p], e.currentTarget.checked)} /> <span>{PERMISSIONS[p][1]}{why && <small> ({why})</small>}</span></label> })}</fieldset> })}</div>
     <Bad>{bad}</Bad>
     <div className="role-form__end"><button className="btn btn--style-primary btn--size-medium" disabled={busy || !all.length}>Save the role</button><a className="btn btn--style-secondary btn--size-medium" href={back}>Cancel</a>
-      <span aria-live="polite">{all.filter((p) => !without.includes(p)).length} of {ALL.length - without.length} things{users > 0 && <>. <b>{users === 1 ? "1 person has" : `${users} people have`} this role, and the change counts for them at once.</b></>}</span></div>
+      <span aria-live="polite">{all.filter((p) => !without.includes(p)).length} of {ALL.length - without.length} things{!all.length && ". Tick at least one"}{users > 0 && <>. <b>{users === 1 ? "1 person has" : `${users} people have`} this role, and the change counts for them at once.</b></>}</span></div>
   </form>
 }
