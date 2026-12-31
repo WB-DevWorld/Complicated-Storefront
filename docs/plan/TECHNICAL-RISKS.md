@@ -17,7 +17,7 @@ Risks of the architecture: how parts are cut, joined and run. Asked by the owner
 | R7 | A commission or reward is paid twice, or for a returned order | Medium | High | Nothing is paid by the program. ERPNext books, a person approves. Each order is approved once, and what comes back is a line of its own ([built, off](../architecture/REFERRALS.md#what-a-partner-earns)) | A claim on a cancelled or refunded order | Owner, growth |
 | R8 | Test payments are counted as sales | Medium | Medium | Not solved: Medusa's orders carry no mark of a test payment that we read. Ask Medusa before the first report | Sales on a day without customers | Growth, Medusa |
 | **Joining systems** | | | | | | |
-| R9 | A notice about an order never comes | Medium | Medium | Notices are hints. The nightly look at Medusa is still **missing** | Fewer orders here than in Medusa | Growth |
+| R9 | A notice about an order never comes | Medium | Medium | Notices are hints. A regular look at Medusa is built (`backend/src/sales/look.ts`), and off with the back end | Fewer orders here than in Medusa | Growth |
 | R10 | Medusa's update changes a field we read | Medium | Medium | What it sends is checked and refused when a field is missing, so the job waits and is counted. The shop has tests on Medusa's real code; `backend/` hasn't yet | Jobs that gave up | Growth |
 | R11 | Nine teams change shared contracts at the same time | High | High | Requests and answers in writing; tests on a fixed version of Medusa | A field that is "agreed" and never seen | All |
 | **Running it** | | | | | | |

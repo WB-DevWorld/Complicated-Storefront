@@ -2,7 +2,7 @@
 
 The one home of our own business logic: what keeps a business record, talks to another system on a schedule, sends messages, or must survive a restart. Until 26 December 2026 it was called the growth service. Why it exists: [the decision](../decisions/nestjs-back-end.md).
 
-**State, 28 December 2026.** Built and tested on one computer and in GitHub's checks: the foundation (`platform`), `sales`, day totals in `measuring` and what customers ask in `service`, referral partners in `partners`, emails in `messages`, spending in `marketing`, and the report on sales and profit in `insight`, each with its way to the dashboard. **Not deployed, and nothing uses it:** every piece has a setting, and all are off. Tested with a real Postgres, the built dashboard and a pretend Medusa. Reading orders was also tried by hand against CETECH Medusa's real code on one computer. Every other area below is planned.
+**State, 31 December 2026.** Every area in [the table below](#the-areas) that isn't marked Planned is built and tested, on one computer and in GitHub's checks. **Not deployed, and nothing uses it:** every piece has a setting, and all are off. Tested with a real Postgres, the built dashboard and a pretend Medusa. Reading orders was also tried by hand against CETECH Medusa's real code on one computer.
 
 ## The whole picture
 

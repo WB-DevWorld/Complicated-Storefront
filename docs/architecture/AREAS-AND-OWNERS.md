@@ -42,7 +42,7 @@ Several people build this app at the same time. Each area has one owner. To chan
 
 ## Rules between areas
 
-1. In the shop, only `src/lib/medusa.ts` talks to Medusa. In the dashboard, only `dashboard/src/orders.ts` does, and it only reads. Need another call? Ask for it, or add it there in a small pull request of its own.
+1. In the shop, only `src/lib/medusa.ts` talks to Medusa. In the dashboard, `dashboard/src/orders.ts` reads with the admin key, and `dashboard/src/medusa.ts` asks with a shop's own public key what a customer could see there. In the back end, `sales` and `stock` read, and only `engine` writes. Need another call? Ask for it, or add it there in a small pull request of its own.
 2. A new setting goes in your own file in `src/settings/`. A new word goes in your own file in `src/text/`, in English and French.
 3. A new shop-wide address is one line in `src/lib/resolve.ts`. A new page under a country needs nothing there.
 4. Basket, checkout, order, account and payment pages are never cached: not by a service worker, a CDN or Next.js.
