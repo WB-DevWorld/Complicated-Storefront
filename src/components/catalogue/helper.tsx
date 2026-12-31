@@ -1,13 +1,14 @@
 "use client"
 import dynamic from "next/dynamic"
 import { useEffect, useRef, useState } from "react"
+import { createPortal } from "react-dom"
 import { tellBasket } from "../basket-count"
 import { Icon } from "../icons"
 
 const QuickView = dynamic(() => import("./quick"), { ssr: false })
 const BasketPanel = dynamic(() => import("../basket/panel"), { ssr: false })
-type Words = Record<"basket" | "close" | "quickView" | "loading" | "failed", string>
-type Said = { text: string; bad?: boolean; href?: string; link?: string }
+type Words = Record<"basket" | "close" | "quickView" | "loading" | "failed" | "most", string>
+type Said = { text: string; bad?: boolean; href?: string; link?: string; /** The window that lies over the page. Behind it nobody could read or close what is said. */ over?: Element | null }
 const SHOWN = 8000
 
 /**
@@ -23,7 +24,9 @@ export function ShopHelper({ basket, words }: { basket: string; words: Words }) 
   const [side, setSide] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   useEffect(() => {
-    const say = (s: Said) => { clearTimeout(timer.current); setSaid(s); if (!s.bad) timer.current = setTimeout(() => setSaid(null), SHOWN) }
+    const say = (s: Said) => { clearTimeout(timer.current); setSaid({ ...s, over: document.querySelector("dialog:modal") }); if (!s.bad) timer.current = setTimeout(() => setSaid(null), SHOWN) }
+    // A + that does nothing says why.
+    const most = (n: number) => say({ text: words.most.replace("{n}", String(n)) }), full = (e: Event) => most((e as CustomEvent<number>).detail)
     const submitted = async (e: SubmitEvent) => {
       const form = e.target as HTMLFormElement, button = e.submitter
       if (e.defaultPrevented || !form.matches("form[data-add]") || button?.getAttribute("name") === "now") return
@@ -42,7 +45,7 @@ export function ShopHelper({ basket, words }: { basket: string; words: Words }) 
     }
     const clicked = (e: MouseEvent) => {
       const step = (e.target as Element).closest?.<HTMLElement>("button[data-step]")
-      if (step) { const box = step.parentElement!.querySelector("input")!; return step.dataset.step === "1" ? box.stepUp() : box.stepDown() }
+      if (step) { const box = step.parentElement!.querySelector("input")!; if (step.dataset.step !== "1") return box.stepDown(); if (Number(box.value) >= Number(box.max)) most(Number(box.max)); return box.stepUp() }
       const link = (e.target as Element).closest?.<HTMLAnchorElement>("a[data-quick]")
       if (!link || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
       e.preventDefault()
@@ -65,13 +68,15 @@ export function ShopHelper({ basket, words }: { basket: string; words: Words }) 
     // A key that stays down is one press. Without this, two seconds of Enter on "Add to basket" sent it 47 times.
     const held = (e: KeyboardEvent) => { if (e.repeat && e.key === "Enter" && (e.target as Element).closest?.("a, button:not([data-step]), input, summary")) e.preventDefault() }
     const told = (e: Event) => say((e as CustomEvent<Said>).detail)
-    addEventListener("said", told); addEventListener("click", toBasket, true); addEventListener("keydown", held, true)
+    addEventListener("said", told); addEventListener("most", full); addEventListener("click", toBasket, true); addEventListener("keydown", held, true)
     document.addEventListener("submit", submitted); document.addEventListener("click", clicked); document.addEventListener("pointerover", over)
-    return () => { removeEventListener("said", told); removeEventListener("click", toBasket, true); removeEventListener("keydown", held, true); document.removeEventListener("submit", submitted); document.removeEventListener("click", clicked); document.removeEventListener("pointerover", over); clearTimeout(timer.current) }
+    return () => { removeEventListener("said", told); removeEventListener("most", full); removeEventListener("click", toBasket, true); removeEventListener("keydown", held, true); document.removeEventListener("submit", submitted); document.removeEventListener("click", clicked); document.removeEventListener("pointerover", over); clearTimeout(timer.current) }
   }, [basket, words])
+  const line = said && !side && <p data-bad={said.bad || undefined}><span>{said.text}</span>{said.href && <a href={said.href}>{said.link}</a>}
+    <button type="button" className="plain" aria-label={words.close} onClick={() => setSaid(null)}><Icon name="close" /></button></p>
   return <>
-    <div className="said" role="status">{said && !side && <p data-bad={said.bad || undefined}><span>{said.text}</span>{said.href && <a href={said.href}>{said.link}</a>}
-      <button type="button" className="plain" aria-label={words.close} onClick={() => setSaid(null)}><Icon name="close" /></button></p>}</div>
+    <div className="said" role="status">{!said?.over && line}</div>
+    {said?.over?.isConnected && line && createPortal(<div className="said" role="alert">{line}</div>, said.over)}
     {side && <BasketPanel basket={basket} words={words} close={() => setSide(false)} />}
     {page && <QuickView key={page} page={page} words={words} close={() => setPage(null)} />}
   </>

@@ -24,8 +24,8 @@ export function AppBars({ base, id, t }: { base: string; id: string; t: AppText 
   const [keptAt, setKeptAt] = useState("")
   const [offer, setOffer] = useState<InstallEvent | "apple" | null>(null)
   const { waiting, wait } = useWaitingSearch(base, pathname)
-  // Nobody is asked to install anything while they order.
-  const ordering = /\/(basket|checkout|order|account)(\/|$)/.test(pathname)
+  // Nobody is asked to install anything while they order or fill in a form.
+  const ordering = /\/(basket|checkout|order|account|quick-order|help|quote|wanted|sell-with-us|newsletter|review)(\/|$)/.test(pathname)
 
   useReportWebVitals(noteVital)
   // One small report for each page load, sent as the person leaves: INP and CLS are only final then.

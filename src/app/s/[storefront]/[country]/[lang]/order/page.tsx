@@ -5,6 +5,7 @@ import { redirect } from "next/navigation"
 import { KeepOrder } from "@/auth/keep-order"
 import { Summary, Way } from "@/components/checkout"
 import { toldAbroad } from "@/lib/abroad"
+import { momentIn } from "@/lib/arrives"
 import { buyerOf } from "@/lib/buyer"
 import { order, placedOrder } from "@/lib/medusa"
 import { unpaidMomo } from "@/lib/momo"
@@ -21,7 +22,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 /** The order this browser made. Its number is never taken from the address. */
 export default async function OrderPage({ params }: { params: Params }) {
   const w = await where(params)
-  const { shop, country, t, path, url } = w
+  const { shop, country, lang, t, path, url } = w
   const id = await read(shop, "order", country)
   // The business comes from the order's basket: Medusa leaves an order's own notes out here.
   const placed = id && shop.buyerDetails ? await placedOrder(shop, id) : null, o = placed ?? (id ? await order(shop, id) : null)
@@ -32,7 +33,7 @@ export default async function OrderPage({ params }: { params: Params }) {
   return <>
     <Way w={w} at={2} />
     <div className="till">
-      <div className="panel"><h1>{t.thanks}</h1><p>{t.orderNo}: <strong>{o.display_id}</strong></p><p>{t.keepOrder} {!shop.orderEmails && t.noOrderEmail}</p><p>{shop.orderEmails ? t.orderEmail : t.sentTo} {o.email && <WithEmail>{o.email}</WithEmail>}</p>
+      <div className="panel"><h1>{t.thanks}</h1><p>{t.orderNo}: <strong>{o.display_id}</strong>{o.created_at && <><br /><span className="soft">{t.placedOn} {momentIn(o.created_at, country, lang)}</span></>}</p><p>{t.keepOrder} {!shop.orderEmails && t.noOrderEmail}</p><p>{shop.orderEmails ? t.orderEmail : t.sentTo} {o.email && <WithEmail>{o.email}</WithEmail>}</p>
         {buyer && <p>{t.buyerFor}: {buyer.business_name}{buyer.tin && ` (TIN ${buyer.tin})`}</p>}
         <p><a href={orderLink(url, shop, o.id)}>{t.follow}</a><br /><span className="soft">{t.followWhy} {t.linkPrivate}</span></p>
         <KeepOrder w={w} o={o} />

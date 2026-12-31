@@ -3,7 +3,7 @@ import { sure } from "./sure"
 import { useRouter } from "next/navigation"
 import { type FormEvent, useState } from "react"
 import { BUYERS, CHANNELS, MESSAGE, MOST_WANTED, SHORT, type Step, STEPS } from "@/settings/support"
-import { useDo, useDraft } from "./request-actions"
+import { useDo, useDraft, Why } from "./request-actions"
 import { BUYER, CHANNEL, STEP_WORDS } from "./request-words"
 
 /** What staff press under "Asked for". The server decides about each (wants.ts). */
@@ -40,13 +40,13 @@ export function Next({ path, ask, ways, next }: { path: string; ask: Part[]; way
 export function TellAll({ path, seen, people, me, next }: { path: string; me: number; next: string; /** The last message this page counts on. */ seen: number; people: number }) {
   const { go, busy, bad } = useDo(path), [words, setWords] = useDraft(`tell|${me}|${path}`)
   return <div className="people-form talk__answer"><label>Your words, the same for everybody <textarea rows={5} maxLength={MESSAGE} value={words} onChange={(e) => setWords(e.target.value)} /></label>
-    <span className="people-do"><button type="button" className="btn btn--style-primary btn--size-medium" disabled={busy || !words.trim()} onClick={async () => { if (await sure(`Write this to ${people === 1 ? "1 customer" : `${people} customers`}? An email can't be taken back.`)) void go({ do: "tell", words, seen }, next).then((ok) => { if (ok) setWords("") }) }}>Write to everybody who waits</button></span>{bad}
+    <span className="people-do"><button type="button" className="btn btn--style-primary btn--size-medium" disabled={busy || !words.trim()} onClick={async () => { if (await sure(`Write this to ${people === 1 ? "1 customer" : `${people} customers`}? An email can't be taken back.`)) void go({ do: "tell", words, seen }, next).then((ok) => { if (ok) setWords("") }) }}>Write to everybody who waits</button><Why when={!words.trim()}>Write your words first.</Why></span>{bad}
     <p className="soft">Each gets it by email and on their private page. Whoever gave only a phone number has to be called.</p></div>
 }
 export function Join({ path, others, to }: { path: string; others: { id: number; title: string }[]; /** The page of a wish, without its number. */ to: string }) {
   const { go, busy, bad } = useDo(path), [into, setInto] = useState("")
   return <div className="people-form"><label>It is the same as <select value={into} onChange={(e) => setInto(e.target.value)}><option value="">Choose one</option>{others.map((o) => <option key={o.id} value={o.id}>{o.title}</option>)}</select></label>
-    <span className="people-do"><button type="button" className="btn btn--style-secondary btn--size-small" disabled={busy || !into} onClick={() => void go({ do: "join", into: Number(into) }, `${to}${into}`)}>Put them together</button></span>{bad}</div>
+    <span className="people-do"><button type="button" className="btn btn--style-secondary btn--size-small" disabled={busy || !into} onClick={() => void go({ do: "join", into: Number(into) }, `${to}${into}`)}>Put them together</button><Why when={!into}>Choose the other one first.</Why></span>{bad}</div>
 }
 export function WriteDown({ path, countries, into }: { path: string; /** Where this shop sells, the first one chosen. */ countries: { code: string; name: string }[]; /** The wish it belongs to. Without it, it is a new one. */ into?: number }) {
   const { go, busy, bad } = useDo(path), [turn, setTurn] = useState(0)

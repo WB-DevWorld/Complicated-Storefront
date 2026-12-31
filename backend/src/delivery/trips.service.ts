@@ -197,6 +197,7 @@ export class Trips implements OnModuleInit {
   }
   private async callOff(tx: Tx, t: TripRow) {
     const there = await this.hq.record(t.channel, t.id), groups = await tx.query<GroupRow>("select * from delivery.groups where trip = $1 and parcel is null and ended_at is null", [t.id])
+    let over = !there
     if (there) for (const g of groups) {
       const now = there.groups_status.find((s) => s.group_id === g.id)?.status
       // What left meanwhile is on its way, and following it goes on.
@@ -204,7 +205,13 @@ export class Trips implements OnModuleInit {
       await this.hq.say(there.record_id, { event_id: `${t.id}:${g.id}:cancelled`, group_id: g.id, status: "cancelled", at: new Date().toISOString(), note: "The goods were cancelled in the shop" })
     }
     else await tx.query("update delivery.groups set status = 'cancelled', at = now(), ended_at = now() where trip = $1 and ended_at is null", [t.id])
-    await tx.query("update delivery.trips set state = $2, record = coalesce(record, $3), booked_at = case when $3::text is null then booked_at else coalesce(booked_at, now()) end, ended_at = case when $2 = 'ended' then now() end, look_at = now() where id = $1", [t.id, there ? "booked" : "ended", there?.record_id ?? null])
+    // Its own word at once, not in the next round: a page that saw "booked" in between would believe it, and stop looking.
+    if (there) {
+      const after = (await this.hq.record(t.channel, t.id))?.groups_status ?? []
+      for (const g of groups) { const x = after.find((s) => s.group_id === g.id); if (x?.status === "cancelled") await tx.query("update delivery.groups set status = 'cancelled', at = now(), attention = attention or $3, ended_at = now() where trip = $1 and id = $2", [t.id, g.id, Boolean(x.needs_attention)]) }
+      over = !(await tx.query("select 1 from delivery.groups where trip = $1 and ended_at is null", [t.id])).length
+    }
+    await tx.query("update delivery.trips set state = $2, record = coalesce(record, $3), booked_at = case when $3::text is null then booked_at else coalesce(booked_at, now()) end, ended_at = case when $2 = 'ended' then now() end, look_at = now() where id = $1", [t.id, over ? "ended" : "booked", there?.record_id ?? null])
   }
 
   // ---- Following ----

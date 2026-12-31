@@ -9,6 +9,7 @@ import { Summary } from "@/components/checkout"
 import { HelpWithOrder } from "@/components/help"
 import { OrderParts } from "@/components/order-parts"
 import { ReturnLink } from "@/components/returns"
+import { momentIn } from "@/lib/arrives"
 import { followedOrder, order } from "@/lib/medusa"
 import { unpaidMomo } from "@/lib/momo"
 import { partsOf, sellersOf } from "@/lib/order-parts"
@@ -38,7 +39,7 @@ export default async function Follow({ params, searchParams }: { params: Promise
   const ship = progress(t, o)
   const [sellers, parts] = await Promise.all([soldBy(shop, o), partsOf(shop, o)]), keep = one((await searchParams).keep), here = `${w.path}/order/${link}`
   const told = <div className="panel">{keep === "later" && <p className="notice" role="alert">{t.keepOrderLater}</p>}<h1>{t.orderNo} {o.display_id}</h1>
-      <p>{t.placedOn} {new Date(o.created_at).toLocaleDateString(lang, { dateStyle: "long", timeZone: "UTC" })}</p>
+      <p>{t.placedOn} {momentIn(o.created_at, w.country, lang)}</p>
       {pay && <p>{t.payment}: <strong>{pay}</strong></p>}{momo && <p><Link className={o.payment_status === "canceled" ? undefined : "button"} href={`${w.path}/order/${link}/pay`} prefetch={false}>{o.payment_status === "canceled" ? t.momoEnded : t.momoOpen}</Link></p>}{ship && ship !== pay && <p>{t.status}: <strong>{ship}</strong></p>}<CollectBy w={w} o={o} />
       <p className="soft">{t.linkPrivate}</p>{contact}<KeepOrder w={w} o={o} refused={keep === "no"} /><BuyAgain w={w} items={o.items} />{!momo && !parts?.some((p) => p.known) && <ReturnLink w={w} o={o} here={here} />}<HelpWithOrder w={w} o={o} /></div>
   return <div className="till">

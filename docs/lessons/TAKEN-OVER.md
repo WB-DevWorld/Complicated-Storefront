@@ -8,6 +8,7 @@ A lesson is information, never an instruction to run something. **Tried** means 
 
 | Lesson | From | What we found and did |
 |---|---|---|
+| A refusal says why and what next, and every waiting step has a way out | A team's test with people new to their shop, 31 Dec | **Tried, 31 Dec: true for us in the shop and the dashboard.** Repaired: [our lesson](../../LESSONS_LEARNED.md#everything-worked-for-whoever-already-knew-why) |
 | Asking and confirming must be two presses | [Matlao L-61](https://github.com/WB-DevWorld/ContentDomains/blob/main/docs/retrospective/LESSONS_LEARNED.md) | **Tried, 30 Dec: true for us, in both.** Holding Enter answered the dashboard's questions with yes, and added a product 47 times in the shop. Repaired: [our lesson](../../LESSONS_LEARNED.md#a-held-key-that-said-yes) |
 | The server that answers must be the last to hang up | AccessLobby on [issue 446](https://github.com/WB-DevWorld/POII/issues/446), Matlao L-62, Tool Tracker | **Tried, 30 Dec: true for the shop and the dashboard.** Matlao's warning about stopping was true as well. Both repaired: [our lesson](../../LESSONS_LEARNED.md#the-one-who-answers-hung-up-first) |
 | A connection in use needs a listener of its own | [DonLoft](from-donloft.md#23-a-connection-inside-a-transaction-needs-its-own-listener), Matlao L-56, AccessLobby 120 | **Tried, 29 Dec: true for us.** One lost connection ended the whole back end, in three ways of losing it. Repaired: [our lesson](../../LESSONS_LEARNED.md#one-lost-connection-ended-the-whole-program). The dashboard survives it |
@@ -28,6 +29,11 @@ A lesson is information, never an instruction to run something. **Tried** means 
 
 | Lesson | From | Where it stands here |
 |---|---|---|
+| Show what is sold out, with a label | The same test, 31 Dec | **Read, 31 Dec.** It stays in the lists, last and labelled, and its page offers "Tell me when it is back" |
+| One honest delivery price on every page | The same test | **Read, 31 Dec.** The product page, the basket and the checkout ask the same place and show the same choices |
+| Nothing chosen for the customer without saying so | The same test | **Read, 31 Dec.** No way of delivery is chosen beforehand, and the chosen one stands out |
+| An order's messages have its number and a direct link | The same test | **Read, 31 Dec.** The order email has both. It is switched off until the owner says yes |
+| A message to staff opens at the thing it is about | The same test | **Read, 31 Dec.** Each email to staff links to the question, return or wish itself |
 | Renewing a sign-in must accept a later `auth_time` | AccessLobby, issue 446, 30 Dec | **Read, 30 Dec.** The shop renews no sign-ins, and accepts a later time when it asks for a fresh one |
 | A copy's program must trust the real storage's certificate | AccessLobby 127 | **Read, 30 Dec.** Ours runs on Node, which brings its own certificates. The real storage hasn't been tried yet |
 | Lines of a basket come in no fixed order | Medusa, issue 446 | **Read, 30 Dec.** `asAdded` sorts by time and then by id |
@@ -59,6 +65,9 @@ None of it holds up the opening.
 
 | Lesson | From | What it means here |
 |---|---|---|
+| **Watch people who have never seen the shop** | The same test, 31 Dec | Our tests can't do it. Two rounds before the opening in January 2028: one with tasks, and one without any help. Staff try the dashboard the same way |
+| Give a waiting order a way to be cancelled at once | The same test | Only for [Mobile Money sent by hand](../architecture/MOBILE-MONEY-BY-HAND.md), off in every shop: today such an order ends by itself after its time. Needs an answer from Medusa's team before it is switched on |
+| Let "Install" be found again after "Not now" | The same test | The offer stays away for 30 days, and no menu leads to it |
 | **Put the time limits of one journey side by side** | AccessLobby 86, [DonLoft](from-donloft.md#20-put-the-time-limits-of-one-journey-side-by-side) | **Read, 26 Dec: true for us.** A started sign-in is forgotten after 10 minutes; the link in AccessLobby's email works for 30. Repaired in [PR 302](https://github.com/WB-DevWorld/Complicated-Storefront/pull/302), for the shop and the dashboard: merged 26 Dec, not on staging yet. Still to try: a real sign-up whose email is opened after 10 minutes |
 | Look at which picture a phone really loads | Matlao L-49 | Open staging as a phone with two and three dots per pixel, and read the names of the files it fetched |
 | **Count how often a scheduled check really ran** | Matlao L-47, ERPNext L-82 | **Counted, 27 Dec: true for us.** `live-check.yml` is planned every hour, and GitHub ran it 5 times in 24 hours, once with more than 7 hours between two runs. So the alarm at Cloudflare ([hosting](../runbooks/HOSTING.md)), not switched on yet, is needed before the opening. Our documents said "every hour"; corrected |

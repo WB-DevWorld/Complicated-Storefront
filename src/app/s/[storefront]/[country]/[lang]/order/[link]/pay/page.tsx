@@ -73,6 +73,7 @@ function Said({ w, m, state, number, here }: { w: Awaited<ReturnType<typeof wher
           <div><dt>{t.momoNetwork}</dt><dd>{account.network}</dd></div>
         </dl><p>2. {t.momoStep2}</p></> : <><p className="notice">{t.momoNoAccount}</p><AskUs shop={shop} /></>}
       {m.can_extend ? <Once method="post" action={`${here}/pay/longer`}><button className="quiet">{t.momoLonger}</button> <span className="soft">{t.momoLongerWhy}</span></Once> : !m.extended && <p className="soft">{t.momoLongerLater}</p>}
+      <p className="soft">{t.momoLeave}</p>
     </div>
     <Once className="panel form" method="post" encType="multipart/form-data" action={`${here}/pay/sent`}>
       <h2>{t.momoSentTitle}</h2>

@@ -45,7 +45,7 @@ export type Cart = {
 export type Promotion = { code: string; is_automatic?: boolean }
 export type PaymentSession = { provider_id: string; status?: string; data: Record<string, unknown> }
 export type Delivery = { id: string; name: string; amount?: number; calculated_price?: { calculated_amount: number }; type?: { code: string; description: string }; metadata?: Record<string, unknown> | null }
-export type Order = { id: string; display_id: number; email: string; currency_code: string; total: number; shipping_total: number; items: Line[]; payment_status?: string; /** What was paid back of it, while the order stands. */ refunded?: number; original_shipping_total?: number; discount_total?: number; promotions?: Promotion[]; shipping_methods?: Cart["shipping_methods"] }
+export type Order = { id: string; display_id: number; created_at?: string; email: string; currency_code: string; total: number; shipping_total: number; items: Line[]; payment_status?: string; /** What was paid back of it, while the order stands. */ refunded?: number; original_shipping_total?: number; discount_total?: number; promotions?: Promotion[]; shipping_methods?: Cart["shipping_methods"] }
 export type Tax = { code: string; name: string; rate: number; amount: number }
 
 /** Whether a variant can be bought now, by what Medusa says. */

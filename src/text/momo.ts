@@ -2,6 +2,7 @@
 const en = {
   momoNote: "Your order is made when you press the button, and it is not paid yet. You then have 15 minutes to send the money from your own phone. Our staff check every payment.",
   momoNow: "Now send the money", momoNotPaid: "We have your order, and it is not paid yet. We keep the products for you until",
+  momoLeave: "Changed your mind? Send no money and leave this page. The order then ends by itself, and here you can put the products back in your basket.",
   momoLeft: "left", momoAmount: "Amount", momoCopy: "Copy the number", momoNumber: "Send it to", momoName: "Name on the account", momoNetwork: "Network",
   momoStep1: "On your phone, send exactly this amount to this number. Before you confirm, check that your phone shows the same name.",
   momoStep2: "When the money has left, tell us below. We need the transaction ID from the message you get, and a screenshot of it.",
@@ -26,6 +27,7 @@ const en = {
 const fr: Record<keyof typeof en, string> = {
   momoNote: "Votre commande est créée quand vous appuyez sur le bouton, et elle n’est pas encore payée. Vous avez ensuite 15 minutes pour envoyer l’argent depuis votre téléphone. Notre équipe vérifie chaque paiement.",
   momoNow: "Envoyez maintenant l’argent", momoNotPaid: "Nous avons votre commande, et elle n’est pas encore payée. Nous vous gardons les produits jusqu’à",
+  momoLeave: "Vous avez changé d’avis ? N’envoyez pas d’argent et quittez cette page. La commande s’annule alors d’elle-même, et vous pouvez remettre ici les produits dans votre panier.",
   momoLeft: "restantes", momoAmount: "Montant", momoCopy: "Copier le numéro", momoNumber: "À envoyer au", momoName: "Nom sur le compte", momoNetwork: "Réseau",
   momoStep1: "Avec votre téléphone, envoyez exactement ce montant à ce numéro. Avant de confirmer, vérifiez que votre téléphone affiche le même nom.",
   momoStep2: "Quand l’argent est parti, dites-le-nous ci-dessous. Il nous faut l’identifiant de transaction du message que vous recevez, et une capture d’écran.",
