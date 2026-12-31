@@ -2,7 +2,7 @@
 
 A brand's owner brings a domain such as `www.brand.com` to a shop in the dashboard, without a release and without the platform owner. Code: `dashboard/src/domains.ts` (what people may do), `dashboard/src/domain-steps.ts` (what happens by itself), `dashboard/src/hosts.ts`, `dashboard/src/proof.ts`, `dashboard/src/cloudflare.ts`.
 
-**State: built, tested with a pretend DNS and a pretend Cloudflare. Not deployed. Never tried with a real domain or a real Cloudflare zone.** Without the settings below, a shop's address works as before.
+**State: built, tested with a pretend DNS and a pretend Cloudflare. The code is on staging with the dashboard, and in no production. Never tried with a real domain or a real Cloudflare zone.** Without the settings below, a shop's address works as before.
 
 ## The way of a domain
 

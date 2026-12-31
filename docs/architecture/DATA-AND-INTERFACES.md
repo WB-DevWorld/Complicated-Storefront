@@ -221,7 +221,7 @@ The dashboard asks Medusa's **admin** API for a brand's [orders, products and st
 
 ## A request for trade prices
 
-`src/auth/trade-request.ts` sends one form to the Bridge's address on the ERPNext server: the only call of the shop that goes to neither Medusa, AccessLobby nor the dashboard, apart from pictures, exchange rates and the newsletter. Off for every real shop. The rules around it: [sign-in](SIGN-IN.md#asking-for-trade-prices).
+`src/auth/trade-request.ts` sends one form to the Bridge's address on the ERPNext server: one of the few calls of the shop that go to neither Medusa, AccessLobby nor the dashboard. The others are for pictures, exchange rates, the newsletter, visitor statistics, faults and the mail service. Off for every real shop. The rules around it: [sign-in](SIGN-IN.md#asking-for-trade-prices).
 
 ## Calls to the list software
 
@@ -243,7 +243,6 @@ The dashboard asks Medusa's **admin** API for a brand's [orders, products and st
 | `POST SETTINGS_URL/joining` with the key | [A business asks to join](ASKING-TO-JOIN.md): what this shop takes now (`look`), or keep one request (`keep`). Shapes in `src/settings/joining.ts`. 404 until `BACKEND_PARTS` names `joining`, 429 when too many came |
 | `POST SETTINGS_URL/requests` with the key | Begins a [customer's request](CUSTOMER-SUPPORT.md), shows it, adds to it, or takes an answer to email it |
 | `GET SETTINGS_URL/requests` with the key | The answers that still have to go out by email, and in `awaited` what customers wait for, to be looked up in Medusa. With `do: "back"` the shop says that it is there again |
-| `GET SETTINGS_URL/requests` with the key | The answers that still have to go out by email |
 
 The rules around them: [published settings](PUBLISHED-SETTINGS.md).
 

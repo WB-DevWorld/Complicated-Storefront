@@ -72,7 +72,7 @@ Status and date · who decided
 | Two copies, the newest healthy one answers | Chosen | A bad release never takes over | Replacing the running copy | `deploy/compose.yml` |
 | A Cloudflare Worker for `/intl` | Chosen, waits for the owner | The rule for it needs a dearer plan. A Worker can also show a waiting page | A rule in Cloudflare; WordPress passing requests on | [Hosting](../runbooks/HOSTING.md#cetechbpacomintl) |
 | Staging releases by itself, production by hand with the owner's yes | Chosen | Fast where nobody is hurt, careful where they are | Everything by hand; everything automatic | `.github/workflows/release-production.yml` |
-| The dashboard has no public address until a real staff sign-in is tested | Chosen | It can change what customers see | Opening it behind a password | [Hosting](../runbooks/HOSTING.md#the-operator-dashboard) |
+| The dashboard has no public address until a real staff sign-in is tested | Chosen. Met on 26 December 2026: tested, then opened on staging | It can change what customers see | Opening it behind a password | [Hosting](../runbooks/HOSTING.md#the-operator-dashboard) |
 
 ## How we work
 
