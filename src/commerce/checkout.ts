@@ -2,12 +2,12 @@ import { redirect } from "next/navigation"
 import { canSignIn, checkoutPerson } from "@/auth/checkout"
 import { signInPath } from "@/auth/session"
 import { chargedIn, toldAbroad, waysToPay } from "@/lib/abroad"
-import { addressDone, checkoutBasket, choicesFor, daysPromised, stillToChoose } from "@/lib/basket"
+import { addressDone, ahead, checkoutBasket, choicesFor, daysPromised, stillToChoose } from "@/lib/basket"
 import { buyerOf } from "@/lib/buyer"
 import { MOMO } from "@/lib/config"
 import { countryName } from "@/lib/countries"
 import { byBus, clockOf, riderPaid, shortFor, stationOf, toRider } from "@/lib/delivery"
-import { taxes, waysOn } from "@/lib/medusa"
+import { deliveries, taxes, waysOn } from "@/lib/medusa"
 import { currencyName, money } from "@/lib/money"
 import { one, type Params, type place, type Search } from "@/lib/page"
 import { hasPostcodes, needsPostcode, provinceWord } from "@/lib/regions"
@@ -24,7 +24,7 @@ import { summaryOf } from "./summary"
  * route.ts beside each page, and no view changes it: it sends exactly the fields named here.
  */
 
-type Basket = Awaited<ReturnType<typeof checkoutBasket>>
+type Basket = Omit<Awaited<ReturnType<typeof checkoutBasket>>, "more">
 /** One box of the address form. `wrong` says what is wrong with what was typed, in words. */
 export type AddressBox = { name: Box; label: string; type: "text" | "tel" | "email"; value: string; fill: string; required: boolean; wrong?: string; /** The first wrong one, where the cursor belongs. */ first: boolean }
 
@@ -72,10 +72,10 @@ export async function addressFacts(params: Params, searchParams: Search) {
 }
 
 export async function deliveryFacts(params: Params, searchParams: Search) {
-  const b = await checkoutBasket(params), w = whereOf(b), { c, collect, sellers, by } = b, { shop, t, path, url } = w
+  const b = await checkoutBasket(params, (s, id) => ahead(deliveries(s, id))), w = whereOf(b), { c, collect, sellers, by } = b, { shop, t, path, url } = w
   if (!addressDone(c)) redirect(`${url}/checkout`)
   countBasket(w, "delivery", c.id)
-  const choices = await choicesFor(shop, c, b), several = choices.length > 1, error = one((await searchParams).error), station = error === "station"
+  const choices = await choicesFor(shop, c, b, b.more), several = choices.length > 1, error = one((await searchParams).error), station = error === "station"
   return {
     step: "delivery" as const, w, error, now: Date.now(), to: toOf(b), order: summaryOf(w, c, { chosen: false, by }),
     /** The customer comes for all of it, or nothing can bring it. Said in place of the form or before it. */
@@ -100,10 +100,10 @@ export async function deliveryFacts(params: Params, searchParams: Search) {
 }
 
 export async function paymentFacts(params: Params, searchParams: Search) {
-  const b = await checkoutBasket(params), w = whereOf(b), { c, sellers, by } = b, { shop, country, lang, t, path, url } = w
+  const b = await checkoutBasket(params, (s, id) => ({ tax: ahead(taxes(s, id)), ways: ahead(deliveries(s, id)) })), w = whereOf(b), { c, sellers, by } = b, { shop, country, lang, t, path, url } = w
   if (!addressDone(c)) redirect(`${url}/checkout`)
   if (!c.shipping_methods.length) redirect(`${url}/checkout/delivery`)
-  const [tax, choices] = await Promise.all([taxes(shop, c.id), choicesFor(shop, c, b)])
+  const [tax, choices] = await Promise.all([b.more!.tax, choicesFor(shop, c, b, b.more!.ways)])
   const again = stillToChoose(shop, c, choices)
   // A setting, the region or the basket changed after it was chosen.
   if (again) redirect(url + again)

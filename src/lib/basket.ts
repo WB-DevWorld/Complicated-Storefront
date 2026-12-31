@@ -22,9 +22,11 @@ export const choicesIn = (shop: Storefront, c: Cart, groups: Group[], options: (
   const all = options(g)
   return { ...g, options: all, chosen: all.find((o) => waysOn(shop, c).some((m) => m.shipping_option_id === o.id)) }
 })
-/** The delivery choices of this basket for each of its sellers, read fresh. One that was chosen earlier and isn't here any more has to be chosen again. */
-export async function choicesFor(shop: Storefront, c: Cart, { groups }: { groups: Group[] }) {
-  const list = await deliveries(shop, c.id)
+/** Asks for something the page will need, beside the question it waits for first. A fault shows where the answer is used, and only there. */
+export function ahead<T>(work: Promise<T>) { work.catch(() => null); return work }
+/** The delivery choices of this basket for each of its sellers, read fresh: `asked` is the same question, sent a moment earlier. One that was chosen earlier and isn't here any more has to be chosen again. */
+export async function choicesFor(shop: Storefront, c: Cart, { groups }: { groups: Group[] }, asked?: Promise<Delivery[]> | null) {
+  const list = await (asked ?? deliveries(shop, c.id))
   return choicesIn(shop, c, groups, (g) => keptNow(shop, offeredFor(shop, { ...g, region: c.shipping_address?.province }, list)))
 }
 /** Whether something on the basket was chosen that is no longer on offer, or belongs to a seller whose goods were taken out. It would still be charged. */
@@ -38,16 +40,17 @@ export function daysPromised({ shop, t, lang }: Pick<ReturnType<typeof place>, "
   return days.some(Boolean) ? days.join(",") : undefined
 }
 
-/** A basket that can be checked out, or the customer goes back to it. */
-export async function checkoutBasket(params: Params) {
+/** A basket that can be checked out, or the customer goes back to it. `also` asks Medusa for more about it at the same time, by its id. */
+export async function checkoutBasket<T = null>(params: Params, also?: (shop: Storefront, id: string) => T) {
   const w = await where(params)
   if (paymentsClosed()) redirect(`${w.url}/basket`)
   const id = await read(w.shop, "cart", w.country)
+  const more = id && also ? also(w.shop, id) : null
   const [c, m] = await Promise.all([id ? cart(w.shop, id) : null, market(w.shop, w.country)])
   if (!c || c.completed_at || !c.items.length || !m?.canPay) redirect(`${w.url}/basket`)
   const { stop, collect, sellers, groups } = await looked(w.shop, w.country, c)
   if (stop) redirect(`${w.url}/basket?error=${stop}`)
   /** Who sells each line, where a page has to say it: several do. */
   const by = groups.length > 1 ? new Map(groups.flatMap((g) => g.lines.map((id) => [id, g.seller ?? w.t.sellerOther] as const))) : undefined
-  return { ...w, c, m, collect, sellers, groups, by }
+  return { ...w, c, m, collect, sellers, groups, by, more }
 }

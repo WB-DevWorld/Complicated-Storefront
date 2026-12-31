@@ -20,7 +20,7 @@ async function ask(s: Storefront, regionId: string, country: string, province: s
     // Medusa has cleared the basket away. Anything else is a real fault.
     if (!(error instanceof Refused)) throw error
   }
-  const { id } = await makeCart(s, regionId, country, undefined, province)
+  const { id } = await makeCart(s, regionId, country, { province })
   baskets.set(key, id)
   return offered(await deliveries(s, id))
 }
