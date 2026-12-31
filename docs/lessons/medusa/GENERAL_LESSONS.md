@@ -74,4 +74,16 @@ Chosen from the Medusa project because they hold for a storefront too. The first
 | **One silent receiver can hold up payments** (LL-092) | "Paid" waited 146 seconds behind messages to a system that did not answer | Answer Medusa's messages at once and do the work afterwards. Drop repeats by their id |
 | **Tie waiting work to a reason, not to a date** (LL-094) | Finished repairs waited "until after the opening" when the opening had long moved. You met the same | When a date moves, read that list first |
 
+## Added on 31 December
+
+| Lesson | What happened | Here |
+|---|---|---|
+| **Try the way back that loses nothing first** (LL-096) | In a rehearsal the old version ran on the updated database with all 26 orders; the backup from before the update had lost 13 | For each release, write down whether it changed the database |
+| **A test at the wrong moment proves nothing** (LL-098) | We wrote "no form is lost" after 19,562 tries, all at the wrong moment | Before you write "none", make the test fail once |
+| **Count a fault just before the repair, with the same check as after** (LL-099) | The tax lines: 9 of 48 wrong before, 162 of 162 right after | The same for each fault that comes only now and then |
+| **A false date must reach every program** (LL-105) | With a date in February one test failed, only because the shell script it starts still had December | Try your shop with its clock on the first day of a sale or a new year, database included |
+| **A test that failed once: replace the waiting** (LL-106) | A test stopped a server after a tenth of a second and hoped that all requests had arrived | Wait for a sign that the thing has happened, not for a time |
+| **Before a pause, list what still moves by itself** (LL-107) | Running one red check again would have released a change during the pause | Know what a merge, a repeated check and a deployment each set off |
+| **A log is customer data** (LL-070) | When the database refuses a save, Medusa writes the whole statement to its log, with name and address | Force one failing save in your back end with an invented person, and search every log |
+
 A short list for any project: [KNOWLEDGE_TRANSFER.md](https://github.com/WB-DevWorld/CETECH_Medusa/blob/main/docs/knowledge/KNOWLEDGE_TRANSFER.md).

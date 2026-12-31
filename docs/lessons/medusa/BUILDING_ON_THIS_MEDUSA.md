@@ -1,6 +1,6 @@
 # Building a storefront on this Medusa
 
-Only for this backend. First read in its code at `1dfe477` on 23 Dec 2026, corrected on 25 Dec, and on 28 Dec for the January release `c72c2a7` (Medusa 2.24.3). The calls, answers and refusals to build on are in Medusa's [STOREFRONT-GUIDE.md](https://github.com/WB-DevWorld/CETECH_Medusa/blob/main/docs/handover/STOREFRONT-GUIDE.md), written for any shop; where it differs from this page, the guide wins.
+Only for this backend. First read in its code at `1dfe477` on 23 Dec 2026, corrected on 25 Dec, on 28 Dec for the January release `c72c2a7`, and on 31 Dec for `d40421a` (Medusa 2.24.3). The calls, answers and refusals to build on are in Medusa's [STOREFRONT-GUIDE.md](https://github.com/WB-DevWorld/CETECH_Medusa/blob/main/docs/handover/STOREFRONT-GUIDE.md), written for any shop; where it differs from this page, the guide wins.
 
 ## What stopped a second shop, and where it stands
 
@@ -35,7 +35,9 @@ Only for this backend. First read in its code at `1dfe477` on 23 Dec 2026, corre
 
 - A withdrawn product may still be in a saved basket. Adding it or raising its quantity answers an error that starts `Not sold in this shop`; removing it always works. Tell the shopper which item, and offer to remove it.
 - Read delivery choices for **the basket**, and again after every change: large orders get free delivery, so the amount moves. Show `type.description`, because it carries the timing. Never write delivery prices in the storefront. On staging, `metadata.cetech_delivery` also carries the area and the time to pay by; `closed_weekdays` is the weekly closed day, and `closed` lists the days without delivery (on production since 28 Dec; missing until the company has a list). A missing field means unknown, not "none".
-- Show tax from `GET /store/carts/:id/tax-split`. Use `code`, and show whatever lines come back. The list may be empty.
+- **Sort a basket's lines yourself,** by `created_at` and then by id. Medusa promises no order; your team saw it, and in our test 18 of 30 baskets came shuffled (29 Dec).
+- Since 30 December each delivery on an **order** says its kind in `metadata.cetech_delivery.type`, such as `delivery-next-day` or `pickup` (CM-070). Use it, not the words of the name. Older orders don't have it.
+- Show tax from `GET /store/carts/:id/tax-split`. Use `code`, and show whatever lines come back. The list may be empty. The mixed-up lines that your team found on 28 December are repaired on staging and production since 30 December; a basket that was already wrong is put right by its next change.
 
 ## Payment and order
 
@@ -54,6 +56,10 @@ Only for this backend. First read in its code at `1dfe477` on 23 Dec 2026, corre
 **Manual Mobile Money** gives an `order` **before** any money arrives. Keep it as "waiting for payment" until its status is `confirmed`. The shopper has 15 minutes, one extension, and must send a transaction ID and a screenshot. See [MANUAL-MOMO.md](https://github.com/WB-DevWorld/CETECH_Medusa/blob/main/docs/handover/MANUAL-MOMO.md). It is not planned for your opening: this shop starts with Paystack.
 
 **When Medusa does not answer:** Matlao gives each call 15 seconds and then says that nothing was charged. That is true only **before** the payment starts. After it, say that you are checking the payment.
+
+**Medusa's sentences may change; its codes should not** (LL-102). "Not enough stock" will be said in plainer words once [pull request 116](https://github.com/WB-DevWorld/CETECH_Medusa/pull/116) is released. Go by `code` or `type`, and tell us which words your code still looks for.
+
+**When many buy at once** one Medusa changes one basket after another. With 50 shoppers on a test machine the steps took 3 to 5 seconds, and about 1 with two Medusas ([pull request 118](https://github.com/WB-DevWorld/CETECH_Medusa/pull/118), not merged). Until then fewer calls for each press help most, as you found too.
 
 **Production has three servers.** When one is lost, saving can pause for some seconds (6 to 30 in the rehearsal, up to 30 on the real servers on 24 Dec). Try reads again quietly. Repeat a write only when it is safe to repeat.
 
