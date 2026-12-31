@@ -1,7 +1,8 @@
-import { choicesFor, looked, outOfDate } from "@/lib/basket"
+import { ahead, choicesFor, looked, outOfDate } from "@/lib/basket"
 import { byBus, withStation } from "@/lib/delivery"
-import { reprice, setDelivery, setSecondLine } from "@/lib/medusa"
+import { deliveries, reprice, setDelivery, setSecondLine } from "@/lib/medusa"
 import { errorCode, goTo, type Params, where } from "@/lib/page"
+import { read } from "@/lib/session"
 import { ownCart, setAside } from "@/lib/settle"
 
 export async function POST(request: Request, { params }: { params: Params }) {
@@ -12,10 +13,11 @@ export async function POST(request: Request, { params }: { params: Params }) {
   const stations = new Map([...form.keys()].flatMap((k) => { const n = k.match(/^option(\d{0,2})$/)?.[1]; return n !== undefined && said(k) ? [[said(k), said(`station${n}`)] as const] : [] }))
   if (!stations.size) return goTo(`${w.url}/checkout/delivery?error=details`)
   try {
+    const kept = await read(w.shop, "cart", w.country), asked = kept ? ahead(deliveries(w.shop, kept)) : null
     const c = await ownCart(w)
     if (!c) return goTo(`${w.url}/basket`)
     // Only a choice the page offers: Medusa would also take the old, cheaper one.
-    const choices = await choicesFor(w.shop, c, await looked(w.shop, w.country, c)), chosen = choices.map((x) => x.options.find((o) => stations.has(o.id)))
+    const choices = await choicesFor(w.shop, c, await looked(w.shop, w.country, c), asked), chosen = choices.map((x) => x.options.find((o) => stations.has(o.id)))
     // The page may have been open since before the hour of a delivery today.
     if (!chosen.length || !chosen.every((o) => o !== undefined)) return goTo(`${w.url}/checkout/delivery?error=delivery_again`)
     // One order has one address, so stations of several sellers stand side by side on it.

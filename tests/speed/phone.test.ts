@@ -18,12 +18,16 @@ beforeAll(async () => {
 })
 afterAll(async () => { await browser?.close(); stop?.() })
 
-async function measure(url: string) {
+async function slowPhone() {
   const context = await browser.newContext({ ...PHONE, serviceWorkers: "block" }), page = await context.newPage()
   const cdp = await context.newCDPSession(page)
   await cdp.send("Network.enable")
   await cdp.send("Network.emulateNetworkConditions", { offline: false, latency: 150, downloadThroughput: 1_638_400 / 8, uploadThroughput: 750_000 / 8 })
   await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 })
+  return { context, page, cdp }
+}
+async function measure(url: string) {
+  const { context, page, cdp } = await slowPhone()
   const kinds = new Map<string, string>(), sizes = { Script: 0, Image: 0 } as Record<string, number>
   cdp.on("Network.responseReceived", (e) => kinds.set(e.requestId, e.type))
   cdp.on("Network.loadingFinished", (e) => { const k = kinds.get(e.requestId) ?? ""; sizes[k] = (sizes[k] ?? 0) + e.encodedDataLength })
@@ -59,6 +63,46 @@ describe("speed on a mid-range phone", () => {
     for (const mark of Object.keys(MARKS) as (keyof typeof MARKS)[]) expect(middle[mark], mark).toBeLessThanOrEqual(MARKS[mark])
     expect(middle.lcp).toBeGreaterThan(0)
   }, 90_000) // Eight slow visits take 35 seconds or more. This is only how long the measuring may take.
+})
+
+/** The owner's targets of 31 December 2026, in ms: pages under 2.5 seconds, a step about 1 second and 2 at most. A step's middle visit must keep to the first number, and every visit's step to the second. */
+const PAGE = 2500, STEP = 1000, STEP_MOST = 2000
+describe("buying on a mid-range phone, with a Medusa as slow as the real one", () => {
+  it("shows the basket, and each step of the checkout, in time", async () => {
+    const runs: Record<string, number>[] = []
+    for (let i = 0; i < 4; i++) {
+      const { context, page } = await slowPhone(), took: Record<string, number> = {}
+      page.setDefaultTimeout(20_000)
+      // From the press itself: to the goods in the panel, or to the next page's main content.
+      await page.addInitScript(() => {
+        addEventListener("submit", () => sessionStorage.setItem("pressed", String(Date.now())), true)
+        new MutationObserver(() => { if (document.querySelector("dialog.tray li")) (window as unknown as { shown?: number }).shown ??= Date.now() }).observe(document, { childList: true, subtree: true })
+      })
+      const main = () => page.evaluate(() => new Promise<{ lcp: number; since: number }>((done) => {
+        let lcp = 0; new PerformanceObserver((l) => { lcp = l.getEntries().at(-1)!.startTime }).observe({ type: "largest-contentful-paint", buffered: true })
+        setTimeout(() => done({ lcp, since: performance.timeOrigin + lcp - Number(sessionStorage.getItem("pressed")) }), 1000)
+      }))
+      await page.goto(product); await page.waitForTimeout(1000)
+      await page.getByRole("button", { name: "Add to basket" }).first().click({ noWaitAfter: true }); await page.locator("dialog.tray li").first().waitFor()
+      took["add to basket"] = await page.evaluate(() => (window as unknown as { shown: number }).shown - Number(sessionStorage.getItem("pressed")))
+      for (const step of ["basket", "checkout"]) { await page.goto(`${home}/${step}`); took[`${step} page`] = (await main()).lcp }
+      const form = page.locator('form[action$="save-address"]')
+      for (const [name, value] of Object.entries({ name: "Ama Test", phone: "+233 20 000 0000", email: "ama@example.test", address_1: "1 Test Street", city: "Accra" })) await form.locator(`[name=${name}]`).fill(value)
+      await form.locator("[name=province]").selectOption("Greater Accra")
+      await form.locator("button").last().click({ noWaitAfter: true }); await page.waitForURL("**/checkout/delivery"); took["after the address"] = (await main()).since
+      await page.locator("label:has(input[name=option])").first().click()
+      await page.locator('form[action$="save-delivery"] button').last().click({ noWaitAfter: true }); await page.waitForURL("**/checkout/pay"); took["after the delivery"] = (await main()).since
+      await context.close()
+      if (i) runs.push(took) // The first visit warms the server up.
+    }
+    for (const name of Object.keys(runs[0]!)) {
+      const all = runs.map((r) => Math.round(r[name]!)).sort((a, b) => a - b), middle = all[all.length >> 1]!, whole = name.endsWith("page")
+      process.stdout.write(`${name}: ${all.join(", ")} ms\n`)
+      expect(all[0], name).toBeGreaterThan(0)
+      expect(middle, name).toBeLessThanOrEqual(whole ? PAGE : STEP)
+      if (!whole) expect(all.at(-1), name).toBeLessThanOrEqual(STEP_MOST)
+    }
+  }, 120_000)
 })
 
 describe("the installed app without a connection", () => {

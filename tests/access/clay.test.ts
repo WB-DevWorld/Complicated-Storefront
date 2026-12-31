@@ -75,7 +75,8 @@ it.each([390, 1280])("puts what goes together in the basket at once, without wha
   const from = shop.back.state.calls.length
   await part.getByRole("button", { name: "Add to basket together" }).click()
   await page.locator(".tray footer .price").last().waitFor()
-  expect(shop.back.state.calls.slice(from).filter((c) => /line-items/.test(c.path)).map((c) => c.body.variant_id)).toEqual(["v_bowl", "v_mat"])
+  // Both in the one question that makes the basket.
+  expect(shop.back.state.calls.slice(from).filter((c) => c.method === "POST").map((c) => [c.path, c.body.items?.map((i: { variant_id: string }) => i.variant_id)])).toEqual([["/store/carts", ["v_bowl", "v_mat"]]])
   await page.close()
 })
 it("opens with one of its products where a banner has no photograph", async () => {

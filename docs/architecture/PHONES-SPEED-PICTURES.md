@@ -55,6 +55,10 @@ The installed app's identity is the shop's path, with `brand.appName` and `brand
 | Scripts, as downloaded | 200 KB |
 | Pictures, as downloaded | 500 KB |
 
+The same test buys something, with a pretend Medusa that works as long on each question about a basket as the real one, one after another. From pressing "Add to basket" to seeing the goods, and from sending the address or the delivery to the next page's main content, the middle visit may take 1 second and the slowest 2. Basket and checkout page keep to 2.5 seconds.
+
+**How buying stays quick:** every question about a basket costs Medusa work, so each step asks as few as it can (`tests/web/shop.test.ts` counts them). A first product makes the basket with the goods in it, in one question. A change uses Medusa's answer to it and doesn't ask again. "Add to basket" answers with the whole basket, which the side panel shows at once. The delivery choices and taxes are asked for beside the basket, not after it. None of these answers is kept. [Several buyers at once](../quality/LOAD-TESTS.md#buying-with-the-real-medusa) are measured by hand.
+
 It runs against a pretend Medusa on the same machine, so it finds our own mistakes, not a slow server. Real visits report LCP, INP, CLS, FCP and TTFB to `/vitals`, which writes one log line with the shop and the kind of page, and nothing about the person. Those numbers decide whether the shop is fast. INP can only be judged there.
 
 `pnpm test:iphone` opens the same app in WebKit, the engine of every iPhone browser: pages, pictures, basket and checkout, with no script errors. It can't stand in for a real iPhone for installing or offline use.
