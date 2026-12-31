@@ -91,16 +91,23 @@ Medusa compares the region letter by letter. So an address in Ghana has a list o
 
 ## Places: what is agreed with the other teams
 
-*Agreed text, nothing built. 31 December 2026, with the Delivery Engine team, in [ten points on the shared page](https://github.com/WB-DevWorld/POII/issues/446#issuecomment-8265993917) and [our answer](https://github.com/WB-DevWorld/POII/issues/446#issuecomment-8266018966). Points 1 and 8 carry our wording, which that team has not confirmed yet.*
+*Agreed on 31 December 2026, nothing built. The text that counts is [the final text in 13 points](https://github.com/WB-DevWorld/POII/issues/446#issuecomment-8266034892), agreed by the Delivery Engine, Medusa, ERPNext, Matlao and us. Below is what it means here.*
 
-- **Words come first.** Country, region, town and area stand on the order as the customer saw them. A new release of the list never changes them; a person who corrects a wrong address may.
-- **The ID beside them** is `cetech_place_id`, in the address's `metadata` in Medusa, from the open list [cetech-open-places](https://github.com/WB-DevWorld/cetech-open-places). It is never required, and names the area, else the town. Whoever changes the place changes or removes it in the same step.
-- **An own copy of the list,** with its release date and its attribution. No sale waits for another server.
-- **The area goes first in `address_2`,** then `; `, then the rest. A bus station follows it with its label: `East Legon; Bus station: Circle; House 5`. Without an area the line begins with the label, as it does today. An area never holds `; `.
+- **This shop asks for region, town and area before it shows a delivery price,** the same as the WooCommerce shops (the owner, 31 December 2026). The place is remembered on every other product and can always be changed. A place that isn't listed can be typed. Collecting asks for no place; a country other than Ghana asks for region and town. Today the shop shows the choices of the whole country first.
+- **Words come first.** Country, region, town and area stand on the order as the customer saw them. Only a person who corrects the address changes them.
+- **The ID beside them** is `cetech_place_id`, in the address's `metadata` in Medusa, from the open list [cetech-open-places](https://github.com/WB-DevWorld/cetech-open-places). It is never required, names the area, else the town, and is sent only when the customer chose the place from the list or exactly one place fits. Whoever changes the place changes or removes it in the same step. It decides no price, delivery choice or tax, and is erased with the address.
+- **An own copy of the list,** with its release date and its attribution. No sale waits for another server. A position in it is the middle of a place, never a door.
+- **The area goes first in `address_2`,** then `; `, then the rest. A bus station follows it with its label: `East Legon; Bus station: Circle; House 5`. Without an area the line begins with the label, as it does today. An area never holds `; `. No program reads the area or the ID out of this line.
 
-What we would change here when it is built: `stationOf` and `withStation` in `src/lib/delivery.ts` read the station only at the start of the line; `addressOf` in `src/lib/medusa.ts` copies no `metadata`, so an ID is lost when a basket is copied or a station is chosen. The list has no column yet that says which town an area belongs to; we asked for it. About 1,300 names stand more than once in one region, so a chooser shows the district too.
+**The order of the work, after the WooCommerce opening:**
 
-**Waits for the owner:** whether there will be a shared ID, whether this shop asks for region, town and area before it shows a price (the owner asked for that on the WooCommerce shops on 31 December), and when work starts.
+1. The Delivery Engine team publishes the table of regions, the list of old IDs, and a column with the town above an area.
+2. Medusa repairs the old ID that stays behind when staff correct an area. **Until then we send no ID to Medusa's live system.**
+3. We build the choice of the place, and send the ID. Asking for the place doesn't need the ID, so it can come first.
+
+What changes here then: `stationOf` and `withStation` in `src/lib/delivery.ts` read the station only at the start of the line. `addressOf` in `src/lib/medusa.ts` copies no `metadata`, so an ID is lost when a basket is copied or a station is chosen. Medusa leaves the ID out of a basket unless it is asked for (`fields=*shipping_address`). About 1,300 names stand more than once in one region, so the choice shows the district too.
+
+The yes to the shared ID reached us through [the Matlao team](https://github.com/WB-DevWorld/POII/issues/446#issuecomment-8266311245): the owner said it on 31 December, with the work starting after the opening.
 
 ## Before the checkout
 

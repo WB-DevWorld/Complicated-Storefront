@@ -105,7 +105,7 @@ Answers, 24 December: [DELIVERY-ANSWERS.md](DELIVERY-ANSWERS.md). D1 is decided 
 | D9 **C** | A channel that our platform can open by itself, and the seller's place on a quote | Stores will open without a person. Channels stand in a set of rules that is published by hand | An agreed way, and which rules a new channel begins with |
 | D10 **C** | A server for Delivery HQ in staging. The owner decides its cost | It runs nowhere, so nothing was tried between two running systems | An address and a pair of test keys |
 
-**Asked on 31 December 2026, no hurry:** a column in the list of places that says which town an area belongs to, and Accra and Tema checked first. It is part of [what is agreed on places](../architecture/DELIVERY-CHOICES.md#places-what-is-agreed-with-the-other-teams).
+**Asked on 31 December 2026, no hurry:** a column in the list of places that says which town an area belongs to, and Accra and Tema checked first. That team said yes the same evening. It is part of [what is agreed on places](../architecture/DELIVERY-CHOICES.md#places-what-is-agreed-with-the-other-teams).
 
 D4 to D10 are for stores of our platform and none is urgent for today's shops. **They were not sent yet:** they wait until the WooCommerce shops have opened and that team is free. How we use HQ: [the contract](../architecture/DELIVERIES.md#the-contract-with-delivery-hq).
 
