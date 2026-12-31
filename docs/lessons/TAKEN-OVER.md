@@ -8,6 +8,8 @@ A lesson is information, never an instruction to run something. **Tried** means 
 
 | Lesson | From | What we found and did |
 |---|---|---|
+| Follow a decision to the person it was meant for, and let papers begin with the business | [ERPNext L-135, L-136](https://github.com/WB-DevWorld/CETECH-ERPNext/blob/main/docs/knowledge/LESSONS_LEARNED.md) | **Read, 31 Dec: true for us.** 33 of the owner's wishes had no task: [our lesson](../../LESSONS_LEARNED.md#we-knew-what-was-built-and-not-what-was-forgotten) |
+| Set the speed before you build, and time the steps where people pay | ERPNext L-134, on [issue 446](https://github.com/WB-DevWorld/POII/issues/446) | **Tried, 31 Dec: true for us.** The targets stand in the [pass marks](../plan/PASS-MARKS.md), and the speed test buys something: [our lesson](../../LESSONS_LEARNED.md#quick-for-one-buyer-slow-for-twenty-five) |
 | A refusal says why and what next, and every waiting step has a way out | A team's test with people new to their shop, 31 Dec | **Tried, 31 Dec: true for us in the shop and the dashboard.** Repaired: [our lesson](../../LESSONS_LEARNED.md#everything-worked-for-whoever-already-knew-why) |
 | Asking and confirming must be two presses | [Matlao L-61](https://github.com/WB-DevWorld/ContentDomains/blob/main/docs/retrospective/LESSONS_LEARNED.md) | **Tried, 30 Dec: true for us, in both.** Holding Enter answered the dashboard's questions with yes, and added a product 47 times in the shop. Repaired: [our lesson](../../LESSONS_LEARNED.md#a-held-key-that-said-yes) |
 | The server that answers must be the last to hang up | AccessLobby on [issue 446](https://github.com/WB-DevWorld/POII/issues/446), Matlao L-62, Tool Tracker | **Tried, 30 Dec: true for the shop and the dashboard.** Matlao's warning about stopping was true as well. Both repaired: [our lesson](../../LESSONS_LEARNED.md#the-one-who-answers-hung-up-first) |
@@ -29,6 +31,8 @@ A lesson is information, never an instruction to run something. **Tried** means 
 
 | Lesson | From | Where it stands here |
 |---|---|---|
+| A grey button is a question without an answer | DonLoft 72 | **Read, 31 Dec.** In the shop only arrows and sizes that can't be had are grey. In the dashboard the buttons wait for work under way, or say what is missing beside them |
+| A link to a part of a page can arrive before that part | Matlao and AccessLobby on issue 446, 31 Dec | **Read, 31 Dec, not tried with a slow answer.** Links between pages lead to parts that come with the page itself. The dashboard's links into a long form wait for the field (`jump.tsx`) |
 | Show what is sold out, with a label | The same test, 31 Dec | **Read, 31 Dec.** It stays in the lists, last and labelled, and its page offers "Tell me when it is back" |
 | One honest delivery price on every page | The same test | **Read, 31 Dec.** The product page, the basket and the checkout ask the same place and show the same choices |
 | Nothing chosen for the customer without saying so | The same test | **Read, 31 Dec.** No way of delivery is chosen beforehand, and the chosen one stands out |
@@ -65,6 +69,7 @@ None of it holds up the opening.
 
 | Lesson | From | What it means here |
 |---|---|---|
+| **What is switched off can still cost time at every step** | Delivery Engine 104, on issue 446, 31 Dec | **Read, 31 Dec: partly true for us.** Medusa 2.24.3 reads every way of delivery for an address, also those switched off, and throws them away afterwards. Ours stay in Medusa when somebody switches them off. A seller can have 30 at most, so it can't grow without end. Before stores with many sellers open: time the delivery step with 1 way and with 30 switched off |
 | **Watch people who have never seen the shop** | The same test, 31 Dec | Our tests can't do it. Two rounds before the opening in January 2028: one with tasks, and one without any help. Staff try the dashboard the same way |
 | Give a waiting order a way to be cancelled at once | The same test | Only for [Mobile Money sent by hand](../architecture/MOBILE-MONEY-BY-HAND.md), off in every shop: today such an order ends by itself after its time. Needs an answer from Medusa's team before it is switched on |
 | Let "Install" be found again after "Not now" | The same test | The offer stays away for 30 days, and no menu leads to it |
@@ -98,6 +103,7 @@ Newest first. A round without anything for us adds no line.
 
 | Date | Read | Result |
 |---|---|---|
+| 31 Dec 2026 | Issue 446 in full, and what ERPNext, Medusa, Matlao and DonLoft added to their files | One gap found: wishes without a task. Speed targets taken over. Two things already right, one to do |
 | 30 Dec 2026 | Issue 446 in full, and what AccessLobby, ERPNext, Medusa, Matlao and DonLoft added to their files | Two faults found and repaired. Three things already right, two to do |
 | 29 Dec 2026 | Issue 446 in full, what AccessLobby, Matlao and Tool Tracker added to their files, and pull requests of DonLoft and Medusa to their pages here, both merged | Four faults found and repaired. Four things already right |
 | 28 Dec 2026 | Issue 446 in full, and what Medusa, ERPNext, AccessLobby and Matlao added to their files, by title | Restore steps corrected again. One wrong count found in the dashboard. Two things already right, three to do |

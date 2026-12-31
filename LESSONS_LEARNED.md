@@ -136,6 +136,7 @@ Some lessons stand in the file under another subject than here.
 
 **[Working in parallel, people and AI agents](#working-in-parallel-people-and-ai-agents)**
 
+- [We knew what was built, and not what was forgotten](#we-knew-what-was-built-and-not-what-was-forgotten)
 - [Two changes that fitted together and opened a door](#two-changes-that-fitted-together-and-opened-a-door)
 - ["200" from a place that kept nothing](#200-from-a-place-that-kept-nothing)
 - [Fair turns that made one store wait for itself](#fair-turns-that-made-one-store-wait-for-itself)
@@ -1008,6 +1009,16 @@ The same day it came back in another dress. A check of colours failed now and th
 7. **Do.** Look at each finding first. If it is false, change the shape of the line, never the scanner. If it is real, replace the key: removing the line is not enough.
 
 ## Working in parallel, people and AI agents
+
+### We knew what was built, and not what was forgotten
+
+1. **Context.** On 31 December 2026 the owner asked for a review of the whole project: what was wanted, what exists, and why. We had a task list, a roadmap, a list of known issues and a page for nearly every part.
+2. **Challenge.** We read every message of the owner and held each wish against the task list. 59 wishes were not done and not refused, and 33 of them had no task at all.
+3. **Root cause.** Every list of ours began with the work: what is built, what is next. A wish that nobody picked up on its day left no trace. In a long message the largest part became work, and the small sentences beside it did not.
+4. **Action.** Wishes, code and reasons are now kept apart ([AGENTS.md](AGENTS.md), rule 12). Once a week somebody holds new wishes and decisions against the lists.
+5. **Outcome.** The 33 are written down, and the owner decides which of them stay. The weekly round has run once. Whether it holds is not known yet.
+6. **What we learned.** A list of tasks can't show what is missing from it. Only reading the other way finds that, from the wish to the work. The ERPNext team found the same in its own papers the same day (its L-135 and L-136).
+7. **Do.** After each long request, write one line for every sentence that asks for something, also when nobody starts on it. Then follow a wish to the person it was meant for, not only to the code.
 
 ### A restart that waited for a connection nobody used
 
