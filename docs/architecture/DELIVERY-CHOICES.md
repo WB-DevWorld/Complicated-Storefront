@@ -89,6 +89,19 @@ They are `delivery.days` and `delivery.closed`, for the line about the days and 
 
 Medusa compares the region letter by letter. So an address in Ghana has a list of the 16 regions (`src/lib/regions.ts`), at checkout and among saved addresses. A saved address with another word has to be picked again; the shop doesn't guess. Other countries keep a box to type in.
 
+## Places: what is agreed with the other teams
+
+*Agreed text, nothing built. 31 December 2026, with the Delivery Engine team, in [ten points on the shared page](https://github.com/WB-DevWorld/POII/issues/446#issuecomment-8265993917) and [our answer](https://github.com/WB-DevWorld/POII/issues/446#issuecomment-8266018966). Points 1 and 8 carry our wording, which that team has not confirmed yet.*
+
+- **Words come first.** Country, region, town and area stand on the order as the customer saw them. A new release of the list never changes them; a person who corrects a wrong address may.
+- **The ID beside them** is `cetech_place_id`, in the address's `metadata` in Medusa, from the open list [cetech-open-places](https://github.com/WB-DevWorld/cetech-open-places). It is never required, and names the area, else the town. Whoever changes the place changes or removes it in the same step.
+- **An own copy of the list,** with its release date and its attribution. No sale waits for another server.
+- **The area goes first in `address_2`,** then `; `, then the rest. A bus station follows it with its label: `East Legon; Bus station: Circle; House 5`. Without an area the line begins with the label, as it does today. An area never holds `; `.
+
+What we would change here when it is built: `stationOf` and `withStation` in `src/lib/delivery.ts` read the station only at the start of the line; `addressOf` in `src/lib/medusa.ts` copies no `metadata`, so an ID is lost when a basket is copied or a station is chosen. The list has no column yet that says which town an area belongs to; we asked for it. About 1,300 names stand more than once in one region, so a chooser shows the district too.
+
+**Waits for the owner:** whether there will be a shared ID, whether this shop asks for region, town and area before it shows a price (the owner asked for that on the WooCommerce shops on 31 December), and when work starts.
+
 ## Before the checkout
 
 The product page and the basket show the same choices, with the same rules (`src/lib/delivery-ahead.ts`).
