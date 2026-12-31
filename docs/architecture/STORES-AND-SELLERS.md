@@ -2,7 +2,7 @@
 
 One core carries two kinds of store: a **single-brand store**, which sells its own goods, and a **marketplace**, where several businesses sell in one store. This page is the agreement between the people who build the parts side by side. It says which records exist, who owns them, how they refer to each other, and what happens to an order's money.
 
-**State, 28 December 2026: a design. Nothing on this page is built unless a line says so.** Each part's own pull request changes its line. **Built on 28 December, in no server's use yet:** ids, `registry` with the terms and people's rights, and rules 1 to 7 of [keeping businesses apart](#keeping-businesses-apart). How: [the back end](BACK-END.md#businesses-stores-and-seller-places). It is the working direction since the owner ordered building to start on 28 December. Where this page and the code disagree, tell the thread that keeps it, and don't build around it.
+**State, 31 December 2026: the design. Most of it was built since, and all of it is switched off.** What is built stands in [the areas of the back end](BACK-END.md#the-areas); this page says what is meant and why. Each part's own pull request changes its line. **Built on 28 December, in no server's use yet:** ids, `registry` with the terms and people's rights, and rules 1 to 7 of [keeping businesses apart](#keeping-businesses-apart). How: [the back end](BACK-END.md#businesses-stores-and-seller-places). It is the working direction since the owner ordered building to start on 28 December. Where this page and the code disagree, tell the thread that keeps it, and don't build around it.
 
 **Tried by hand** on 27 December on a throwaway copy of our Medusa (2.24.3): the lines marked *tried*.
 

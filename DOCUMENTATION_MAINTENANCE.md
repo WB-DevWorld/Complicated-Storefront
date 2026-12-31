@@ -68,6 +68,7 @@ For the state of work, use the words of [AGENTS.md](AGENTS.md) rule 6: planned, 
 |---|---|---|
 | Every pull request | The table above. The reviewer asks "which document did this make wrong?" | The author, then the reviewer |
 | Every day | [The round over the other teams' lessons](#learning-with-the-other-teams) | The keeper of these documents |
+| Every week, on Thursday | What the owner decided, what other teams decided and what was merged here, each against what is written down. Differences are named, and none is settled by the newer code | The keeper of these documents |
 | Every two weeks, and after each opening of a shop | Read [KNOWN-ISSUES.md](docs/plan/KNOWN-ISSUES.md), [ROADMAP.md](docs/plan/ROADMAP.md) and [STANDARDS.md](docs/quality/STANDARDS.md) against the pull requests merged since. Run the commands in [DEVELOPMENT.md](docs/engineering/DEVELOPMENT.md) as written | The person or agent the owner gives it to |
 | Every three months | Read every document in the index once. Change the date beside it, correct it, or merge it into another | Same |
 | When a date moves | Search the documents for the old date **and** for words that hang on it ("after the opening", "until then"). Say for each whether it still waits, and tell who waited with us | Whoever writes down the new date |

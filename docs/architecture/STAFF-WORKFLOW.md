@@ -1,6 +1,6 @@
 # Leading staff through the work
 
-How the dashboard tells staff what waits for them, what to do now, whose turn it is and what comes after. **Built and tested in a real browser with made-up work. No member of staff has tried it yet**, and it isn't on a server until the dashboard is ([hosting](../runbooks/HOSTING.md)).
+How the dashboard tells staff what waits for them, what to do now, whose turn it is and what comes after. **Built and tested in a real browser with made-up work. No member of staff has tried it yet**. It is on staging with the dashboard, and in no production ([hosting](../runbooks/HOSTING.md)).
 
 It covers what the dashboard owns: customers' questions, returns, requests for a price, what customers ask for, and the shop's side of an order. ERPNext, the PIM and the Commerce Bridge have their own screens and their own teams.
 

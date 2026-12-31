@@ -1,6 +1,6 @@
 # Brands, their staff, and what each person may do
 
-How several companies share one dashboard without seeing or changing each other's shops. Code: `dashboard/src/permissions.ts` (the words), `rights.ts` (who has what), `access.ts` (the rules), `roles.ts`, `brands.ts` (the company), `people.ts` (invitations), `history.ts`, `activity.ts` (searching it), `leaving.ts`. **VERIFIED** on 25 December 2026 by `dashboard/tests/roles.test.ts` and `brands.test.ts`, through the API and not only on screen. The dashboard is not online yet.
+How several companies share one dashboard without seeing or changing each other's shops. Code: `dashboard/src/permissions.ts` (the words), `rights.ts` (who has what), `access.ts` (the rules), `roles.ts`, `brands.ts` (the company), `people.ts` (invitations), `history.ts`, `activity.ts` (searching it), `leaving.ts`. **VERIFIED** on 25 December 2026 by `dashboard/tests/roles.test.ts` and `brands.test.ts`, through the API and not only on screen. The dashboard runs on staging since 26 December 2026, and in no production.
 
 ## Permissions
 

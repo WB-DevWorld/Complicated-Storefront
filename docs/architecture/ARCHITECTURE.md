@@ -32,7 +32,7 @@ Three programs are in this repository:
 | **The dashboard** | `dashboard/` | Shops, pages, pictures and staff, in its own database. Shows a brand [its own orders](BRAND-ORDERS.md) from Medusa | The shops go on with their last settings |
 | **The Worker** | `edge/` | Nothing | `/intl` is away. The website beside it is not touched when the switch is off |
 
-A fourth, [the back end](BACK-END.md) in `backend/`, is built but on no server. The dashboard can already leave the day totals to it, which is switched off.
+A fourth, [the back end](BACK-END.md) in `backend/`, is built but on no server. The dashboard can leave each part of its work to it, one part at a time ([the order](../runbooks/SWITCHING-ON.md)). All are switched off.
 
 ## Technology
 

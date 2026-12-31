@@ -2,7 +2,7 @@
 
 **Start here.** Every document of this project, by subject, and where to find each decision, discovery, procedure and lesson. A document that isn't listed here fails the checks.
 
-The project in one sentence: one installable web shop that serves many brands, where a new brand is a record and not new code. Its first shop is CETECH's. **State on 24 December 2026, 10:18: online on staging with real products. Not open to customers.** The state of today, with decisions, blockers and next steps, is in the living record: [the live copy](https://github.com/WB-DevWorld/Complicated-Storefront/blob/claude/project-thread-y0ladg/docs/status/LAUNCH-STATUS.md), or [the one on `main`](docs/status/LAUNCH-STATUS.md), which is only as new as the last merge.
+The project in one sentence: one installable web shop that serves many brands, where a new brand is a record and not new code. Its first shop is CETECH's. **State on 31 December 2026: on staging, not open to customers.** It opens in January 2028, together with the platform; no day is named. The state of today, with decisions, blockers and next steps, is in the living record: [the live copy](https://github.com/WB-DevWorld/Complicated-Storefront/blob/claude/project-thread-y0ladg/docs/status/LAUNCH-STATUS.md), or [the one on `main`](docs/status/LAUNCH-STATUS.md), which is only as new as the last merge.
 
 ## Where do I look?
 
@@ -34,7 +34,8 @@ The project in one sentence: one installable web shop that serves many brands, w
 
 | Document | What it holds |
 |---|---|
-| [AGENTS.md](AGENTS.md) | The ten rules for everybody who works here |
+| [CLAUDE.md](CLAUDE.md) | The way in for a Claude session: what to read before significant work, and what to leave behind |
+| [AGENTS.md](AGENTS.md) | The rules for everybody who works here |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | From an idea to a merged pull request, which starts from [the template](.github/pull_request_template.md) |
 | [DOCUMENTATION_MAINTENANCE.md](DOCUMENTATION_MAINTENANCE.md) | Which document changes with which code, labels, reviews, merging and reporting |
 | [Areas and owners](docs/architecture/AREAS-AND-OWNERS.md) | Who owns which files, and which system owns which fact |
@@ -214,6 +215,7 @@ Facts that cost somebody time to find. The page on the right explains each.
 
 | Date | Commit | What was done |
 |---|---|---|
+| 31 December 2026 | `10a1da89` | Part of a review of all systems. Every program and guide of this repository was read against its code; sentences that were no longer true were corrected. No command was run and no server was asked |
 | 24 December 2026 | `ea10edc` | First version of this index. Code, documents, history, pull requests and the owner's local copy were read. The documented commands were run ([results](docs/engineering/TESTING.md#last-full-run)) |
 
 How sure each document is: the [labels](DOCUMENTATION_MAINTENANCE.md#labels) say it where it matters.

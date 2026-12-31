@@ -1,6 +1,6 @@
 # Published settings: how the dashboard reaches the shop
 
-**Off by default.** With `SETTINGS_URL` and `SETTINGS_KEY` unset, the shop reads only its file, as before. The dashboard is in [`dashboard/`](../../dashboard/README.md); it is built, not deployed.
+**Off by default.** With `SETTINGS_URL` and `SETTINGS_KEY` unset, the shop reads only its file, as before. The dashboard is in [`dashboard/`](../../dashboard/README.md); it runs on staging since 26 December 2026, and the staging shops read their settings from it.
 
 ## The path
 
@@ -34,7 +34,7 @@ What a record still can't do, whatever `SETTINGS_MAY_SELL` says:
 
 ## Loading one shop at a time
 
-**Off by default. Built and tested with made-up shops, 28 December 2026; not deployed.** `SETTINGS_ON_DEMAND=1` turns it on, on a shop server that has `SETTINGS_URL` and `SETTINGS_KEY`. Without it everything above and below holds as written. Going back is taking the setting out and starting the server again. The dashboard needs no setting, but must be released first: an older one doesn't know the two questions.
+**Off by default. Built and tested with made-up shops, 28 December 2026; switched on on no server.** `SETTINGS_ON_DEMAND=1` turns it on, on a shop server that has `SETTINGS_URL` and `SETTINGS_KEY`. Without it everything above and below holds as written. Going back is taking the setting out and starting the server again. The dashboard needs no setting, but must be released first: an older one doesn't know the two questions.
 
 The usual way takes in the records of all shops after every change, and answers nobody meanwhile. This way takes a shop's record when somebody opens the shop.
 

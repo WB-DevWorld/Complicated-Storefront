@@ -2,7 +2,7 @@
 
 Where staff change a shop's look, words, links, pictures, pages and front page, look at a preview, and publish. A brand also sees its own orders, customers and products here. The platform owner also sets addresses, countries, payments and connections, and adds shops and staff.
 
-**Built and tested here, not deployed.** A real AccessLobby sign-in has not been tested. Until it has, give this no public address. The shop doesn't need it: see [how published settings reach the shop](../docs/architecture/PUBLISHED-SETTINGS.md).
+**Built and tested. On staging since 26 December 2026, and in no production.** A real staff sign-in through AccessLobby's staging passed that day. No member of staff has worked with it yet (31 December 2026). The shop doesn't need it: see [how published settings reach the shop](../docs/architecture/PUBLISHED-SETTINGS.md).
 
 ## Who may do what
 
@@ -25,7 +25,7 @@ Where staff change a shop's look, words, links, pictures, pages and front page, 
 | Put in, replace or remove a shop's keys | No | No | Yes |
 | See whether a shop is ready to open | Own shops | Own shops | All |
 
-The table shows three of the roles. Each shop has eleven ready-made ones, from Store owner to Fulfilment staff, and can make its own from 23 permissions. The whole list, inviting people, switching them off, and suspending a brand: [brands and their staff](../docs/architecture/BRANDS-AND-STAFF.md).
+The table shows three of the roles. Each shop has eleven ready-made ones, from Store owner to Fulfilment staff, and can make its own from the permissions in `dashboard/src/permissions.ts`. The whole list, inviting people, switching them off, and suspending a brand: [brands and their staff](../docs/architecture/BRANDS-AND-STAFF.md).
 
 - Signing in with AccessLobby gives no access by itself. A person comes in by an invitation from somebody who runs the shop, or the platform owner adds the number that the page shows under Staff. There are no passwords.
 - If the AccessLobby registration admits only approved people, a new person needs both: approval there, and a line under Staff here. Nobody gets in before that, the owner included. People find their number on their AccessLobby account page, under `/account`. Staging and production numbers differ.
