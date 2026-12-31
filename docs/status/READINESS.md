@@ -10,7 +10,7 @@
 
 | # | What | Who owes it | State on 28 December |
 |---|---|---|---|
-| M1 | One order in our shop on staging, paid with Paystack's test card, arriving in ERPNext's staging for the right company and total; then its refund and credit note | A person who pays; then this project, Medusa and ERPNext | **Can be done now.** Walked up to Paystack's page only. The practice order is proposed for Monday 4 January 2027, 10:00 UTC, not confirmed yet ([issue 206](https://github.com/WB-DevWorld/CETECH-ERPNext/issues/206)) |
+| M1 | One order in our shop on staging, paid with Paystack's test card, arriving in ERPNext's staging for the right company and total; then its refund and credit note | A person who pays; then this project, Medusa and ERPNext | **Can be done now.** Walked up to Paystack's page only. The practice order is proposed for Thursday 7 January 2027, 10:00 UTC, not confirmed yet ([issue 206](https://github.com/WB-DevWorld/CETECH-ERPNext/issues/206)) |
 | M2 | The right seller on each product | ERPNext and Medusa | **Settled for the start** ([issue 116](https://github.com/WB-DevWorld/CETECH-ERPNext/issues/116)) |
 | M3 | Goods: real cost, counted stock, checked by a second person. A few products are enough to begin | The owner and the shop's staff | Not done |
 | M4 | ERPNext, PIM and Bridge on production, reading the shops' orders | ERPNext team | On staging: PIM 0.43.0 with Bridge 0.37.3. No new version was installed on production on 28 December (seen by Medusa, 13:20); that team is back on Wednesday 30 December in the evening. Reading our shop's orders comes with M7 and M10 |
