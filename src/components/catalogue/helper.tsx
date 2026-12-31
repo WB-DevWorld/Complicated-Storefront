@@ -3,10 +3,12 @@ import dynamic from "next/dynamic"
 import { useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { tellBasket } from "../basket-count"
+import type { Panel } from "../basket/panel-data"
 import { Icon } from "../icons"
 
 const QuickView = dynamic(() => import("./quick"), { ssr: false })
-const BasketPanel = dynamic(() => import("../basket/panel"), { ssr: false })
+const panelCode = () => import("../basket/panel")
+const BasketPanel = dynamic(panelCode, { ssr: false })
 type Words = Record<"basket" | "close" | "quickView" | "loading" | "failed" | "most", string>
 type Said = { text: string; bad?: boolean; href?: string; link?: string; /** The window that lies over the page. Behind it nobody could read or close what is said. */ over?: Element | null }
 const SHOWN = 8000
@@ -21,7 +23,8 @@ const SHOWN = 8000
 export function ShopHelper({ basket, words }: { basket: string; words: Words }) {
   const [said, setSaid] = useState<Said | null>(null)
   const [page, setPage] = useState<string | null>(null)
-  const [side, setSide] = useState(false)
+  /** Open, and what is in it where that is known already. */
+  const [side, setSide] = useState<Panel | boolean>(false)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   useEffect(() => {
     const say = (s: Said) => { clearTimeout(timer.current); setSaid({ ...s, over: document.querySelector("dialog:modal") }); if (!s.bad) timer.current = setTimeout(() => setSaid(null), SHOWN) }
@@ -33,14 +36,15 @@ export function ShopHelper({ basket, words }: { basket: string; words: Words }) 
       e.preventDefault()
       if (button?.ariaBusy === "true") return
       button?.setAttribute("aria-busy", "true")
+      // On its way while the basket is being filled. A failure shows when the panel opens.
+      panelCode().catch(() => null)
       try {
         const answer = await fetch(form.action, { method: "POST", headers: { accept: "application/json" }, body: new URLSearchParams(new FormData(form) as never) })
-        const got = (await answer.json()) as { count?: number | null; words?: string }
+        const got = (await answer.json()) as { panel?: Panel | null; words?: string }
         if (!answer.ok || got.words) return say({ text: got.words ?? words.failed, bad: true })
-        // The panel that opens now says what it all comes to.
-        if (typeof got.count === "number") tellBasket({ count: got.count })
+        if (got.panel) tellBasket(got.panel)
         form.closest("dialog")?.close()
-        setSaid(null); setSide(true)
+        setSaid(null); setSide(got.panel ?? true)
       } catch { say({ text: words.failed, bad: true }) } finally { button?.removeAttribute("aria-busy") }
     }
     const clicked = (e: MouseEvent) => {
@@ -77,7 +81,7 @@ export function ShopHelper({ basket, words }: { basket: string; words: Words }) 
   return <>
     <div className="said" role="status">{!said?.over && line}</div>
     {said?.over?.isConnected && line && createPortal(<div className="said" role="alert">{line}</div>, said.over)}
-    {side && <BasketPanel basket={basket} words={words} close={() => setSide(false)} />}
+    {side && <BasketPanel basket={basket} first={side === true ? null : side} words={words} close={() => setSide(false)} />}
     {page && <QuickView key={page} page={page} words={words} close={() => setPage(null)} />}
   </>
 }

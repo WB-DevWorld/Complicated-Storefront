@@ -1,5 +1,5 @@
 import type { Storefront } from "@/lib/config"
-import { makeCart, NoAnswer, pricesFor, type Product, Refused, type Region, stepsFor } from "@/lib/medusa"
+import { makeCart, NoAnswer, type Piece, pricesFor, type Product, Refused, type Region, stepsFor } from "@/lib/medusa"
 import { asKnownCustomer, hasCustomers } from "./customer"
 import { session } from "./session"
 
@@ -43,6 +43,6 @@ export async function ownPrices(shop: Storefront, region: Region, list: Product[
   }) })) : list
 }
 
-/** A new basket, with the customer's own prices from its first line on. */
-export const newCart = async (shop: Storefront, regionId: string, country: string) =>
-  (await forPerson(shop, (token) => makeCart(shop, regionId, country, token))) ?? makeCart(shop, regionId, country)
+/** A new basket with these goods in it, at the customer's own prices from its first line on. */
+export const newCart = async (shop: Storefront, regionId: string, country: string, items?: Piece[]) =>
+  (await forPerson(shop, (customer) => makeCart(shop, regionId, country, { customer, items }))) ?? makeCart(shop, regionId, country, { items })

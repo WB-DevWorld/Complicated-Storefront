@@ -220,8 +220,8 @@ it("shows the price before a sale, and never one Medusa doesn't call a sale", as
 })
 it("puts a product in the basket without leaving the page, and says why when it can't", async () => {
   const go = visitor(), add = "/shop/gh/en/basket/add", stay = { accept: "application/json" }
-  expect((await go(add, { variant: "v_12", handle: "tin-12", quantity: "2" }, stay)).body).toBe('{"count":2}')
-  expect((await go(add, { variant: "v_13", handle: "tin-13", quantity: "1" }, stay)).body).toBe('{"count":3}')
+  expect(JSON.parse((await go(add, { variant: "v_12", handle: "tin-12", quantity: "2" }, stay)).body).panel.count).toBe(2)
+  expect(JSON.parse((await go(add, { variant: "v_13", handle: "tin-13", quantity: "1" }, stay)).body).panel.count).toBe(3)
   expect(JSON.parse((await go(add, { variant: "v_12", handle: "tin-12", quantity: "21" }, stay)).body)).toEqual({ error: "stock", words: "There are not enough of this product in stock." })
   expect(JSON.parse((await go(add, { variant: "v_12", handle: "tin-12", quantity: "0" }, stay)).body).error).toBe("details")
 })

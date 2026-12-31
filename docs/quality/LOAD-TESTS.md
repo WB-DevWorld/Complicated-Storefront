@@ -2,7 +2,7 @@
 
 How much of the platform one computer carried, with made-up shops, products, orders and offers. The targets for January 2028: 1,000 stores, one of them with 200 sellers; 500,000 products; 500 pages a second; 20,000 orders in one hour, which is 5.6 a second.
 
-**Read the numbers as one computer's.** A server is slower or faster. The Medusa here is a pretend one that always answers after 30 ms, so its own limits are **not** in any number. Nothing was measured on a server, or with a real Medusa.
+**Read the numbers as one computer's.** A server is slower or faster. The Medusa here is a pretend one that always answers after 30 ms, so its own limits are **not** in any number, except under [Buying, with the real Medusa](#buying-with-the-real-medusa). Nothing was measured on a server.
 
 ## Run them
 
@@ -83,6 +83,33 @@ Measured again on 28 December 2026 on the same kind of computer, after [stores b
 - **What limits it now** is still waiting for Medusa when it is slow, and otherwise the computer: the workers used 15 ms of processor time for an order, Postgres 46. The four cores were shared with the test itself.
 - The back end took in about 1,000 notices a second.
 
+### Buying, with the real Medusa
+
+**VERIFIED** on 31 December 2026: the built shop and CETECH Medusa's own code (`c72c2a7`, production build) with a real Postgres 16 and Redis, all on 4 cores, with seven practice products. Old and new shop code one after the other on the same computer. The targets are [the pass marks for buying](../plan/PASS-MARKS.md).
+
+**Several buyers at once.** Each opens two products, adds both, and goes through basket, address and delivery to the payment page, thinking about 2 seconds between steps, for 40 seconds. Only the server's part, without a phone or a network. Milliseconds: the middle, and three in four.
+
+| Step | 10 buyers, before | 10, now | 25 buyers, before | 25, now | 25, now, three Medusa processes (two tries) |
+|---|---|---|---|---|---|
+| Add to basket | 400 / 603 | 237 / 428 | 1,869 / 2,843 | 496 / 1,693 | 284 / 402 and 200 / 248 |
+| Basket page | 148 / 186 | 161 / 322 | 326 / 745 | 480 / 707 | 148 / 206 and 122 / 147 |
+| Checkout page | 68 / 79 | 77 / 104 | 258 / 318 | 221 / 348 | 65 / 98 and 56 / 68 |
+| After the address, to the next page | 510 / 1,282 | 630 / 1,145 | 2,293 / 3,828 | **2,648 / 3,629** | 428 / 617 and 418 / 708 |
+| After the delivery, to the next page | 839 / 1,717 | 971 / 1,236 | 2,649 / 4,741 | **3,323 / 3,719** | 530 / 698 and 519 / 707 |
+
+- **What limits it is Medusa, not the shop.** One Medusa process works on one processor core, and each change to a basket keeps it busy for 0.1 to 0.2 seconds. More buyers wait in one line. Postgres had nothing to do and the shop used a fifth of a core. A profile of Medusa shows no single slow place.
+- **What our shop could do, it does now:** it asks less. That helps "Add to basket" a lot, and the steps of the checkout only with few buyers: with 25 they are as slow as before.
+- **More Medusa processes help all of it.** With three (`medusa start --cluster 3`) the old shop code also kept to the targets with 25 buyers. **Don't use that option on a server:** Medusa's team found that in 2.24.3 a stop never reaches its processes. They built their own way, two processes on each server: M20 in [the requests](../plan/REQUESTS-TO-TEAMS.md).
+- One earlier try with three processes, while the computer was busy with something else, was three to four times slower and had one fault that nobody looked into. It did not come back in three more tries.
+
+**One buyer on a slowed phone** (processor 4 times slower, 1.6 Mbit/s, 150 ms), the middle of five, from pressing the button:
+
+| Step | Before | Now |
+|---|---|---|
+| First product into the basket, until it is shown | 887 ms | 504 ms |
+| Second product | 845 | 589 |
+| Main content of the product, basket and checkout page | 816, 348, 320 | 804, 328, 304 |
+
 ### Search over all stores
 
 500,000 offers came in within 52 to 57 seconds through the back end's own address, and the database had 628 MB. Three things to know:
@@ -93,7 +120,7 @@ Measured again on 28 December 2026 on the same kind of computer, after [stores b
 
 ## Not tested
 
-- A server, the real Medusa, Cloudflare, pictures and files.
+- A server, Cloudflare, pictures and files. The real Medusa only for [buying](#buying-with-the-real-medusa), and there not the start of a payment with several buyers.
 - More than two copies of the shop, or more than three workers.
 - A steady rate for longer than a minute.
 - Orders that customers place through the checkout at this rate. These tests begin with Medusa's notice.

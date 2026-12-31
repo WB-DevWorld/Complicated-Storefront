@@ -7,14 +7,14 @@ import { LineQuantity, LineRemove } from "./lines"
 import type { Panel } from "./panel-data"
 
 /** The basket, from the side, over the page the shopper is on. Loaded the first time it opens. When it can't be had, the basket page opens instead. */
-export default function BasketPanel({ basket, close, words }: { basket: string; close: () => void; words: { basket: string; close: string; loading: string } }) {
+export default function BasketPanel({ basket, first, close, words }: { basket: string; /** What is in it, where the page has just heard that. Else it is asked for. */ first?: Panel | null; close: () => void; words: { basket: string; close: string; loading: string } }) {
   const dialog = useRef<HTMLDialogElement>(null)
-  const [p, setP] = useState<Panel | null>(null)
+  const [p, setP] = useState<Panel | null>(first ?? null)
   const [refused, setRefused] = useState("")
   useEffect(() => {
     dialog.current?.showModal()
     const stop = new AbortController()
-    fetch(`${basket}/panel`, { signal: stop.signal, cache: "no-store" }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+    if (!first) fetch(`${basket}/panel`, { signal: stop.signal, cache: "no-store" }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
       .then((x: Panel) => { setP(x); tellBasket(x) }, () => { if (!stop.signal.aborted) location.href = basket })
     // Coming back with the browser's button finds the page as it was before.
     const shut = (e: PageTransitionEvent) => { if (e.persisted) dialog.current?.close() }
@@ -22,7 +22,7 @@ export default function BasketPanel({ basket, close, words }: { basket: string; 
     const told = (e: Event) => { const { text, bad } = (e as CustomEvent<{ text: string; bad?: boolean }>).detail; setRefused(bad ? text : "") }
     addEventListener("pageshow", shut); addEventListener("said", told)
     return () => { stop.abort(); removeEventListener("pageshow", shut); removeEventListener("said", told) }
-  }, [basket])
+  }, [basket, first])
   // The button of a line that was taken out is gone; whoever pressed it stays in the panel.
   useEffect(() => { if (p && !dialog.current?.contains(document.activeElement)) dialog.current?.focus() }, [p])
   const t = p?.words, shut = () => dialog.current?.close()

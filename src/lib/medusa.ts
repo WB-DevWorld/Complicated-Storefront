@@ -170,14 +170,16 @@ const CART = "+items.total,+items.original_total,+items.variant_id,*shipping_met
 /** Medusa sends the lines in another order each time it is asked. Here they stand as they were added; those added at once always the same way. */
 export const asAdded = <C extends Pick<Cart, "items">>(c: C): C => ({ ...c, items: c.items.toSorted((a, b) => (a.created_at ?? "").localeCompare(b.created_at ?? "") || a.id.localeCompare(b.id)) })
 export const cart = async (s: Storefront, id: string) => { const c = (await orNull(call<{ cart: Cart }>(s, `/store/carts/${encodeURIComponent(id)}?fields=${CART}`)))?.cart; return c ? asAdded(c) : null }
-export const makeCart = async (s: Storefront, regionId: string, country: string, customer?: string, province?: string) =>
-  (await call<{ cart: Cart }>(s, "/store/carts", { method: "POST", customer, body: { region_id: regionId, shipping_address: { country_code: country, province }, metadata: { storefront: s.id } } })).cart
+/** With `items`, Medusa makes the basket and fills it in one step, which costs it about half of two. It then takes all of them or none. */
+export const makeCart = async (s: Storefront, regionId: string, country: string, { customer, province, items }: { customer?: string; province?: string; items?: Piece[] } = {}) =>
+  asAdded((await call<{ cart: Cart }>(s, `/store/carts?fields=${CART}`, { method: "POST", customer, body: { region_id: regionId, shipping_address: { country_code: country, province }, ...(items ? { items } : {}), metadata: { storefront: s.id } } })).cart)
 /** Medusa keeps the price a line was added at. Naming the region again makes it look up today's, for the customer as they are now. */
-export const reprice = (s: Storefront, c: Pick<Cart, "id" | "region_id">) => post(s, `/store/carts/${encodeURIComponent(c.id)}`, { region_id: c.region_id })
+export const reprice = async (s: Storefront, c: Pick<Cart, "id" | "region_id">) => asAdded((await post<{ cart: Cart }>(s, `/store/carts/${encodeURIComponent(c.id)}?fields=${CART}`, { region_id: c.region_id })).cart)
 const addressOf = (c: Cart, country: string) => {
   const a = c.shipping_address ?? {}
   return { country_code: country, ...Object.fromEntries((["first_name", "last_name", "phone", "address_1", "address_2", "city", "province", "postal_code"] as const).flatMap((k) => (a[k] ? [[k, a[k]]] : []))) }
 }
+export type Piece = { variant_id: string; quantity: number }
 /** One line for each variant. Medusa checks the stock line by line, so two lines of one variant could sell more than there is. */
 export const joined = (items: { variant_id: string; quantity: number }[]) =>
   [...items.reduce((all, i) => all.set(i.variant_id, (all.get(i.variant_id) ?? 0) + i.quantity), new Map<string, number>())].map(([variant_id, quantity]) => ({ variant_id, quantity }))
@@ -212,11 +214,11 @@ export async function productsOf(s: Storefront, ids: string[]): Promise<Map<stri
   const { variants } = await call<{ variants: { id: string; product_id: string }[] }>(s, `/store/product-variants?${query}`)
   return new Map(variants.map((v) => [v.id, v.product_id]))
 }
-/** Never with `metadata` on the line: Medusa would then keep it apart from another line of the same variant. */
+/** Gives back the basket as it is now, so nobody has to ask for it again. Never with `metadata` on the line: Medusa would then keep it apart from another line of the same variant. */
 export async function addLine(s: Storefront, id: string, variant_id: string, quantity: number) {
-  const { cart: c } = await post<{ cart: Pick<Cart, "id" | "region_id" | "items"> }>(s, `/store/carts/${id}/line-items`, { variant_id, quantity })
+  const c = asAdded((await post<{ cart: Cart }>(s, `/store/carts/${id}/line-items?fields=${CART}`, { variant_id, quantity })).cart)
   // The goods are in. If this gets no answer, the payment's own `reprice` still comes before any order.
-  if (taxesMixed(c)) await reprice(s, c).catch(() => null)
+  return taxesMixed(c) ? reprice(s, c).catch(() => c) : c
 }
 /**
  * Medusa (2.24.3 to 2.25.6) writes the taxes of a line over one another when more of it is added: VAT gone, say, and
@@ -228,8 +230,8 @@ const taxesMixed = (c: Pick<Cart, "items">) =>
 export const setLine = (s: Storefront, id: string, line: string, quantity: number) =>
   quantity > 0 ? post(s, `/store/carts/${id}/line-items/${encodeURIComponent(line)}`, { quantity }) : call(s, `/store/carts/${id}/line-items/${encodeURIComponent(line)}`, { method: "DELETE" })
 /** The language comes along, for the messages about the order (`metadata.locale`), and so does who sent the customer (`marks`, src/lib/campaign.ts). */
-export const setAddress = (s: Storefront, id: string, email: string, a: Address, lang: string, buyer?: Buyer, marks: Record<string, string> = {}) =>
-  post(s, `/store/carts/${id}`, { email, shipping_address: a, billing_address: a, metadata: { ...marks, storefront: s.id, locale: lang, ...buyerNote(s, buyer) } })
+export const setAddress = async (s: Storefront, id: string, email: string, a: Address, lang: string, buyer?: Buyer, marks: Record<string, string> = {}) =>
+  asAdded((await post<{ cart: Cart }>(s, `/store/carts/${id}?fields=${CART}`, { email, shipping_address: a, billing_address: a, metadata: { ...marks, storefront: s.id, locale: lang, ...buyerNote(s, buyer) } })).cart)
 /** The basket as it is with this code. Medusa counts the whole basket again. */
 export const useCode = async (s: Storefront, id: string, code: string) => asAdded((await post<{ cart: Cart }>(s, `/store/carts/${encodeURIComponent(id)}/promotions?fields=${CART}`, { promo_codes: [code] })).cart)
 export const dropCodes = (s: Storefront, id: string, codes: string[]) => call(s, `/store/carts/${encodeURIComponent(id)}/promotions`, { method: "DELETE", body: { promo_codes: codes } })

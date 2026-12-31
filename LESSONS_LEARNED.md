@@ -28,6 +28,7 @@ Some lessons stand in the file under another subject than here.
 
 **[Tests that tell the truth](#tests-that-tell-the-truth)**
 
+- [Quick for one buyer, slow for twenty-five](#quick-for-one-buyer-slow-for-twenty-five)
 - [One lost connection ended the whole program](#one-lost-connection-ended-the-whole-program)
 - [A page measured before anybody could see it](#a-page-measured-before-anybody-could-see-it)
 - [A test that waited for words that were there already](#a-test-that-waited-for-words-that-were-there-already)
@@ -286,6 +287,16 @@ Some lessons stand in the file under another subject than here.
 7. **Do.** Before you put another system's id in an address, an email or a log, find out what that system gives to somebody who holds it.
 
 ## Tests that tell the truth
+
+### Quick for one buyer, slow for twenty-five
+
+1. **Context.** The ERPNext team measured the live shop with one visitor, and the owner set targets for each step of buying. Our own load tests had a pretend Medusa that answers any number of questions at once.
+2. **Challenge.** On 31 December 2026 we measured our shop with Medusa's real code. One buyer was inside nearly every target. With 25 the steps of the checkout took 3 to 5 seconds.
+3. **Root cause.** One Medusa process works on one processor core, so changes to baskets wait in one line. Our shop made the line longer: a first product took three questions, and the page then asked a fourth.
+4. **Action.** Each step asks as little as it can, and a test counts the questions. The speed test now buys something, with a pretend Medusa that is as slow as the real one and does one thing at a time.
+5. **Outcome.** "Add to basket" with 25 buyers fell from 1.9 to 0.5 seconds. The checkout steps did not get quicker with 25 buyers. Three Medusa processes brought them to half a second ([the numbers](docs/quality/LOAD-TESTS.md#buying-with-the-real-medusa)).
+6. **What we learned.** One visitor's time says nothing about a queue, and a pretend system without a queue hides it. A first try on a busy computer also gave numbers several times too slow, so old and new have to be measured one after the other.
+7. **Do.** Measure buying with 1, 10 and 25 people, and look which program has a core at 100% before repairing anything. Count the questions of each step in a test.
 
 ### One lost connection ended the whole program
 

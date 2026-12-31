@@ -16,6 +16,7 @@ A weakness that somebody could use against a running site never goes here: [SECU
 | A brand's own domain has its road to the shop ready in `deploy/`, switched off. Tried with a pretend DNS and a pretend Cloudflare only | A new brand's domain leads nowhere until it is switched on, once for all brands | [Switching it on](../architecture/DOMAINS.md#switching-it-on) | Hosting, then owner |
 | A shop's staff can see orders and products in the dashboard, not change them | Packing, cancelling and refunds wait for whoever works in Medusa; products for the PIM and ERPNext | M17 in [the requests](REQUESTS-TO-TEAMS.md) | Medusa's team, then the dashboard |
 | Paystack works only for the shops named in Medusa's code | A new shop can't take online payments | A setting for each channel | Medusa's team |
+| With about 25 people buying at the same moment, the steps of the checkout take 3 to 5 seconds. **VERIFIED** on our own computer on 31 December 2026, not on a server | Slower than [the target](PASS-MARKS.md) of 2 seconds at most | More Medusa processes, M20 in [the requests](REQUESTS-TO-TEAMS.md) | Medusa's team |
 | Lists sort and filter by the public price | A business with its own prices sees them out of order | Accepted for now | Catalogue |
 | A basket filled before sign-in shows public prices until the address is saved | Surprise, never a wrong charge | Accepted for now | Sign-in |
 | A guest who lost the private link can't find the order again | They must contact staff | M10 in [the requests](REQUESTS-TO-TEAMS.md) | Medusa's team |
