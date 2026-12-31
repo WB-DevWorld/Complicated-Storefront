@@ -132,7 +132,9 @@ it("says in plain words why it can't be booked, and tries again when a person as
 })
 
 it("calls a trip off, and leaves what the carrier has", async () => {
-  const o = await order(), { id } = await o.trip(); await trips.cancel(whole(), id, person); await work(); await follow()
+  const o = await order(), { id } = await o.trip(); await trips.cancel(whole(), id, person); await work()
+  // Before any round: a page that looks now must not read "booked" again, and the next round changes nothing.
+  expect((await o.trip()).state).toBe("ended"); await follow()
   expect(await o.trip()).toMatchObject({ state: "ended", groups: [{ status: "cancelled", parcel: null }] }); expect(await o.now()).toMatchObject({ state: "ready" })
   await expect(trips.cancel(whole(), id, person)).rejects.toMatchObject({ words: "This trip is over" })
   const gone = await order(); await gone.say("handed_to_courier")

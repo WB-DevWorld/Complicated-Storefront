@@ -75,6 +75,7 @@ Some lessons stand in the file under another subject than here.
 
 **[Building the app](#building-the-app)**
 
+- [It said "booked" once more on the way to "called off"](#it-said-booked-once-more-on-the-way-to-called-off)
 - [Everything worked, for whoever already knew why](#everything-worked-for-whoever-already-knew-why)
 - [The question that moved the lists while it was answered](#the-question-that-moved-the-lists-while-it-was-answered)
 - [The name that went back to "Delivery"](#the-name-that-went-back-to-delivery)
@@ -569,6 +570,16 @@ The same day it came back in another dress. A check of colours failed now and th
 7. **Do.** Look for a single backslash in every query written between backticks, and test each pattern with a value that it must change.
 
 ## Building the app
+
+### It said "booked" once more on the way to "called off"
+
+1. **Context.** A seller can call off a delivery that no carrier has fetched yet. The page looks again by itself while something is being written down. All of it is switched off still.
+2. **Challenge.** On 31 December 2026 a test that had always passed waited in vain for the page to change. The change under test had nothing to do with it.
+3. **Root cause.** The back end told the carrier's side, set the trip to "booked" again, and left "called off" to its next round. A page that looked in between saw nothing pending, stopped looking, and kept a delivery that was gone.
+4. **Action.** The back end asks for the carrier's word right after telling it, and writes it down in the same step (`callOff` in `backend/src/delivery/trips.service.ts`).
+5. **Outcome.** `backend/tests/delivery.test.ts` looks before any round. It failed before and passes now.
+6. **What we learned.** The tests ran a round before each look, or a round every second, so the gap was nearly always hidden. On a server the rounds are further apart.
+7. **Do.** Never pass through a settled state on the way to another one. Test what somebody sees **between** two rounds.
 
 ### Everything worked, for whoever already knew why
 
