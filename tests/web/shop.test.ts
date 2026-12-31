@@ -443,6 +443,29 @@ it("shows and changes the basket without leaving the page", async () => {
   expect(JSON.parse((await go("/shop/gh/en/basket/update", { line: p.lines[0].id, remove: "1" }, stay)).body).panel.count).toBe(0)
 })
 
+// Each question about a basket keeps the real Medusa busy, and with many buyers they wait in one line (docs/quality/LOAD-TESTS.md).
+it("asks Medusa no more than it needs for each step of buying, and answers an added product with the whole basket", async () => {
+  const go = visitor(), { state } = shop.back, stay = { accept: "application/json" }
+  const asked = async (work: () => Promise<{ body: string }>) => {
+    const from = state.calls.length, { body } = await work()
+    return { body, asked: state.calls.slice(from).filter((c) => /carts|shipping-options/.test(c.path)).map((c) => `${c.method} ${c.path.replace(/cart_\w+/, "x")}`).sort() }
+  }
+  const add = (more = {}) => asked(() => go("/shop/gh/en/basket/add", { variant: "variant_1", handle: "paint", quantity: "2", ...more }, stay))
+  const first = await add(); expect(first.asked).toEqual(["POST /store/carts"])
+  expect(JSON.parse(first.body).panel).toEqual(JSON.parse((await go("/shop/gh/en/basket/panel")).body)); expect(JSON.parse(first.body).panel.count).toBe(2)
+  const second = await add(); expect(second.asked).toEqual(["GET /store/carts/x", "POST /store/carts/x/line-items"]); expect(JSON.parse(second.body).panel.count).toBe(4)
+  expect((await asked(() => go("/shop/gh/en/checkout/save-address", address))).asked).toEqual(["GET /store/carts/x", "POST /store/carts/x"])
+  expect((await asked(() => go("/shop/gh/en/checkout/delivery"))).asked).toEqual(["GET /store/carts/x", "GET /store/shipping-options"])
+  expect((await asked(() => go("/shop/gh/en/checkout/save-delivery", { option: "so_1" }))).asked).toEqual(["GET /store/carts/x", "GET /store/shipping-options", "POST /store/carts/x/shipping-methods"])
+  expect((await asked(() => go("/shop/gh/en/checkout/pay"))).asked).toEqual(["GET /store/carts/x", "GET /store/carts/x/tax-split", "GET /store/shipping-options"])
+})
+
+it("fills a new basket with what can be had when one of several goods is refused", async () => {
+  const go = visitor()
+  expect((await go("/shop/gh/en/basket/add", { handle: "paint", "q.variant_1": "2", "q.variant_2": "500" })).to).toBe(`${site}/shop/gh/en/basket?error=stock`)
+  expect(JSON.parse((await go("/shop/gh/en/basket/count")).body).count).toBe(2)
+})
+
 it("says a product's name once when its only kind has the same name", async () => {
   const go = visitor(), kinds = async () => [JSON.parse((await go("/shop/gh/en/basket/panel")).body).lines[0].kind, ...(await Promise.all(["basket", "checkout"].map(async (x) => (await go(`/shop/gh/en/${x}`)).body))).map((b) => /<(?:p|span) class="soft">(4L|paint)<\//i.exec(b)?.[1] ?? "")]
   await go("/shop/gh/en/basket/add", { variant: "variant_1", handle: "paint", quantity: "1" })

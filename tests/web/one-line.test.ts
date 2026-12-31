@@ -42,8 +42,9 @@ it("joins what the button, the list, Buy Now and the size table add", async () =
 it("joins a size that a request made by hand names twice, and checks both quantities together", async () => {
   const go = visitor()
   await twice(go, [["q.variant_1", "3"], ["q.variant_1", "2"]]); expect(lines()).toEqual([["variant_1", 5]])
-  const { to } = await twice(visitor(), [["q.variant_1", "12"], ["q.variant_1", "12"], ["handle", "paint"]])
-  expect(to).toContain("error=stock"); expect(kept().lines).toEqual([])
+  const before = shop.back.state.carts.size, { to } = await twice(visitor(), [["q.variant_1", "12"], ["q.variant_1", "12"], ["handle", "paint"]])
+  // Refused at the first press, there is no basket at all.
+  expect(to).toContain("error=stock"); expect(shop.back.state.carts.size).toBe(before)
   // The browser has no say about metadata.
   await one(go, 1, { metadata: "x", "metadata[note]": "x" }); await one(go, 1, { metadata: "y" })
   expect([...shop.back.state.carts.values()].some((c: Kept) => c.lines.some((l) => l.quantity === 7 && !l.metadata))).toBe(true)
