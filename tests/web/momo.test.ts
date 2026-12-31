@@ -54,7 +54,7 @@ it("says before the button that the order isn't paid by pressing it", async () =
 it("makes the order, says what to send where and how long there is, and never that it is paid", async () => {
   const { go, email, id, here } = await ordered(), { status, body, headers } = await go(here), said = plain(body)
   expect(status).toBe(200); expect(headers["cache-control"]).toContain("no-store"); expect(headers["referrer-policy"]).toBe("strict-origin")
-  for (const words of ["Now send the money", "it is not paid yet", "GH₵170.00", "0200000000", "Test Account", "Test Network", "Transaction ID", "We never ask for your PIN"]) expect(said).toContain(words)
+  for (const words of ["Now send the money", "it is not paid yet", "GH₵170.00", "0200000000", "Test Account", "Test Network", "Transaction ID", "We never ask for your PIN", "The order then ends by itself"]) expect(said).toContain(words)
   expect(said).toMatch(/until <strong>\d{1,2}:\d{2}/)
   expect(said).not.toMatch(PAID)
   // The link may be passed on: it says nothing about the person, and holds no order id.

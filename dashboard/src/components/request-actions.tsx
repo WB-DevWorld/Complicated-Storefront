@@ -21,6 +21,8 @@ export function useDo(path: string) {
   }
   return { go, busy: busy || !awake, bad: bad && <span role="alert" className="desk-bad">{bad}</span> }
 }
+/** Why the buttons before it are grey. It keeps its room when it goes, so that nothing moves under a finger. */
+export const Why = ({ when, children }: { when: boolean; children: string }) => <small className="soft" style={when ? undefined : { visibility: "hidden" }}>{children}</small>
 export function Button({ path, body, label, ask, to, first }: { path: string; body: object; label: string; /** The one next thing on this page. */ first?: boolean; /** Asked first, before something that can't be undone. */ ask?: string; /** Where to go afterwards. */ to?: string }) {
   const { go, busy, bad } = useDo(path)
   return <span className="people-do"><button type="button" className={`btn btn--style-${first ? "primary btn--size-medium" : "secondary btn--size-small"}`} disabled={busy} onClick={async () => { if (!ask || await sure(ask)) void go(body, to) }}>{label}</button>{bad}</span>
@@ -42,7 +44,7 @@ export function Answer({ path, seen, ready, email, whatsapp, language, me, next,
     {ready.length > 0 && <label>Put in a ready-made answer <select value="" onChange={(e) => put(e.target.value)}><option value="">Choose one</option>{ready.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></label>}
     <label>Your words. The customer reads {language}. <textarea ref={box} rows={7} maxLength={MESSAGE} value={words} onChange={(e) => setWords(e.target.value)} /></label>
     <span className="people-do">{(last ? [true, false] : [false, true]).map((close, i) => <button key={String(close)} type="button" className={`btn btn--style-${i || side ? "secondary" : "primary"} btn--size-medium`} disabled={empty} onClick={() => void say({ do: "answer", seen, ...(close ? { close } : {}) }, next)}>{close ? "Send and close" : "Send answer"}</button>)}
-      <button type="button" className="btn btn--style-secondary btn--size-medium" disabled={empty} onClick={() => void say({ do: "note" })}>Keep as a note for staff</button></span>
+      <button type="button" className="btn btn--style-secondary btn--size-medium" disabled={empty} onClick={() => void say({ do: "note" })}>Keep as a note for staff</button><Why when={!words.trim()}>Write your words first.</Why></span>
     {bad}
     <p className="soft">{email ? "The customer gets the answer by email, and sees it on the private page of this question. A note is never shown to the customer. What you write here is kept in this tab until you send it." : "This customer gave no email address. The answer shows on the private page of this question, and nobody tells them: call or write to them too."}</p>
     {!email && whatsapp && words.trim() && <p><a href={`https://wa.me/${whatsapp}?${new URLSearchParams({ text: words.trim() })}`} target="_blank" rel="noreferrer">Open WhatsApp with these words</a></p>}

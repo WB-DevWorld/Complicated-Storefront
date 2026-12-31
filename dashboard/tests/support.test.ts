@@ -71,7 +71,9 @@ it("a question reaches the shop's own staff, and the answer the customer, on the
   await desk.goto(`${ORIGIN}/admin/requests`); await desk.getByRole("link", { name: ref }).click(); await desk.getByText("Ama Private").first().waitFor()
   expect(await desk.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
   if (process.env.PICTURES) await desk.screenshot({ path: `${process.env.PICTURES}/request.png`, fullPage: true })
-  await desk.getByLabel("Put in a ready-made answer").selectOption({ label: "Walls" }); await desk.getByRole("button", { name: "Send answer" }).click(); await desk.getByText("Answered").first().waitFor(); expect(errors).toEqual([])
+  // Grey buttons say what is missing, until it is there.
+  const why = desk.getByText("Write your words first."); expect(await why.isVisible()).toBe(true); expect(await desk.getByRole("button", { name: "Keep as a note for staff" }).isDisabled()).toBe(true)
+  await desk.getByLabel("Put in a ready-made answer").selectOption({ label: "Walls" }); await why.waitFor({ state: "hidden" }); await desk.getByRole("button", { name: "Send answer" }).click(); await desk.getByText("Answered").first().waitFor(); expect(errors).toEqual([])
   if (process.env.PICTURES) { await desk.setViewportSize({ width: 1280, height: 900 }); await desk.screenshot({ path: `${process.env.PICTURES}/request-pc.png`, fullPage: true }); await desk.goto(`${ORIGIN}/admin/requests?view=answered`); await desk.screenshot({ path: `${process.env.PICTURES}/requests-pc.png`, fullPage: true }) }
 
   const [letter] = await until("the answer by email", () => { const all = mailsTo("ama@example.test"); return all.length > 0 && all })

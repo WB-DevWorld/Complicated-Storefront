@@ -32,7 +32,7 @@ export default async function Layout({ children, params }: { children: ReactNode
     <NewsletterBand w={w} />
     {footer}
     {dock}
-    <ShopHelper basket={`${w.path}/basket`} words={{ basket: w.t.basket, close: w.t.close, quickView: w.t.quickView, loading: w.t.loading, failed: w.t.e_no_answer }} />
+    <ShopHelper basket={`${w.path}/basket`} words={{ basket: w.t.basket, close: w.t.close, quickView: w.t.quickView, loading: w.t.loading, failed: w.t.e_no_answer, most: w.t.mostNow }} />
     <AppShell shop={w.shop} lang={w.lang} />
     {w.shop.preview && live.dashboard && <PreviewEar from={live.dashboard} />}
   </Shell>

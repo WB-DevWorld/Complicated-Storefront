@@ -46,6 +46,12 @@ export function zoneOf(country: string | undefined): string | undefined {
   return zones.length === 1 ? zones[0] : undefined
 }
 
+/** When something happened, for a person in this country: the day and the hour, or the day alone where nobody can tell which hour it was there. */
+export function momentIn(at: string, country: string, lang: string) {
+  const zone = zoneOf(country)
+  return new Date(at).toLocaleString(lang, zone ? { dateStyle: "long", timeStyle: "short", timeZone: zone } : { dateStyle: "long", timeZone: "UTC" })
+}
+
 /** Where the goods are: the date, the time, and whether anything is delivered so many days from now. */
 export function dayAt({ zone, days, closed, open }: Pick<Terms, "zone" | "days" | "closed" | "open">, now: number) {
   const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(now).map((x) => [x.type, x.value]))

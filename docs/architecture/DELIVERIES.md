@@ -65,7 +65,7 @@ HQ's own description is the contract, version 0.2: `hq/contract/delivery-hq-v1.o
 |---|---|---|
 | `POST /quotes` | shop | A price for the goods of one trip |
 | `POST /quotes/{id}/confirm` | shop, signed | Booking it under the trip's id |
-| `GET /records/{channel}/{trip}` | bridge | What became of it |
+| `GET /records/{channel}/{trip}` | bridge | What became of it. Also right after calling it off, so that the page never waits for the next round |
 | `POST /records/{id}/events` | bridge, signed | Only `cancelled`, for goods that didn't leave |
 
 **What HQ gets from us:** the channel, the currency, country, region and town, the line's number, product code and pieces, whether the customer collects, and what was paid for delivery. **It gets no name, phone, street, email or price of goods.** Its present version throws the receiver away, so a rider can't be booked with it yet. When HQ keeps the receiver, it gets the name, phone and address of that one trip and nothing about other parts.

@@ -3,10 +3,11 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import { cache, Suspense } from "react"
 import { hasCustomers, orderOf } from "@/auth/customer"
-import { Area, dayOf, Marks, Steps } from "@/auth/area"
+import { Area, Marks, Steps } from "@/auth/area"
 import { CollectBy, Back, CantCheck, customerPart } from "@/auth/parts"
 import { session, signedIn } from "@/auth/session"
 import { BuyAgain } from "@/components/again"
+import { momentIn } from "@/lib/arrives"
 import { LinePicture } from "@/components/checkout"
 import { HelpWithOrder } from "@/components/help"
 import { OrderSellers } from "@/components/order-sellers"
@@ -50,7 +51,7 @@ export default async function PastOrder({ params }: Props) {
     const a = o.shipping_address, buyer = buyerOf(o), { off, codes, delivery } = sums(o, true)
     return <Area w={w} title={`${t.orderNo} ${o.display_id}`} at="/orders">
       <Back href={`${path}/account/orders`}>{t.backToOrders}</Back>
-      <section className="panel me-ordered"><header><p>{t.placedOn} <strong>{dayOf(o.created_at, lang, "long")}</strong></p><Marks w={w} o={o} owing={Boolean(momo)} /></header>
+      <section className="panel me-ordered"><header><p>{t.placedOn} <strong>{momentIn(o.created_at, w.country, lang)}</strong></p><Marks w={w} o={o} owing={Boolean(momo)} /></header>
         <Steps w={w} o={o} /><CollectBy w={w} o={o} />{o.fulfillment_status !== "delivered" && o.fulfillment_status !== "canceled" && <p className="soft">{t.stepsNote}</p>}
         {momo && <p className="me-pay"><a className={o.payment_status === "canceled" ? undefined : "button"} href={`${orderLink(path, shop, o.id)}/pay`}>{o.payment_status === "canceled" ? t.momoEnded : t.momoOpen}</a></p>}
       </section>
