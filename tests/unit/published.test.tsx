@@ -240,7 +240,7 @@ describe("a shop's own words", () => {
     for (const src of ["https://a.test/x.png", "own:///x", own.replace("///", "//evil.test/"), own.replace("pump", "../pump"), `${own}?x`]) expect(contentSettings.safeParse(banner(src)).success, src).toBe(false)
     expect(contentSettings.safeParse(banner(own, "/pages/gone")).error?.message).toContain("the page gone")
     const wide = showOwn(shop, own), tall = showOwn(shop, own.replace("3000x1000", "300x600"))
-    expect(wide.srcSet!.match(/ \d+w/g)).toEqual([" 240w", " 400w", " 640w", " 960w", " 1600w"])
+    expect(wide.srcSet!.match(/ \d+w/g)).toEqual([" 240w", " 400w", " 640w", " 800w", " 960w", " 1600w"])
     expect(tall.srcSet!.match(/ \d+w/g)).toEqual([" 120w", " 200w", " 300w"]); expect(tall).toMatchObject({ width: 300, height: 600 })
   })
   it("can hold a logo as a small drawing, which gets an address of the shop", () => {

@@ -25,6 +25,7 @@ import { Reviews, Stars } from "@/components/reviews"
 import { SoldBy } from "@/components/sold-by"
 import { byCode } from "@/lib/catalogue"
 import { Picture } from "@/media/picture"
+import { mainSizes } from "@/media/sizes"
 import { Breadcrumbs } from "@/seo/structured"
 import { Opens } from "./opens"
 import type { BloomSettings } from "./settings"
@@ -64,7 +65,7 @@ export function BloomProduct({ facts: x, settings }: { facts: ProductFacts; sett
     <Breadcrumbs where={w} items={[...x.way.map((c) => ({ name: c.name, tail: `/categories/${encodeURIComponent(c.handle)}` })), { name: title, tail: `/products/${encodeURIComponent(x.handle)}` }]} />
     <article className="product">
       <Gallery key={shown[0]?.src} words={{ pictures: t.pictures, picture: t.picture, zoom: t.zoom, close: t.close, prev: t.prev, next: t.nextPage }}
-        slides={shown.length ? shown.map((one, i) => <Picture key={one.src} picture={one} alt={one.alt ?? (i ? `${title}, ${t.picture.toLowerCase()} ${i + 1}` : title)} sizes="(min-width: 900px) 60vw, 100vw" priority={i === 0} />) : [<Picture key="none" alt="" />]}
+        slides={shown.length ? shown.map((one, i) => <Picture key={one.src} picture={one} alt={one.alt ?? (i ? `${title}, ${t.picture.toLowerCase()} ${i + 1}` : title)} sizes={mainSizes("(min-width: 900px) 60vw, (min-width: 700px) 50vw", "100vw - 1.875rem")} priority={i === 0} />) : [<Picture key="none" alt="" />]}
         thumbs={shown.map((one) => <Picture key={one.src} picture={one} alt="" sizes="5rem" />)}
         large={shown.map((one) => one.srcSet?.split(", ").at(-1)?.split(" ")[0] ?? one.src)} />
       <div className="deal">

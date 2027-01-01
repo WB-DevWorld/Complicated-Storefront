@@ -28,6 +28,7 @@ Some lessons stand in the file under another subject than here.
 
 **[Tests that tell the truth](#tests-that-tell-the-truth)**
 
+- [A page that was there, and counted as late](#a-page-that-was-there-and-counted-as-late)
 - [Quick for one buyer, slow for twenty-five](#quick-for-one-buyer-slow-for-twenty-five)
 - [One lost connection ended the whole program](#one-lost-connection-ended-the-whole-program)
 - [A page measured before anybody could see it](#a-page-measured-before-anybody-could-see-it)
@@ -288,6 +289,16 @@ Some lessons stand in the file under another subject than here.
 7. **Do.** Before you put another system's id in an address, an email or a log, find out what that system gives to somebody who holds it.
 
 ## Tests that tell the truth
+
+### A page that was there, and counted as late
+
+1. **Context.** The owner wants a product page's main content within 2.5 seconds on a slow phone. On staging, products without a photo took longer than those with one.
+2. **Challenge.** A page with no photo to fetch should be the quicker one.
+3. **Root cause.** Its drawn parcel was a CSS mask. A picture of the screen showed it after 0.9 seconds, but Chrome counted it only when it was drawn anew after all scripts, at 2.1. With a photo the cause was another: `sizes` said "the whole screen", so phones fetched a copy larger than the space for it, or the largest of all.
+4. **Action.** The parcel became a background picture. `sizes` says the picture's real width, and there is one more size between 640 and 960.
+5. **Outcome.** On a test computer: without a photo 2.1 seconds became 0.8, with one 1.4 became 1.0. Part of the first gain is in the counting: people saw the parcel earlier already.
+6. **What we learned.** The speed test only opened a product with a photo, so it couldn't show this.
+7. **Do.** Ask the browser which element it counted, and compare it with a picture of the screen at that moment. Measure the page with its parts missing too. Don't use a mask for the largest thing on a page.
 
 ### Quick for one buyer, slow for twenty-five
 

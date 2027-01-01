@@ -6,7 +6,7 @@ import { DRAWN, KEPT } from "@/settings/picture"
  * Addresses of resized pictures. Each is signed for one shop, so nobody can use this server to
  * fetch or resize anything we did not put on a page ourselves.
  */
-export const WIDTHS = [240, 400, 640, 960, 1600] as const
+export const WIDTHS = [240, 400, 640, 800, 960, 1600] as const
 
 const sign = (shop: Storefront, width: number, source: string) =>
   createHmac("sha256", secret("SESSION_SECRET")).update(`media|${shop.id}|${width}|${source}`).digest("base64url").slice(0, 22)
