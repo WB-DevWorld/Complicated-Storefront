@@ -31,13 +31,14 @@ export async function startShop() {
     const chunks: Buffer[] = []; for await (const c of req) chunks.push(c as Buffer)
     const ms = WORK.find(([method, path]) => method === req.method && path.test(req.url ?? ""))?.[2]
     if (ms) await work(ms)
-    const answer = await fetch(`http://127.0.0.1:4901${req.url}`, { method: req.method, headers: { "x-publishable-api-key": String(req.headers["x-publishable-api-key"]) }, body: chunks.length ? Buffer.concat(chunks) : undefined })
+    const answer = await fetch(`http://127.0.0.1:4901${req.url?.replace("handle=paint-bare", "handle=paint")}`, { method: req.method, headers: { "x-publishable-api-key": String(req.headers["x-publishable-api-key"]) }, body: chunks.length ? Buffer.concat(chunks) : undefined })
     let text = await answer.text()
     if (answer.ok && req.url?.startsWith("/store/products?")) {
       const body = JSON.parse(text), one = body.products[0]
       if (one) {
         const with_ = (n: number) => ({ ...one, categories: [{ id: "pcat_1", name: "Paints", handle: "paints" }], id: `prod_${n}`, handle: n ? `paint-${n}` : "paint", title: n ? `Paint ${n}` : one.title, thumbnail: `http://127.0.0.1:4950/photo-${n}.jpg`, images: [{ url: `http://127.0.0.1:4950/photo-${n}.jpg` }] })
-        body.products = req.url.includes("handle=") ? [with_(0)] : Array.from({ length: 24 }, (_, n) => with_(n)); body.count = body.products.length
+        // "paint-bare" is the one without a photograph.
+        body.products = req.url.includes("handle=paint-bare") ? [{ ...with_(0), id: "prod_bare", handle: "paint-bare", thumbnail: null, images: [] }] : req.url.includes("handle=") ? [with_(0)] : Array.from({ length: 24 }, (_, n) => with_(n)); body.count = body.products.length
       }
       text = JSON.stringify(body)
     }

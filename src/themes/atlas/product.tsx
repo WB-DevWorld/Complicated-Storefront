@@ -20,6 +20,7 @@ import { byCode, listing, specificationsOf } from "@/lib/catalogue"
 import type { Product } from "@/lib/medusa"
 import { Reviews } from "@/components/reviews"
 import { Picture } from "@/media/picture"
+import { mainSizes } from "@/media/sizes"
 import { Breadcrumbs } from "@/seo/structured"
 import { clip, plain } from "@/seo/words"
 import { Spots } from "./live"
@@ -63,7 +64,7 @@ export function AtlasProduct({ facts: x, settings }: { facts: ProductFacts; sett
     <article className="product">
       <div className="stand">
         <Gallery key={shown[0]?.src} words={{ pictures: t.pictures, picture: t.picture, zoom: words.zoom, close: t.close, prev: t.prev, next: t.nextPage }}
-          slides={shown.length ? shown.map((s, i) => <Picture key={s.src} picture={s} alt={s.alt ?? (i ? `${title}, ${t.picture.toLowerCase()} ${i + 1}` : title)} sizes="(min-width: 1200px) 30rem, (min-width: 700px) 45vw, 100vw" priority={i === 0} />) : [<span key="none" className="nopic"><Mark name="box" />{words.noPicture}</span>]}
+          slides={shown.length ? shown.map((s, i) => <Picture key={s.src} picture={s} alt={s.alt ?? (i ? `${title}, ${t.picture.toLowerCase()} ${i + 1}` : title)} sizes={mainSizes("(min-width: 1200px) 30rem, (min-width: 700px) 45vw", "100vw - 3rem")} priority={i === 0} />) : [<span key="none" className="nopic"><Mark name="box" />{words.noPicture}</span>]}
           thumbs={shown.map((s) => <Picture key={s.src} picture={s} alt="" sizes="5rem" />)}
           large={shown.map((s) => s.srcSet?.split(", ").at(-1)?.split(" ")[0] ?? s.src)} />
         {price?.percent && <span className="off" aria-hidden>−{price.percent}%</span>}

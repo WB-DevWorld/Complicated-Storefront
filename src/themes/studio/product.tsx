@@ -26,6 +26,7 @@ import { byCode } from "@/lib/catalogue"
 import { placeOf } from "@/lib/signals"
 import { Picture } from "@/media/picture"
 import { pictureFor } from "@/media/pictures"
+import { mainSizes } from "@/media/sizes"
 import { Breadcrumbs } from "@/seo/structured"
 import { Maker } from "./maker"
 import type { StudioSettings } from "./settings"
@@ -53,7 +54,7 @@ export async function StudioProduct({ facts: x, settings }: { facts: ProductFact
     <Breadcrumbs where={w} items={crumbs} />
     <article className="product">
       <Gallery key={shown[0]?.src} words={{ pictures: t.pictures, picture: t.picture, zoom: t.zoom, close: t.close, prev: t.prev, next: t.nextPage }}
-        slides={shown.length ? shown.map((one, i) => <Picture key={one.src} picture={one} alt={one.alt ?? (i ? `${title}, ${t.picture.toLowerCase()} ${i + 1}` : title)} sizes={`(min-width: 700px) ${shown.length > 1 ? "28vw" : "56vw"}, 100vw`} priority={i === 0} />) : [<Picture key="none" alt="" />]}
+        slides={shown.length ? shown.map((one, i) => <Picture key={one.src} picture={one} alt={one.alt ?? (i ? `${title}, ${t.picture.toLowerCase()} ${i + 1}` : title)} sizes={mainSizes(`(min-width: 700px) ${shown.length > 1 ? "28vw" : "56vw"}`, "100vw - 2rem")} priority={i === 0} />) : [<Picture key="none" alt="" />]}
         thumbs={shown.map((one) => <Picture key={one.src} picture={one} alt="" sizes="4.5rem" />)}
         large={shown.map((one) => one.srcSet?.split(", ").at(-1)?.split(" ")[0] ?? one.src)} />
       <div className="offerings">

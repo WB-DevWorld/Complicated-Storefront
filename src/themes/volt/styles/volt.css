@@ -15,7 +15,7 @@
   /* From one part of the home page to the next. */
   --apart: 3.875rem;
   --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 5l7 7-7 7'/%3E%3C/svg%3E");
-  --carton: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.2' stroke-linejoin='round'%3E%3Cpath d='M4 8l8-4 8 4v8l-8 4-8-4V8ZM4 8l8 4 8-4M12 12v8M8 6l8 4'/%3E%3C/svg%3E");
+  --carton: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b4b4b4' stroke-width='1.2' stroke-linejoin='round'%3E%3Cpath d='M4 8l8-4 8 4v8l-8 4-8-4V8ZM4 8l8 4 8-4M12 12v8M8 6l8 4'/%3E%3C/svg%3E");
   --van: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9.500 17.500h4.500V6H2v11.500h2.500M14 9.500h4l4 4v4h-2.500'/%3E%3Ccircle cx='7' cy='17.500' r='2'/%3E%3Ccircle cx='17' cy='17.500' r='2'/%3E%3C/svg%3E");
   --cart: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.500 4h2.300l2.700 11.500h10.300l1.400-4.500M16.500 2.500v6M13.500 5.500h6'/%3E%3Ccircle cx='9' cy='19.500' r='1.300'/%3E%3Ccircle cx='16.500' cy='19.500' r='1.300'/%3E%3C/svg%3E");
   @media (min-width: 640px) { --gap: 1.25rem; --apart: 5rem; }
@@ -509,7 +509,7 @@
 
   /* A product without a photo gets a drawing, so that the square doesn't look broken. */
   span.pic { display: grid; place-items: center; background: var(--surface); }
-  span.pic::before { content: ""; width: min(35%, 6rem); aspect-ratio: 1; background: #b4b4b4; mask: var(--carton) center / contain no-repeat; }
+  span.pic::before { content: ""; width: min(35%, 6rem); aspect-ratio: 1; background: var(--carton) center / contain no-repeat; }
 
   /* Product */
   .jump { display: flex; gap: 0.25rem; overflow-x: auto; margin-bottom: 1.25rem; padding: 5px; background: var(--surface); border-radius: var(--pill); scrollbar-width: none; }

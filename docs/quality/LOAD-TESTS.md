@@ -121,7 +121,7 @@ Measured again on 28 December 2026 on the same kind of computer, after [stores b
 | After the delivery | 1,092 | 1,088 / 1,144 | 1,071 / 1,117 | 1,016 / 1,078 |
 
 - **Every step kept to its target,** and nothing was refused or failed. The slowest of all took 1.7 seconds. The steps after the address and the delivery are a little over "about 1 second".
-- **The product page has little to spare.** On the slowed phone, with nothing kept from an earlier visit, its main content took 1.9 to 2.4 seconds for three products with a photograph, one visit each, and 2.2 to 2.7 (middle 2.4) for one without. The limit is 2.5.
+- **The product page has little to spare.** On the slowed phone, with nothing kept from an earlier visit, its main content took 1.9 to 2.4 seconds for three products with a photograph, one visit each, and 2.2 to 2.7 (middle 2.4) for one without. The limit is 2.5. Repaired the same day and measured on a test computer only, where it took a third off with a photograph and more without ([the numbers](../architecture/PHONES-SPEED-PICTURES.md#pictures)); staging has yet to be measured with it.
 - **It was a gentle test:** 20 passes to the payment page in all. Ten buyers thought 5.5 seconds between steps, because the shop takes 60 forms a minute from one address. So it says nothing about 25 buyers.
 
 ### Search over all stores

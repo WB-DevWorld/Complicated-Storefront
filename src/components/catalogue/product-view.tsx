@@ -6,6 +6,7 @@ import type { ProductFacts } from "@/commerce/product"
 import { byCode } from "@/lib/catalogue"
 import type { Product } from "@/lib/medusa"
 import { Picture } from "@/media/picture"
+import { mainSizes } from "@/media/sizes"
 import { Breadcrumbs } from "@/seo/structured"
 import { designText } from "@/text/designs"
 import { Icon, Notice } from ".."
@@ -67,7 +68,7 @@ export function ProductView({ facts: x }: { facts: ProductFacts }) {
     <Breadcrumbs where={w} items={[...x.way.map((c) => ({ name: c.name, tail: `/categories/${encodeURIComponent(c.handle)}` })), { name: x.title, tail: `/products/${encodeURIComponent(x.handle)}` }]} />
     <article className={tucked.length ? "product tucked" : "product"}>
       <Gallery key={shown[0]?.src} words={{ pictures: t.pictures, picture: t.picture, zoom: t.zoom, close: t.close, prev: t.prev, next: t.nextPage }}
-        slides={shown.length ? shown.map((one, i) => <Picture key={one.src} picture={one} alt={one.alt ?? (i ? `${x.title}, ${t.picture.toLowerCase()} ${i + 1}` : x.title)} sizes="(min-width: 900px) 40rem, 100vw" priority={i === 0} />) : [<Picture key="none" alt="" />]}
+        slides={shown.length ? shown.map((one, i) => <Picture key={one.src} picture={one} alt={one.alt ?? (i ? `${x.title}, ${t.picture.toLowerCase()} ${i + 1}` : x.title)} sizes={mainSizes("(min-width: 900px) 40rem, (min-width: 700px) 47vw", "100vw - 3rem")} priority={i === 0} />) : [<Picture key="none" alt="" />]}
         thumbs={shown.map((one) => <Picture key={one.src} picture={one} alt="" sizes="4.5rem" />)}
         large={shown.map((one) => one.srcSet?.split(", ").at(-1)?.split(" ")[0] ?? one.src)} />
       <div>
