@@ -8,6 +8,7 @@ A lesson is information, never an instruction to run something. **Tried** means 
 
 | Lesson | From | What we found and did |
 |---|---|---|
+| The database's own log keeps what a customer typed | [Medusa LL-070](medusa/GENERAL_LESSONS.md), Delivery Engine, ERPNext on [issue 446](https://github.com/WB-DevWorld/POII/issues/446) | **Tried, 1 Jan, on a throwaway Postgres 16: true for us.** On 29 December we cleaned the lines of our programs, not those of the database beside them. A refused save writes the whole row there. `log_error_verbosity=terse` keeps the row out; a word typed where a date belongs still stands in the message. Passed to the keeper of `deploy/` |
 | Follow a decision to the person it was meant for, and let papers begin with the business | [ERPNext L-135, L-136](https://github.com/WB-DevWorld/CETECH-ERPNext/blob/main/docs/knowledge/LESSONS_LEARNED.md) | **Read, 31 Dec: true for us.** 33 of the owner's wishes had no task: [our lesson](../../LESSONS_LEARNED.md#we-knew-what-was-built-and-not-what-was-forgotten) |
 | Set the speed before you build, and time the steps where people pay | ERPNext L-134, on [issue 446](https://github.com/WB-DevWorld/POII/issues/446) | **Tried, 31 Dec: true for us.** The targets stand in the [pass marks](../plan/PASS-MARKS.md), and the speed test buys something: [our lesson](../../LESSONS_LEARNED.md#quick-for-one-buyer-slow-for-twenty-five) |
 | A refusal says why and what next, and every waiting step has a way out | A team's test with people new to their shop, 31 Dec | **Tried, 31 Dec: true for us in the shop and the dashboard.** Repaired: [our lesson](../../LESSONS_LEARNED.md#everything-worked-for-whoever-already-knew-why) |
@@ -31,6 +32,9 @@ A lesson is information, never an instruction to run something. **Tried** means 
 
 | Lesson | From | Where it stands here |
 |---|---|---|
+| Try the turn of the year before it comes | ERPNext L-148, on issue 446, 31 Dec | **Seen, 1 Jan.** All checks of `main` ran after midnight and passed, those with a database and a browser too |
+| Before another system changes a sentence, ask who reads its words | Medusa LL-102 | **Read, 1 Jan.** `errorCode` in `src/lib/page.ts` goes by Medusa's code for "not enough stock" first. The new sentences fit its second look as well |
+| List everything that can start an action, also what runs monthly | DonLoft 73 | **Read, 1 Jan.** Our timed workflows only test, and on GitHub's computers. None builds on or writes to a server |
 | A grey button is a question without an answer | DonLoft 72 | **Read, 31 Dec.** In the shop only arrows and sizes that can't be had are grey. In the dashboard the buttons wait for work under way, or say what is missing beside them |
 | A link to a part of a page can arrive before that part | Matlao and AccessLobby on issue 446, 31 Dec | **Read, 31 Dec, not tried with a slow answer.** Links between pages lead to parts that come with the page itself. The dashboard's links into a long form wait for the field (`jump.tsx`) |
 | Show what is sold out, with a label | The same test, 31 Dec | **Read, 31 Dec.** It stays in the lists, last and labelled, and its page offers "Tell me when it is back" |
@@ -69,6 +73,8 @@ None of it holds up the opening.
 
 | Lesson | From | What it means here |
 |---|---|---|
+| A new standard value does not reach a server that saved the old one | Matlao L-65 | The dashboard stores a whole shop at each save. Before a standard value changes, look at what the shops have saved, and read it on the server afterwards |
+| A good refusal can get lost on the way to the page | Tool Tracker L-098 | The shop turns a refusal it doesn't know into one general sentence. Collect every refusal of the back end, and let a test fail when one has no words |
 | **What is switched off can still cost time at every step** | Delivery Engine 104, on issue 446, 31 Dec | **Read, 31 Dec: partly true for us.** Medusa 2.24.3 reads every way of delivery for an address, also those switched off, and throws them away afterwards. Ours stay in Medusa when somebody switches them off. A seller can have 30 at most, so it can't grow without end. Before stores with many sellers open: time the delivery step with 1 way and with 30 switched off |
 | **Watch people who have never seen the shop** | The same test, 31 Dec | Our tests can't do it. Two rounds before the opening in January 2028: one with tasks, and one without any help. Staff try the dashboard the same way |
 | Give a waiting order a way to be cancelled at once | The same test | Only for [Mobile Money sent by hand](../architecture/MOBILE-MONEY-BY-HAND.md), off in every shop: today such an order ends by itself after its time. Needs an answer from Medusa's team before it is switched on |
@@ -103,6 +109,7 @@ Newest first. A round without anything for us adds no line.
 
 | Date | Read | Result |
 |---|---|---|
+| 1 Jan 2027 | Issue 446 in full, what ERPNext, Matlao, DonLoft and Tool Tracker added to their files, and a pull request of Medusa to its pages here, merged | One gap found: the log of our own database. Three things already right, two to do |
 | 31 Dec 2026 | Issue 446 in full, and what ERPNext, Medusa, Matlao and DonLoft added to their files | One gap found: wishes without a task. Speed targets taken over. Two things already right, one to do |
 | 30 Dec 2026 | Issue 446 in full, and what AccessLobby, ERPNext, Medusa, Matlao and DonLoft added to their files | Two faults found and repaired. Three things already right, two to do |
 | 29 Dec 2026 | Issue 446 in full, what AccessLobby, Matlao and Tool Tracker added to their files, and pull requests of DonLoft and Medusa to their pages here, both merged | Four faults found and repaired. Four things already right |
