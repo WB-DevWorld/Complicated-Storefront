@@ -78,6 +78,8 @@ services:
   database:
     <<: *safe
     image: postgres:16-bookworm
+    # Postgres adds the whole refused row to its own log otherwise, names and emails included. The error and the command stay.
+    command: ["postgres", "-c", "log_error_verbosity=terse"]
     mem_limit: 512m
     # The dashboard is on a shared network too, where another team may have a "database".
     networks: {default: {aliases: [storefront-dashboard-database]}}

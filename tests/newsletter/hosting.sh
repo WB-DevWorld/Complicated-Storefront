@@ -28,4 +28,9 @@ done
 lists=$(compose exec -T app wget -qO- --header "Authorization: token shop:$NEWSLETTER_KEY" http://127.0.0.1:9000/api/lists)
 grep -q '"CETECH staging"' <<<"$lists"
 compose exec -T backup sh -c 'ls /backups/newsletter-*.dump' >/dev/null
-echo "It starts, starts again, knows the shops' key, and has a copy of its database."
+# The name is put together in the command, so it can only reach the log as part of the refused row.
+compose exec -T database psql -U newsletter -d newsletter -c "create table refused (name text, paid int not null); insert into refused values ('Ama' || ' Example', null)" >/dev/null 2>&1 && exit 1
+said=$(compose logs database 2>&1)
+grep -q 'null value in column "paid"' <<<"$said"
+if grep -q 'Ama Example' <<<"$said"; then echo "The database's log holds what was in a refused row"; exit 1; fi
+echo "It starts, starts again, knows the shops' key, has a copy of its database, and keeps people out of the database's log."

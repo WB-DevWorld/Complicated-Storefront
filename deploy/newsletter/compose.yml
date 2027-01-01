@@ -103,6 +103,8 @@ services:
   database:
     <<: *safe
     image: postgres:17-bookworm
+    # Postgres adds the whole refused row to its own log otherwise, names and emails included. The error and the command stay.
+    command: ["postgres", "-c", "log_error_verbosity=terse"]
     mem_limit: 512m
     networks: {default: {aliases: [newsletter-database]}}
     environment:
