@@ -2,7 +2,7 @@
 
 How much of the platform one computer carried, with made-up shops, products, orders and offers. The targets for January 2028: 1,000 stores, one of them with 200 sellers; 500,000 products; 500 pages a second; 20,000 orders in one hour, which is 5.6 a second.
 
-**Read the numbers as one computer's.** A server is slower or faster. The Medusa here is a pretend one that always answers after 30 ms, so its own limits are **not** in any number, except under [Buying, with the real Medusa](#buying-with-the-real-medusa). Nothing was measured on a server.
+**Read the numbers as one computer's.** A server is slower or faster. The Medusa here is a pretend one that always answers after 30 ms, so its own limits are **not** in any number, except under [Buying, with the real Medusa](#buying-with-the-real-medusa). Only up to ten buyers were measured on a server.
 
 ## Run them
 
@@ -110,6 +110,20 @@ Measured again on 28 December 2026 on the same kind of computer, after [stores b
 | Second product | 845 | 589 |
 | Main content of the product, basket and checkout page | 816, 348, 320 | 804, 328, 304 |
 
+**On the staging server.** **VERIFIED** on 1 January 2027, 08:24 to 08:30 UTC, shop release `1fc26607`, one Medusa process, with the yes of Medusa's team. Each time holds the way there and back: a product page alone took about 190 ms, and about 20 on our own computer without that way.
+
+| Step | One buyer on a slowed phone, middle of four | 2 buyers, middle / three in four | 5 buyers | 10 buyers |
+|---|---|---|---|---|
+| Add to basket | 862 ms, a second product 880 | 492 / 541 | 594 / 662 | 477 / 498 |
+| Basket page | 616 | 551 / 557 | 570 / 586 | 502 / 604 |
+| Checkout page | 452 | 375 / 1,017 | 378 / 393 | 363 / 385 |
+| After the address | 1,327 | 1,118 / 1,479 | 1,398 / 1,450 | 1,143 / 1,452 |
+| After the delivery | 1,092 | 1,088 / 1,144 | 1,071 / 1,117 | 1,016 / 1,078 |
+
+- **Every step kept to its target,** and nothing was refused or failed. The slowest of all took 1.7 seconds. The steps after the address and the delivery are a little over "about 1 second".
+- **The product page has little to spare.** On the slowed phone, with nothing kept from an earlier visit, its main content took 1.9 to 2.4 seconds for three products with a photograph, one visit each, and 2.2 to 2.7 (middle 2.4) for one without. The limit is 2.5.
+- **It was a gentle test:** 20 passes to the payment page in all. Ten buyers thought 5.5 seconds between steps, because the shop takes 60 forms a minute from one address. So it says nothing about 25 buyers.
+
 ### Search over all stores
 
 500,000 offers came in within 52 to 57 seconds through the back end's own address, and the database had 628 MB. Three things to know:
@@ -120,7 +134,7 @@ Measured again on 28 December 2026 on the same kind of computer, after [stores b
 
 ## Not tested
 
-- A server, Cloudflare, pictures and files. The real Medusa only for [buying](#buying-with-the-real-medusa), and there not the start of a payment with several buyers.
+- A server with more than ten buyers, pictures and files. The real Medusa only for [buying](#buying-with-the-real-medusa), and there not the start of a payment with several buyers.
 - More than two copies of the shop, or more than three workers.
 - A steady rate for longer than a minute.
 - Orders that customers place through the checkout at this rate. These tests begin with Medusa's notice.
