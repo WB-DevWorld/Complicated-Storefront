@@ -24,6 +24,7 @@ import { SoldBy } from "@/components/sold-by"
 import { placeOf } from "@/lib/signals"
 import { authorsOf, byCode } from "@/lib/catalogue"
 import { Picture } from "@/media/picture"
+import { mainSizes } from "@/media/sizes"
 import { Breadcrumbs } from "@/seo/structured"
 import { Covers } from "./card"
 import { DeliveryFold } from "./delivery"
@@ -59,7 +60,7 @@ export function FolioProduct({ facts: x, settings }: { facts: ProductFacts; sett
     <Breadcrumbs where={w} items={[...x.way.map((c) => ({ name: c.name, tail: `/categories/${encodeURIComponent(c.handle)}` })), { name: title, tail: `/products/${encodeURIComponent(x.handle)}` }]} />
     <article className="product">
       <Gallery key={shown[0]?.src} words={{ pictures: t.pictures, picture: t.picture, zoom: t.zoom, close: t.close, prev: t.prev, next: t.nextPage }}
-        slides={shown.length ? shown.map((one, i) => <Picture key={one.src} picture={one} alt={one.alt ?? (i ? `${title}, ${t.picture.toLowerCase()} ${i + 1}` : title)} sizes="(min-width: 900px) 40rem, 100vw" priority={i === 0} />) : [<Plain key="none" title={title} by={author?.names.join(", ") ?? x.brand?.name} />]}
+        slides={shown.length ? shown.map((one, i) => <Picture key={one.src} picture={one} alt={one.alt ?? (i ? `${title}, ${t.picture.toLowerCase()} ${i + 1}` : title)} sizes={mainSizes("(min-width: 900px) 40rem, (min-width: 700px) 50vw", "100vw - 1.875rem")} priority={i === 0} />) : [<Plain key="none" title={title} by={author?.names.join(", ") ?? x.brand?.name} />]}
         thumbs={shown.map((one) => <Picture key={one.src} picture={one} alt="" sizes="4.5rem" />)}
         large={shown.map((one) => one.srcSet?.split(", ").at(-1)?.split(" ")[0] ?? one.src)} />
       <div className="told">

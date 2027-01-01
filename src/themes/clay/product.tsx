@@ -27,6 +27,7 @@ import { SoldBy } from "@/components/sold-by"
 import { byCode } from "@/lib/catalogue"
 import type { Product } from "@/lib/medusa"
 import { Picture } from "@/media/picture"
+import { mainSizes } from "@/media/sizes"
 import { Breadcrumbs } from "@/seo/structured"
 import { plain, productWords } from "@/seo/words"
 import { designText } from "@/text/designs"
@@ -76,7 +77,7 @@ export function ClayProduct({ facts: x, settings: own }: { facts: ProductFacts; 
     <Breadcrumbs where={w} items={[...x.way.map((c) => ({ name: c.name, tail: `/categories/${encodeURIComponent(c.handle)}` })), { name: x.title, tail: `/products/${encodeURIComponent(x.handle)}` }]} />
     <article className="product" data-pictures={own.pictures}>
       <Gallery key={shown[0]?.src} words={{ pictures: t.pictures, picture: t.picture, zoom: t.zoom, close: t.close, prev: t.prev, next: t.nextPage }}
-        slides={shown.length ? shown.map((one, i) => <Picture key={one.src} picture={one} alt={one.alt ?? (i ? `${x.title}, ${t.picture.toLowerCase()} ${i + 1}` : x.title)} sizes="(min-width: 700px) 45vw, 100vw" priority={i === 0} />) : [<Picture key="none" alt="" />]}
+        slides={shown.length ? shown.map((one, i) => <Picture key={one.src} picture={one} alt={one.alt ?? (i ? `${x.title}, ${t.picture.toLowerCase()} ${i + 1}` : x.title)} sizes={mainSizes("(min-width: 700px) 45vw", "87.5vw - 2.5rem")} priority={i === 0} />) : [<Picture key="none" alt="" />]}
         thumbs={[]} large={shown.map((one) => one.srcSet?.split(", ").at(-1)?.split(" ")[0] ?? one.src)} />
       <div className="told">
         <Notice t={t} code={x.error} />

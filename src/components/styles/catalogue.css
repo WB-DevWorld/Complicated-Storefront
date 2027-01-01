@@ -18,9 +18,10 @@
 .card .maker { margin-top: 0.5rem; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: break-word; }
 .pic { aspect-ratio: 1; width: 100%; height: auto; object-fit: contain; background: #fff; border-radius: 6px; display: block; }
 span.pic { background: #eceff3; }
-/* No photo yet: a drawn parcel, so that it doesn't look like a picture that failed to load. */
+/* No photo yet: a drawn parcel, so that it doesn't look like a picture that failed to load. Not with a mask: browsers
+   count the page's main content as shown only once a mask is drawn anew, after all scripts. */
 span.pic:not(.wait) { display: grid; place-items: center; }
-span.pic:not(.wait)::before { content: ""; width: 38%; max-width: 9rem; aspect-ratio: 1; background: #a3acb9; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1' stroke-linejoin='round'%3E%3Cpath d='M12 3 4 7v10l8 4 8-4V7zM4 7l8 4 8-4M12 11v10M8 5l8 4v3'/%3E%3C/svg%3E") center / contain no-repeat; }
+span.pic:not(.wait)::before { content: ""; width: 38%; max-width: 9rem; aspect-ratio: 1; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a3acb9' stroke-width='1' stroke-linejoin='round'%3E%3Cpath d='M12 3 4 7v10l8 4 8-4V7zM4 7l8 4 8-4M12 11v10M8 5l8 4v3'/%3E%3C/svg%3E") center / contain no-repeat; }
 .bulk { display: inline-block; background: var(--tint); border-radius: 5px; padding: 0.125rem 0.4rem; margin-top: 0.3rem; font-size: 0.8125rem; font-weight: 600; }
 .gone { position: absolute; top: 0.625rem; left: 0.625rem; background: var(--ink); color: #fff; border-radius: 5px; padding: 0.125rem 0.5rem; font-size: 0.75rem; font-weight: 700; }
 /* A design may show it. */

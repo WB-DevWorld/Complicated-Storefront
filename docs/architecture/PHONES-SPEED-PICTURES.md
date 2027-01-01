@@ -10,6 +10,12 @@
 
 This shop's own choice (`media.salesChannelId`) and a colour's own pictures come before the product's. A picture that can't be resized is loaded from its own site.
 
+**How large a copy a phone fetches.** We make copies 240, 400, 640, 800, 960 and 1,600 dots wide, and the browser picks one from `sizes`. On product pages `sizes` is the picture's real width, without the page's margins (`mainSizes` in `src/media/sizes.ts`), and the sharpest phones are told three quarters of it, because nobody sees more than two dots for each point. A design that changes its product page changes these words too: one that says "the whole screen" makes many phones fetch the 1,600 copy. `pnpm test:speed` checks it on two phones and a tablet.
+
+**Products without a photo** show a drawn parcel. It is a background picture and not a mask: Chrome counted the masked one as the page's main content only after all scripts, 1.3 seconds later than people saw it.
+
+Measured on 1 January 2027 on a test computer, on the slowed phone below, middle of three visits, all seven designs: with a photo 1.4 to 1.5 seconds before and 0.9 to 1.1 after; without one up to 2.3 before and 0.8 after. Chosen by Claude, not confirmed by the owner: the three quarters, and the 800 size.
+
 ### When a picture is taken down
 
 `<Picture>` shows the empty picture box in place of any picture that fails, so no list, product page, basket, checkout or order shows the browser's broken-picture sign. A picture inside a product's own text that fails leaves nothing behind. Not covered: a visit without scripts, and logos and pictures in articles, which staff keep in the dashboard themselves.

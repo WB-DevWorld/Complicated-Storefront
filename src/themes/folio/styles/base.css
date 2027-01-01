@@ -388,7 +388,7 @@
   .slides .pic { aspect-ratio: 7 / 8; padding: 12%; background: none; }
   .slides img.pic { filter: drop-shadow(0 14px 12px rgb(0 0 0 / 0.22)); }
   /* A product without a picture: large pale discs, so that the place doesn't look broken. */
-  .card span.pic::before { width: auto; max-width: none; height: 100%; aspect-ratio: 2 / 3; mask: none; background: radial-gradient(ellipse at 50% 100%, var(--two) 69%, transparent 70%) 0 100% / 2.5rem 1.25rem, var(--three); filter: drop-shadow(0 7px 5px rgb(0 0 0 / 0.24)); }
+  .card span.pic::before { width: auto; max-width: none; height: 100%; aspect-ratio: 2 / 3; background: radial-gradient(ellipse at 50% 100%, var(--two) 69%, transparent 70%) 0 100% / 2.5rem 1.25rem, var(--three); filter: drop-shadow(0 7px 5px rgb(0 0 0 / 0.24)); }
   li:nth-child(3n) > .card span.pic::before { background: radial-gradient(circle, color-mix(in srgb, var(--one) 30%, white) 69%, transparent 70%) 50% 0 / 2.5rem 2.5rem, var(--two); }
   li:nth-child(3n + 2) > .card span.pic::before { background: repeating-linear-gradient(transparent 0 9px, var(--two) 9px 13px), var(--one); }
   .slides .plain { display: grid; place-items: center; }

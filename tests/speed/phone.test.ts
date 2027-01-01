@@ -48,7 +48,7 @@ async function measure(url: string) {
 }
 
 describe("speed on a mid-range phone", () => {
-  it.each([["the home page", home], ["a product page", product], ["a category", `${home}/categories/paints`], ["search results", `${home}/search?q=paint`],
+  it.each([["the home page", home], ["a product page", product], ["a product page without a photo", `${home}/products/paint-bare`], ["a category", `${home}/categories/paints`], ["search results", `${home}/search?q=paint`],
     ["the studio design's home page", studio], ["its product page", `${studio}/products/paint`],
     ["the bloom home page", "http://spring.localhost:3100/gh/en"], ["a bloom product page", "http://spring.localhost:3100/gh/en/products/paint"]])("%s passes every mark", async (name, url) => {
     await measure(url) // The first visit makes the smaller pictures. In use, the CDN has them.
@@ -63,6 +63,23 @@ describe("speed on a mid-range phone", () => {
     for (const mark of Object.keys(MARKS) as (keyof typeof MARKS)[]) expect(middle[mark], mark).toBeLessThanOrEqual(MARKS[mark])
     expect(middle.lcp).toBeGreaterThan(0)
   }, 90_000) // Eight slow visits take 35 seconds or more. This is only how long the measuring may take.
+})
+
+describe("the main picture of a product page", () => {
+  it.each([["a usual phone", 390, 2], ["a sharper phone", 412, 2.625], ["a small tablet", 768, 2]])("is fetched once, no larger than %s can show", async (_, width, dots) => {
+    for (const url of [product, `${studio}/products/paint`, "http://spring.localhost:3100/gh/en/products/paint"]) {
+      const context = await browser.newContext({ viewport: { width, height: 844 }, deviceScaleFactor: dots, serviceWorkers: "block" }), page = await context.newPage()
+      await page.goto(url, { waitUntil: "load" })
+      const seen = await page.locator('img[fetchpriority="high"]').evaluate((img: HTMLImageElement) => {
+        const at = /\/media\/(\d+)\//, file = img.currentSrc.split("/").at(-1)!
+        return { shown: img.getBoundingClientRect().width, got: performance.getEntriesByType("resource").filter((e) => e.name.endsWith(`/${file}`)).map((e) => Number(at.exec(e.name)?.[1])).filter((w) => w > 240) }
+      })
+      expect(seen.got, url).toHaveLength(1)
+      // Two dots for each point are enough. Sharper than that, nobody sees it, and everybody waits for it.
+      expect(seen.got[0]! / seen.shown, url).toBeGreaterThan(1.9); expect(seen.got[0]! / seen.shown, url).toBeLessThan(2.7)
+      await context.close()
+    }
+  }, 60_000)
 })
 
 /** The owner's targets of 31 December 2026, in ms: pages under 2.5 seconds, a step about 1 second and 2 at most. A step's middle visit must keep to the first number, and every visit's step to the second. */

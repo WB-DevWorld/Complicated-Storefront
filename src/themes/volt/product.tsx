@@ -24,6 +24,7 @@ import { SoldBy } from "@/components/sold-by"
 import { byCode } from "@/lib/catalogue"
 import { placeOf } from "@/lib/signals"
 import { Picture } from "@/media/picture"
+import { mainSizes } from "@/media/sizes"
 import { Breadcrumbs } from "@/seo/structured"
 import { plain } from "@/seo/words"
 import { glanceOf, saysNothing } from "./glance"
@@ -77,7 +78,7 @@ export function VoltProduct({ facts: x, settings }: { facts: ProductFacts; setti
     {jumps.length > 2 && <nav className="jump" aria-label={t.onThisPage}><ul>{jumps.map((part) => <li key={part.id}><a href={`#${part.id}`}>{part.title}</a></li>)}</ul></nav>}
     <article className="product" id="product">
       <Gallery key={shown[0]?.src} words={{ pictures: t.pictures, picture: t.picture, zoom: t.zoom, close: t.close, prev: t.prev, next: t.nextPage }}
-        slides={shown.length ? shown.map((one, i) => <Picture key={one.src} picture={one} alt={one.alt ?? (i ? `${x.title}, ${t.picture.toLowerCase()} ${i + 1}` : x.title)} sizes="(min-width: 900px) 50rem, 100vw" priority={i === 0} />) : [<Picture key="none" alt="" />]}
+        slides={shown.length ? shown.map((one, i) => <Picture key={one.src} picture={one} alt={one.alt ?? (i ? `${x.title}, ${t.picture.toLowerCase()} ${i + 1}` : x.title)} sizes={mainSizes("(min-width: 900px) 50rem, (min-width: 640px) 43vw", "100vw - 5.5rem")} priority={i === 0} />) : [<Picture key="none" alt="" />]}
         thumbs={shown.map((one) => <Picture key={one.src} picture={one} alt="" sizes="7.5rem" />)}
         large={shown.map((one) => one.srcSet?.split(", ").at(-1)?.split(" ")[0] ?? one.src)} />
       <div className="deal">
