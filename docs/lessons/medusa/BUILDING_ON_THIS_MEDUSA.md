@@ -1,6 +1,6 @@
 # Building a storefront on this Medusa
 
-Only for this backend. First read in its code at `1dfe477` on 23 Dec 2026, corrected on 25 Dec, on 28 Dec for the January release `c72c2a7`, and on 31 Dec for `d40421a` (Medusa 2.24.3). The calls, answers and refusals to build on are in Medusa's [STOREFRONT-GUIDE.md](https://github.com/WB-DevWorld/CETECH_Medusa/blob/main/docs/handover/STOREFRONT-GUIDE.md), written for any shop; where it differs from this page, the guide wins.
+Only for this backend. First read in its code at `1dfe477` on 23 Dec 2026, corrected on 25 Dec, on 28 Dec for the January release `c72c2a7`, and on 31 Dec and 1 Jan for `d40421a` (Medusa 2.24.3). The calls, answers and refusals to build on are in Medusa's [STOREFRONT-GUIDE.md](https://github.com/WB-DevWorld/CETECH_Medusa/blob/main/docs/handover/STOREFRONT-GUIDE.md), written for any shop; where it differs from this page, the guide wins.
 
 ## What stopped a second shop, and where it stands
 
@@ -56,6 +56,10 @@ Only for this backend. First read in its code at `1dfe477` on 23 Dec 2026, corre
 **Manual Mobile Money** gives an `order` **before** any money arrives. Keep it as "waiting for payment" until its status is `confirmed`. The shopper has 15 minutes, one extension, and must send a transaction ID and a screenshot. See [MANUAL-MOMO.md](https://github.com/WB-DevWorld/CETECH_Medusa/blob/main/docs/handover/MANUAL-MOMO.md). It is not planned for your opening: this shop starts with Paystack.
 
 **When Medusa does not answer:** Matlao gives each call 15 seconds and then says that nothing was charged. That is true only **before** the payment starts. After it, say that you are checking the payment.
+
+**When the shopper doesn't come back, the order takes at least 5 seconds.** Medusa keeps Paystack's message that long before it acts on it (LL-109). If the shopper comes back in that time, your call makes the order, and the message later changes nothing. Tried on 1 January on a throwaway copy, 0 to 6 seconds after the message: always one order, one payment and the stock counted once. So calling again is safe.
+
+**If you ever ask for two addresses,** one for who pays and one for who receives: both stay whole on the order, but "find your order" (`POST /store/orders/lookup`) knows only the receiver's phone. The payer's answers 404. Today you send one address for both, so nothing is wrong. Tell us before you change it.
 
 **Medusa's sentences may change; its codes should not** (LL-102). "Not enough stock" will be said in plainer words once [pull request 116](https://github.com/WB-DevWorld/CETECH_Medusa/pull/116) is released. Go by `code` or `type`, and tell us which words your code still looks for.
 
