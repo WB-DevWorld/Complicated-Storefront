@@ -157,3 +157,5 @@ The roles come without their passwords. The one of `dashboard` is the new databa
 ## Try it
 
 `node recovery/try-copies.mjs <image>` takes about a minute and needs Docker only, after `pnpm install` in `recovery/copies`. It makes a database with roles and protected rows, copies it into a real bucket (SeaweedFS), checks that the server's key can't look and a stranger's key can't open, removes the server, and brings everything back on a new one. The workflow "Copies elsewhere" runs it for every change.
+
+It does so for PostgreSQL 16, 17 and 18, and publishes an image for each. Nothing in this repository runs on 18: that image is for the owner's data platform, which names it by its digest and keeps its own service and steps.

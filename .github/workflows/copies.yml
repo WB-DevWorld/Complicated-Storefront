@@ -18,8 +18,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions: {contents: read, packages: write}
-    # 16 for the dashboard and the back end, 17 for the newsletter's list.
-    strategy: {fail-fast: false, matrix: {postgres: [16, 17]}}
+    # 16 for the dashboard and the back end, 17 for the newsletter's list, 18 for a project beside this one (RECOVERY.md).
+    strategy: {fail-fast: false, matrix: {postgres: [16, 17, 18]}}
     env:
       IMAGE: ghcr.io/wb-devworld/complicated-storefront:copies-${{ matrix.postgres }}-${{ github.sha }}
       POSTGRES: ${{ matrix.postgres }}

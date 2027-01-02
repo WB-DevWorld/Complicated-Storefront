@@ -69,6 +69,11 @@ try {
   must(/timeout=95/.test(ask("require('http').get({host:'storefront-dashboard',port:3000,path:'/healthz',agent:new (require('http').Agent)({keepAlive:true})},(r)=>{console.log(r.headers['keep-alive']);process.exit()})")), "it keeps a quiet connection longer than the router's 90 seconds, or a form could be lost")
   must(ask("require('dns').lookup('storefront-dashboard-database',(e)=>console.log(e?'unknown':'found'))") === "unknown", "the other teams' containers don't see its database")
 
+  // The name is put together in the command, so it can only reach the log as part of the refused row. Postgres logs to stderr.
+  try { sql("create table refused (name text, paid int not null); insert into refused values ('Ama' || ' Example', null)") } catch {}
+  const said = run("sh", ["-c", `docker compose -p ${project} -f ${file} logs database 2>&1`], settings)
+  must(said.includes('null value in column "paid"') && !said.includes("Ama Example"), "the database's own log names a refused save, and not what was in it")
+
   sql("create table rehearsal (word text); insert into rehearsal values ('before')")
   const earlier = dumps().length
   // As with a full disk: nothing can be written beside the copies.
@@ -77,9 +82,10 @@ try {
   const failed = await first(one, commit(2))
   must(/copy failed: dashboard/.test(failed.wrong), "a copy that fails stops the release")
   must(serving() === before && JSON.parse(health()).release === commit(1), "and the old dashboard was never stopped")
-  compose(["exec", "-T", "backup", "chmod", "755", "/backups"])
+  compose(["exec", "-T", "backup", "chmod", "755", "/backups"]); compose(["exec", "-T", "backup", "touch", "/backups/dashboard-stopped.part"])
   const ready = await first(failed.copies, commit(2))
   must(ready.wrong === "" && serving() === before && dumps().length === earlier + 1, "repaired, the copy is made while the old dashboard runs")
+  must(!compose(["exec", "-T", "backup", "ls", "/backups"]).includes(".part"), "the half of a copy that was stopped is gone")
   const two = publish(ready.copies, commit(2), `${project}:2`)
   must(release(two) === commit(2), "the second release takes over")
   must(sql("select word from rehearsal") === "before", "the data is still there")

@@ -1,6 +1,6 @@
 # Storage on a Docker server
 
-How we keep a server's disk from filling, and what may be removed from it. The shop stores nothing that lasts, so on a server it owns only its images and logs. Staging is shared with other teams, and most of these rules protect them.
+How we keep a server's disk from filling, and what may be removed from it. What we own on a server: images, logs, the databases of the dashboard and the back end with their copies, and a few small folders of the shop. Staging is shared with other teams, and most of these rules protect them.
 
 **The agreement between the nine teams** is [in AccessLobby issue 367](https://github.com/WB-DevWorld/AccessLobby/issues/367#issuecomment-8046621645), final since 24 December 2026, with the reasons and every team's tasks. This page is the short version for us. Where they differ, the agreement counts. Every change on a shared server still needs the owner's yes.
 
@@ -16,6 +16,26 @@ How we keep a server's disk from filling, and what may be removed from it. The s
 | **Low space** | Below 10 GB free, as `df -h` shows it, builds on that server that can wait do wait. Above it, one at a time, announced in the issue |
 | **Second disk** | Staging has one for each team's own backups and exports. No databases. A copy there is still on the same server, so it doesn't replace one elsewhere |
 | **Order** | Stop the growth first: build on GitHub, packages in a layer of their own, limits on logs. Whether anything needs a remover is decided after seven daily reports |
+
+## What our own programs clean up
+
+Read in the code on 2 January 2027. "Off" parts do the same once they are switched on. Whoever adds something that grows adds its line here, and says what removes it.
+
+| What | What removes it | After |
+|---|---|---|
+| Logs of every container we run | Docker, by the limits in our compose files | 50 to 100 MB each |
+| The shop's resized pictures | The shop. They are in memory only | 64 MB, the least used first |
+| The shop's copies of pictures from the dashboard | `src/media/own.ts` | A day after no shop shows them, or 30 days where shops are loaded one at a time |
+| Marks of order emails, and notes of emails still owed | `src/order-email/` | A day, and 12 hours |
+| Temporary files of the shop, the dashboard and the back end | They are in memory, inside the container's limit | At every restart |
+| Copies of the databases on the same server | The backup containers in `deploy/` | 14 days, but never one of the newest 7. The half of a copy that was stopped goes at the next start |
+| Copies at the other provider | The bucket's own rules ([recovery](RECOVERY.md)) | 35 and 180 days |
+| Finished jobs, and the notes of who waits for what | `backend/src/platform/events.ts`, each area's own rounds | 30 days for jobs. A job that gave up stays for a person |
+| Words of emails, invitations, join requests, search words, pictures of a dispute, daily stock | The back end's rounds ([how long each](../security/SECURITY-AND-PRIVACY.md#personal-data)) | 7 to 90 days, by kind. Stock 400 days |
+
+**Kept on purpose:** orders' parts, the ledger, histories, every version of a page, and the totals of each day. They are records, not rubbish.
+
+**Nothing removes yet:** the file of a picture that staff deleted in the dashboard. An older version of a page may still name it, so it needs a check of all versions first.
 
 ## What the nightly clean-up removes
 
@@ -46,6 +66,8 @@ The downloads are read from the registry, the same for the seven releases of tha
 **Since 29 December 2026 the packages have an image layer of their own** (`Dockerfile`), so a release whose packages did not change should add only our own code: about 20 MB on 29 December, where it would have been 78 MB with the packages (Docker's own count; the code has grown since the table above). A separate `COPY` alone saves nothing: every build writes new file times, so the layer looks new. With the times set to a fixed date, builds of three commits on two machines, one of them GitHub's, gave the same layer. "Release rehearsal" prints the layers, so two runs can be compared.
 
 Read from the registry for the first two such releases, `08b3bb2` and `380f5b5` on 29 December: the second one added **4.8 MB to download** and kept the packages' layer. The one before this change needs about 24 MB. A release that changes a package still adds everything once.
+
+**The dashboard's image** has the same since 2 January 2027 (`dashboard/Dockerfile`), for its own packages and the back end's. Two full builds of different code gave the same two layers: 74 MB that stay, and about 25 MB that are new, where all 98 were new before. Measured on one machine, not yet on the server.
 
 **Build cache.** Docker 28.5.0 already trims its cache by itself. On an empty 75 GB disk it went from 12 GB to 7.5 GB within 90 seconds of the last build. A limit of 10 GB then freed nothing, and 5 GB freed 3 GB.
 

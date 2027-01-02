@@ -91,7 +91,7 @@ The shop, the dashboard and the back end can send each fault to one place that g
 | `dispute_not_carried_out` (back end) | If it goes on for an hour | A decision that is due couldn't pay back or free the money. It is tried again every 15 minutes. Look at the refunds of that part of the order |
 | `sellers_unavailable`, `seller_not_told` | No, unless it lasts | The dashboard or the back end is away. An order's page shows no sellers, or what a customer wrote to one was not saved, and the page says so |
 
-Our lines hold no name, address or email. Keep it so. Next.js prints each error itself too, in Medusa's own words when Medusa refused something, so treat the log as private.
+Our lines hold no name, address or email. Keep it so. Next.js prints each error itself too, in Medusa's own words when Medusa refused something, so treat the log as private. The databases log in Postgres's short form (`log_error_verbosity=terse`): the error and the command, without the row it refused.
 
 ## Copies and recovery
 
