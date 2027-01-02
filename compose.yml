@@ -10,7 +10,7 @@ x-safe: &safe
 services:
   storefront-dashboard:
     <<: *safe
-    image: ghcr.io/wb-devworld/complicated-storefront@sha256:2d0320ec4a19342da2f81f34b6172e413810e170cd4a5e5f9619744792153e8a
+    image: ghcr.io/wb-devworld/complicated-storefront@sha256:f35a7d70feae66331f703720d3905fac3dc4067fe83cc534b5e8615359c3f324
     init: true
     read_only: true
     tmpfs: ["/tmp", "/app/dashboard/.next/cache:uid=1000,gid=1000"]
@@ -77,6 +77,8 @@ services:
   database:
     <<: *safe
     image: postgres:16-bookworm
+    # Postgres adds the whole refused row to its own log otherwise, names and emails included. The error and the command stay.
+    command: ["postgres", "-c", "log_error_verbosity=terse"]
     mem_limit: 512m
     # The dashboard is on a shared network too, where another team may have a "database".
     networks: {default: {aliases: [storefront-dashboard-database]}}
@@ -112,6 +114,8 @@ services:
       - sh
       - -ec
       - |
+        # A copy that was stopped halfway, by a release or a restart, leaves its half behind. Nothing else removes it.
+        rm -f /backups/dashboard-*.part || true
         while true; do
           name=/backups/dashboard-$$(date -u +%Y%m%dT%H%M%SZ)
           if pg_dump -Fc -f $$name.part; then mv $$name.part $$name.dump; touch /tmp/copied; echo "$$RELEASE" > /copied/dashboard || true; echo "wrote $$name.dump"; pause=86400
@@ -131,7 +135,7 @@ services:
   storefront-backend:
     <<: *safe
     profiles: [backend]
-    image: ghcr.io/wb-devworld/complicated-storefront@sha256:2d0320ec4a19342da2f81f34b6172e413810e170cd4a5e5f9619744792153e8a
+    image: ghcr.io/wb-devworld/complicated-storefront@sha256:f35a7d70feae66331f703720d3905fac3dc4067fe83cc534b5e8615359c3f324
     init: true
     read_only: true
     tmpfs: ["/tmp"]
