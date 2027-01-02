@@ -843,7 +843,7 @@ The same day it came back in another dress. A check of colours failed now and th
 2. **Challenge.** It was 63 MB for every release, even for one changed sentence. 55 MB of that was packages that had not changed.
 3. **Root cause.** The packages and our own code were one image layer. A copy step of its own was not enough: a build gives every file a new time, the time is part of the layer, and so the layer looked new.
 4. **Action.** The `Dockerfile` copies the packages in a step of their own, after setting all their file times to one fixed date.
-5. **Outcome.** Builds of three commits on two machines, one of them GitHub's, gave the same layer. What it saves on the server is read after the next releases ([storage](docs/operations/STORAGE.md#what-we-measured)).
+5. **Outcome.** Builds of three commits on two machines, one of them GitHub's, gave the same layer. What it saves on the server is read after the next releases ([storage](docs/operations/STORAGE.md#what-we-measured)). The dashboard's image followed on 2 January 2027. There a fixed time was not enough: pnpm writes the time of its work into two files of its own, `.modules.yaml` and `.pnpm-workspace-state-v1.json`, and a folder that Docker makes on the way gets a new time too. Compare the layers of two full builds; the instruction alone proves nothing.
 6. **What we learned.** "In a layer of its own" and "the same layer as last time" are two different things.
 7. **Do.** Build two commits without a cache and compare the layers' digests. Only then count the saving.
 

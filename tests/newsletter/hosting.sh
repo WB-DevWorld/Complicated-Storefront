@@ -27,7 +27,9 @@ for time in first second; do
 done
 lists=$(compose exec -T app wget -qO- --header "Authorization: token shop:$NEWSLETTER_KEY" http://127.0.0.1:9000/api/lists)
 grep -q '"CETECH staging"' <<<"$lists"
-compose exec -T backup sh -c 'ls /backups/newsletter-*.dump' >/dev/null
+compose exec -T backup sh -c 'ls /backups/newsletter-*.dump && touch /backups/newsletter-stopped.part' >/dev/null
+compose up -d --force-recreate --no-deps --wait backup
+compose exec -T backup sh -c '! ls /backups/*.part 2>/dev/null'
 # The name is put together in the command, so it can only reach the log as part of the refused row.
 compose exec -T database psql -U newsletter -d newsletter -c "create table refused (name text, paid int not null); insert into refused values ('Ama' || ' Example', null)" >/dev/null 2>&1 && exit 1
 said=$(compose logs database 2>&1)

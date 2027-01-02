@@ -115,6 +115,8 @@ services:
       - sh
       - -ec
       - |
+        # A copy that was stopped halfway, by a release or a restart, leaves its half behind. Nothing else removes it.
+        rm -f /backups/dashboard-*.part || true
         while true; do
           name=/backups/dashboard-$$(date -u +%Y%m%dT%H%M%SZ)
           if pg_dump -Fc -f $$name.part; then mv $$name.part $$name.dump; touch /tmp/copied; echo "$$RELEASE" > /copied/dashboard || true; echo "wrote $$name.dump"; pause=86400
