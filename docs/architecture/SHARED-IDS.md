@@ -31,6 +31,24 @@ One company has four names today: an organization in AccessLobby, a sales channe
 
 **Until all three have said yes, each of us goes on as today.** The registry works without it: it only knows fewer names.
 
+## A business is an organization at AccessLobby
+
+**A rule of the owner since 2 January 2027, passed on by AccessLobby's team:** an account that is neither a person nor an AI is an organization on AccessLobby. Below is how we read it for our records. Nothing of it is built, and nothing is switched on for it.
+
+| Our record | Its organization |
+|---|---|
+| A business (`biz_`), which is a brand in the dashboard | One of its own. It owns stores, sells, is paid and has people |
+| A store (`sto_`) and a seller's place (`plc_`) | None. Each belongs to a business. A shop at AccessLobby is a registered app, which is something else |
+| A company that buys with a trade account | One of its own. The approval is tied to its id |
+| A referral partner | None, as long as partners don't sign in |
+
+- **AccessLobby says who belongs to a company. We say what each person may do here.** Membership gives no right in an app, so [our rights](BACK-END.md#who-may-do-what) and their pages stay. Whoever owns a whole business here should be an owner or administrator there. Helpers of one store or place need not be members.
+- **The place for the id is there** (`registry.names`, one organization for each business), and no code fills it yet. The three ways in which a business begins are the dashboard's brands, [opening a store](OPENING-A-STORE.md) and [approving a seller](SELLERS.md).
+- **Before the first outside business is approved on a live system,** its application should bring the organization. Only the id that AccessLobby's server answers counts, never one from a form, and the person has to be an owner or administrator there.
+- **An organization doesn't show that a company was checked.** Our own check of a seller stays.
+- **When AccessLobby doesn't answer,** nobody gains or loses anything here.
+- **Still to settle:** two brands of one company are two businesses today, and the database takes an organization only once. And an app reads only the one organization a person chose, as it was at sign-in, so we wouldn't notice that somebody left.
+
 ## What this is not
 
 No shared database, no shared login, and no question that one system must ask another while a customer waits. A wrong or missing match stops nothing from being sold: a person sees it on a list.
